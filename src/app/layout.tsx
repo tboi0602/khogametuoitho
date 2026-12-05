@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro, Space_Grotesk } from "next/font/google";
+import { Be_Vietnam_Pro, Bungee, VT323 } from "next/font/google";
 import "./globals.css";
 
 const bodyFont = Be_Vietnam_Pro({
@@ -9,10 +9,18 @@ const bodyFont = Be_Vietnam_Pro({
   display: "swap",
 });
 
-const displayFont = Space_Grotesk({
+// Arcade-sign headings and an LCD-style pixel face for labels and scores; both cover Vietnamese.
+const displayFont = Bungee({
   subsets: ["latin", "vietnamese"],
   variable: "--font-display",
-  weight: ["500", "600", "700"],
+  weight: "400",
+  display: "swap",
+});
+
+const pixelFont = VT323({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-pixel",
+  weight: "400",
   display: "swap",
 });
 
@@ -23,14 +31,14 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f3f1eb" },
-    { media: "(prefers-color-scheme: dark)", color: "#11130f" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f0dd" },
+    { media: "(prefers-color-scheme: dark)", color: "#17182b" },
   ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="vi" className={`${bodyFont.variable} ${displayFont.variable}`}>
+    <html lang="vi" className={`${bodyFont.variable} ${displayFont.variable} ${pixelFont.variable}`}>
       <body>{children}</body>
     </html>
   );
