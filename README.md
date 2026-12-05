@@ -126,9 +126,13 @@ Mở `http://localhost:3000`. `pnpm dev` chỉ chạy giao diện Next.js. Muố
 | `pnpm build` | Xuất web tĩnh ra `out/` |
 | `pnpm preview:cloudflare` | Build rồi chạy web cùng API bằng Wrangler |
 | `pnpm check:cloudflare` | Kiểm tra bundle Worker, không deploy |
-| `pnpm deploy:cloudflare` | Build rồi deploy lên Cloudflare Workers |
+| `pnpm deploy:cloudflare` | Build rồi deploy tay lên Cloudflare Workers |
 
 Đây là bản static export, không dùng `pnpm start`. Cấu hình TURN và secrets xem [docs/turn-setup.md](docs/turn-setup.md).
+
+## Deploy
+
+Push hoặc merge vào `main` là GitHub Actions tự kiểm tra (typecheck, lint, test, build) rồi deploy lên Cloudflare Workers. Mỗi PR cũng chạy các bước kiểm tra đó. Repo cần variable `CLOUDFLARE_ACCOUNT_ID` và secret `CLOUDFLARE_API_TOKEN`; chi tiết trong [docs/turn-setup.md](docs/turn-setup.md#deploy-tự-động).
 
 ## Cấu trúc dự án
 

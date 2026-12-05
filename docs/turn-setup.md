@@ -8,10 +8,21 @@ Website dùng Next.js static export trong out/. Cloudflare Worker phục vụ as
 2. Trong Realtime → TURN Server, kiểm tra điều kiện kích hoạt và tạo TURN key cho khogametuoitho. Không tự bật gói trả phí, nhập thẻ hoặc chấp nhận phát sinh phí. Hạn mức Realtime và Workers là hai sản phẩm riêng; free allowance không đồng nghĩa có hard cap tự dừng.
 3. Giữ uid và secret của key. Local: copy .dev.vars.example thành .dev.vars, điền TURN_KEY_ID và TURN_KEY_API_TOKEN. Không dùng NEXT_PUBLIC_*; không commit key. .env.local cũ của Metered không còn được mã TURN sử dụng.
 4. Chạy npm run check:cloudflare để build web và kiểm tra bundle Worker; npm run preview:cloudflare để chạy local trên Wrangler/workerd.
-5. Deploy bằng npm run deploy:cloudflare. Nếu đây là Worker mới chưa có secrets, API trả 503 cho tới khi đặt secrets. Chỉ chia sẻ URL chơi khi API và test relay đã qua.
+5. Deploy tự động khi push lên main (xem mục Deploy tự động); deploy tay vẫn dùng được bằng npm run deploy:cloudflare. Nếu đây là Worker mới chưa có secrets, API trả 503 cho tới khi đặt secrets. Chỉ chia sẻ URL chơi khi API và test relay đã qua.
 6. Đặt hai secret bằng wrangler secret put TURN_KEY_ID và wrangler secret put TURN_KEY_API_TOKEN (nhập kín khi CLI hỏi), hoặc dashboard Worker → Settings → Variables and Secrets. Giá trị API token là secret của TURN key, không phải token quản trị toàn account.
 7. API gọi POST https://rtc.live.cloudflare.com/v1/turn/keys/<uid>/credentials/generate-ice-servers với Bearer token phía server và TTL 86400 giây. Browser chỉ nhận credentials có hạn. Phiên vượt TTL chưa có refresh tự động.
-8. Giữ Vercel hiện tại cho tới khi test URL workers.dev đạt. Chưa thay DNS/domain chính nếu chưa chốt. Push GitHub không tự triển khai Workers cho tới khi cấu hình Workers Builds/Git integration; cấu hình hiện tại hỗ trợ deploy bằng Wrangler.
+8. Vercel đã ngừng dùng: vercel.json tắt deploy theo Git. Chưa thay DNS/domain chính nếu chưa chốt.
+
+## Deploy tự động
+
+`.github/workflows/deploy.yml` chạy typecheck, lint, test và build cho mọi PR. Khi push hoặc merge vào main, nếu các bước đó qua thì chạy `wrangler deploy` lên Worker khogametuoitho. Có thể chạy lại tay ở tab Actions (workflow_dispatch).
+
+Cần trong GitHub repo (Settings → Secrets and variables → Actions):
+
+- Variable `CLOUDFLARE_ACCOUNT_ID`: ID account Cloudflare sở hữu Worker.
+- Secret `CLOUDFLARE_API_TOKEN`: tạo ở Cloudflare dashboard → My Profile → API Tokens → Create Token → mẫu "Edit Cloudflare Workers", giới hạn vào đúng account này. Không commit token.
+
+TURN_KEY_ID và TURN_KEY_API_TOKEN vẫn là Worker secrets trên Cloudflare; deploy không ghi đè chúng. Environment `production` trên GitHub có thể bật required reviewers nếu muốn duyệt trước mỗi lần deploy.
 
 ## Kiểm tra
 
@@ -45,4 +56,5 @@ Website dùng Next.js static export trong out/. Cloudflare Worker phục vụ as
 - Test Brave production với cả host và guest có relay=1: tạo phòng, join, ready hai chiều và bắt đầu trận đạt. Hai HUD nhận cùng thời gian 89 giây. Mã phòng không tồn tại trả thông báo lỗi, cho phép thử lại.
 - Chưa test hai thiết bị vật lý khác mạng. Analytics dashboard vẫn hiện No data tại thời điểm kiểm tra; không có số liệu GB đo được để suy ra quota thực tế.
 - Sửa tương thích runtime: dùng redirect=manual và từ chối response không thành công; redirect=error chưa bật mặc định với compatibility_date hiện tại. Không tự chuyển bearer token sang origin khác.
-- Dùng URL Workers để chơi. Domain Vercel cũ chưa được chuyển hướng. Workers Builds/Git integration chưa cấu hình; deploy hiện qua npm run deploy:cloudflare.
+- Dùng URL Workers để chơi. Domain Vercel cũ chưa được chuyển hướng.
+- Từ 2026-12-06: GitHub Actions tự deploy Workers khi push main; Vercel ngừng deploy theo Git (vercel.json).
