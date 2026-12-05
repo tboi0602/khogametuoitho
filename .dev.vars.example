@@ -1,0 +1,5 @@
+# Local Wrangler secrets: copy to .dev.vars and fill in privately.
+# Production: wrangler secret put TURN_KEY_ID / TURN_KEY_API_TOKEN.
+# Never put these in NEXT_PUBLIC_* variables or wrangler.jsonc.
+TURN_KEY_ID=
+TURN_KEY_API_TOKEN=
