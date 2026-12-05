@@ -34,3 +34,15 @@ Website dùng Next.js static export trong out/. Cloudflare Worker phục vụ as
 - https://developers.cloudflare.com/realtime/turn/faq/
 - https://developers.cloudflare.com/workers/static-assets/
 - https://developers.cloudflare.com/workers/platform/pricing/
+
+## Production 2026-12-06
+
+- URL: https://khogametuoitho.vinh-vo28022005.workers.dev
+- Cloudflare Realtime đã được chủ tài khoản kích hoạt thủ công. TURN key lưu trong Worker secrets TURN_KEY_ID và TURN_KEY_API_TOKEN; không nằm trong Git hoặc assets.
+- Worker version kiểm thử: 5a9d003e-ef80-44bc-98e7-6dcc3793f194. Workers hosting chưa nâng cấp sang Paid; Realtime có billing theo sử dụng vượt allowance do chủ tài khoản đã chấp nhận.
+- Checkout triển khai riêng dùng UI ổn định từ Git; không bao gồm thay đổi gameplay chưa commit của chat UI. 25/25 unit test, lint, static build và dry-run đạt. Worker 1.27 KiB gzip sau bản sửa runtime.
+- API production trả 200 với cấu hình STUN/TURN Cloudflare; trang chủ, /play/ và /games/tank-maze/ trả 200. Quét 43 assets dạng văn bản không thấy TURN secret.
+- Test Brave production với cả host và guest có relay=1: tạo phòng, join, ready hai chiều và bắt đầu trận đạt. Hai HUD nhận cùng thời gian 89 giây. Mã phòng không tồn tại trả thông báo lỗi, cho phép thử lại.
+- Chưa test hai thiết bị vật lý khác mạng. Analytics dashboard vẫn hiện No data tại thời điểm kiểm tra; không có số liệu GB đo được để suy ra quota thực tế.
+- Sửa tương thích runtime: dùng redirect=manual và từ chối response không thành công; redirect=error chưa bật mặc định với compatibility_date hiện tại. Không tự chuyển bearer token sang origin khác.
+- Dùng URL Workers để chơi. Domain Vercel cũ chưa được chuyển hướng. Workers Builds/Git integration chưa cấu hình; deploy hiện qua npm run deploy:cloudflare.

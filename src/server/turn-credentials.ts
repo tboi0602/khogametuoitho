@@ -14,7 +14,9 @@ export async function getTurnCredentials(env: TurnEnv): Promise<Response> {
       body: JSON.stringify({ ttl: 86400 }),
       cache: "no-store",
       signal: AbortSignal.timeout(5_000),
-      redirect: "error",
+      // Workers before 2026-12-22 do not enable redirect:"error" by default.
+      // Manual keeps the bearer token on the fixed origin; redirects fail !ok below.
+      redirect: "manual",
     });
     if (!response.ok) throw new Error("TURN_UPSTREAM_ERROR");
     const body: unknown = await response.json();

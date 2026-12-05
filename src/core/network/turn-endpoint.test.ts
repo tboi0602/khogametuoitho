@@ -22,7 +22,7 @@ describe("Cloudflare TURN credentials", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(await response.text()).not.toContain("server-secret");
     expect(fetchMock).toHaveBeenCalledWith("https://rtc.live.cloudflare.com/v1/turn/keys/test-key/credentials/generate-ice-servers", expect.objectContaining({
-      method: "POST", headers: { Authorization: "Bearer server-secret", "Content-Type": "application/json" }, body: '{"ttl":86400}',
+      method: "POST", headers: { Authorization: "Bearer server-secret", "Content-Type": "application/json" }, body: '{"ttl":86400}', redirect: "manual",
     }));
   });
   it("handles provider errors without leaking secrets", async () => {
