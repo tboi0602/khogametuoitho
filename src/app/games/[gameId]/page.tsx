@@ -55,10 +55,16 @@ export default async function GamePage({ params }: { params: Promise<{ gameId: s
         </div>
       </section>
 
-      <section className="rules-grid">
-        <article><Keyboard size={30} /><h2>Điều khiển</h2><p>WASD để di chuyển, Space để bắn. Người chơi thứ hai dùng phím mũi tên và Enter ở chế độ local.</p></article>
-        <article><Crosshair size={30} /><h2>Luật thắng</h2><p>Mỗi vòng, xe sống cuối nhận 1 điểm. Hai xe bị hạ cùng tick thì vòng hòa. Ai đạt 5 điểm trước sẽ thắng.</p></article>
-        <article><ShareNetwork size={30} /><h2>Chơi online</h2><p>Host giữ trạng thái chính. Khách gửi thao tác và nhận snapshot qua kết nối WebRTC trực tiếp.</p></article>
+      <section className="game-instructions" aria-labelledby="instructions-title">
+        <div className="detail-section-heading">
+          <p className="kicker">Hướng dẫn trong game</p>
+          <h2 id="instructions-title">Cách chơi Tank Maze</h2>
+        </div>
+        <div className="rules-grid">
+          <article><Keyboard size={30} /><h3>Điều khiển</h3><p>WASD để di chuyển, Space để bắn. Người chơi thứ hai dùng phím mũi tên và Enter ở chế độ local.</p></article>
+          <article><Crosshair size={30} /><h3>Luật thắng</h3><p>Mỗi vòng, xe sống cuối nhận 1 điểm. Hai xe bị hạ cùng tick thì vòng hòa. Ai đạt 5 điểm trước sẽ thắng.</p></article>
+          <article><ShareNetwork size={30} /><h3>Chơi online</h3><p>Host giữ trạng thái chính. Khách gửi thao tác và nhận snapshot qua kết nối WebRTC trực tiếp.</p></article>
+        </div>
       </section>
       <section className="controls-strip">
         <div><span>Di chuyển</span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
