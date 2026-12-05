@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LASER_FLASH_SECONDS, traceLaser } from "./laser";
 import { tankMazeRules } from "./rules";
-import { detectSounds, soundSnapshot } from "./audio";
+import { detectSounds, soundSnapshot } from "../client/audio";
 
 function setup() {
   const state = tankMazeRules.create({ matchId: "laser", players: [{ id: "p1", name: "P1", seat: 0 }, { id: "p2", name: "P2", seat: 1 }], settings: { seed: 42, roundSeconds: 90 }, random: Math.random });

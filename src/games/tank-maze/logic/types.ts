@@ -12,7 +12,7 @@ export type TankInput = {
   fire: boolean;
 };
 
-export type WeaponKind = "laser" | "shotgun" | "gatling" | "homing" | "frag" | "mine" | "remote" | "deathray";
+export type WeaponKind = "laser" | "shotgun" | "gatling" | "homing" | "frag" | "mine" | "deathray";
 export type Pickup = Vec2 & { id: number; kind: WeaponKind };
 export type LaserBeam = { id: number; ownerId: string; points: Vec2[]; age: number; kind?: "laser" | "deathray" };
 export type Mine = Vec2 & { id: number; ownerId: string; age: number; triggeredBy: string | null; triggerX: number; triggerY: number };

@@ -16,7 +16,7 @@ function setup(weapon: WeaponKind | null) {
 }
 
 describe("barrel and thin-wall collision", () => {
-  it.each([null, "laser", "shotgun", "gatling", "homing", "frag", "remote"] as const)("does not spawn %s shots beyond a wall inside the barrel", (weapon) => {
+  it.each([null, "laser", "shotgun", "gatling", "homing", "frag"] as const)("does not spawn %s shots beyond a wall inside the barrel", (weapon) => {
     const state = setup(weapon);
     tankMazeRules.apply(state, "p0", { seq: 1, forward: false, backward: false, turnLeft: false, turnRight: false, fire: true }, 0);
     tankMazeRules.step(state, 1 / 60, 0);
@@ -37,8 +37,8 @@ describe("barrel and thin-wall collision", () => {
     expect(barrelClear(state.maze, 100, 100, 0)).toBe(false);
   });
 
-  it("allows P2 to move while firing both missile types", () => {
-    for (const weapon of ["homing", "remote"] as const) {
+  it("allows P2 to move while firing a missile", () => {
+    for (const weapon of ["homing"] as const) {
       const state = setup(null); state.maze.walls = state.maze.walls.slice(0, 4);
       Object.assign(state.tanks[1], { x: 400, y: 200, angle: 0, weapon, ammo: 2, cooldown: 0 });
       tankMazeRules.apply(state, "p1", { seq: 1, forward: true, backward: false, turnLeft: false, turnRight: false, fire: true }, 0);

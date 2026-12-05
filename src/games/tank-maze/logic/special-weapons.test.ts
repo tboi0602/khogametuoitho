@@ -68,21 +68,6 @@ describe("classic special weapons", () => {
     expect(state.blasts).toHaveLength(1);
   });
 
-  it("steers the RC missile while allowing the tank to drive forward and releases control on expiry", () => {
-    const { state, step } = setup("remote");
-    step({ fire: true });
-    const tank = { x: state.tanks[0].x, y: state.tanks[0].y, angle: state.tanks[0].angle };
-    step({ forward: true, turnRight: true, fire: true }, 10);
-    expect(state.tanks[0]).toMatchObject({ y: tank.y, angle: tank.angle });
-    expect(state.tanks[0].x).toBeGreaterThan(tank.x);
-    expect(state.bullets).toHaveLength(1);
-    expect(state.bullets[0].vy).toBeGreaterThan(0);
-    state.bullets[0].age = 7;
-    step(); step({ forward: true });
-    expect(state.tanks[0].weapon).toBeNull();
-    expect(state.tanks[0].x).toBeGreaterThan(tank.x);
-  });
-
   it("charges the death ray, locks the tank and hits all tanks across interior walls", () => {
     const { state, step } = setup("deathray");
     state.tanks[2].x = 700; state.tanks[2].y = 200;

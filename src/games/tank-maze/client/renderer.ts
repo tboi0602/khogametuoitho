@@ -1,12 +1,13 @@
-import type { TankMazeView, WeaponKind } from "./types";
-import { DEATH_RAY_FLASH_SECONDS, LASER_FLASH_SECONDS, traceDeathRay, traceLaser } from "./laser";
+import { SEAT_COLORS } from "@/core/room/room";
+import type { TankMazeView, WeaponKind } from "../logic/types";
+import { DEATH_RAY_FLASH_SECONDS, LASER_FLASH_SECONDS, traceDeathRay, traceLaser } from "../logic/laser";
 
 const COLORS = {
   floor: "#e7e7e7",
   grid: "rgba(232,236,220,.045)",
   wall: "#626262",
   wallEdge: "#4b5144",
-  players: ["#e31c17", "#20c51a", "#153ddb"],
+  players: SEAT_COLORS,
   bullet: "#252525",
 };
 
@@ -47,9 +48,6 @@ function drawWeaponIcon(context: CanvasRenderingContext2D, kind: WeaponKind) {
   } else if (kind === "deathray") {
     for (const y of [-7, 0, 7]) { context.beginPath(); context.moveTo(-11, y); context.lineTo(7, y); context.stroke(); }
     context.beginPath(); context.moveTo(3, -11); context.lineTo(12, 0); context.lineTo(3, 11); context.stroke();
-  } else if (kind === "remote") {
-    context.fillRect(-3, -10, 6, 20);
-    for (const radius of [6, 11]) { context.beginPath(); context.arc(1, -1, radius, -Math.PI / 2, Math.PI / 3); context.stroke(); }
   } else {
     context.moveTo(0, -12); context.bezierCurveTo(10, -3, 6, 5, 4, 8);
     context.lineTo(-4, 8); context.bezierCurveTo(-6, 5, -10, -3, 0, -12); context.fill();
@@ -109,7 +107,7 @@ export function renderTankMaze(context: CanvasRenderingContext2D, view: TankMaze
   }
 
   for (const bullet of view.bullets) {
-    if (bullet.kind !== "remote" && bullet.kind !== "homing") continue;
+    if (bullet.kind !== "homing") continue;
     const trail = fx.missileTrails.get(bullet.id) ?? [];
     const last = trail.at(-1);
     if (animate && (!last || Math.hypot(last.x - bullet.x, last.y - bullet.y) > 4)) {
@@ -207,7 +205,7 @@ export function renderTankMaze(context: CanvasRenderingContext2D, view: TankMaze
       context.fillStyle = "#252525"; context.strokeStyle = "#777"; context.lineWidth = 1;
       context.beginPath(); context.arc(0, 0, 6.5, 0, Math.PI * 2); context.fill(); context.stroke();
       context.fillStyle = "#b4b4b4"; context.beginPath(); context.arc(-2, -2, 1.7, 0, Math.PI * 2); context.fill();
-    } else if (bullet.kind === "homing" || bullet.kind === "remote") {
+    } else if (bullet.kind === "homing") {
       context.fillStyle = "#e68522";
       context.beginPath(); context.moveTo(-7, -3); context.lineTo(-19, 0); context.lineTo(-7, 3); context.fill();
       context.fillStyle = "#414b55";

@@ -5,6 +5,15 @@ import { tankMazeRules } from "./rules";
 const players = [{ id: "p1", name: "Minh", seat: 0 }, { id: "p2", name: "Lan", seat: 1 }];
 
 describe("Tank Maze", () => {
+  it("gives up to ten players their own spawn room and rejects an eleventh", () => {
+    const ten = Array.from({ length: 10 }, (_, seat) => ({ id: `p${seat}`, name: `P${seat}`, seat }));
+    for (const seed of [1, 2, 3, 99, 4242]) {
+      const state = tankMazeRules.create({ matchId: "ten", players: ten, settings: { roundSeconds: 90, seed }, random: Math.random });
+      expect(new Set(state.tanks.map((tank) => `${tank.x},${tank.y}`)).size).toBe(10);
+    }
+    expect(() => tankMazeRules.create({ matchId: "eleven", players: [...ten, { id: "p10", name: "P10", seat: 10 }], settings: { roundSeconds: 90, seed: 1 }, random: Math.random })).toThrow();
+  });
+
   it("supports a three-player round and awards only the last survivor", () => {
     const state = tankMazeRules.create({ matchId: "three", players: [...players, { id: "p3", name: "P3", seat: 2 }], settings: { roundSeconds: 90, seed: 2 }, random: Math.random });
     expect(state.tanks).toHaveLength(3);

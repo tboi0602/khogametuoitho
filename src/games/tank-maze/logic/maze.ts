@@ -12,10 +12,12 @@ export function seededRandom(seed: number) {
 }
 
 // The seed is shared with the other player; each match and round gets a new one.
-export function createMaze(seed: number, columns?: number, rows?: number, cellSize = 80): Maze {
+export function createMaze(seed: number, columns?: number, rows?: number, cellSize = 80, spawnCount = 3): Maze {
   const random = seededRandom(seed);
-  const cols = columns ?? 4 + Math.floor(random() * 7);
-  const rowCount = rows ?? 4 + Math.floor(random() * 7);
+  // Bigger rooms need more cells so every tank gets its own spawn room.
+  const min = Math.max(4, Math.ceil(Math.sqrt(spawnCount * 3)));
+  const cols = columns ?? min + Math.floor(random() * (11 - min));
+  const rowCount = rows ?? min + Math.floor(random() * (11 - min));
   const width = cols * cellSize;
   const height = rowCount * cellSize;
   const thickness = 5;
@@ -65,7 +67,7 @@ export function createMaze(seed: number, columns?: number, rows?: number, cellSi
     angle: random() * Math.PI * 2,
   }));
   const spawns = [cells.splice(Math.floor(random() * cells.length), 1)[0]];
-  while (spawns.length < 3) {
+  while (spawns.length < spawnCount) {
     // Pick a distant free room for each tank without fixing it to a corner.
     cells.sort((a, b) => Math.min(...spawns.map((p) => Math.hypot(b.x - p.x, b.y - p.y))) - Math.min(...spawns.map((p) => Math.hypot(a.x - p.x, a.y - p.y))));
     const choice = Math.floor(random() * Math.max(1, Math.floor(cells.length / 5)));

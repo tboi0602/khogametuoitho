@@ -4,10 +4,6 @@ import { circleHitsWall } from "./maze";
 import { muzzlePosition } from "./physics";
 import type { Tank, TankInput, TankMazeState } from "./types";
 
-export function controlledMissile(state: TankMazeState, tank: Tank) {
-  return state.bullets.find((bullet) => bullet.ownerId === tank.playerId && bullet.kind === "remote");
-}
-
 export function tankLocked(tank: Tank) {
   return tank.weapon === "deathray" && tank.charge > 0;
 }
@@ -51,10 +47,10 @@ export function fireSpecial(state: TankMazeState, tank: Tank, input: TankInput, 
     }
     return true;
   }
-  if (kind === "frag" || kind === "remote") {
+  if (kind === "frag") {
     const active = state.bullets.find((bullet) => bullet.ownerId === tank.playerId && bullet.kind === kind && !bullet.fragment);
     if (active) {
-      if (kind === "frag" && pressed && active.age > .12) {
+      if (pressed && active.age > .12) {
         state.bullets = state.bullets.filter((bullet) => bullet.id !== active.id);
         explode(state, tank.playerId, active.x, active.y);
         tank.weapon = null; tank.cooldown = .3;
@@ -65,8 +61,7 @@ export function fireSpecial(state: TankMazeState, tank: Tank, input: TankInput, 
       const muzzle = muzzlePosition(tank, state.maze, 5);
       if (muzzle) {
         const { x, y } = muzzle;
-        const speed = kind === "frag" ? 125 : 155;
-        state.bullets.push({ id: state.nextBulletId++, ownerId: tank.playerId, x, y, vx: Math.cos(tank.angle) * speed, vy: Math.sin(tank.angle) * speed, age: 0, kind });
+        state.bullets.push({ id: state.nextBulletId++, ownerId: tank.playerId, x, y, vx: Math.cos(tank.angle) * 125, vy: Math.sin(tank.angle) * 125, age: 0, kind });
         tank.ammo = 0; tank.cooldown = .3;
       }
     }
