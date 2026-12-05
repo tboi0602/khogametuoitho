@@ -1,0 +1,34 @@
+import type { Tank, TankInput, Vec2 } from "../logic/types";
+
+export type ControlScheme = "wasd" | "arrows" | "mouse";
+
+export const CONTROL_SCHEMES: Record<ControlScheme, { label: string; move: string; fire: string }> = {
+  wasd: { label: "WASD", move: "W A S D", fire: "Space" },
+  arrows: { label: "Mũi tên", move: "↑ ↓ ← →", fire: "Enter" },
+  mouse: { label: "Chuột", move: "Xe chạy theo con trỏ", fire: "Click" },
+};
+export const CONTROL_KINDS = Object.keys(CONTROL_SCHEMES) as ControlScheme[];
+
+// [forward, backward, left, right, ...fire]
+const KEYS = {
+  wasd: ["KeyW", "KeyS", "KeyA", "KeyD", "Space"],
+  arrows: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "KeyM"],
+};
+export const CONTROL_KEYS = [...KEYS.wasd, ...KEYS.arrows];
+
+export function keyboardInput(keys: Set<string>, scheme: "wasd" | "arrows", seq: number): TankInput {
+  const [forward, backward, left, right, ...fire] = KEYS[scheme];
+  return { seq, forward: keys.has(forward), backward: keys.has(backward), turnLeft: keys.has(left), turnRight: keys.has(right), fire: fire.some((key) => keys.has(key)) };
+}
+
+export function mouseInput(tank: Tank, target: Vec2 | null, fire: boolean, seq: number): TankInput {
+  const angle = target ? Math.atan2(target.y - tank.y, target.x - tank.x) - tank.angle : 0;
+  const delta = Math.atan2(Math.sin(angle), Math.cos(angle));
+  const distant = Boolean(target && Math.hypot(target.x - tank.x, target.y - tank.y) > 12);
+  return { seq, forward: distant && Math.abs(delta) < .6, backward: false, turnLeft: distant && delta < -.04, turnRight: distant && delta > .04, fire };
+}
+
+export function schemeInput(scheme: ControlScheme, keys: Set<string>, tank: Tank | undefined, mouse: Vec2 | null, seq: number): TankInput {
+  if (scheme !== "mouse") return keyboardInput(keys, scheme, seq);
+  return tank ? mouseInput(tank, mouse, keys.has("Mouse0"), seq) : { seq, forward: false, backward: false, turnLeft: false, turnRight: false, fire: false };
+}

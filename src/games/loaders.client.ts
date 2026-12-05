@@ -1,0 +1,9 @@
+import type { GameClientModule } from "@/core/game/client";
+import type { GameId } from "./catalog";
+
+type Loader = () => Promise<{ default: GameClientModule }>;
+
+// Each game is code-split; only the chosen one is downloaded on /play.
+export const gameLoaders: Partial<Record<GameId, Loader>> = {
+  "tank-maze": () => import("./tank-maze") as unknown as ReturnType<Loader>,
+};

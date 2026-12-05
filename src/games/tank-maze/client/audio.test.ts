@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { detectSounds, soundSnapshot, TankAudio } from "./audio";
-import { tankMazeRules } from "./rules";
+import { tankMazeRules } from "../logic/rules";
 
 function makeState() {
   return tankMazeRules.create({

@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { keyboardInput, mouseInput } from "./controls";
-import { tankMazeRules } from "./rules";
+import { keyboardInput, mouseInput, schemeInput } from "./controls";
+import { tankMazeRules } from "../logic/rules";
 
 describe("AZ controls", () => {
-  it("maps ESDF/Q and arrows/M without conflicting keyboard actions", () => {
-    const p1 = keyboardInput(new Set(["KeyE", "KeyF", "KeyQ"]), 0, 1, true);
-    expect(p1).toMatchObject({ forward: true, backward: false, turnLeft: false, turnRight: true, fire: true });
-    const p2 = keyboardInput(new Set(["ArrowDown", "ArrowLeft", "KeyM"]), 1, 2, true);
-    expect(p2).toMatchObject({ forward: false, backward: true, turnLeft: true, turnRight: false, fire: true });
-    expect(keyboardInput(new Set(["KeyD"]), 0, 3, true)).toMatchObject({ backward: true, turnRight: false });
-    expect(keyboardInput(new Set(["KeyD"]), 0, 3, false)).toMatchObject({ backward: false, turnRight: true });
+  it("maps WASD/Space and arrows/Enter without conflicting keyboard actions", () => {
+    const keys = new Set(["KeyW", "KeyD", "Space", "ArrowDown", "ArrowLeft"]);
+    expect(keyboardInput(keys, "wasd", 1)).toMatchObject({ forward: true, backward: false, turnLeft: false, turnRight: true, fire: true });
+    expect(keyboardInput(keys, "arrows", 2)).toMatchObject({ forward: false, backward: true, turnLeft: true, turnRight: false, fire: false });
+    expect(keyboardInput(new Set(["Enter"]), "arrows", 3).fire).toBe(true);
+    expect(schemeInput("mouse", new Set(["Space", "Mouse0"]), undefined, null, 4)).toMatchObject({ forward: false, fire: false });
   });
 
   it("steers the mouse tank toward the cursor and stops at its destination", () => {

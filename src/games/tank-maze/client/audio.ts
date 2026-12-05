@@ -1,10 +1,10 @@
-import type { TankMazeView, WeaponKind } from "./types";
+import type { TankMazeView, WeaponKind } from "../logic/types";
 
 export type GameSound = "shot" | WeaponKind | "charge" | "bounce" | "pickup" | "explosion" | "round" | "win" | "crate" | "fragment-hit" | "lockon";
 
 const ORIGINAL_SOUNDS: Partial<Record<GameSound, string>> = {
   shot: "soundBullet.mp3", laser: "soundLaser.mp3", shotgun: "soundFragment.mp3",
-  gatling: "soundGatlingShot.mp3", homing: "soundHomingFire.mp3", remote: "soundHoming.mp3",
+  gatling: "soundGatlingShot.mp3", homing: "soundHomingFire.mp3",
   frag: "soundFragBomb.mp3", mine: "load.wav", deathray: "soundDeathRayFire.mp3",
   charge: "soundDeathRayCharge.mp3", bounce: "pingpong.mp3", pickup: "load.wav",
   explosion: "explosion3.mp3", round: "crateSpawn.mp3",
@@ -252,7 +252,6 @@ export class TankAudio {
       case "shotgun": this.burst(.22, .65, 2400); this.tone(100, 35, .2, .5); break;
       case "gatling": this.burst(.045, .25, 2200); this.tone(180, 60, .055, .2, 0, "square"); break;
       case "homing": this.burst(.35, .35, 900); this.tone(160, 600, .3, .18, 0, "sawtooth"); break;
-      case "remote": this.burst(.3, .3, 1100); this.tone(180, 420, .25, .2, 0, "sawtooth"); break;
       case "frag": this.tone(100, 35, .18, .4); this.burst(.08, .25, 750); break;
       case "mine": this.tone(420, 220, .07, .2, 0, "square"); break;
       case "charge": this.tone(100, 750, .7, .1, 0, "triangle"); break;
