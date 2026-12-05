@@ -1,0 +1,50 @@
+import type { Player } from "@/core/game/contracts";
+
+const ROOM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+export type RoomPhase = "waiting" | "synchronizing" | "countdown" | "playing" | "paused" | "finished" | "closed";
+
+export type RoomMember = Player & { ready: boolean; host: boolean; connected: boolean };
+
+export type RoomState = {
+  code: string;
+  sessionId: string;
+  gameId: string;
+  phase: RoomPhase;
+  maxPlayers: number;
+  members: RoomMember[];
+};
+
+export function randomId(prefix: string) {
+  return `${prefix}-${crypto.randomUUID()}`;
+}
+
+export function createRoomCode(length = 8) {
+  const values = new Uint8Array(length);
+  crypto.getRandomValues(values);
+  return Array.from(values, (value) => ROOM_ALPHABET[value % ROOM_ALPHABET.length]).join("");
+}
+
+export function normalizeRoomCode(value: string) {
+  return value.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 8);
+}
+
+export function hostPeerId(roomCode: string) {
+  return `kgt-prod-${normalizeRoomCode(roomCode).toLowerCase()}`;
+}
+
+export function canStartRoom(room: RoomState) {
+  return room.phase === "waiting" && room.members.length >= 2 && room.members.every((member) => member.ready && member.connected);
+}
+
+export function setReady(room: RoomState, playerId: string, ready: boolean): RoomState {
+  if (room.phase !== "waiting") return room;
+  return { ...room, members: room.members.map((member) => member.id === playerId ? { ...member, ready } : member) };
+}
+
+export function addMember(room: RoomState, member: RoomMember): RoomState {
+  if (room.phase !== "waiting") throw new Error("ROOM_STARTED");
+  if (room.members.length >= room.maxPlayers) throw new Error("ROOM_FULL");
+  if (room.members.some((item) => item.id === member.id)) return room;
+  return { ...room, members: [...room.members.map((item) => ({ ...item, ready: false })), member] };
+}
