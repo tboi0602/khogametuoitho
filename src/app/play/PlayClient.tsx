@@ -39,6 +39,8 @@ export default function PlayClient() {
   const hostRef = useRef<PeerHost | null>(null);
   const guestPeerRef = useRef<Peer | null>(null);
   const unsubscribeRef = useRef<Array<() => void>>([]);
+  const connectionAttemptRef = useRef<AbortController | null>(null);
+  const connectionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [gameStart, setGameStart] = useState<GameStart | null>(null);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -56,6 +58,10 @@ export default function PlayClient() {
   }, []);
 
   const cleanup = useCallback(() => {
+    connectionAttemptRef.current?.abort();
+    connectionAttemptRef.current = null;
+    if (connectionTimerRef.current) clearTimeout(connectionTimerRef.current);
+    connectionTimerRef.current = null;
     unsubscribeRef.current.forEach((unsubscribe) => unsubscribe());
     unsubscribeRef.current = [];
     transportRef.current?.close();
@@ -68,6 +74,26 @@ export default function PlayClient() {
   }, []);
 
   useEffect(() => cleanup, [cleanup]);
+
+  const beginConnection = () => {
+    cleanup();
+    roomRef.current = null;
+    setRoom(null);
+    const controller = new AbortController();
+    connectionAttemptRef.current = controller;
+    setError(""); setScreen("connecting");
+    connectionTimerRef.current = setTimeout(() => {
+      cleanup();
+      setError("Không nhận được phản hồi từ phòng sau 20 giây. Kiểm tra mã phòng, yêu cầu chủ phòng giữ tab mở rồi thử lại. Nếu vẫn lỗi, hãy thử mạng khác; kết nối trực tiếp có thể bị NAT hoặc tường lửa chặn.");
+      setScreen("error");
+    }, 20_000);
+    return controller.signal;
+  };
+
+  const finishConnection = () => {
+    if (connectionTimerRef.current) clearTimeout(connectionTimerRef.current);
+    connectionTimerRef.current = null;
+  };
 
   const persistName = (value: string) => {
     if (remember) localStorage.setItem("kgt-player-name", value);
@@ -90,18 +116,19 @@ export default function PlayClient() {
     const playerName = cleanName(name);
     if (!playerName) { setError("Hãy nhập tên trước khi tạo phòng."); return; }
     persistName(playerName);
-    setError(""); setScreen("connecting");
+    const signal = beginConnection();
     try {
       let code = createRoomCode();
       let host: PeerHost | null = null;
       for (let attempt = 0; attempt < 3 && !host; attempt += 1) {
-        try { host = await createPeerHost(hostPeerId(code)); }
+        try { host = await createPeerHost(hostPeerId(code), signal); }
         catch (cause) {
-          if (attempt === 2) throw cause;
+          if (signal.aborted || attempt === 2) throw cause;
           code = createRoomCode();
         }
       }
       if (!host) throw new Error("Không tạo được địa chỉ phòng.");
+      if (signal.aborted) { host.close(); return; }
       hostRef.current = host;
       const hostId = randomId("player");
       setPlayerId(hostId); setRoomCode(code);
@@ -112,25 +139,24 @@ export default function PlayClient() {
       setRoomBoth(initialRoomState);
 
       const stopConnections = host.onConnection((nextTransport) => {
-        if (roomRef.current && roomRef.current.members.length >= roomRef.current.maxPlayers) {
-          nextTransport.send({ type: "ERROR", protocol: PROTOCOL_VERSION, sessionId: roomRef.current.sessionId, payload: { code: "ROOM_FULL", message: "Phòng đã đủ người." } });
-          nextTransport.close();
-          return;
-        }
-        setTransport(nextTransport); transportRef.current = nextTransport;
         const stopMessages = nextTransport.subscribe((raw) => {
           const message = parseProtocolMessage(raw);
           const current = roomRef.current;
           if (!message || !current) return;
           if (message.type === "HELLO") {
             if (message.payload.gameId !== "tank-maze") return;
+            if (current.members.length >= current.maxPlayers || current.phase !== "waiting") {
+              nextTransport.send({ type: "ERROR", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: { code: "ROOM_FULL", message: "Phòng đã đủ người hoặc trận đã bắt đầu." } });
+              return;
+            }
+            setTransport(nextTransport); transportRef.current = nextTransport;
             const guest: RoomMember = { id: randomId("player"), name: cleanName(message.payload.name) || "Khách", seat: 1, ready: false, host: false, connected: true };
             const updated = addMember(current, guest);
             setRoomBoth(updated);
             nextTransport.send({ type: "WELCOME", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: { playerId: guest.id, resumeToken: randomId("resume"), room: updated } });
             nextTransport.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated });
           }
-          if (message.type === "SET_READY" && message.sessionId === current.sessionId) {
+          if (message.type === "SET_READY" && nextTransport === transportRef.current && message.sessionId === current.sessionId) {
             const guest = current.members.find((member) => !member.host);
             if (!guest) return;
             const updated = setReady(current, guest.id, message.payload.ready);
@@ -138,11 +164,12 @@ export default function PlayClient() {
             nextTransport.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated });
           }
         });
-        unsubscribeRef.current.push(stopMessages);
+        unsubscribeRef.current.push(stopMessages, () => nextTransport.close());
       });
       unsubscribeRef.current.push(stopConnections);
-      setScreen("lobby");
+      finishConnection(); setScreen("lobby");
     } catch (cause) {
+      if (signal.aborted) return;
       cleanup();
       setError(cause instanceof Error ? cause.message : "Không thể tạo phòng. Hãy thử lại.");
       setScreen("error");
@@ -155,18 +182,16 @@ export default function PlayClient() {
     if (!playerName) { setError("Hãy nhập tên trước khi vào phòng."); return; }
     if (code.length !== 8) { setError("Mã phòng cần đủ 8 ký tự."); return; }
     persistName(playerName);
-    setError(""); setScreen("connecting");
+    const signal = beginConnection();
     try {
-      const { peer, transport: nextTransport } = await connectToPeer(hostPeerId(code));
+      const { peer, transport: nextTransport } = await connectToPeer(hostPeerId(code), signal);
+      if (signal.aborted) { nextTransport.close(); peer.destroy(); return; }
       guestPeerRef.current = peer; transportRef.current = nextTransport; setTransport(nextTransport);
-      const stopStatus = nextTransport.subscribeStatus((status) => {
-        if (status === "connected") nextTransport.send({ type: "HELLO", protocol: PROTOCOL_VERSION, roomCode: code, payload: { name: playerName, gameId: "tank-maze" } });
-        if (status === "error" || status === "closed") { setError("Mất kết nối tới chủ phòng."); setScreen("error"); }
-      });
       const stopMessages = nextTransport.subscribe((raw) => {
         const message = parseProtocolMessage(raw);
         if (!message) return;
         if (message.type === "WELCOME") {
+          finishConnection();
           sessionStorage.setItem(`kgt-resume-${code}`, message.payload.resumeToken);
           setPlayerId(message.payload.playerId); setRoomBoth(message.payload.room); setScreen("lobby");
         }
@@ -177,11 +202,20 @@ export default function PlayClient() {
           setGameStart({ matchId: message.matchId, seed: message.payload.seed, players: current.members.map(({ id, name, seat }) => ({ id, name, seat })) as [Player, Player] });
           setScreen("game");
         }
-        if (message.type === "ERROR") { setError(message.payload.message); setScreen("error"); }
+        if (message.type === "ERROR") { cleanup(); setError(message.payload.message); setScreen("error"); }
       });
-      unsubscribeRef.current.push(stopStatus, stopMessages);
-    } catch {
-      cleanup(); setError("Không tìm thấy phòng hoặc kết nối đã hết hạn."); setScreen("error");
+      unsubscribeRef.current.push(stopMessages);
+      const stopStatus = nextTransport.subscribeStatus((status) => {
+        if (status === "connected") nextTransport.send({ type: "HELLO", protocol: PROTOCOL_VERSION, roomCode: code, payload: { name: playerName, gameId: "tank-maze" } });
+        if (status === "error" || status === "closed") {
+          cleanup(); setError("Không kết nối được tới chủ phòng. Kiểm tra mã phòng và đảm bảo chủ phòng vẫn mở tab. Nếu mã đúng, hãy thử lại hoặc đổi mạng."); setScreen("error");
+        }
+      });
+      if (signal.aborted) stopStatus();
+      else unsubscribeRef.current.push(stopStatus);
+    } catch (cause) {
+      if (signal.aborted) return;
+      cleanup(); setError(cause instanceof Error ? cause.message : "Không tìm thấy phòng hoặc kết nối đã hết hạn."); setScreen("error");
     }
   };
 

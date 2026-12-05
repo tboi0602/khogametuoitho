@@ -9,18 +9,25 @@ export type PeerHost = {
   close(): void;
 };
 
-class PeerTransport implements Transport {
+export class PeerTransport implements Transport {
   status: TransportStatus;
   private messageListeners = new Set<(message: unknown) => void>();
   private statusListeners = new Set<(status: TransportStatus) => void>();
 
-  constructor(private connection: DataConnection) {
+  constructor(private connection: DataConnection, private peer: Peer) {
     this.status = connection.open ? "connected" : "connecting";
     connection.on("open", () => this.setStatus("connected"));
     connection.on("data", (data) => this.messageListeners.forEach((listener) => listener(data)));
     connection.on("close", () => this.setStatus("closed"));
     connection.on("error", () => this.setStatus("error"));
+    peer.on("error", this.onPeerError);
+    peer.on("disconnected", this.onPeerDisconnected);
   }
+
+  private onPeerError = () => this.setStatus("error");
+  private onPeerDisconnected = () => {
+    if (this.status === "connecting") this.setStatus("error");
+  };
 
   private setStatus(status: TransportStatus) {
     this.status = status;
@@ -43,22 +50,43 @@ class PeerTransport implements Transport {
   }
 
   close() {
+    this.peer.off("error", this.onPeerError);
+    this.peer.off("disconnected", this.onPeerDisconnected);
+    this.statusListeners.clear();
     this.connection.close();
     this.messageListeners.clear();
     this.setStatus("closed");
   }
 }
 
-export async function createPeerHost(id: string): Promise<PeerHost> {
+export function waitForPeer(peer: Peer, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const finish = (error?: Error) => {
+      clearTimeout(timer);
+      peer.off("open", opened);
+      peer.off("error", failed);
+      signal?.removeEventListener("abort", aborted);
+      if (error) { peer.destroy(); reject(error); }
+      else resolve();
+    };
+    const opened = () => finish();
+    const failed = () => finish(new Error("Không kết nối được dịch vụ phòng. Hãy kiểm tra mạng và thử lại."));
+    const aborted = () => finish(new Error("Đã hủy kết nối."));
+    const timer = setTimeout(() => finish(new Error("Dịch vụ phòng không phản hồi. Hãy thử lại.")), 15_000);
+    peer.once("open", opened);
+    peer.once("error", failed);
+    signal?.addEventListener("abort", aborted, { once: true });
+    if (signal?.aborted) aborted();
+  });
+}
+
+export async function createPeerHost(id: string, signal?: AbortSignal): Promise<PeerHost> {
   const { default: Peer } = await import("peerjs");
   const peer = new Peer(id, { debug: 1 });
-  await new Promise<void>((resolve, reject) => {
-    peer.once("open", () => resolve());
-    peer.once("error", reject);
-  });
+  await waitForPeer(peer, signal);
   const handlers = new Set<(transport: Transport, connection: DataConnection) => void>();
   peer.on("connection", (connection) => {
-    const transport = new PeerTransport(connection);
+    const transport = new PeerTransport(connection, peer);
     handlers.forEach((handler) => handler(transport, connection));
   });
   return {
@@ -68,14 +96,11 @@ export async function createPeerHost(id: string): Promise<PeerHost> {
   };
 }
 
-export async function connectToPeer(id: string): Promise<{ peer: Peer; transport: Transport }> {
+export async function connectToPeer(id: string, signal?: AbortSignal): Promise<{ peer: Peer; transport: Transport }> {
   const { default: Peer } = await import("peerjs");
   const peer = new Peer({ debug: 1 });
-  await new Promise<void>((resolve, reject) => {
-    peer.once("open", () => resolve());
-    peer.once("error", reject);
-  });
+  await waitForPeer(peer, signal);
   const connection = peer.connect(id, { reliable: true, serialization: "json" });
-  const transport = new PeerTransport(connection);
+  const transport = new PeerTransport(connection, peer);
   return { peer, transport };
 }
