@@ -13,7 +13,7 @@ Guest đăng ký nhận message trước khi gửi `HELLO`. Lỗi PeerJS trong l
 
 Chờ signaling tối đa 15 giây; toàn bộ lần tạo/vào phòng (kể cả chờ `WELCOME`) tối đa 20 giây. Hết hạn hoặc hủy bằng nút đóng sẽ dọn listener, timer, connection và peer. Kết quả đến muộn của lần đã hủy không được đưa người chơi trở lại phòng chờ. Người chơi có thể sửa mã và bấm `Vào phòng` để thử lại.
 
-Các giới hạn này ngăn màn hình chờ vô hạn, không thay thế TURN: nếu NAT hoặc tường lửa chặn WebRTC trực tiếp, kết nối vẫn có thể thất bại và hiển thị hướng dẫn thử lại/đổi mạng.
+Trước signaling, cả host và guest lấy ICE từ `/api/ice-servers/` (chờ tối đa 8 giây ở client, 5 giây phía provider). Tổng thời gian tạo/vào phòng vẫn giới hạn 20 giây. TURN hỗ trợ relay khi mạng không cho kết nối trực tiếp; cần cấu hình credentials theo [hướng dẫn TURN](turn-setup.md).
 
 ## Phòng
 

@@ -2,6 +2,7 @@
 
 import type { DataConnection, Peer } from "peerjs";
 import type { Transport, TransportStatus } from "./transport";
+import { loadRtcConfiguration } from "./ice-config";
 
 export type PeerHost = {
   peer: Peer;
@@ -81,8 +82,9 @@ export function waitForPeer(peer: Peer, signal?: AbortSignal): Promise<void> {
 }
 
 export async function createPeerHost(id: string, signal?: AbortSignal): Promise<PeerHost> {
+  const config = await loadRtcConfiguration(signal);
   const { default: Peer } = await import("peerjs");
-  const peer = new Peer(id, { debug: 1 });
+  const peer = new Peer(id, { debug: 1, config });
   await waitForPeer(peer, signal);
   const handlers = new Set<(transport: Transport, connection: DataConnection) => void>();
   peer.on("connection", (connection) => {
@@ -97,8 +99,9 @@ export async function createPeerHost(id: string, signal?: AbortSignal): Promise<
 }
 
 export async function connectToPeer(id: string, signal?: AbortSignal): Promise<{ peer: Peer; transport: Transport }> {
+  const config = await loadRtcConfiguration(signal);
   const { default: Peer } = await import("peerjs");
-  const peer = new Peer({ debug: 1 });
+  const peer = new Peer({ debug: 1, config });
   await waitForPeer(peer, signal);
   const connection = peer.connect(id, { reliable: true, serialization: "json" });
   const transport = new PeerTransport(connection, peer);

@@ -1,6 +1,6 @@
 # Kho Game Tuổi Thơ
 
-Game hub chạy trên Next.js App Router, ưu tiên static deployment. Bản hiện tại có Tank Maze local hoàn chỉnh và luồng phòng online hai người qua PeerJS/WebRTC.
+Game hub chạy trên Next.js App Router. Trang game được dựng tĩnh; API cấp cấu hình TURN chạy phía server để giữ kín API key. Tank Maze dùng PeerJS/WebRTC cho phòng online hai người.
 
 ## Chạy dự án
 
@@ -22,7 +22,7 @@ pnpm test
 pnpm build
 ```
 
-`pnpm build` tạo static export trong thư mục `out/`. Có thể đưa thư mục này lên Vercel, Cloudflare Pages hoặc bất kỳ static host nào.
+`pnpm build` tạo bản Next.js trong `.next/`; chạy bằng `pnpm start` hoặc deploy bằng preset Next.js trên Vercel. Không dùng static export `out/` vì online cần API TURN. Xem [cấu hình TURN](docs/turn-setup.md) trước khi bật online.
 
 ## Luồng đã có
 
@@ -36,7 +36,7 @@ pnpm build
 
 ## Giới hạn hiện tại
 
-- P2P phụ thuộc mạng thực tế và PeerJS Cloud signaling. Chưa cấu hình TURN riêng.
+- Online cần cấu hình Metered TURN trên server; PeerJS Cloud vẫn xử lý signaling. Chưa xác nhận trên hai thiết bị khác mạng cho tới khi có credentials và kiểm tra relay thực tế.
 - Host đóng tab sẽ kết thúc phiên; chưa có host migration.
 - Resume token được cấp nhưng luồng reconnect 30 giây chưa hoàn thiện đầy đủ.
 - Caro và Tiến Lên mới có trong catalog ở trạng thái đang phát triển.

@@ -1,6 +1,6 @@
 # Giới hạn đã biết
 
-- Không có TURN riêng nên một số cặp NAT/firewall có thể không nối được.
+- Đã tích hợp Metered TURN nhưng cần biến môi trường server; chưa có kiểm chứng relay thực tế khi chưa cấp credentials. TURN không thay thế signaling và không bảo đảm vượt mọi tường lửa.
 - Không có backend authoritative, phù hợp nhóm tin cậy nhỏ.
 - Host mất state thì phiên kết thúc.
 - Resume token đã có trong handshake nhưng chưa có state machine reconnect đủ 30 giây.
