@@ -12,7 +12,15 @@ export type TankInput = {
   fire: boolean;
 };
 
+export type WeaponKind = "laser" | "shotgun" | "gatling" | "homing" | "frag" | "mine" | "remote" | "deathray";
+export type Pickup = Vec2 & { id: number; kind: WeaponKind };
+export type LaserBeam = { id: number; ownerId: string; points: Vec2[]; age: number; kind?: "laser" | "deathray" };
+export type Mine = Vec2 & { id: number; ownerId: string; age: number; triggeredBy: string | null; triggerX: number; triggerY: number };
+export type Blast = Vec2 & { id: number; ownerId: string; age: number };
+
 export type Tank = {
+  weapon: WeaponKind | null;
+  ammo: number;
   playerId: string;
   seat: number;
   name: string;
@@ -21,9 +29,12 @@ export type Tank = {
   angle: number;
   alive: boolean;
   cooldown: number;
+  triggerHeld: boolean;
+  charge: number;
 };
 
 export type Bullet = {
+  kind?: WeaponKind;
   id: number;
   ownerId: string;
   x: number;
@@ -31,6 +42,9 @@ export type Bullet = {
   vx: number;
   vy: number;
   age: number;
+  fragment?: boolean;
+  stopped?: boolean;
+  targetSeat?: number;
 };
 
 export type Maze = {
@@ -42,7 +56,7 @@ export type Maze = {
   spawns: Array<Vec2 & { angle: number }>;
 };
 
-export type TankMazeSettings = { targetScore: number; roundSeconds: number; seed: number };
+export type TankMazeSettings = { roundSeconds: number; seed: number };
 
 export type TankMazeState = {
   matchId: string;
@@ -53,12 +67,18 @@ export type TankMazeState = {
   phase: "playing" | "round-end" | "finished" | "paused";
   tanks: Tank[];
   bullets: Bullet[];
+  lasers: LaserBeam[];
+  mines: Mine[];
+  blasts: Blast[];
   scores: Record<string, number>;
   inputs: Record<string, TankInput>;
   roundTime: number;
   nextRoundIn: number;
   nextBulletId: number;
+  pickups: Pickup[];
+  pickupTimer: number;
+  nextPickupId: number;
   result: GameResult | null;
 };
 
-export type TankMazeView = Pick<TankMazeState, "matchId" | "maze" | "round" | "phase" | "tanks" | "bullets" | "scores" | "roundTime" | "result">;
+export type TankMazeView = Pick<TankMazeState, "matchId" | "maze" | "round" | "phase" | "tanks" | "bullets" | "lasers" | "mines" | "blasts" | "scores" | "roundTime" | "result" | "pickups">;
