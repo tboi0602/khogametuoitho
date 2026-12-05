@@ -11,56 +11,67 @@ export function seededRandom(seed: number) {
   };
 }
 
-export function createMaze(seed: number, columns = 10, rows = 7, cellSize = 40): Maze {
+// The seed is shared with the other player; each match and round gets a new one.
+export function createMaze(seed: number, columns?: number, rows?: number, cellSize = 80): Maze {
   const random = seededRandom(seed);
-  const gridWidth = columns * 2 + 1;
-  const gridHeight = rows * 2 + 1;
-  const grid = Array.from({ length: gridHeight }, () => Array<boolean>(gridWidth).fill(true));
-  const visited = Array.from({ length: rows }, () => Array<boolean>(columns).fill(false));
-  const stack = [{ x: 0, y: 0 }];
-  visited[0][0] = true;
-  grid[1][1] = false;
+  const cols = columns ?? 4 + Math.floor(random() * 7);
+  const rowCount = rows ?? 4 + Math.floor(random() * 7);
+  const width = cols * cellSize;
+  const height = rowCount * cellSize;
+  const thickness = 5;
+  const walls: Rect[] = [
+    { x: 0, y: 0, width, height: thickness },
+    { x: 0, y: height - thickness, width, height: thickness },
+    { x: 0, y: 0, width: thickness, height },
+    { x: width - thickness, y: 0, width: thickness, height },
+  ];
 
+  // Build connected rooms first, then open extra routes for ricochet battles.
+  const visited = new Set<number>([0]);
+  const passages = new Set<string>();
+  const edge = (a: number, b: number) => `${Math.min(a, b)}:${Math.max(a, b)}`;
+  const stack = [0];
   while (stack.length) {
     const current = stack[stack.length - 1];
-    const options = [
-      { x: current.x + 1, y: current.y }, { x: current.x - 1, y: current.y },
-      { x: current.x, y: current.y + 1 }, { x: current.x, y: current.y - 1 },
-    ].filter(({ x, y }) => x >= 0 && y >= 0 && x < columns && y < rows && !visited[y][x]);
-
-    if (!options.length) { stack.pop(); continue; }
-    const next = options[Math.floor(random() * options.length)];
-    visited[next.y][next.x] = true;
-    grid[next.y * 2 + 1][next.x * 2 + 1] = false;
-    grid[current.y + next.y + 1][current.x + next.x + 1] = false;
+    const x = current % cols;
+    const y = Math.floor(current / cols);
+    const neighbors = [
+      ...(x > 0 ? [current - 1] : []), ...(x < cols - 1 ? [current + 1] : []),
+      ...(y > 0 ? [current - cols] : []), ...(y < rowCount - 1 ? [current + cols] : []),
+    ].filter((next) => !visited.has(next));
+    if (!neighbors.length) { stack.pop(); continue; }
+    const next = neighbors[Math.floor(random() * neighbors.length)];
+    passages.add(edge(current, next));
+    visited.add(next);
     stack.push(next);
   }
-
-  // Add a few loops so rounds are less predictable while keeping every passage connected.
-  for (let index = 0; index < Math.floor(columns * rows * 0.11); index += 1) {
-    const x = 1 + Math.floor(random() * (gridWidth - 2));
-    const y = 1 + Math.floor(random() * (gridHeight - 2));
-    if ((x + y) % 2 === 1) grid[y][x] = false;
-  }
-
-  const walls: Rect[] = [];
-  for (let y = 0; y < gridHeight; y += 1) {
-    for (let x = 0; x < gridWidth; x += 1) {
-      if (grid[y][x]) walls.push({ x: x * cellSize, y: y * cellSize, width: cellSize, height: cellSize });
+  const cellWidth = width / cols;
+  const cellHeight = height / rowCount;
+  for (let y = 0; y < rowCount; y += 1) {
+    for (let x = 0; x < cols; x += 1) {
+      const current = y * cols + x;
+      if (x < cols - 1 && !passages.has(edge(current, current + 1)) && random() > .18) {
+        walls.push({ x: (x + 1) * cellWidth - thickness / 2, y: y * cellHeight - thickness / 2, width: thickness, height: cellHeight + thickness });
+      }
+      if (y < rowCount - 1 && !passages.has(edge(current, current + cols)) && random() > .18) {
+        walls.push({ x: x * cellWidth - thickness / 2, y: (y + 1) * cellHeight - thickness / 2, width: cellWidth + thickness, height: thickness });
+      }
     }
   }
 
-  return {
-    seed,
-    width: gridWidth * cellSize,
-    height: gridHeight * cellSize,
-    cellSize,
-    walls,
-    spawns: [
-      { x: cellSize * 1.5, y: cellSize * 1.5, angle: 0 },
-      { x: cellSize * (gridWidth - 1.5), y: cellSize * (gridHeight - 1.5), angle: Math.PI },
-    ],
-  };
+  const cells = Array.from({ length: cols * rowCount }, (_, index) => ({
+    x: (index % cols + .5) * cellSize,
+    y: (Math.floor(index / cols) + .5) * cellSize,
+    angle: random() * Math.PI * 2,
+  }));
+  const spawns = [cells.splice(Math.floor(random() * cells.length), 1)[0]];
+  while (spawns.length < 3) {
+    // Pick a distant free room for each tank without fixing it to a corner.
+    cells.sort((a, b) => Math.min(...spawns.map((p) => Math.hypot(b.x - p.x, b.y - p.y))) - Math.min(...spawns.map((p) => Math.hypot(a.x - p.x, a.y - p.y))));
+    const choice = Math.floor(random() * Math.max(1, Math.floor(cells.length / 5)));
+    spawns.push(cells.splice(choice, 1)[0]);
+  }
+  return { seed, width, height, cellSize, walls, spawns };
 }
 
 export function circleHitsWall(x: number, y: number, radius: number, walls: readonly Rect[]) {

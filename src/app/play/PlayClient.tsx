@@ -16,7 +16,7 @@ import { addMember, canStartRoom, createRoomCode, hostPeerId, normalizeRoomCode,
 const TankMazeGame = dynamic(() => import("@/games/tank-maze/TankMazeGame"), { ssr: false });
 
 type Screen = "setup" | "connecting" | "lobby" | "game" | "error";
-type GameStart = { matchId: string; seed: number; players: [Player, Player] };
+type GameStart = { matchId: string; seed: number; players: Player[] };
 
 function cleanName(value: string) {
   return value.replace(/[<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
@@ -30,6 +30,7 @@ export default function PlayClient() {
   const [intent, setIntent] = useState<"choose" | "local" | "create" | "join">(initialMode);
   const [name, setName] = useState("");
   const [remember, setRemember] = useState(false);
+  const [localPlayers, setLocalPlayers] = useState<2 | 3>(2);
   const [roomCode, setRoomCode] = useState(initialRoom);
   const [room, setRoom] = useState<RoomState | null>(null);
   const roomRef = useRef<RoomState | null>(null);
@@ -103,10 +104,11 @@ export default function PlayClient() {
   const beginLocal = () => {
     const playerName = cleanName(name) || "Người chơi 1";
     persistName(playerName);
-    const players: [Player, Player] = [
+    const players: Player[] = [
       { id: "local-1", name: playerName, seat: 0 },
       { id: "local-2", name: "Người chơi 2", seat: 1 },
     ];
+    if (localPlayers === 3) players.push({ id: "local-3", name: "Người chơi 3", seat: 2 });
     setPlayerId(players[0].id);
     setGameStart({ matchId: randomId("match"), seed: Math.floor(Math.random() * 1_000_000), players });
     setScreen("game");
@@ -273,7 +275,7 @@ export default function PlayClient() {
             <label className="remember"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /><span>Ghi nhớ tên trên thiết bị này</span></label>
 
             {intent === "choose" && <div className="mode-grid"><button onClick={() => setIntent("create")}><WifiHigh size={27} /><strong>Tạo phòng online</strong><span>Lấy mã để rủ một người bạn</span></button><button onClick={() => setIntent("local")}><Users size={27} /><strong>Chơi local</strong><span>Hai người dùng chung bàn phím</span></button></div>}
-            {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>Chơi local</strong><span>Người thứ hai dùng phím mũi tên và Enter.</span></div></div><button className="button primary full" onClick={beginLocal}>Bắt đầu trận local</button></>}
+            {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>Chơi local kiểu AZ</strong><span>P1: ESDF + Q · P2: Mũi tên + M · P3: Chuột</span></div></div><div className="local-player-options" role="group" aria-label="Số người chơi">{([2, 3] as const).map((count) => <button key={count} className="button secondary" aria-pressed={localPlayers === count} onClick={() => setLocalPlayers(count)}>{count} người chơi</button>)}</div><button className="button primary full" onClick={beginLocal}>Bắt đầu trận local</button></>}
             {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Kết nối trực tiếp giữa hai trình duyệt qua WebRTC.</span></div></div><button className="button primary full" onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
             {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={8} placeholder="AB7K9Q2X" /></label><button className="button primary full" onClick={beginJoin}>Vào phòng</button></>}
             {intent !== "choose" && <button className="text-button" onClick={() => { setIntent("choose"); setError(""); setScreen("setup"); }}>Chọn cách khác</button>}
