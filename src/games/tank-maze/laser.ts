@@ -1,4 +1,5 @@
 import type { Maze, Tank, Vec2 } from "./types";
+import { muzzlePosition } from "./physics";
 
 export const LASER_RANGE = 1400;
 export const LASER_FLASH_SECONDS = .18;
@@ -25,10 +26,12 @@ export function traceDeathRay(shooter: Tank, maze: Maze, tanks: readonly Tank[])
 
 // Shared by the aim guide and the actual shot, so ricochets use identical geometry.
 export function traceLaser(shooter: Tank, maze: Maze, tanks: readonly Tank[]) {
+  const muzzle = muzzlePosition(shooter, maze, 2);
+  if (!muzzle) return { points: [{ x: shooter.x, y: shooter.y }], hitPlayerId: null };
   let dx = Math.cos(shooter.angle);
   let dy = Math.sin(shooter.angle);
-  let x = shooter.x + dx * 23;
-  let y = shooter.y + dy * 23;
+  let x = muzzle.x;
+  let y = muzzle.y;
   let remaining = LASER_RANGE;
   const points: Vec2[] = [{ x, y }];
   for (let bounce = 0; bounce <= 12 && remaining > .01; bounce += 1) {

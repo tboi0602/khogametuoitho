@@ -7,7 +7,7 @@ export const WEAPONS: Record<WeaponKind, { name: string; color: string; descript
   homing: { name: "Tên lửa", color: "#36752a", description: "Tìm xe gần nhất sau 2 giây, có thể đuổi cả bạn · 2 quả" },
   frag: { name: "Bom mảnh", color: "#8b6039", description: "Bấm để bắn bom, nhả rồi bấm lại để nổ thành mảnh · 1 quả" },
   mine: { name: "Mìn", color: "#686844", description: "Đặt sau xe, tự ẩn; giẫm lên sẽ lộ và nổ khi xe di chuyển tiếp · 3 quả" },
-  remote: { name: "Tên lửa RC", color: "#3b698b", description: "Xe đứng yên; dùng phím trái/phải hoặc chuột để lái tên lửa · 1 quả" },
+  remote: { name: "Tên lửa RC", color: "#3b698b", description: "Trái/phải lái tên lửa; tiến/lùi vẫn chạy xe theo hướng hiện tại · 1 quả" },
   deathray: { name: "Tia xuyên tường", color: "#9a394d", description: "Nạp 2 giây, khóa xe rồi bắn tia xuyên các vách trong map · 1 phát" },
 };
 

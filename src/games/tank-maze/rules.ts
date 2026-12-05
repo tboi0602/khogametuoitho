@@ -4,6 +4,7 @@ import { DEATH_RAY_FLASH_SECONDS, LASER_FLASH_SECONDS } from "./laser";
 import { explode, stepMines } from "./explosives";
 import { controlledMissile, fireSpecial, tankLocked } from "./special-weapons";
 import { WEAPON_AMMO, WEAPON_KINDS } from "./weapons";
+import { muzzlePosition, tankFits } from "./physics";
 import type { Tank, TankInput, TankMazeSettings, TankMazeState, TankMazeView } from "./types";
 
 const TANK_RADIUS = 13;
@@ -105,13 +106,14 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       const input = state.inputs[tank.playerId] ?? NEUTRAL_INPUT;
       const pressed = input.fire && !tank.triggerHeld;
       tank.triggerHeld = input.fire;
-      const locked = tankLocked(state, tank);
-      if (!locked) tank.angle += ((input.turnRight ? 1 : 0) - (input.turnLeft ? 1 : 0)) * TURN_SPEED * dt;
+      const locked = tankLocked(tank);
+      const nextAngle = tank.angle + ((input.turnRight ? 1 : 0) - (input.turnLeft ? 1 : 0)) * TURN_SPEED * dt;
+      if (!locked && !controlledMissile(state, tank) && tankFits(state.maze, tank.x, tank.y, nextAngle)) tank.angle = nextAngle;
       const direction = locked ? 0 : (input.forward ? 1 : 0) - (input.backward ? 1 : 0);
       const nextX = tank.x + Math.cos(tank.angle) * MOVE_SPEED * direction * dt;
       const nextY = tank.y + Math.sin(tank.angle) * MOVE_SPEED * direction * dt;
-      if (!circleHitsWall(nextX, tank.y, TANK_RADIUS, state.maze.walls)) tank.x = nextX;
-      if (!circleHitsWall(tank.x, nextY, TANK_RADIUS, state.maze.walls)) tank.y = nextY;
+      if (tankFits(state.maze, nextX, tank.y, tank.angle)) tank.x = nextX;
+      if (tankFits(state.maze, tank.x, nextY, tank.angle)) tank.y = nextY;
       tank.cooldown = Math.max(0, tank.cooldown - dt);
       const busy = tank.charge > 0 || Boolean(controlledMissile(state, tank)) || state.bullets.some((bullet) => bullet.ownerId === tank.playerId && bullet.kind === "frag" && !bullet.fragment);
       const pickup = busy ? undefined : state.pickups.find((item) => Math.hypot(item.x - tank.x, item.y - tank.y) < 29);
@@ -139,9 +141,9 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
         let fired = false;
         for (const offset of angles) {
           const angle = tank.angle + offset;
-          const x = tank.x + Math.cos(angle) * 23;
-          const y = tank.y + Math.sin(angle) * 23;
-          if (circleHitsWall(x, y, BULLET_RADIUS, state.maze.walls)) continue;
+          const muzzle = muzzlePosition({ ...tank, angle }, state.maze, BULLET_RADIUS);
+          if (!muzzle) continue;
+          const { x, y } = muzzle;
           const speed = kind === "gatling" ? 210 : kind === "shotgun" ? 230 : kind === "homing" ? 135 : BULLET_SPEED;
           state.bullets.push({ id: state.nextBulletId++, ownerId: tank.playerId, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, age: 0, kind: kind ?? undefined });
           fired = true;

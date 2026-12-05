@@ -1,16 +1,26 @@
 import type { TankMazeView, WeaponKind } from "./types";
 
-export type GameSound = "shot" | WeaponKind | "charge" | "bounce" | "pickup" | "explosion" | "round" | "win";
+export type GameSound = "shot" | WeaponKind | "charge" | "bounce" | "pickup" | "explosion" | "round" | "win" | "crate" | "fragment-hit" | "lockon";
+
+const ORIGINAL_SOUNDS: Partial<Record<GameSound, string>> = {
+  shot: "soundBullet.mp3", laser: "soundLaser.mp3", shotgun: "soundFragment.mp3",
+  gatling: "soundGatlingShot.mp3", homing: "soundHomingFire.mp3", remote: "soundHoming.mp3",
+  frag: "soundFragBomb.mp3", mine: "load.wav", deathray: "soundDeathRayFire.mp3",
+  charge: "soundDeathRayCharge.mp3", bounce: "pingpong.mp3", pickup: "load.wav",
+  explosion: "explosion3.mp3", round: "crateSpawn.mp3",
+  crate: "soundCrateLand.wav", "fragment-hit": "soundFragmentHit.wav", lockon: "soundHoming2.wav",
+};
 
 // Keep value copies: the local simulation mutates tanks and bullets in place.
 export function soundSnapshot(view: TankMazeView) {
   return {
     matchId: view.matchId, round: view.round, finished: Boolean(view.result),
     tanks: view.tanks.map(({ playerId, alive, weapon, ammo, x, y, angle, charge }) => ({ playerId, alive, weapon, ammo, x, y, angle, charge })),
-    bullets: view.bullets.map(({ id, ownerId, kind, vx, vy, fragment }) => ({ id, ownerId, kind, vx, vy, fragment })),
+    bullets: view.bullets.map(({ id, ownerId, kind, vx, vy, fragment, stopped, targetSeat }) => ({ id, ownerId, kind, vx, vy, fragment, stopped, targetSeat })),
     lasers: (view.lasers ?? []).map(({ id, kind }) => ({ id, kind })),
     mines: (view.mines ?? []).map(({ id }) => id),
     blasts: (view.blasts ?? []).map(({ id }) => id),
+    pickups: view.pickups.map(({ id }) => id),
   };
 }
 
@@ -19,13 +29,18 @@ export function detectSounds(previous: Snapshot | null, next: Snapshot): GameSou
   if (!previous || previous.matchId !== next.matchId) return [];
   if (previous.round !== next.round) return ["round"];
   const sounds: GameSound[] = [];
+  if (next.pickups.some((id) => !previous.pickups.includes(id))) sounds.push("crate");
   for (const beam of next.lasers) if (!previous.lasers.some((old) => old.id === beam.id)) sounds.push(beam.kind ?? "laser");
   if (next.mines.some((id) => !previous.mines.includes(id))) sounds.push("mine");
   if (next.blasts.some((id) => !previous.blasts.includes(id))) sounds.push("explosion");
   const fired = new Set<string>();
   for (const bullet of next.bullets) {
-    if (bullet.fragment) continue;
     const old = previous.bullets.find((item) => item.id === bullet.id);
+    if (bullet.fragment) {
+      if (old && !old.stopped && bullet.stopped && !sounds.includes("fragment-hit")) sounds.push("fragment-hit");
+      continue;
+    }
+    if (old && old.targetSeat !== bullet.targetSeat && bullet.targetSeat !== undefined && !sounds.includes("lockon")) sounds.push("lockon");
     if (!old && !fired.has(bullet.ownerId)) {
       sounds.push(bullet.kind ?? "shot");
       fired.add(bullet.ownerId);
@@ -50,6 +65,10 @@ export class TankAudio {
   private previous: Snapshot | null = null;
   private lastBounce = -1;
   private muted = false;
+  private samples = new Map<string, AudioBuffer>();
+  private voices = new Set<AudioBufferSourceNode>();
+  private sampleLoad: AbortController | null = null;
+  private explosionVariant = 0;
   private musicEnabled = true;
   private active = false;
   private musicGain: GainNode | null = null;
@@ -87,11 +106,39 @@ export class TankAudio {
         this.engineFilter.connect(this.engineGain);
         this.engineGain.connect(this.master);
         this.engine.start();
+        this.loadSamples(this.context);
         this.nextBeat = this.context.currentTime;
         this.musicTimer = setInterval(() => this.scheduleMusic(), 80);
       }
       void this.context.resume().catch(() => {});
     } catch { /* Gameplay still works when audio is unavailable. */ }
+  }
+
+  private loadSamples(context: AudioContext) {
+    const controller = new AbortController();
+    this.sampleLoad = controller;
+    const files = new Set([...Object.values(ORIGINAL_SOUNDS), "soundGatlingMotorStart.mp3", "soundGatlingMotorStop.mp3", "explosion4.mp3", "explosion5.mp3"]);
+    for (const file of files) {
+      void fetch(`/games/tank-maze/audio/${file}`, { signal: controller.signal })
+        .then((response) => { if (!response.ok) throw new Error("Audio unavailable"); return response.arrayBuffer(); })
+        .then((bytes) => context.decodeAudioData(bytes))
+        .then((buffer) => { if (this.context === context && !controller.signal.aborted) this.samples.set(file, buffer); })
+        .catch(() => {}); // Synth fallback keeps sounds responsive on the first shot/offline.
+    }
+  }
+
+  private sample(file: string, volume = .8) {
+    const buffer = this.samples.get(file);
+    if (!buffer || !this.context || !this.master) return false;
+    if (this.voices.size >= 24) return true;
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+    source.buffer = buffer; gain.gain.value = volume;
+    source.connect(gain); gain.connect(this.master);
+    this.voices.add(source);
+    source.onended = () => { this.voices.delete(source); source.disconnect(); gain.disconnect(); };
+    source.start();
+    return true;
   }
 
   setMuted(value: boolean) {
@@ -146,6 +193,8 @@ export class TankAudio {
       const old = this.previous?.tanks.find((item) => item.playerId === tank.playerId);
       return tank.alive && old && (Math.hypot(tank.x - old.x, tank.y - old.y) > .1 || Math.abs(tank.angle - old.angle) > .002);
     });
+    const motorStarting = next.tanks.some((tank) => tank.weapon === "gatling" && tank.charge > 0 && (this.previous?.tanks.find((old) => old.playerId === tank.playerId)?.charge ?? 0) <= 0);
+    const motorStopping = this.previous?.tanks.some((old) => old.weapon === "gatling" && old.charge !== 0 && !next.tanks.some((tank) => tank.playerId === old.playerId && tank.weapon === "gatling" && tank.charge !== 0));
     this.previous = next;
     this.setActive(audible && !view.result);
     if (this.context && this.engineGain && this.engine) {
@@ -155,7 +204,9 @@ export class TankAudio {
       this.engine.frequency.setTargetAtTime(driving ? 64 : 42, this.context.currentTime, .08);
     }
     if (!audible || this.muted || this.context?.state !== "running") return;
-    for (const sound of sounds) this.play(sound);
+    if (motorStarting) this.sample("soundGatlingMotorStart.mp3", .45);
+    if (motorStopping) this.sample("soundGatlingMotorStop.mp3", .4);
+    for (const sound of sounds) if (sound !== "charge" || !motorStarting) this.play(sound);
   }
 
   private tone(from: number, to: number, duration: number, volume: number, delay = 0, type: OscillatorType = "sine", destination = this.master!) {
@@ -189,6 +240,12 @@ export class TankAudio {
   }
 
   private play(sound: GameSound) {
+    if (sound === "bounce") {
+      if (this.context!.currentTime - this.lastBounce < .07) return;
+      this.lastBounce = this.context!.currentTime;
+    }
+    const original = sound === "explosion" ? ["explosion3.mp3", "explosion4.mp3", "explosion5.mp3"][this.explosionVariant++ % 3] : ORIGINAL_SOUNDS[sound];
+    if (original && this.sample(original, sound === "gatling" || sound === "bounce" ? .5 : .8)) return;
     switch (sound) {
       case "shot": this.tone(160, 45, .12, .45, 0, "triangle"); this.burst(.07, .3, 1600); break;
       case "laser": this.tone(1600, 180, .24, .22, 0, "sawtooth"); break;
@@ -200,9 +257,10 @@ export class TankAudio {
       case "mine": this.tone(420, 220, .07, .2, 0, "square"); break;
       case "charge": this.tone(100, 750, .7, .1, 0, "triangle"); break;
       case "deathray": this.tone(1100, 60, .4, .3, 0, "sawtooth"); this.burst(.25, .3, 1800); break;
+      case "crate": this.tone(220, 140, .08, .15); break;
+      case "fragment-hit": this.burst(.04, .1, 1200); break;
+      case "lockon": this.tone(660, 880, .06, .12); break;
       case "bounce":
-        if (this.context!.currentTime - this.lastBounce < .07) return;
-        this.lastBounce = this.context!.currentTime;
         this.tone(1300, 650, .055, .12, 0, "triangle"); break;
       case "pickup": [520, 780, 1040].forEach((note, index) => this.tone(note, note, .12, .25, index * .075)); break;
       case "explosion": this.burst(.55, .8, 700); this.tone(90, 25, .45, .6); break;
@@ -212,6 +270,9 @@ export class TankAudio {
   }
 
   close() {
+    this.sampleLoad?.abort(); this.sampleLoad = null;
+    for (const voice of this.voices) { try { voice.stop(); } catch {} }
+    this.voices.clear(); this.samples.clear();
     if (this.musicTimer) clearInterval(this.musicTimer);
     this.musicTimer = null;
     this.engine?.stop();

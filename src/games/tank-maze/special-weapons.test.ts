@@ -68,12 +68,13 @@ describe("classic special weapons", () => {
     expect(state.blasts).toHaveLength(1);
   });
 
-  it("steers the RC missile while the tank stays still and releases control on expiry", () => {
+  it("steers the RC missile while allowing the tank to drive forward and releases control on expiry", () => {
     const { state, step } = setup("remote");
     step({ fire: true });
     const tank = { x: state.tanks[0].x, y: state.tanks[0].y, angle: state.tanks[0].angle };
     step({ forward: true, turnRight: true, fire: true }, 10);
-    expect(state.tanks[0]).toMatchObject(tank);
+    expect(state.tanks[0]).toMatchObject({ y: tank.y, angle: tank.angle });
+    expect(state.tanks[0].x).toBeGreaterThan(tank.x);
     expect(state.bullets).toHaveLength(1);
     expect(state.bullets[0].vy).toBeGreaterThan(0);
     state.bullets[0].age = 7;

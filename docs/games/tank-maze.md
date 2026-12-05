@@ -2,21 +2,44 @@
 
 ## Luật
 
-- Hai người chơi, người đầu đạt 5 điểm thắng trận.
+- Local 2–3 người; online 2 người. Chơi vô hạn, chỉ cộng tỉ số.
 - Xe tiến/lùi theo hướng nòng và xoay trái/phải.
-- Mỗi xe có tối đa 5 đạn sống, cooldown 0,34 giây.
+- Đạn thường: tối đa 5 viên sống, cooldown 0,34 giây, tốc độ 155 đơn vị/giây.
 - Đạn sống 7 giây và phản xạ trên tường.
 - Đạn có thể hạ chính chủ sau khi rời nòng.
 - Người sống cuối nhận 1 điểm. Cùng bị hạ trong một tick là hòa.
-- Mỗi vòng tối đa 90 giây. Hết giờ không cộng điểm.
-- Nghỉ 1,7 giây trước vòng tiếp theo.
+- Không giới hạn thời gian. Nghỉ 1,2 giây trước vòng tiếp theo.
+- Map đổi kích thước và bố cục, mọi phòng có đường thông; xe xuất hiện ở các phòng khác nhau.
+- Thân và cả nòng xe đều kiểm tra va chạm. Đạn không được sinh phía bên kia vách nằm giữa thân và miệng nòng.
 
 ## Điều khiển
 
-- Online hoặc người chơi 1 local: WASD và Space.
-- Người chơi 2 local: phím mũi tên và Enter.
+- Online: WASD và Space.
+- Local P1: ESDF và Q; P2: mũi tên và M; P3: chuột và click.
 
 Input chỉ được chặn khi canvas đang focus. Mất focus sẽ nhả toàn bộ phím.
+Local tự tạm dừng khi mất focus; Esc để tạm dừng. Nhạc và âm thanh có nút bật/tắt riêng.
+
+## Vũ khí
+
+Lái qua ô vật phẩm để nhặt; phím bắn hiện tại dùng cho mọi vũ khí. Khi đang điều khiển RC, giữ bom chờ nổ hoặc đang nạp thì không thay vũ khí bởi vật phẩm khác.
+
+| Loại | Cơ chế |
+| --- | --- |
+| Laser | Tia tức thời theo đường ngắm nét đứt, nảy tường, có thể trúng chủ; 2 phát |
+| Shotgun | 20 viên tỏa rộng, sống 2,5 giây; 3 phát |
+| Liên thanh | Giữ cò để quay nòng 1 giây rồi xả 24 viên; nhả cò phải quay nòng lại |
+| Tự tìm | Bay 2 giây rồi tìm xe gần nhất, kể cả xe đã bắn; 2 quả |
+| Bom mảnh | Bấm bắn, nhả rồi bấm lại để nổ; chạm xe hoặc sau 4 giây cũng nổ thành 20 mảnh; mảnh bị tường chặn |
+| Mìn | Đặt sau xe, ẩn sau 0,8 giây; giẫm lên hiện lại, di chuyển tiếp sẽ nổ; 3 quả |
+| RC | Trái/phải lái tên lửa; tiến/lùi vẫn chạy xe theo hướng thân hiện tại; hết tối đa 7 giây trả lại điều khiển thường |
+| Xuyên tường | Nạp 2 giây, khóa xe trong lúc nạp, bắn tia xuyên vách trong map và dừng ở biên ngoài; 1 phát |
+
+Các thông số gameplay là mô phỏng, không phải xác nhận mọi giá trị trùng bản Flash. Video tham chiếu: https://youtu.be/2OEHqoIHBco. Hiệu ứng âm thanh lấy từ DefineSound của file AZ v2.1 do trang Y8 nhúng; nguồn và cách trích nằm tại `public/games/tank-maze/audio/SOURCE.txt`. Nhạc nền và tiếng xe chạy vẫn do engine tổng hợp.
+
+## Kiểm tra local 2026-12-06
+
+Đã chơi đủ 8 loại trên sân thử tạm dùng cùng rules, renderer, controls và audio. Xác nhận P2 di chuyển khi bắn cả tự tìm lẫn RC; kiểm tra quay nòng, shotgun, bom nổ/mảnh văng, mìn khi lùi giẫm lên, laser và tia xuyên vách. Sân thử không thuộc production. Có regression test cho nòng xuyên vách mỏng, va chạm cả nòng, P2 di chuyển, các cơ chế đặc biệt và phát âm không lặp theo snapshot. Toàn bộ 24 tệp âm thanh nguồn được kiểm tra giải mã bằng FFmpeg.
 
 ## Kỹ thuật
 

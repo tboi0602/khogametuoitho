@@ -1,14 +1,15 @@
 import { explode } from "./explosives";
 import { traceDeathRay, traceLaser } from "./laser";
 import { circleHitsWall } from "./maze";
+import { muzzlePosition } from "./physics";
 import type { Tank, TankInput, TankMazeState } from "./types";
 
 export function controlledMissile(state: TankMazeState, tank: Tank) {
   return state.bullets.find((bullet) => bullet.ownerId === tank.playerId && bullet.kind === "remote");
 }
 
-export function tankLocked(state: TankMazeState, tank: Tank) {
-  return (tank.weapon === "deathray" && tank.charge > 0) || Boolean(controlledMissile(state, tank));
+export function tankLocked(tank: Tank) {
+  return tank.weapon === "deathray" && tank.charge > 0;
 }
 
 // Returns true when this weapon owns the trigger; normal shells must not fire too.
@@ -28,9 +29,7 @@ export function fireSpecial(state: TankMazeState, tank: Tank, input: TankInput, 
   }
   if (kind === "laser") {
     if (input.fire && tank.cooldown <= 0) {
-      const x = tank.x + Math.cos(tank.angle) * 23;
-      const y = tank.y + Math.sin(tank.angle) * 23;
-      if (!circleHitsWall(x, y, 2, state.maze.walls)) {
+      if (muzzlePosition(tank, state.maze, 2)) {
         const shot = traceLaser(tank, state.maze, state.tanks);
         state.lasers.push({ id: state.nextBulletId++, ownerId: tank.playerId, points: shot.points, age: 0, kind: "laser" });
         if (shot.hitPlayerId) eliminated.add(shot.hitPlayerId);
@@ -63,9 +62,9 @@ export function fireSpecial(state: TankMazeState, tank: Tank, input: TankInput, 
     } else if (tank.ammo <= 0) {
       tank.weapon = null;
     } else if (pressed && tank.cooldown <= 0) {
-      const x = tank.x + Math.cos(tank.angle) * 23;
-      const y = tank.y + Math.sin(tank.angle) * 23;
-      if (!circleHitsWall(x, y, 5, state.maze.walls)) {
+      const muzzle = muzzlePosition(tank, state.maze, 5);
+      if (muzzle) {
+        const { x, y } = muzzle;
         const speed = kind === "frag" ? 125 : 155;
         state.bullets.push({ id: state.nextBulletId++, ownerId: tank.playerId, x, y, vx: Math.cos(tank.angle) * speed, vy: Math.sin(tank.angle) * speed, age: 0, kind });
         tank.ammo = 0; tank.cooldown = .3;

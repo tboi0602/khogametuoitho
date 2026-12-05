@@ -1,35 +1,48 @@
-# TURN cho Tank Maze
+﻿# Cloudflare Workers và Cloudflare TURN
 
-## Nhà cung cấp
+Website dùng Next.js static export trong out/. Cloudflare Worker phục vụ assets và xử lý /api/ice-servers/; PeerJS Cloud giữ vai trò signaling. Không còn gọi Metered. Đây là Worker nhỏ độc lập, không cần chạy Next.js server hoặc adapter OpenNext/vinext.
 
-Metered Open Relay công bố 20 GB miễn phí/tháng tại https://www.metered.ca/tools/openrelay/. Dashboard thực tế của workspace ngày 2026-12-05 yêu cầu lưu thẻ cho gói 20 GB; gói Free Trial · Global có 500 MB/tháng, không cần thẻ và dừng tại hạn mức, không thu phí. Workspace này đã chọn gói 500 MB để kiểm thử. Không dùng số 50 GB ở màn hình Overview trước khi chọn plan để suy ra quota thực tế. Không bật nâng cấp trả phí nếu chưa được chủ dự án đồng ý.
+## Cấu hình
 
-## Thiết lập
+1. Đăng nhập đúng Cloudflare account sở hữu game.
+2. Trong Realtime → TURN Server, kiểm tra điều kiện kích hoạt và tạo TURN key cho khogametuoitho. Không tự bật gói trả phí, nhập thẻ hoặc chấp nhận phát sinh phí. Hạn mức Realtime và Workers là hai sản phẩm riêng; free allowance không đồng nghĩa có hard cap tự dừng.
+3. Giữ uid và secret của key. Local: copy .dev.vars.example thành .dev.vars, điền TURN_KEY_ID và TURN_KEY_API_TOKEN. Không dùng NEXT_PUBLIC_*; không commit key. .env.local cũ của Metered không còn được mã TURN sử dụng.
+4. Chạy npm run check:cloudflare để build web và kiểm tra bundle Worker; npm run preview:cloudflare để chạy local trên Wrangler/workerd.
+5. Deploy bằng npm run deploy:cloudflare. Nếu đây là Worker mới chưa có secrets, API trả 503 cho tới khi đặt secrets. Chỉ chia sẻ URL chơi khi API và test relay đã qua.
+6. Đặt hai secret bằng wrangler secret put TURN_KEY_ID và wrangler secret put TURN_KEY_API_TOKEN (nhập kín khi CLI hỏi), hoặc dashboard Worker → Settings → Variables and Secrets. Giá trị API token là secret của TURN key, không phải token quản trị toàn account.
+7. API gọi POST https://rtc.live.cloudflare.com/v1/turn/keys/<uid>/credentials/generate-ice-servers với Bearer token phía server và TTL 86400 giây. Browser chỉ nhận credentials có hạn. Phiên vượt TTL chưa có refresh tự động.
+8. Giữ Vercel hiện tại cho tới khi test URL workers.dev đạt. Chưa thay DNS/domain chính nếu chưa chốt. Push GitHub không tự triển khai Workers cho tới khi cấu hình Workers Builds/Git integration; cấu hình hiện tại hỗ trợ deploy bằng Wrangler.
 
-1. Tạo tài khoản miễn phí tại https://dashboard.metered.ca/ và mở TURN Server / Open Relay.
-2. Lấy tên app từ hostname `ten-app.metered.live` và API key dành cho endpoint lấy TURN credentials (Get credential → Show API Key). Đây là key chỉ truy cập credential đó, không phải Secret key toàn tài khoản ở Developers. Tạo TURN credentials trong dashboard nếu chưa có; credentials mới có thể cần tới hai phút để lan truyền.
-3. Local: sao chép `.env.example` thành `.env.local`, điền `METERED_APP_NAME=ten-app` và `METERED_TURN_API_KEY=...`, rồi khởi động lại `pnpm dev`. Không đưa key vào chat, Git hoặc biến `NEXT_PUBLIC_*`.
-4. Production: chủ dự án Vercel thêm hai biến trên ở Settings → Environment Variables cho Production (và Preview nếu cần), rồi deploy lại. Framework Preset phải là Next.js; bỏ Output Directory override `out` nếu trước đây đã đặt.
-5. Truy cập `/api/ice-servers/`: HTTP 200 có mảng `iceServers` chứa `turn:`/`turns:` và username/credential; 503 nghĩa là chưa cấu hình, 502 nghĩa là provider lỗi hoặc trả cấu hình không hợp lệ. Response và browser không chứa API key quản trị; TURN credentials do WebRTC sử dụng vẫn hiện trong browser theo thiết kế.
+## Kiểm tra
 
-## Kiểm tra thật
+- /, /play/?game=tank-maze và /games/tank-maze/ phải trả HTML; deep links và query mã phòng cần giữ nguyên.
+- /api/ice-servers/ phải trả 200 với iceServers chứa turn/turns. 503: chưa đặt key; 502: provider lỗi hoặc credentials không hợp lệ. Không in response chứa credentials vào chat/log.
+- Host mở /play/?game=tank-maze&mode=create&relay=1. Guest mở /play/?game=tank-maze&room=MA_PHONG&relay=1. Cả hai bắt buộc có relay=1; invite link mặc định không tự thêm.
+- Xác nhận join, ready hai chiều, start và snapshot. relay=1 đặt iceTransportPolicy=relay, không cho direct fallback. Kiểm tra thêm analytics Cloudflare và đóng phiên test sau khi xong.
+- Lặp lại hai thiết bị khác mạng và URL bình thường để kiểm tra tự chọn direct/relay.
+- Test unit, HTTP 200 cấp credentials hoặc dry-run build không chứng minh data channel đã đi qua TURN.
 
-1. Trên máy host mở `/play/?game=tank-maze&mode=create&relay=1`, tạo phòng, giữ tab mở.
-2. Trên máy guest mở `/play/?game=tank-maze&room=MA_PHONG&relay=1`, nhập tên rồi vào phòng. Thêm `relay=1` thủ công trên cả hai máy; link mời thông thường không ép relay.
-3. Cả hai bấm sẵn sàng, bắt đầu trận; xác nhận input guest tới host và state/điểm tới guest. `relay=1` đặt `iceTransportPolicy: "relay"`, do đó một data channel kết nối thành công không thể là kết nối P2P trực tiếp.
-4. Lặp lại với hai thiết bị khác mạng (ví dụ Wi-Fi và 4G/5G), sau đó thử URL bình thường không có `relay=1` để kiểm tra tự chọn direct/relay.
-5. Theo dõi usage trên Metered. Thử sai mã, phòng đầy, hủy kết nối và thử lại.
+## Tiến độ kiểm chứng
 
-Chỉ test unit/build không chứng minh TURN đang hoạt động. Chỉ hai tab cùng máy ở chế độ mặc định cũng không chứng minh relay hoặc chơi khác mạng.
+Đã kiểm tra dashboard account được người dùng chọn: đăng nhập thành công, nhưng Realtime → TURN Server → Get Started chuyển sang checkout yêu cầu thẻ/PayPal và chấp thuận thu phí phần vượt hạn mức. Người dùng yêu cầu không thêm thẻ hoặc bật trả phí, nên đã thoát checkout; chưa kích hoạt Realtime, chưa tạo TURN key, chưa deploy phương án Cloudflare TURN hoặc chuyển production. Hạn mức 1,000 GB miễn phí/tháng không loại bỏ yêu cầu billing của account này.
 
-## Kết quả kiểm thử 2026-12-05
+2026-12-05: unit test cho Cloudflare credentials, định tuyến API/assets và chặn method đã được bổ sung. Build static và dry-run Wrangler thành công; Worker khoảng 1.17 KiB gzip, 83 static assets tại thời điểm build. Chưa có TURN key Cloudflare, chưa test relay Cloudflare hoặc deploy account. Kết quả Metered 42.2 KB trước đây chỉ là lịch sử, không phải bằng chứng cho Cloudflare.
 
-- Đã tạo credential nhãn `khogametuoitho`, region Global theo mặc định workspace; cấu hình local lưu trong `.env.local` được Git bỏ qua.
-- API Metered và `/api/ice-servers/` của production local trả HTTP 200, có 5 ICE entries, gồm 4 TURN entries xác thực.
-- Hai tab Brave truy cập bản production local ở cổng 3003, cả hai có `relay=1`: tạo phòng, join, ready hai chiều và nhận START thành công; HUD hai phía cùng chuyển từ 90 xuống 88 giây. Đây là kiểm thử ép relay, không cho direct fallback.
-- Dashboard Credentials của Metered ghi nhận 42.2 KB data relayed sau thử nghiệm; đã đóng hai phiên test.
-- Chưa kiểm chứng hai thiết bị vật lý khác mạng hoặc bản TURN trên Vercel. Không suy ra trạng thái gameplay/canvas từ việc data channel đã kết nối.
+## Nguồn
 
-## Ranh giới hiện tại
+- https://developers.cloudflare.com/realtime/turn/generate-credentials/
+- https://developers.cloudflare.com/realtime/turn/faq/
+- https://developers.cloudflare.com/workers/static-assets/
+- https://developers.cloudflare.com/workers/platform/pricing/
 
-Thay đổi này tập trung vào kết nối phòng. Lỗi canvas guest chưa vẽ liên tục, tràn chiều cao sân, reconnect và host migration là các hạng mục riêng; không xem một trận vào được phòng là toàn bộ gameplay đã đạt.
+## Production 2026-12-06
+
+- URL: https://khogametuoitho.vinh-vo28022005.workers.dev
+- Cloudflare Realtime đã được chủ tài khoản kích hoạt thủ công. TURN key lưu trong Worker secrets TURN_KEY_ID và TURN_KEY_API_TOKEN; không nằm trong Git hoặc assets.
+- Worker version kiểm thử: 5a9d003e-ef80-44bc-98e7-6dcc3793f194. Workers hosting chưa nâng cấp sang Paid; Realtime có billing theo sử dụng vượt allowance do chủ tài khoản đã chấp nhận.
+- Checkout triển khai riêng dùng UI ổn định từ Git; không bao gồm thay đổi gameplay chưa commit của chat UI. 25/25 unit test, lint, static build và dry-run đạt. Worker 1.27 KiB gzip sau bản sửa runtime.
+- API production trả 200 với cấu hình STUN/TURN Cloudflare; trang chủ, /play/ và /games/tank-maze/ trả 200. Quét 43 assets dạng văn bản không thấy TURN secret.
+- Test Brave production với cả host và guest có relay=1: tạo phòng, join, ready hai chiều và bắt đầu trận đạt. Hai HUD nhận cùng thời gian 89 giây. Mã phòng không tồn tại trả thông báo lỗi, cho phép thử lại.
+- Chưa test hai thiết bị vật lý khác mạng. Analytics dashboard vẫn hiện No data tại thời điểm kiểm tra; không có số liệu GB đo được để suy ra quota thực tế.
+- Sửa tương thích runtime: dùng redirect=manual và từ chối response không thành công; redirect=error chưa bật mặc định với compatibility_date hiện tại. Không tự chuyển bearer token sang origin khác.
+- Dùng URL Workers để chơi. Domain Vercel cũ chưa được chuyển hướng. Workers Builds/Git integration chưa cấu hình; deploy hiện qua npm run deploy:cloudflare.
