@@ -30,7 +30,7 @@ Lái qua ô vật phẩm để nhặt; phím bắn hiện tại dùng cho mọi 
 | Shotgun | 20 viên tỏa rộng, sống 2,5 giây; 3 phát |
 | Liên thanh | Giữ cò để quay nòng 1 giây rồi xả 24 viên; nhả cò phải quay nòng lại |
 | Tự tìm | Bay 1,5 giây rồi tìm xe gần nhất, kể cả xe đã bắn; bẻ lái 2,8 rad/s; 2 quả |
-| Bom mảnh | Bấm bắn, nhả rồi bấm lại để nổ; chạm xe hoặc sau 4 giây cũng nổ thành 20 mảnh; mảnh bị tường chặn |
+| Bom mảnh | Bấm bắn, nhả rồi bấm lại để nổ; chạm xe hoặc sau 4 giây cũng nổ thành 48 mảnh với góc và tốc độ khác nhau. Mảnh khựng 80–160 ms khi chạm mỗi tường rồi xuyên qua, giữ tốc độ tối thiểu 140 px/s và bay tới mép map thay vì hết hạn sau 2,5 giây. Vụ nổ rung nhẹ sân đấu 0,28 giây, tôn trọng chế độ giảm chuyển động |
 | Mìn | Đặt sau xe, ẩn sau 0,8 giây; giẫm lên hiện lại, di chuyển tiếp sẽ nổ; 3 quả |
 | Xuyên tường | Nạp 2 giây, khóa xe trong lúc nạp, bắn tia xuyên vách trong map và dừng ở biên ngoài; 1 phát |
 

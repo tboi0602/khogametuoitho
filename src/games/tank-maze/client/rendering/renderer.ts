@@ -8,6 +8,7 @@ import { drawMines } from "./weapons/mines";
 import { drawPickups } from "./weapons/pickups";
 import { drawProjectiles } from "./weapons/projectiles";
 import { drawBeams } from "./weapons/beams";
+import { fragmentShake } from "./effects/camera-shake";
 
 export function renderTankMaze(context: CanvasRenderingContext2D, view: TankMazeView, width: number, height: number, animate = true) {
   const { maze } = view;
@@ -17,8 +18,10 @@ export function renderTankMaze(context: CanvasRenderingContext2D, view: TankMaze
   context.clearRect(0, 0, width, height);
   context.fillStyle = "#fff";
   context.fillRect(0, 0, width, height);
+  const reducedMotion = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const shake = fragmentShake(view.blasts ?? [], animate, reducedMotion);
   context.save();
-  context.translate(offsetX, offsetY);
+  context.translate(offsetX + shake.x, offsetY + shake.y);
   context.scale(scale, scale);
   drawStaticArena(context, maze);
   const { fx, dt } = updateEffects(view, context.canvas, animate);

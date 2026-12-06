@@ -5,6 +5,8 @@ import { DEATH_RAY_FLASH_SECONDS, LASER_FLASH_SECONDS } from "./laser";
 import { explode, stepMines } from "./explosives";
 import { fireSpecial, tankLocked } from "./special-weapons";
 import { WEAPON_AMMO, WEAPON_KINDS } from "./weapons";
+import { homingTarget } from "./homing";
+import { stepFragment } from "./fragments";
 import { barrelClear, hullFits, muzzlePosition } from "./physics";
 import type { Tank, TankInput, TankMazeSettings, TankMazeState, TankMazeView } from "./types";
 
@@ -18,7 +20,7 @@ const COOLDOWN = 0.34;
 const BULLET_LIFETIME = 7;
 const MAX_BULLETS = 5;
 const HOMING_DELAY = 1.5;
-const HOMING_TURN = 2.8; // rad/s
+const HOMING_TURN = 3.2; // rad/s
 const NEUTRAL_INPUT: TankInput = { seq: 0, forward: false, backward: false, turnLeft: false, turnRight: false, fire: false };
 
 function makeTanks(players: readonly Player[], seed: number): { maze: ReturnType<typeof createMaze>; tanks: Tank[] } {
@@ -128,7 +130,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       state.roundTime = Math.max(0, state.roundTime - dt);
       if (state.roundTime === 0) { endRound(state, state.tanks.filter((tank) => tank.alive)); return; }
     }
-    const weapons = state.settings.weapons ?? WEAPON_KINDS;
+    const weapons = (state.settings.weapons ?? WEAPON_KINDS).filter((kind) => kind !== "deathray");
     state.pickupTimer -= dt;
     if (weapons.length && state.pickupTimer <= 0 && state.pickups.length < 9) {
       const random = seededRandom(state.settings.seed + state.round * 7919 + state.nextPickupId * 101);
@@ -176,7 +178,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       const kind = tank.weapon;
       if (fireSpecial(state, tank, input, pressed, dt, eliminated)) continue;
       if (kind === "gatling") {
-        if (!input.fire) { tank.charge = 0; continue; }
+        if (!input.fire) { if (tank.charge === -1) { tank.weapon = null; tank.ammo = 0; } tank.charge = 0; continue; }
         if (tank.charge === 0) tank.charge = 1;
         if (tank.charge > 0) {
           tank.charge -= dt;
@@ -230,9 +232,13 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       if (bullet.kind === "homing" && bullet.age >= BULLET_LIFETIME) {
         spent.add(bullet.id); explode(state, bullet.ownerId, bullet.x, bullet.y, false); continue;
       }
-      if (bullet.stopped) continue;
+      if (bullet.fragment) {
+        stepFragment(bullet, state.maze, state.tanks, dt);
+        if (bullet.x < 0 || bullet.y < 0 || bullet.x > state.maze.width || bullet.y > state.maze.height) spent.add(bullet.id);
+        continue;
+      }
       if (bullet.kind === "homing" && bullet.age > HOMING_DELAY) {
-        const target = state.tanks.filter((tank) => tank.alive).sort((a, b) => Math.hypot(a.x - bullet.x, a.y - bullet.y) - Math.hypot(b.x - bullet.x, b.y - bullet.y))[0];
+        const target = homingTarget(state, bullet);
         if (target) {
           bullet.targetSeat = target.seat;
           const angle = Math.atan2(bullet.vy, bullet.vx);
@@ -281,7 +287,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       }
     }
     state.tanks.forEach((tank) => { if (eliminated.has(tank.playerId)) tank.alive = false; });
-    state.bullets = state.bullets.filter((bullet) => !spent.has(bullet.id) && bullet.age < (bullet.fragment || bullet.kind === "shotgun" ? 2.5 : BULLET_LIFETIME) && !state.tanks.some((tank) => eliminated.has(tank.playerId) && Math.hypot(bullet.x - tank.x, bullet.y - tank.y) < TANK_RADIUS + BULLET_RADIUS));
+    state.bullets = state.bullets.filter((bullet) => !spent.has(bullet.id) && (bullet.fragment || bullet.age < (bullet.kind === "shotgun" ? 2.5 : BULLET_LIFETIME)) && !state.tanks.some((tank) => eliminated.has(tank.playerId) && Math.hypot(bullet.x - tank.x, bullet.y - tank.y) < TANK_RADIUS + BULLET_RADIUS));
     for (const tank of state.tanks) if (tank.teleportBulletId !== undefined && !state.bullets.some((bullet) => bullet.id === tank.teleportBulletId)) { tank.teleportBulletId = undefined; tank.weapon = null; tank.ammo = 0; }
 
     detonations.forEach((bomb) => explode(state, bomb.ownerId, bomb.x, bomb.y));

@@ -250,7 +250,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
         <details><summary>Hướng dẫn điều khiển & vũ khí</summary>
           {controlHelp.map(({ player, scheme }) => <p key={player.id}><b>{player.name}</b>: <kbd>{scheme.move}</kbd> di chuyển · <kbd>{scheme.fire}</kbd> bắn</p>)}
           <p>Lái xe qua hộp để nhặt vũ khí. Hết đạn, nòng xe trở về đạn thường.</p>
-          {Object.entries(WEAPONS).map(([kind, weapon]) => { const Icon = weaponIcons[kind as keyof typeof weaponIcons]; return <p key={kind}><Icon size={18} /> <b>{weapon.name}</b> — {weapon.description}</p>; })}
+          {Object.entries(WEAPONS).filter(([kind]) => kind !== "deathray").map(([kind, weapon]) => { const Icon = weaponIcons[kind as keyof typeof weaponIcons]; return <p key={kind}><Icon size={18} /> <b>{weapon.name}</b> — {weapon.description}</p>; })}
         </details>
         <p>{mode === "local" ? "Trận local tạm dừng khi mở cài đặt." : "Trận online vẫn tiếp tục khi mở cài đặt."}</p>
         <button className="button primary full" onClick={() => settingsRef.current?.close()}>Tiếp tục chơi</button>
