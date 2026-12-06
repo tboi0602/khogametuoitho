@@ -65,6 +65,8 @@ export class TankAudio {
   private previous: Snapshot | null = null;
   private lastBounce = -1;
   private muted = false;
+  private volume = 1;
+  private musicVolume = 1;
   private samples = new Map<string, AudioBuffer>();
   private voices = new Set<AudioBufferSourceNode>();
   private sampleLoad: AbortController | null = null;
@@ -86,14 +88,14 @@ export class TankAudio {
       if (!this.context) {
         this.context = new AudioContext();
         this.master = this.context.createGain();
-        this.master.gain.value = this.muted ? 0 : .3;
+        this.master.gain.value = this.muted ? 0 : .3 * this.volume;
         this.master.connect(this.context.destination);
         this.noise = this.context.createBuffer(1, this.context.sampleRate, this.context.sampleRate);
         const samples = this.noise.getChannelData(0);
         for (let i = 0; i < samples.length; i += 1) samples[i] = Math.random() * 2 - 1;
         this.musicGain = this.context.createGain();
         this.musicGain.gain.value = 0;
-        this.musicGain.connect(this.master);
+        this.musicGain.connect(this.context.destination);
         this.engineGain = this.context.createGain();
         this.engineGain.gain.value = 0;
         this.engineFilter = this.context.createBiquadFilter();
@@ -143,7 +145,18 @@ export class TankAudio {
 
   setMuted(value: boolean) {
     this.muted = value;
-    if (this.context && this.master) this.master.gain.setTargetAtTime(value ? 0 : .3, this.context.currentTime, .015);
+    if (this.context && this.master) this.master.gain.setTargetAtTime(value ? 0 : .3 * this.volume, this.context.currentTime, .015);
+    this.updateAmbient();
+  }
+
+  setVolume(value: number) {
+    this.volume = Math.max(0, Math.min(1, value));
+    this.setMuted(this.muted);
+  }
+
+  setMusicVolume(value: number) {
+    this.musicVolume = Math.max(0, Math.min(1, value));
+    this.updateAmbient();
   }
 
   setMusicEnabled(value: boolean) {
@@ -160,7 +173,7 @@ export class TankAudio {
 
   private updateAmbient() {
     if (!this.context) return;
-    this.musicGain?.gain.setTargetAtTime(this.active && this.musicEnabled ? .24 : 0, this.context.currentTime, .04);
+    this.musicGain?.gain.setTargetAtTime(this.active && this.musicEnabled && !this.muted ? .072 * this.musicVolume : 0, this.context.currentTime, .04);
     if (!this.active) this.engineGain?.gain.setTargetAtTime(0, this.context.currentTime, .025);
   }
 

@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { canStartRoom, createRoomCode, normalizeRoomCode, type RoomState } from "./room";
+import { addMember, canStartRoom, createRoomCode, normalizeRoomCode, type RoomState } from "./room";
+import { games } from "@/games/catalog";
 
 describe("room", () => {
+  for (const game of games) {
+    it(`enforces ${game.id} player limits from the catalog`, () => {
+      const makeRoom = (count: number): RoomState => ({
+        code: "ABCD2345", sessionId: "s", gameId: game.id, phase: "waiting",
+        minPlayers: game.minPlayers, maxPlayers: game.maxPlayers,
+        members: Array.from({ length: count }, (_, seat) => ({
+          id: `p${seat}`, name: `P${seat}`, seat, ready: true, connected: true, host: seat === 0,
+        })),
+      });
+      expect(canStartRoom(makeRoom(game.minPlayers - 1))).toBe(false);
+      expect(canStartRoom(makeRoom(game.minPlayers))).toBe(true);
+      expect(canStartRoom(makeRoom(game.maxPlayers))).toBe(true);
+      expect(canStartRoom(makeRoom(game.maxPlayers + 1))).toBe(false);
+      const room = makeRoom(game.minPlayers);
+      expect(canStartRoom({ ...room, phase: "playing" })).toBe(false);
+      expect(() => addMember({ ...room, phase: "playing" }, room.members[0])).toThrow("ROOM_STARTED");
+      expect(canStartRoom({ ...room, members: room.members.map((m, i) => i === 0 ? { ...m, connected: false } : m) })).toBe(false);
+    });
+  }
   it("creates readable eight-character codes", () => {
     const code = createRoomCode();
     expect(code).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/);
@@ -13,7 +33,7 @@ describe("room", () => {
 
   it("only starts with two connected ready players", () => {
     const room: RoomState = {
-      code: "ABCD2345", sessionId: "s", gameId: "tank-maze", phase: "waiting", maxPlayers: 2,
+      code: "ABCD2345", sessionId: "s", gameId: "tank-maze", phase: "waiting", minPlayers: 2, maxPlayers: 2,
       members: [
         { id: "a", name: "An", seat: 0, ready: true, host: true, connected: true },
         { id: "b", name: "Bình", seat: 1, ready: true, host: false, connected: true },

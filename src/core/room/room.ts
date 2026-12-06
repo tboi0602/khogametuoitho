@@ -14,8 +14,10 @@ export type RoomState = {
   sessionId: string;
   gameId: string;
   phase: RoomPhase;
+  minPlayers: number;
   maxPlayers: number;
   members: RoomMember[];
+  rulesConfig?: unknown;
 };
 
 export function randomId(prefix: string) {
@@ -37,7 +39,11 @@ export function hostPeerId(roomCode: string) {
 }
 
 export function canStartRoom(room: RoomState) {
-  return room.phase === "waiting" && room.members.length >= 2 && room.members.every((member) => member.ready && member.connected);
+  return room.phase === "waiting" &&
+    Number.isInteger(room.minPlayers) && room.minPlayers >= 1 &&
+    Number.isInteger(room.maxPlayers) && room.maxPlayers >= room.minPlayers &&
+    room.members.length >= room.minPlayers && room.members.length <= room.maxPlayers &&
+    room.members.every((member) => member.ready && member.connected);
 }
 
 export function setReady(room: RoomState, playerId: string, ready: boolean): RoomState {

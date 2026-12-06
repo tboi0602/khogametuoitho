@@ -16,8 +16,11 @@ export function createMaze(seed: number, columns?: number, rows?: number, cellSi
   const random = seededRandom(seed);
   // Bigger rooms need more cells so every tank gets its own spawn room.
   const min = Math.max(4, Math.ceil(Math.sqrt(spawnCount * 3)));
-  const cols = columns ?? min + Math.floor(random() * (11 - min));
-  const rowCount = rows ?? min + Math.floor(random() * (11 - min));
+  // The arena is deliberately landscape so the playable area fills a wide screen.
+  // Keep explicit dimensions for physics/tools tests, but generated matches use
+  // more columns than rows while still scaling with the number of players.
+  const cols = columns ?? Math.min(10, min + 2 + Math.floor(random() * Math.max(1, 9 - min)));
+  const rowCount = rows ?? Math.min(cols - 1, min + Math.floor(random() * Math.max(1, cols - min)));
   const width = cols * cellSize;
   const height = rowCount * cellSize;
   const thickness = 5;

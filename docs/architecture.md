@@ -27,3 +27,38 @@
 ## Vòng đời
 
 Mỗi phiên giữ Peer, Transport, subscription và game loop trong phạm vi component. Khi rời phiên, app hủy RAF, listener bàn phím, ResizeObserver, subscription, DataConnection và Peer. `close()` có thể gọi lặp mà không tạo phiên mới.
+
+## Tổ chức file theo trách nhiệm
+
+Đây là cấu trúc mục tiêu cho mã mới hoặc phần được refactor, không phải mô tả rằng mọi file hiện tại đã được chuyển. Chỉ tạo nhánh có chức năng thực tế.
+
+```text
+src/games/<id>/
+  logic/                         # State, luật, va chạm; không phụ thuộc renderer
+  client/
+    <Game>Game.tsx                # Kết nối runtime với view và lifecycle
+    components/                  # Bảng điểm, cài đặt, hướng dẫn
+    controls/                    # Bàn phím, chuột, cảm ứng
+    audio/                       # Hiệu ứng, nhạc, điều chỉnh âm lượng
+    rendering/
+      renderer.ts                # Camera và thứ tự gọi các lớp vẽ
+      arena/                     # Nền, tường, map (vector hoặc asset tile)
+      characters/
+        tank/
+          draw-tank.ts           # Phối hợp thân xe và trang bị
+          body.ts                # Hình thân xe, bánh xích
+          turrets.ts             # Hình nòng theo vũ khí
+          TankAvatar.tsx         # Avatar SVG, tái sử dụng hình khi phù hợp
+      weapons/                   # Đạn, tên lửa, vật phẩm trong map
+      effects/                   # Khói, nổ, vệt đạn
+public/games/<id>/               # File ảnh, sprite, âm thanh tải trực tiếp
+```
+
+- Nhân vật phải có nơi quản lý riêng, kể cả khi vẽ bằng code. Nhân vật mới có thư mục riêng; biến thể nhỏ dùng cấu hình chung thay vì sao chép cả renderer.
+- Mẫu hình dùng chung giữa avatar và Canvas nằm gần nhân vật sở hữu nó. Renderer không import ngược component màn chơi; `logic/` không import `client/`.
+- Tách khi một module bắt đầu có các phần thay đổi độc lập: ví dụ sửa nòng súng không nên phải đọc cả mã vẽ tường và khói. Không chia theo số dòng máy móc.
+- Hàm vẽ nhận context, dữ liệu view và tùy chọn hiển thị; chỉ cập nhật trạng thái hiệu ứng cục bộ, không sửa state của luật chơi. Cân bằng `save()`/`restore()` để tránh ảnh hưởng lớp vẽ khác.
+- Component/hook có listener, timer hoặc tài nguyên đồ họa phải có cleanup. Khi di chuyển file, cập nhật mọi import, giữ code splitting theo game và chạy kiểm tra liên quan.
+- Hạ tầng phòng, network, runtime và form luật theo schema nằm ở lớp dùng chung. Các chi tiết xe tăng, vũ khí hoặc luật riêng vẫn ở thư mục game.
+
+Tank Maze đã áp dụng cấu trúc `client/rendering/`: `renderer.ts` điều phối các lớp; `arena/draw-arena.ts` vẽ nền và tường; `characters/tank/` chứa thân xe, nòng, hàm vẽ xe và `TankAvatar.tsx`; `weapons/` chứa icon, vật phẩm, mìn, đạn và tia; `effects/` quản lý trạng thái hiệu ứng theo canvas, khói, vệt tên lửa và vụ nổ. Các file renderer, avatar và nòng ở vị trí cũ đã được chuyển, các import trong màn chơi và Weapon Lab đã cập nhật. Âm thanh, điều khiển và UI màn chơi chưa được tách thêm trong đợt refactor phần vẽ này.

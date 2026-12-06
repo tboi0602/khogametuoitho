@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { Transport } from "@/core/network/transport";
 import type { Player } from "./contracts";
+import type { RulesSchema } from "./rules-schema";
 
 export type PlayMode = "local" | "host" | "guest";
 
@@ -13,6 +14,7 @@ export type GameViewProps<O> = {
   seed: number;
   transport?: Transport | null;
   options: O;
+  rulesConfig?: unknown;
   onExit: () => void;
 };
 
@@ -29,4 +31,6 @@ export type GameClientModule<O = unknown> = {
   defaultOptions: O;
   Options?: ComponentType<GameOptionsProps<O>>;
   Game: ComponentType<GameViewProps<O>>;
+  defaultRulesConfig?: unknown;
+  rulesSchema?: RulesSchema;
 };

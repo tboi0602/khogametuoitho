@@ -10,6 +10,8 @@ export type TankInput = {
   turnLeft: boolean;
   turnRight: boolean;
   fire: boolean;
+  /** Absolute aim angle used by pointer controls. Keyboard controls omit it. */
+  aimAngle?: number;
 };
 
 export type WeaponKind = "laser" | "shotgun" | "gatling" | "homing" | "frag" | "mine" | "deathray";
@@ -56,7 +58,7 @@ export type Maze = {
   spawns: Array<Vec2 & { angle: number }>;
 };
 
-export type TankMazeSettings = { roundSeconds: number; seed: number };
+export type TankMazeSettings = { roundSeconds: number; seed: number; timedRounds?: boolean; winningScore?: number; weapons?: WeaponKind[]; moveSpeed?: number; turnSpeed?: number; pickupSeconds?: number };
 
 export type TankMazeState = {
   matchId: string;

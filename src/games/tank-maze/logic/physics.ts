@@ -12,7 +12,12 @@ export function barrelClear(maze: Maze, x: number, y: number, angle: number, rad
 }
 
 export function tankFits(maze: Maze, x: number, y: number, angle: number) {
-  return !circleHitsWall(x, y, 13, maze.walls) && barrelClear(maze, x, y, angle);
+  return hullFits(maze, x, y) && barrelClear(maze, x, y, angle);
+}
+
+/** Collision used by driving; barrel clearance remains an aiming constraint. */
+export function hullFits(maze: Maze, x: number, y: number) {
+  return !circleHitsWall(x, y, 10, maze.walls);
 }
 
 export function muzzlePosition(tank: Tank, maze: Maze, radius: number) {

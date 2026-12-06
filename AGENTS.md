@@ -15,3 +15,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Quy tắc tổ chức mã nguồn
+
+- Bắt buộc đọc [quy ước tổ chức file](docs/architecture.md#tổ-chức-file-theo-trách-nhiệm) trước khi thêm hoặc mở rộng tính năng. Game mới tuân theo [hướng dẫn thêm game](docs/add-game.md).
+- Phân thư mục theo tính năng và trách nhiệm. Không dồn logic, UI, hình vẽ nhân vật, vũ khí và hiệu ứng vào một file lớn.
+- Hình vẽ bằng Canvas/SVG cũng là mã nguồn cần quản lý: mỗi loại nhân vật có thư mục riêng trong `client/rendering/characters/`; tách thân, trang bị, avatar khi có trách nhiệm riêng. Không viết thêm nhân vật trực tiếp trong renderer tổng.
+- Renderer tổng chỉ điều phối camera, các lớp vẽ và thứ tự vẽ. Luật/va chạm thuộc `logic/`; vẽ không được thay đổi state gameplay.
+- Ưu tiên module hiện có trước khi tạo mới. Chỉ đưa vào `core/` hoặc `components/` chung khi thực sự độc lập với game; không tạo `utils.ts`/`helpers.ts` để gom các chức năng không liên quan.
+- Khi chỉnh file cũ chứa nhiều trách nhiệm, tách phần liên quan đến yêu cầu thành module phù hợp, giữ nguyên hành vi và kiểm tra import/call site. Không tự refactor phần không liên quan.
+- Tên file phải diễn tả nhiệm vụ; test đặt cạnh module. Không tạo thư mục rỗng hay file trung gian chỉ để đạt một số dòng tùy ý.
+- Khi đổi cấu trúc, cập nhật tài liệu và đường dẫn liên quan. Phân biệt rõ cấu trúc mục tiêu với các file hiện tại chưa được chuyển.

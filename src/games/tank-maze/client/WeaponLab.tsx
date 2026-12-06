@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { tankMazeRules } from "../logic/rules";
 import { createMaze } from "../logic/maze";
 import { keyboardInput } from "./controls";
-import { renderTankMaze } from "./renderer";
+import { renderTankMaze } from "./rendering/renderer";
 import { TankAudio, detectSounds, soundSnapshot } from "./audio";
 import { WEAPONS, WEAPON_KINDS } from "../logic/weapons";
 import type { TankMazeState, WeaponKind } from "../logic/types";

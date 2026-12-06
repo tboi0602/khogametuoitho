@@ -22,10 +22,10 @@ export function keyboardInput(keys: Set<string>, scheme: "wasd" | "arrows", seq:
 }
 
 export function mouseInput(tank: Tank, target: Vec2 | null, fire: boolean, seq: number): TankInput {
-  const angle = target ? Math.atan2(target.y - tank.y, target.x - tank.x) - tank.angle : 0;
-  const delta = Math.atan2(Math.sin(angle), Math.cos(angle));
+  const targetAngle = target ? Math.atan2(target.y - tank.y, target.x - tank.x) : tank.angle;
+  const delta = Math.atan2(Math.sin(targetAngle - tank.angle), Math.cos(targetAngle - tank.angle));
   const distant = Boolean(target && Math.hypot(target.x - tank.x, target.y - tank.y) > 12);
-  return { seq, forward: distant && Math.abs(delta) < .6, backward: false, turnLeft: distant && delta < -.04, turnRight: distant && delta > .04, fire };
+  return { seq, aimAngle: targetAngle, forward: distant && Math.abs(delta) < .6, backward: false, turnLeft: distant && delta < -.04, turnRight: distant && delta > .04, fire };
 }
 
 export function schemeInput(scheme: ControlScheme, keys: Set<string>, tank: Tank | undefined, mouse: Vec2 | null, seq: number): TankInput {

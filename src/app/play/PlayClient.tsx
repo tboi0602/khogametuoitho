@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { playUrl, readPlayIntent } from "@/core/room/play-url";
+import RoomRulesEditor from "@/components/RoomRulesEditor";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Peer } from "peerjs";
@@ -30,8 +32,9 @@ export default function PlayClient() {
   const loadGame = game ? gameLoaders[game.id] : undefined;
   const [gameModule, setGameModule] = useState<GameClientModule | null>(null);
   const [options, setOptions] = useState<unknown>(null);
+  const [rulesConfig, setRulesConfig] = useState<unknown>(null);
   const initialRoom = normalizeRoomCode(searchParams.get("room") ?? "");
-  const initialMode = searchParams.get("mode") === "local" ? "local" : initialRoom ? "join" : searchParams.get("mode") === "create" ? "create" : "choose";
+  const initialMode = readPlayIntent(new URLSearchParams(searchParams.toString()));
   const [screen, setScreen] = useState<Screen>("setup");
   const [intent, setIntent] = useState<"choose" | "local" | "create" | "join">(initialMode);
   const [name, setName] = useState("");
@@ -84,9 +87,46 @@ export default function PlayClient() {
 
   useEffect(() => cleanup, [cleanup]);
 
+  const historyReady = useRef(false);
+  const replacingHistory = useRef(false);
+  const previousScreen = useRef<Screen>("setup");
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      if ((params.get("game") ?? "tank-maze") !== gameId) return;
+      // A history entry cannot restore a closed WebRTC session or an old match.
+      cleanup();
+      roomRef.current = null;
+      setRoom(null);
+      setGameStart(null);
+      setError("");
+      setRoomCode(normalizeRoomCode(params.get("room") ?? ""));
+      setIntent(readPlayIntent(params));
+      setScreen("setup");
+      replacingHistory.current = true;
+      window.history.replaceState(window.history.state, "", playUrl(gameId, readPlayIntent(params), "setup", params.get("room") ?? undefined));
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [cleanup, gameId]);
+
+  useEffect(() => {
+    const step = screen === "error" ? "setup" : screen;
+    const code = room?.code ?? (intent === "join" ? new URLSearchParams(window.location.search).get("room") ?? undefined : undefined);
+    const url = playUrl(gameId, intent, step, code);
+    const replace = !historyReady.current || replacingHistory.current || previousScreen.current === "connecting" || screen === "error";
+    if (window.location.pathname + window.location.search !== url) {
+      if (replace) window.history.replaceState(window.history.state, "", url);
+      else window.history.pushState(null, "", url);
+    }
+    historyReady.current = true;
+    replacingHistory.current = false;
+    previousScreen.current = screen;
+  }, [gameId, intent, screen, room?.code]);
+
   useEffect(() => {
     let alive = true;
-    loadGame?.().then(({ default: loaded }) => { if (alive) { setGameModule(loaded); setOptions(loaded.defaultOptions); } });
+    loadGame?.().then(({ default: loaded }) => { if (alive) { setGameModule(loaded); setOptions(loaded.defaultOptions); setRulesConfig(loaded.defaultRulesConfig ?? null); } });
     return () => { alive = false; };
   }, [loadGame]);
 
@@ -125,6 +165,7 @@ export default function PlayClient() {
   };
 
   const beginCreate = async () => {
+    if (!game) return;
     const playerName = cleanName(name);
     if (!playerName) { setError("Hãy nhập tên trước khi tạo phòng."); return; }
     persistName(playerName);
@@ -145,8 +186,9 @@ export default function PlayClient() {
       const hostId = randomId("player");
       setPlayerId(hostId); setRoomCode(code);
       const initialRoomState: RoomState = {
-        code, sessionId: randomId("session"), gameId, phase: "waiting", maxPlayers: game?.maxPlayers ?? 2,
+        code, sessionId: randomId("session"), gameId, phase: "waiting", minPlayers: game.minPlayers, maxPlayers: game.maxPlayers,
         members: [{ id: hostId, name: playerName, seat: 0, ready: false, host: true, connected: true }],
+        rulesConfig,
       };
       setRoomBoth(initialRoomState);
 
@@ -156,6 +198,7 @@ export default function PlayClient() {
       const hub: Transport = {
         status: "connected",
         send: (message) => guests.forEach((guestTransport) => guestTransport.send(message)),
+        sendTo: (id, message) => guests.get(id)?.send(message),
         subscribe: (listener) => { hubListeners.add(listener); return () => { hubListeners.delete(listener); }; },
         subscribeStatus: (listener) => { listener("connected"); return () => {}; },
         close: () => { guests.forEach((guestTransport) => guestTransport.close()); guests.clear(); hubListeners.clear(); },
@@ -231,7 +274,8 @@ export default function PlayClient() {
         if (message.type === "ROOM_STATE") setRoomBoth(message.payload);
         if (message.type === "START") {
           const current = roomRef.current;
-          if (!current || current.members.length < 2) return;
+          if (!current || message.sessionId !== current.sessionId || !canStartRoom(current)) return;
+          setRoomBoth({ ...current, phase: "playing" });
           setGameStart({ matchId: message.matchId, seed: message.payload.seed, players: current.members.map(({ id, name, seat }) => ({ id, name, seat })) });
           setScreen("game");
         }
@@ -270,6 +314,7 @@ export default function PlayClient() {
     const matchId = randomId("match");
     const seed = Math.floor(Math.random() * 1_000_000);
     const players = current.members.map(({ id, name, seat }) => ({ id, name, seat }));
+    setRoomBoth({ ...current, phase: "playing" });
     transportRef.current?.send({ type: "START", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, matchId, payload: { countdownMs: 1200, seed } });
     setGameStart({ matchId, seed, players }); setScreen("game");
   };
@@ -285,10 +330,14 @@ export default function PlayClient() {
 
   if (screen === "game" && gameStart && gameModule) {
     const { Game } = gameModule;
-    return <Game mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} sessionId={room?.sessionId ?? "local"} matchId={gameStart.matchId} seed={gameStart.seed} transport={transport} options={options} onExit={exitToSetup} />;
+    return <Game mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} sessionId={room?.sessionId ?? "local"} matchId={gameStart.matchId} seed={gameStart.seed} transport={transport} options={options} rulesConfig={room ? room.rulesConfig : rulesConfig} onExit={exitToSetup} />;
   }
   const GameOptions = gameModule?.Options;
-  const optionsPanel = (online: boolean) => GameOptions && <GameOptions online={online} localPlayers={localPlayers} value={options} onChange={setOptions} />;
+  const rulesSchema = gameModule?.rulesSchema;
+  const optionsPanel = (online: boolean) => <>
+    {GameOptions && <GameOptions online={online} localPlayers={localPlayers} value={options} onChange={setOptions} />}
+    {rulesSchema && intent !== "join" && <RoomRulesEditor schema={rulesSchema} value={rulesConfig} onChange={setRulesConfig} />}
+  </>;
 
   return (
     <main className="play-page">
@@ -302,12 +351,8 @@ export default function PlayClient() {
 
       {(screen === "setup" || screen === "error") && (
         <section className="setup-layout">
-          <div className="setup-intro">
-            <p className="kicker">Sảnh {game.name}</p>
-            <h1>Chọn cách<br />vào trận.</h1>
-            <p>{game.localPlayers.length ? "Chơi chung bàn phím hoặc tạo" : "Tạo"} phòng online tối đa {game.maxPlayers} người.</p>
-          </div>
           <div className="setup-panel">
+            <header className="setup-heading"><h1>Chọn cách vào trận</h1></header>
             {screen === "error" && <div className="error-box"><strong>Chưa kết nối được</strong><span>{error}</span></div>}
             <label className="field"><span>Tên của bạn</span><input value={name} onChange={(event) => setName(event.target.value)} maxLength={24} autoComplete="nickname" placeholder="Ví dụ: Minh" /></label>
             <label className="remember"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /><span>Ghi nhớ tên trên thiết bị này</span></label>
@@ -324,8 +369,15 @@ export default function PlayClient() {
 
       {screen === "lobby" && room && (
         <section className="lobby-layout">
-          <div className="lobby-title"><p className="kicker">Phòng chờ · {room.members.length}/{room.maxPlayers} người</p><h1>Chờ đủ đội,<br />rồi vào mê cung.</h1></div>
+          <div className="lobby-title"><p className="kicker">Phòng chờ · {room.members.length}/{room.maxPlayers} người · Tối thiểu {room.minPlayers}</p><h1>Chờ đủ đội,<br />rồi vào trận.</h1></div>
           <div className="room-card">
+            {rulesSchema && <RoomRulesEditor schema={rulesSchema} value={room.rulesConfig} readOnly={!isHost} onChange={(value) => {
+              const current = roomRef.current;
+              if (!isHost || !current || current.phase !== "waiting") return;
+              const updated = { ...current, rulesConfig: value, members: current.members.map((member) => ({ ...member, ready: false })) };
+              setRoomBoth(updated);
+              transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: updated });
+            }} />}
             <div className="room-code-block"><span>Mã phòng</span><strong>{room.code}</strong><button onClick={async () => { await navigator.clipboard.writeText(inviteUrl); setCopied(true); window.setTimeout(() => setCopied(false), 1600); }}>{copied ? <Check size={20} /> : <Copy size={20} />} {copied ? "Đã chép" : "Chép link"}</button></div>
             <div className="member-list">
               {Array.from({ length: Math.min(room.maxPlayers, room.members.length + 1) }, (_, index) => {

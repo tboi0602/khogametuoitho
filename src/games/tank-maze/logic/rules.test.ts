@@ -55,6 +55,13 @@ describe("Tank Maze", () => {
     }
     expect(dimensions.size).toBeGreaterThan(10);
   });
+
+  it("generates landscape arenas for normal matches", () => {
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const maze = createMaze(seed, undefined, undefined, 80, 10);
+      expect(maze.width).toBeGreaterThan(maze.height);
+    }
+  });
   it("keeps scoring and starting new rounds beyond five wins", () => {
     const state = tankMazeRules.create({ matchId: "endless", players, settings: { roundSeconds: 90, seed: 2 }, random: Math.random });
     for (let round = 1; round <= 12; round += 1) {
@@ -78,6 +85,10 @@ describe("Tank Maze", () => {
     tankMazeRules.step(state, 1 / 60, 0);
     expect(tank.weapon).toBe(kind);
     expect(state.pickups).toHaveLength(0);
+    state.pickups.push({ id: 100, x: tank.x, y: tank.y, kind: kind === "laser" ? "homing" : "laser" });
+    tankMazeRules.step(state, 1 / 60, 8);
+    expect(tank.weapon).toBe(kind);
+    expect(state.pickups).toHaveLength(1);
     tank.ammo = 1;
     if (kind === "gatling") tank.charge = -1;
     tankMazeRules.apply(state, tank.playerId, { seq: 1, forward: false, backward: false, turnLeft: false, turnRight: false, fire: true }, 0);
