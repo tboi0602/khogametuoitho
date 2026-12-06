@@ -91,7 +91,7 @@ Tối đa 3 người trên một máy. Mỗi người chọn một kiểu điề
 
 ## Online tới 10 người
 
-Tạo phòng, gửi mã 8 ký tự hoặc link mời, chờ mọi người bấm sẵn sàng rồi vào trận. Máy chủ phòng chạy luật 60 lần/giây, khách gửi thao tác và nhận trạng thái trận 20 lần/giây. Kết nối giữa các trình duyệt dùng WebRTC; khi mạng chặn kết nối trực tiếp thì đi qua Cloudflare TURN.
+Tạo phòng, gửi mã 4 chữ số hoặc link mời, chờ mọi người bấm sẵn sàng rồi vào trận. Máy chủ phòng chạy luật 60 lần/giây, khách gửi thao tác và nhận trạng thái trận 20 lần/giây. Kết nối giữa các trình duyệt dùng WebRTC; khi mạng chặn kết nối trực tiếp thì đi qua Cloudflare TURN.
 
 <p align="center"><img src="docs/images/online-room.png" alt="Phòng chờ online với mã phòng và danh sách người chơi" width="900"></p>
 

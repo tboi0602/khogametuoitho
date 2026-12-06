@@ -3,7 +3,6 @@ import type { Player } from "@/core/game/contracts";
 // One color per seat, shared by every game lobby and in-game HUD.
 export const SEAT_COLORS = ["#e31c17", "#20c51a", "#153ddb", "#f08a0c", "#8e2fd0", "#0fa3a3", "#e0459b", "#7b4a1e", "#c9b30a", "#1d1d1d"];
 
-const ROOM_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 export type RoomPhase = "waiting" | "synchronizing" | "countdown" | "playing" | "paused" | "finished" | "closed";
 
@@ -24,14 +23,15 @@ export function randomId(prefix: string) {
   return `${prefix}-${crypto.randomUUID()}`;
 }
 
-export function createRoomCode(length = 8) {
-  const values = new Uint8Array(length);
-  crypto.getRandomValues(values);
-  return Array.from(values, (value) => ROOM_ALPHABET[value % ROOM_ALPHABET.length]).join("");
+export function createRoomCode() {
+  // Rejection sampling avoids modulo bias and preserves leading zeroes.
+  const value = new Uint16Array(1);
+  do { crypto.getRandomValues(value); } while (value[0] >= 60000);
+  return String(value[0] % 10000).padStart(4, "0");
 }
 
 export function normalizeRoomCode(value: string) {
-  return value.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 8);
+  return value.replace(/[^0-9]/g, "").slice(0, 4);
 }
 
 export function hostPeerId(roomCode: string) {

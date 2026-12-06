@@ -256,7 +256,7 @@ export default function PlayClient() {
     const playerName = cleanName(name);
     const code = normalizeRoomCode(roomCode);
     if (!playerName) { setError("Hãy nhập tên trước khi vào phòng."); return; }
-    if (code.length !== 8) { setError("Mã phòng cần đủ 8 ký tự."); return; }
+    if (code.length !== 4) { setError("Mã phòng cần đủ 4 chữ số."); return; }
     persistName(playerName);
     const signal = beginConnection();
     try {
@@ -358,9 +358,10 @@ export default function PlayClient() {
             <label className="remember"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /><span>Ghi nhớ tên trên thiết bị này</span></label>
 
             {intent === "choose" && <div className="mode-grid"><button onClick={() => setIntent("create")}><WifiHigh size={27} /><strong>Tạo phòng online</strong><span>Lấy mã để rủ tối đa {game.maxPlayers - 1} người bạn</span></button>{game.localPlayers.length > 0 && <button onClick={() => setIntent("local")}><Users size={27} /><strong>Chơi local</strong><span>Nhiều người dùng chung một máy</span></button>}</div>}
+            {intent === "choose" && <form className="join-room-form" onSubmit={(event) => { event.preventDefault(); setIntent("join"); void beginJoin(); }}><label className="field"><span>Đã có ID phòng?</span><input className="room-input" aria-label="ID phòng 4 số" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="Nhập ID 4 số, ví dụ 0427" required /></label><button className="button primary full" disabled={!gameModule} type="submit">Vào phòng</button></form>}
             {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>Chơi local</strong><span>Mọi người dùng chung một máy</span></div></div>{game.localPlayers.length > 1 && <div className="local-player-options" role="group" aria-label="Số người chơi">{game.localPlayers.map((count) => <button key={count} className="button secondary" aria-pressed={localPlayers === count} onClick={() => setLocalPlayers(count)}>{count} người chơi</button>)}</div>}{optionsPanel(false)}<button className="button primary full" disabled={!gameModule} onClick={beginLocal}>Bắt đầu trận local</button></>}
             {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Tối đa {game.maxPlayers} người, kết nối trực tiếp qua WebRTC.</span></div></div>{optionsPanel(true)}<button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
-            {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={8} placeholder="AB7K9Q2X" /></label>{optionsPanel(true)}<button className="button primary full" disabled={!gameModule} onClick={beginJoin}>Vào phòng</button></>}
+            {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="0427" /></label>{optionsPanel(true)}<button className="button primary full" disabled={!gameModule} onClick={beginJoin}>Vào phòng</button></>}
             {intent !== "choose" && <button className="text-button" onClick={() => { setIntent("choose"); setError(""); setScreen("setup"); }}>Chọn cách khác</button>}
             {error && screen === "setup" && <p className="inline-error">{error}</p>}
           </div>

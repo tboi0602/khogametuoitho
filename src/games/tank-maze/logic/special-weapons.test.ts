@@ -23,6 +23,21 @@ function setup(kind: WeaponKind) {
 }
 
 describe("classic special weapons", () => {
+  it.each(["laser", "shotgun", "homing", "mine"] as const)("spends %s after one deployment", (kind) => {
+    const { state, step } = setup(kind);
+    step({ fire: true });
+    expect(state.tanks[0].ammo).toBe(0);
+    expect(state.tanks[0].weapon).toBeNull();
+  });
+
+  it("ends the single gatling burst when released after firing", () => {
+    const { state, step } = setup("gatling");
+    step({ fire: true }, 62);
+    expect(state.tanks[0].ammo).toBeGreaterThan(0);
+    step();
+    expect(state.tanks[0].weapon).toBeNull();
+    expect(state.tanks[0].ammo).toBe(0);
+  });
   it("launches a frag bomb, requires a fresh press to detonate, and emits radial shards", () => {
     const { state, step } = setup("frag");
     step({ fire: true }, 20);
@@ -54,7 +69,7 @@ describe("classic special weapons", () => {
     step({ fire: true }, 20);
     expect(state.mines).toHaveLength(1);
     expect(state.mines[0].x).toBe(176);
-    expect(state.tanks[0].ammo).toBe(2);
+    expect(state.tanks[0].ammo).toBe(0);
     step({}, 35);
     Object.assign(state.tanks[1], { x: 176, y: 200 });
     step();
@@ -68,22 +83,10 @@ describe("classic special weapons", () => {
     expect(state.blasts).toHaveLength(1);
   });
 
-  it("charges the death ray, locks the tank and hits all tanks across interior walls", () => {
+  it("discards retired wall-piercing weapons without firing", () => {
     const { state, step } = setup("deathray");
-    state.tanks[2].x = 700; state.tanks[2].y = 200;
-    state.maze.walls.push({ x: 350, y: 0, width: 5, height: 640 });
-    step({ fire: true });
-    step({ forward: true, turnRight: true }, 119);
+    step({ fire: true }, 125);
     expect(state.lasers).toHaveLength(0);
-    expect(state.tanks[1].alive).toBe(true);
-    expect(state.tanks[0]).toMatchObject({ x: 200, y: 200, angle: 0 });
-    step({}, 2);
-    expect(state.lasers).toHaveLength(1);
-    expect(state.lasers[0].kind).toBe("deathray");
-    expect(state.lasers[0].points.at(-1)?.x).toBe(795);
-    expect(state.tanks[1].alive).toBe(false);
-    expect(state.tanks[2].alive).toBe(false);
-    expect(state.scores.p0).toBe(1);
     expect(state.tanks[0].weapon).toBeNull();
   });
 

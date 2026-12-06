@@ -1,14 +1,14 @@
 import type { WeaponKind } from "./types";
 
 export const WEAPONS: Record<WeaponKind, { name: string; color: string; description: string }> = {
-  laser: { name: "Laser", color: "#863bc4", description: "Tia tức thời theo nét ngắm, nảy tường · 2 phát" },
-  shotgun: { name: "Shotgun", color: "#a35b10", description: "20 viên tỏa rộng, tầm ngắn · 3 phát" },
-  gatling: { name: "Liên thanh", color: "#1369a3", description: "Giữ phím để quay nòng 1 giây rồi xả đạn · 24 viên" },
-  homing: { name: "Tên lửa", color: "#36752a", description: "Tìm xe gần nhất sau 1,5 giây, có thể đuổi cả bạn · 2 quả" },
+  laser: { name: "Laser", color: "#863bc4", description: "Tia tức thời theo nét ngắm, nảy tường · 1 phát" },
+  shotgun: { name: "Shotgun", color: "#a35b10", description: "20 viên tỏa rộng, tầm ngắn · 1 phát" },
+  gatling: { name: "Liên thanh", color: "#1369a3", description: "Giữ phím để quay nòng 1 giây rồi xả đạn · 1 lượt xả, tối đa 24 viên" },
+  homing: { name: "Tên lửa", color: "#36752a", description: "Tìm xe gần nhất sau 1,5 giây, có thể đuổi cả bạn · 1 quả" },
   frag: { name: "Bom mảnh", color: "#8b6039", description: "Bấm để bắn bom, nhả rồi bấm lại để nổ thành mảnh · 1 quả" },
-  mine: { name: "Mìn", color: "#686844", description: "Đặt sau xe, tự ẩn; giẫm lên sẽ lộ và nổ khi xe di chuyển tiếp · 3 quả" },
+  mine: { name: "Mìn", color: "#686844", description: "Đặt sau xe, tự ẩn; giẫm lên sẽ lộ và nổ khi xe di chuyển tiếp · 1 quả" },
   deathray: { name: "Tia xuyên tường", color: "#9a394d", description: "Nạp 2 giây, khóa xe rồi bắn tia xuyên các vách trong map · 1 phát" },
 };
 
-export const WEAPON_AMMO: Record<WeaponKind, number> = { laser: 2, shotgun: 3, gatling: 24, homing: 2, frag: 1, mine: 3, deathray: 1 };
-export const WEAPON_KINDS = Object.keys(WEAPONS) as WeaponKind[];
+export const WEAPON_AMMO: Record<WeaponKind, number> = { laser: 1, shotgun: 1, gatling: 24, homing: 1, frag: 1, mine: 1, deathray: 1 };
+export const WEAPON_KINDS = (Object.keys(WEAPONS) as WeaponKind[]).filter((kind) => kind !== "deathray");

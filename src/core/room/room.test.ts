@@ -22,13 +22,15 @@ describe("room", () => {
       expect(canStartRoom({ ...room, members: room.members.map((m, i) => i === 0 ? { ...m, connected: false } : m) })).toBe(false);
     });
   }
-  it("creates readable eight-character codes", () => {
+  it("creates four-digit room IDs", () => {
     const code = createRoomCode();
-    expect(code).toMatch(/^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}$/);
+    expect(code).toMatch(/^[0-9]{4}$/);
   });
 
   it("normalizes pasted room codes", () => {
-    expect(normalizeRoomCode(" ab-cd 2345 ")).toBe("ABCD2345");
+    expect(normalizeRoomCode(" 0-427 ")).toBe("0427");
+    expect(normalizeRoomCode("0000")).toBe("0000");
+    expect(normalizeRoomCode("12ab345")).toBe("1234");
   });
 
   it("only starts with two connected ready players", () => {

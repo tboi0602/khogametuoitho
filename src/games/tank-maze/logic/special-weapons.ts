@@ -1,5 +1,5 @@
 import { explode } from "./explosives";
-import { traceDeathRay, traceLaser } from "./laser";
+import { traceLaser } from "./laser";
 import { circleHitsWall } from "./maze";
 import { muzzlePosition } from "./physics";
 import type { Tank, TankInput, TankMazeState } from "./types";
@@ -12,15 +12,8 @@ export function tankLocked(tank: Tank) {
 export function fireSpecial(state: TankMazeState, tank: Tank, input: TankInput, pressed: boolean, dt: number, eliminated: Set<string>) {
   const kind = tank.weapon;
   if (kind === "deathray") {
-    if (tank.charge > 0) {
-      tank.charge = Math.max(0, tank.charge - dt);
-      if (tank.charge === 0) {
-        const shot = traceDeathRay(tank, state.maze, state.tanks);
-        state.lasers.push({ id: state.nextBulletId++, ownerId: tank.playerId, points: shot.points, age: 0, kind: "deathray" });
-        shot.hitPlayerIds.forEach((id) => eliminated.add(id));
-        tank.weapon = null; tank.ammo = 0; tank.cooldown = .6;
-      }
-    } else if (pressed && tank.cooldown <= 0) tank.charge = 2;
+    // Retired weapon: discard stale snapshots instead of firing through walls.
+    tank.weapon = null; tank.ammo = 0; tank.charge = 0;
     return true;
   }
   if (kind === "laser") {
