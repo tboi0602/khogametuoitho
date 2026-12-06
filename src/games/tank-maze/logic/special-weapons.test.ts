@@ -46,7 +46,7 @@ describe("classic special weapons", () => {
     expect(state.tanks[0].ammo).toBe(0);
     step(); step({ fire: true });
     expect(state.bullets.filter((bullet) => !bullet.fragment)).toHaveLength(0);
-    expect(state.bullets.filter((bullet) => bullet.fragment)).toHaveLength(20);
+    expect(state.bullets.filter((bullet) => bullet.fragment)).toHaveLength(48);
     expect(state.blasts).toHaveLength(1);
     expect(state.tanks[0].weapon).toBeNull();
     expect(new Set(state.bullets.map((bullet) => Math.hypot(bullet.vx, bullet.vy).toFixed(3))).size).toBeGreaterThan(15);

@@ -18,7 +18,7 @@ export type WeaponKind = "laser" | "shotgun" | "gatling" | "homing" | "frag" | "
 export type Pickup = Vec2 & { id: number; kind: WeaponKind };
 export type LaserBeam = { id: number; ownerId: string; points: Vec2[]; age: number; kind?: "laser" | "deathray" };
 export type Mine = Vec2 & { id: number; ownerId: string; age: number; triggeredBy: string | null; triggerX: number; triggerY: number };
-export type Blast = Vec2 & { id: number; ownerId: string; age: number };
+export type Blast = Vec2 & { id: number; ownerId: string; age: number; fragments?: boolean };
 
 export type Tank = {
   weapon: WeaponKind | null;

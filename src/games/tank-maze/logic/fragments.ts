@@ -8,7 +8,9 @@ export function stepFragment(bullet: Bullet, maze: Maze, tanks: readonly Tank[],
     bullet.stopped = bullet.fragmentWallDelay > 0;
     if (bullet.stopped) return;
   }
-  const drag = Math.exp(-.22 * dt);
+  // Never decay below cruising speed: every surviving shard can cross the map.
+  const speed = Math.hypot(bullet.vx, bullet.vy);
+  const drag = speed > 0 ? Math.max(140, speed * Math.exp(-.04 * dt)) / speed : 1;
   bullet.vx *= drag; bullet.vy *= drag;
   const steps = Math.max(1, Math.ceil(Math.hypot(bullet.vx, bullet.vy) * dt / 3));
   for (let i = 0; i < steps; i++) {
@@ -19,7 +21,9 @@ export function stepFragment(bullet: Bullet, maze: Maze, tanks: readonly Tank[],
       (bullet.piercedWalls ??= []).push(wall);
       bullet.fragmentWallDelay = .08 + ((bullet.id * 17 + wall * 13) % 9) * .01;
       bullet.stopped = true;
-      bullet.vx *= .78; bullet.vy *= .78;
+      const impactSpeed = Math.hypot(bullet.vx, bullet.vy);
+      const resistance = impactSpeed > 0 ? Math.max(140, impactSpeed * .9) / impactSpeed : 1;
+      bullet.vx *= resistance; bullet.vy *= resistance;
       return;
     }
     bullet.x = x; bullet.y = y;

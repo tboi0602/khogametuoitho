@@ -243,7 +243,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       }
     }
     state.tanks.forEach((tank) => { if (eliminated.has(tank.playerId)) tank.alive = false; });
-    state.bullets = state.bullets.filter((bullet) => !spent.has(bullet.id) && bullet.age < (bullet.fragment || bullet.kind === "shotgun" ? 2.5 : BULLET_LIFETIME) && !state.tanks.some((tank) => eliminated.has(tank.playerId) && Math.hypot(bullet.x - tank.x, bullet.y - tank.y) < TANK_RADIUS + BULLET_RADIUS));
+    state.bullets = state.bullets.filter((bullet) => !spent.has(bullet.id) && (bullet.fragment || bullet.age < (bullet.kind === "shotgun" ? 2.5 : BULLET_LIFETIME)) && !state.tanks.some((tank) => eliminated.has(tank.playerId) && Math.hypot(bullet.x - tank.x, bullet.y - tank.y) < TANK_RADIUS + BULLET_RADIUS));
 
     detonations.forEach((bomb) => explode(state, bomb.ownerId, bomb.x, bomb.y));
     const survivors = state.tanks.filter((tank) => tank.alive);
