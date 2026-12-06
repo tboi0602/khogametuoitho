@@ -100,10 +100,10 @@ describe("ambient audio lifecycle", () => {
     audio.setVolume(0);
     expect(gains[0].gain.setTargetAtTime).toHaveBeenLastCalledWith(0, 1, .015);
     audio.setMusicVolume(.5);
-    expect(gains[1].gain.setTargetAtTime).toHaveBeenLastCalledWith(.036, 1, .04);
+    expect(gains[1].gain.setTargetAtTime).toHaveBeenLastCalledWith(.05, 1, .04);
     audio.setVolume(.5);
     expect(gains[0].gain.setTargetAtTime).toHaveBeenLastCalledWith(.15, 1, .015);
-    expect(gains[1].gain.setTargetAtTime).toHaveBeenLastCalledWith(.036, 1, .04);
+    expect(gains[1].gain.setTargetAtTime).toHaveBeenLastCalledWith(.05, 1, .04);
     vi.advanceTimersByTime(80);
     expect(oscillators.length).toBeGreaterThan(1);
     audio.setMusicEnabled(false);

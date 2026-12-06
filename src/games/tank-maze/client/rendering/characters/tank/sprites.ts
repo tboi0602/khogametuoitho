@@ -15,6 +15,10 @@ const sources = {
     frag: "/games/tank-maze/assets/tanks/green/turrets/tank-turret-frag.png",
     mine: "/games/tank-maze/assets/tanks/green/turrets/tank-turret-mine.png",
     deathray: "/games/tank-maze/assets/tanks/green/turrets/tank-turret-deathray.png",
+    teleport: "/games/tank-maze/assets/tanks/green/turrets/tank-turret-teleport.png?v=2",
+    ricochet: "/games/tank-maze/assets/tanks/green/turrets/tank-turret-ricochet.png?v=2",
+    cloaked: "/games/tank-maze/assets/tanks/green/turrets/tank-turret-cloaked.png?v=2",
+    nuclear: "/games/tank-maze/assets/tanks/green/turrets/tank-turret-nuclear.png?v=2",
   },
   red: {
     body: "/games/tank-maze/assets/tanks/red/tank-body.png",
@@ -26,6 +30,10 @@ const sources = {
     frag: "/games/tank-maze/assets/tanks/red/turrets/tank-turret-frag.png",
     mine: "/games/tank-maze/assets/tanks/red/turrets/tank-turret-mine.png",
     deathray: "/games/tank-maze/assets/tanks/red/turrets/tank-turret-deathray.png",
+    teleport: "/games/tank-maze/assets/tanks/red/turrets/tank-turret-teleport.png?v=2",
+    ricochet: "/games/tank-maze/assets/tanks/red/turrets/tank-turret-ricochet.png?v=2",
+    cloaked: "/games/tank-maze/assets/tanks/red/turrets/tank-turret-cloaked.png?v=2",
+    nuclear: "/games/tank-maze/assets/tanks/red/turrets/tank-turret-nuclear.png?v=2",
   },
 } as const;
 const sharedSources = {
@@ -36,10 +44,25 @@ const images = new Map<string, HTMLImageElement>();
 const scaledSprites = new Map<string, HTMLCanvasElement>();
 const listeners = new Set<() => void>();
 const turretCrop = {
-  turret: [333, 358, 1254], homing: [331, 361, 1280], shotgun: [330, 360, 1280],
-  gatling: [331, 361, 1280], laser: [331, 361, 1280], frag: [330, 361, 1280],
-  mine: [191, 363, 1280], deathray: [331, 361, 1280],
+  green: {
+    turret: [333, 358, 1254], homing: [331, 361, 1280], shotgun: [330, 360, 1280], gatling: [331, 361, 1280], laser: [331, 361, 1280], frag: [330, 361, 1280], mine: [191, 363, 1280], deathray: [331, 361, 1280],
+    teleport: [332, 362, 1280], ricochet: [329, 362, 1280], cloaked: [329, 362, 1280], nuclear: [331, 362, 1280],
+  },
+  red: {
+    turret: [333, 358, 1254], homing: [331, 361, 1280], shotgun: [330, 360, 1280], gatling: [331, 361, 1280], laser: [331, 361, 1280], frag: [330, 361, 1280], mine: [191, 363, 1280], deathray: [331, 361, 1280],
+    teleport: [323, 354, 1280], ricochet: [323, 353, 1280], cloaked: [322, 354, 1280], nuclear: [322, 353, 1280],
+  },
 } as const;
+export function preloadSprites() {
+  const requests: Promise<void>[] = [];
+  for (const variant of ["green", "red"] as const) {
+    for (const path of Object.values(sources[variant])) {
+      requests.push(new Promise((resolve) => { const image = new Image(); image.onload = () => resolve(); image.onerror = () => resolve(); image.src = path; }));
+    }
+  }
+  requests.push(new Promise((resolve) => { const image = new Image(); image.onload = () => resolve(); image.onerror = () => resolve(); image.src = sharedSources.muzzleFlash; }));
+  return Promise.all(requests);
+}
 function getImage(key: SpriteKey, variant: TankVariant = "green") {
   const path = key === "muzzleFlash" ? sharedSources[key] : sources[variant][key];
   const cacheKey = `${variant}:${key}`;
@@ -81,10 +104,10 @@ export function drawSpriteBody(context: CanvasRenderingContext2D, variant: TankV
   return true;
 }
 export function drawSpriteTurret(context: CanvasRenderingContext2D, weapon: WeaponKind | null = null, variant: TankVariant = "green") {
-  const key = weapon ?? "turret";
+  const key: keyof typeof sources.green = weapon ?? "turret";
   const source = getImage(key, variant);
   if (!source) return false;
-  const [cropX, cropY, originalSize] = turretCrop[key];
+  const [cropX, cropY, originalSize] = turretCrop[variant][key];
   const scale = 44.8 / originalSize;
   const width = source.naturalWidth * scale;
   const height = source.naturalHeight * scale;

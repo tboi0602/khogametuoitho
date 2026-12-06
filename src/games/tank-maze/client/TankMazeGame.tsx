@@ -11,6 +11,8 @@ import { tankMazeRules } from "../logic/rules";
 import { WEAPONS } from "../logic/weapons";
 import { Crosshair, Lightning, Rocket, ListBullets, Gear, ArrowsOut, Bomb, StarFour } from "@phosphor-icons/react";
 import { TankAvatar } from "./rendering/characters/tank/TankAvatar";
+import { preloadSprites } from "./rendering/characters/tank/sprites";
+import { preloadPickupAssets } from "./rendering/assets";
 import { TankAudio } from "./audio";
 import { CONTROL_KEYS, CONTROL_SCHEMES, schemeInput, type ControlScheme } from "./controls";
 import type { TankInput, TankMazeView } from "../logic/types";
@@ -44,9 +46,15 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
   const stageRef = useRef<HTMLElement>(null);
   const settingsRef = useRef<HTMLDialogElement>(null);
   const [fullscreenError, setFullscreenError] = useState("");
+  const [assetsReady, setAssetsReady] = useState(false);
   const [arenaSize, setArenaSize] = useState({ width: 800, height: 450 });
   const arenaRef = useRef<HTMLDivElement>(null);
   const ratio = view ? view.maze.width / view.maze.height : 16 / 9;
+  useEffect(() => {
+    let active = true;
+    void Promise.all([preloadSprites(), preloadPickupAssets()]).then(() => { if (active) setAssetsReady(true); });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     const element = arenaRef.current;
     if (!element) return;
@@ -188,7 +196,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("pointerup", pointerUp); window.removeEventListener("blur", release); document.removeEventListener("visibilitychange", visibility); };
   }, [focused, mode, releaseControls]);
 
-  const weaponIcons = { laser: Lightning, shotgun: Crosshair, gatling: ListBullets, homing: Rocket, frag: Bomb, mine: StarFour, deathray: Lightning };
+  const weaponIcons = { laser: Lightning, shotgun: Crosshair, gatling: ListBullets, homing: Rocket, frag: Bomb, mine: StarFour, deathray: Lightning, teleport: ArrowsOut, ricochet: Crosshair, cloaked: StarFour, nuclear: Bomb };
   const usesMouse = controls.includes("mouse");
   const controlHelp = (mode === "local" ? players : players.filter((player) => player.id === playerId)).map((player, index) => ({ player, scheme: CONTROL_SCHEMES[controls[index] ?? "wasd"] }));
   const winner = players.find((player) => player.id === view?.result?.standings.find((item) => item.rank === 1)?.playerId);
@@ -212,7 +220,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
           const scale = Math.min(rect.width / maze.width, rect.height / maze.height);
           mouseRef.current = { x: (event.clientX - rect.left - (rect.width - maze.width * scale) / 2) / scale, y: (event.clientY - rect.top - (rect.height - maze.height * scale) / 2) / scale };
         }} onPointerDown={(event) => { if (event.button === 0 && usesMouse) keysRef.current.add("Mouse0"); }} onPointerLeave={() => { mouseRef.current = null; keysRef.current.delete("Mouse0"); }} />
-        {!focused && !view?.result && <div className="focus-overlay"><div className="game-prompt"><h1>{mode === "local" ? started ? "Đã tạm dừng" : "Sẵn sàng chưa?" : "Vào trận Tank Maze"}</h1><p>{mode === "local" ? "Chung bàn phím và chuột. Thắng mỗi vòng được 1 điểm, chơi bao lâu tùy bạn." : "Trận online vẫn tiếp tục khi bạn rời điều khiển."}</p><button className="button primary" onClick={() => canvasRef.current?.focus()}>{started ? "Tiếp tục chơi" : "Sẵn sàng, vào trận"}</button><span>{mode === "local" ? "Esc để tạm dừng" : `${controlHelp[0]?.scheme.move} để di chuyển · ${controlHelp[0]?.scheme.fire} để bắn`}</span></div></div>}
+        {(!assetsReady || (!focused && !view?.result)) && <div className="focus-overlay"><div className="game-prompt">{!assetsReady ? <><h1>Đang tải tài nguyên…</h1><p>Chuẩn bị tank và vật phẩm.</p></> : <><h1>{mode === "local" ? started ? "Đã tạm dừng" : "Sẵn sàng chưa?" : "Vào trận Tank Maze"}</h1><p>{mode === "local" ? "Chung bàn phím và chuột. Thắng mỗi vòng được 1 điểm, chơi bao lâu tùy bạn." : "Trận online vẫn tiếp tục khi bạn rời điều khiển."}</p><button className="button primary" onClick={() => canvasRef.current?.focus()}>{started ? "Tiếp tục chơi" : "Sẵn sàng, vào trận"}</button><span>{mode === "local" ? "Esc để tạm dừng" : `${controlHelp[0]?.scheme.move} để di chuyển · ${controlHelp[0]?.scheme.fire} để bắn`}</span></>}</div></div>}
         {view?.phase === "round-end" && !view.lasers?.length && (focused || mode !== "local") && <div className="round-overlay" role="status">Chuẩn bị vòng tiếp theo</div>}
         {view?.result && (
           <div className="result-overlay">

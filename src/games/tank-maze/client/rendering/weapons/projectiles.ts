@@ -7,7 +7,18 @@ export function drawProjectiles(context: CanvasRenderingContext2D, view: TankMaz
     context.translate(bullet.x, bullet.y);
     context.rotate(Math.atan2(bullet.vy, bullet.vx));
     const color = SEAT_COLORS[view.tanks.find((tank) => tank.playerId === bullet.ownerId)?.seat ?? 0];
-    if (bullet.fragment) {
+    if (bullet.kind === "teleport") {
+      context.fillStyle = "#7c4dff"; context.strokeStyle = "#ddd0ff"; context.lineWidth = 1;
+      context.beginPath(); context.moveTo(7, 0); context.lineTo(-5, -4); context.lineTo(-3, 0); context.lineTo(-5, 4); context.closePath(); context.fill(); context.stroke();
+    } else if (bullet.kind === "cloaked") {
+      const phase = bullet.age % 1.1;
+      context.globalAlpha = phase < .22 ? 1 : 0;
+      context.fillStyle = "#38bdf8"; context.shadowColor = "#38bdf8"; context.shadowBlur = 8;
+      context.beginPath(); context.arc(0, 0, 5, 0, Math.PI * 2); context.fill();
+    } else if (bullet.kind === "ricochet") {
+      context.fillStyle = "#f59e0b"; context.strokeStyle = "#fff2b2"; context.lineWidth = 1;
+      context.beginPath(); context.moveTo(7, 0); context.lineTo(0, -5); context.lineTo(-7, 0); context.lineTo(0, 5); context.closePath(); context.fill(); context.stroke();
+    } else if (bullet.fragment) {
       context.fillStyle = "#272727";
       context.beginPath(); context.moveTo(4, 0); context.lineTo(-3, -2.5); context.lineTo(-2, 3); context.closePath(); context.fill();
     } else if (bullet.kind === "frag") {

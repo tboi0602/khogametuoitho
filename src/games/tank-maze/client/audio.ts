@@ -1,11 +1,12 @@
 import type { TankMazeView, WeaponKind } from "../logic/types";
 
-export type GameSound = "shot" | WeaponKind | "charge" | "bounce" | "pickup" | "explosion" | "round" | "win" | "crate" | "fragment-hit" | "lockon";
+export type GameSound = "shot" | WeaponKind | "charge" | "bounce" | "ricochet-bounce" | "teleport-arrive" | "nuclear-boom" | "pickup" | "explosion" | "round" | "win" | "crate" | "fragment-hit" | "lockon";
 
 const ORIGINAL_SOUNDS: Partial<Record<GameSound, string>> = {
   shot: "soundBullet.mp3", laser: "soundLaser.mp3", shotgun: "soundFragment.mp3",
   gatling: "soundGatlingShot.mp3", homing: "soundHomingFire.mp3",
   frag: "soundFragBomb.mp3", mine: "load.wav", deathray: "soundDeathRayFire.mp3",
+  teleport: "soundTeleport.mp3", "teleport-arrive": "soundTeleport.mp3", ricochet: "soundRicochet.mp3", "ricochet-bounce": "soundRicochet.mp3", "nuclear-boom": "soundNuclear.mp3",
   charge: "soundDeathRayCharge.mp3", bounce: "pingpong.mp3", pickup: "load.wav",
   explosion: "explosion3.mp3", round: "crateSpawn.mp3",
   crate: "soundCrateLand.wav", "fragment-hit": "soundFragmentHit.wav", lockon: "soundHoming2.wav",
@@ -19,7 +20,7 @@ export function soundSnapshot(view: TankMazeView) {
     bullets: view.bullets.map(({ id, ownerId, kind, vx, vy, fragment, stopped, targetSeat }) => ({ id, ownerId, kind, vx, vy, fragment, stopped, targetSeat })),
     lasers: (view.lasers ?? []).map(({ id, kind }) => ({ id, kind })),
     mines: (view.mines ?? []).map(({ id }) => id),
-    blasts: (view.blasts ?? []).map(({ id }) => id),
+    blasts: (view.blasts ?? []).map(({ id, nuclear }) => ({ id, nuclear })),
     pickups: view.pickups.map(({ id }) => id),
   };
 }
@@ -32,7 +33,7 @@ export function detectSounds(previous: Snapshot | null, next: Snapshot): GameSou
   if (next.pickups.some((id) => !previous.pickups.includes(id))) sounds.push("crate");
   for (const beam of next.lasers) if (!previous.lasers.some((old) => old.id === beam.id)) sounds.push(beam.kind ?? "laser");
   if (next.mines.some((id) => !previous.mines.includes(id))) sounds.push("mine");
-  if (next.blasts.some((id) => !previous.blasts.includes(id))) sounds.push("explosion");
+  for (const blast of next.blasts) if (!previous.blasts.some((old) => old.id === blast.id)) sounds.push(blast.nuclear ? "nuclear-boom" : "explosion");
   const fired = new Set<string>();
   for (const bullet of next.bullets) {
     const old = previous.bullets.find((item) => item.id === bullet.id);
@@ -40,18 +41,21 @@ export function detectSounds(previous: Snapshot | null, next: Snapshot): GameSou
       if (old && !old.stopped && bullet.stopped && !sounds.includes("fragment-hit")) sounds.push("fragment-hit");
       continue;
     }
-    if (old && old.targetSeat !== bullet.targetSeat && bullet.targetSeat !== undefined && !sounds.includes("lockon")) sounds.push("lockon");
+    if (bullet.kind !== "ricochet" && old && old.targetSeat !== bullet.targetSeat && bullet.targetSeat !== undefined && !sounds.includes("lockon")) sounds.push("lockon");
     if (!old && !fired.has(bullet.ownerId)) {
       sounds.push(bullet.kind ?? "shot");
       fired.add(bullet.ownerId);
-    } else if (old && (old.vx * bullet.vx < 0 || old.vy * bullet.vy < 0)) {
-      if (!sounds.includes("bounce")) sounds.push("bounce");
+    } else if (old && (old.vx * bullet.vx < 0 || old.vy * bullet.vy < 0 || bullet.kind === "ricochet" && Math.abs(old.vx - bullet.vx) + Math.abs(old.vy - bullet.vy) > 20)) {
+      const bounceSound = bullet.kind === "ricochet" ? "ricochet-bounce" : "bounce";
+      if (!sounds.includes(bounceSound)) sounds.push(bounceSound);
     }
   }
   for (const tank of next.tanks) {
     const old = previous.tanks.find((item) => item.playerId === tank.playerId);
     if (old?.alive && !tank.alive && !sounds.includes("explosion")) sounds.push("explosion");
-    if (old && tank.charge > 0 && old.charge <= 0) sounds.push("charge");
+    if (old && tank.weapon !== "nuclear" && tank.charge > 0 && old.charge <= 0) sounds.push("charge");
+    if (old && tank.weapon === "nuclear" && tank.charge > 0 && old.charge <= 0 && !sounds.includes("nuclear")) sounds.push("nuclear");
+    if (old && old.weapon === "teleport" && !tank.weapon && Math.hypot(tank.x - old.x, tank.y - old.y) > 60 && !sounds.includes("teleport-arrive")) sounds.push("teleport-arrive");
     if (old && tank.weapon && (old.weapon !== tank.weapon || tank.ammo > old.ammo)) sounds.push("pickup");
   }
   if (!previous.finished && next.finished) sounds.push("win");
@@ -173,7 +177,7 @@ export class TankAudio {
 
   private updateAmbient() {
     if (!this.context) return;
-    this.musicGain?.gain.setTargetAtTime(this.active && this.musicEnabled && !this.muted ? .072 * this.musicVolume : 0, this.context.currentTime, .04);
+    this.musicGain?.gain.setTargetAtTime(this.active && this.musicEnabled && !this.muted ? .1 * this.musicVolume : 0, this.context.currentTime, .04);
     if (!this.active) this.engineGain?.gain.setTargetAtTime(0, this.context.currentTime, .025);
   }
 
@@ -265,6 +269,21 @@ export class TankAudio {
       case "shotgun": this.burst(.22, .65, 2400); this.tone(100, 35, .2, .5); break;
       case "gatling": this.burst(.045, .25, 2200); this.tone(180, 60, .055, .2, 0, "square"); break;
       case "homing": this.burst(.35, .35, 900); this.tone(160, 600, .3, .18, 0, "sawtooth"); break;
+      case "teleport": this.tone(220, 1320, .28, .38, 0, "sine"); this.burst(.16, .3, 1800); break;
+      case "teleport-arrive": this.burst(.24, .48, 1100); this.tone(1320, 260, .38, .42, 0, "sine"); this.tone(660, 1320, .2, .3, .08, "triangle"); break;
+      case "ricochet": this.tone(900, 1500, .08, .18, 0, "square"); break;
+      case "cloaked": this.tone(720, 180, .2, .16, 0, "triangle"); this.burst(.12, .12, 900); break;
+      case "nuclear":
+        this.tone(90, 32, 1.1, .48, 0, "sawtooth");
+        this.tone(220, 55, .8, .24, .08, "triangle");
+        this.burst(.45, .5, 260);
+        break;
+      case "nuclear-boom":
+        this.tone(120, 28, 1.25, .95, 0, "sawtooth");
+        this.tone(48, 18, 1.4, 1, .03, "square");
+        this.burst(1.05, 1, 180);
+        this.burst(.5, .8, 520);
+        break;
       case "frag": this.tone(100, 35, .18, .4); this.burst(.08, .25, 750); break;
       case "mine": this.tone(420, 220, .07, .2, 0, "square"); break;
       case "charge": this.tone(100, 750, .7, .1, 0, "triangle"); break;
@@ -274,6 +293,8 @@ export class TankAudio {
       case "lockon": this.tone(660, 880, .06, .12); break;
       case "bounce":
         this.tone(1300, 650, .055, .12, 0, "triangle"); break;
+      case "ricochet-bounce":
+        this.tone(420, 1500, .12, .22, 0, "square"); this.burst(.06, .14, 2600); break;
       case "pickup": [520, 780, 1040].forEach((note, index) => this.tone(note, note, .12, .25, index * .075)); break;
       case "explosion": this.burst(.55, .8, 700); this.tone(90, 25, .45, .6); break;
       case "round": this.tone(440, 660, .15, .2); this.tone(880, 880, .2, .2, .15); break;

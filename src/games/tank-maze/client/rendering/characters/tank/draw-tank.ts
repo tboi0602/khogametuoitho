@@ -30,6 +30,15 @@ export function drawTanks(context: CanvasRenderingContext2D, view: TankMazeView)
       context.stroke();
       context.restore();
     }
+    if (tank.alive && tank.weapon === "nuclear" && tank.nuclearTarget) {
+      context.save();
+      context.globalAlpha = tank.charge > 0 ? .8 : .55 + Math.sin(performance.now() * .01) * .2;
+      context.strokeStyle = "#ef4444"; context.fillStyle = "#ef444433"; context.lineWidth = 2;
+      context.setLineDash([5, 4]);
+      context.beginPath(); context.arc(tank.nuclearTarget.x, tank.nuclearTarget.y, 82, 0, Math.PI * 2); context.stroke(); context.fill();
+      context.setLineDash([]); context.beginPath(); context.arc(tank.nuclearTarget.x, tank.nuclearTarget.y, 8, 0, Math.PI * 2); context.stroke();
+      context.restore();
+    }
     context.save();
     context.translate(tank.x, tank.y);
     context.rotate(tank.angle);

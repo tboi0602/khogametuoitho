@@ -6,10 +6,11 @@ export function drawExplosions(context: CanvasRenderingContext2D, view: TankMaze
     context.save();
     const progress = blast.age / .6;
     context.globalAlpha = Math.max(0, 1 - progress);
-    context.fillStyle = "#555";
-    context.beginPath(); context.arc(blast.x, blast.y, 8 + progress * 28, 0, Math.PI * 2); context.fill();
-    context.strokeStyle = "#999"; context.lineWidth = 2;
-    context.beginPath(); context.arc(blast.x, blast.y, 8 + progress * 36, 0, Math.PI * 2); context.stroke();
+    const radius = blast.radius ?? 36;
+    context.fillStyle = blast.nuclear ? "#ef4444" : "#555";
+    context.beginPath(); context.arc(blast.x, blast.y, blast.nuclear ? 18 + progress * radius : 8 + progress * 28, 0, Math.PI * 2); context.fill();
+    context.strokeStyle = blast.nuclear ? "#fbbf24" : "#999"; context.lineWidth = blast.nuclear ? 4 : 2;
+    context.beginPath(); context.arc(blast.x, blast.y, blast.nuclear ? 18 + progress * radius : 8 + progress * 36, 0, Math.PI * 2); context.stroke();
     context.restore();
   }
 

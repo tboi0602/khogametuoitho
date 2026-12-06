@@ -14,11 +14,11 @@ export type TankInput = {
   aimAngle?: number;
 };
 
-export type WeaponKind = "laser" | "shotgun" | "gatling" | "homing" | "frag" | "mine" | "deathray";
+export type WeaponKind = "laser" | "shotgun" | "gatling" | "homing" | "frag" | "mine" | "deathray" | "teleport" | "ricochet" | "cloaked" | "nuclear";
 export type Pickup = Vec2 & { id: number; kind: WeaponKind };
 export type LaserBeam = { id: number; ownerId: string; points: Vec2[]; age: number; kind?: "laser" | "deathray" };
 export type Mine = Vec2 & { id: number; ownerId: string; age: number; triggeredBy: string | null; triggerX: number; triggerY: number };
-export type Blast = Vec2 & { id: number; ownerId: string; age: number };
+export type Blast = Vec2 & { id: number; ownerId: string; age: number; nuclear?: boolean; radius?: number };
 
 export type Tank = {
   weapon: WeaponKind | null;
@@ -33,6 +33,9 @@ export type Tank = {
   cooldown: number;
   triggerHeld: boolean;
   charge: number;
+  teleportAnchor?: Vec2;
+  teleportBulletId?: number;
+  nuclearTarget?: Vec2;
 };
 
 export type Bullet = {

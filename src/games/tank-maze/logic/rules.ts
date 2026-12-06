@@ -32,6 +32,29 @@ function makeTanks(players: readonly Player[], seed: number): { maze: ReturnType
   };
 }
 
+function steerRicochet(state: TankMazeState, bullet: TankMazeState["bullets"][number]) {
+  const target = state.tanks
+    .filter((tank) => tank.alive && tank.playerId !== bullet.ownerId)
+    .sort((a, b) => Math.hypot(a.x - bullet.x, a.y - bullet.y) - Math.hypot(b.x - bullet.x, b.y - bullet.y))[0];
+  if (!target) return;
+  const speed = Math.hypot(bullet.vx, bullet.vy) || BULLET_SPEED;
+  const desired = Math.atan2(target.y - bullet.y, target.x - bullet.x);
+  const current = Math.atan2(bullet.vy, bullet.vx);
+  // Bounded look-ahead: this is evaluated only after a wall hit. The chosen
+  // angle is then fixed until the next collision, so it never becomes homing.
+  const offsets = [0, .18, -.18, .36, -.36, .58, -.58, .82, -.82, 1.15, -1.15, Math.PI / 2, -Math.PI / 2];
+  const candidates = offsets.map((offset) => desired + offset);
+  const clearAhead = (angle: number) => {
+    for (let distance = 8; distance <= 84; distance += 8) {
+      if (circleHitsWall(bullet.x + Math.cos(angle) * distance, bullet.y + Math.sin(angle) * distance, BULLET_RADIUS, state.maze.walls)) return false;
+    }
+    return true;
+  };
+  const angle = candidates.find(clearAhead) ?? current + Math.PI / 2;
+  bullet.vx = Math.cos(angle) * speed;
+  bullet.vy = Math.sin(angle) * speed;
+}
+
 function startNextRound(state: TankMazeState) {
   state.round += 1;
   const next = makeTanks(state.players, state.settings.seed + state.round * 7919);
@@ -163,6 +186,20 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       }
       const limit = kind === "gatling" ? 30 : kind === "shotgun" ? 60 : MAX_BULLETS;
       if (input.fire && tank.cooldown <= 0 && activeBullets < limit) {
+        if (kind === "teleport") {
+          const target = muzzlePosition(tank, state.maze, BULLET_RADIUS) ?? { x: tank.x, y: tank.y };
+          const teleportBullet = tank.teleportBulletId === undefined ? undefined : state.bullets.find((bullet) => bullet.id === tank.teleportBulletId);
+          if (!teleportBullet) {
+            const id = state.nextBulletId++;
+            state.bullets.push({ id, ownerId: tank.playerId, x: target.x, y: target.y, vx: Math.cos(tank.angle) * BULLET_SPEED, vy: Math.sin(tank.angle) * BULLET_SPEED, age: 0, kind: "teleport" });
+            tank.teleportBulletId = id;
+          } else if (hullFits(state.maze, teleportBullet.x, teleportBullet.y)) {
+            tank.x = teleportBullet.x; tank.y = teleportBullet.y; tank.teleportAnchor = undefined; tank.teleportBulletId = undefined; tank.weapon = null; tank.ammo = 0;
+            state.bullets = state.bullets.filter((bullet) => bullet.id !== teleportBullet.id);
+          }
+          tank.cooldown = .5;
+          continue;
+        }
         const angles = kind === "shotgun" ? Array.from({ length: 20 }, (_, index) => -.3 + index * .6 / 19) : [kind === "gatling" ? (seededRandom(state.nextBulletId * 31 + state.settings.seed)() - .5) * .14 : 0];
         let fired = false;
         for (const offset of angles) {
@@ -171,7 +208,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
           const muzzle = clearBarrel ? muzzlePosition({ ...tank, angle }, state.maze, BULLET_RADIUS) : { x: tank.x, y: tank.y };
           if (!muzzle) continue;
           const { x, y } = muzzle;
-          const speed = kind === "gatling" ? 210 : kind === "shotgun" ? 230 : kind === "homing" ? 135 : BULLET_SPEED;
+          const speed = kind === "gatling" ? 210 : kind === "shotgun" ? 230 : kind === "homing" ? 135 : kind === "cloaked" ? 165 : BULLET_SPEED;
           state.bullets.push({ id: state.nextBulletId++, ownerId: tank.playerId, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, age: 0, kind: kind ?? undefined });
           fired = true;
         }
@@ -214,9 +251,15 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
         const hitX = circleHitsWall(nextX, bullet.y, bullet.fragment ? 2 : BULLET_RADIUS, state.maze.walls);
         const hitY = circleHitsWall(bullet.x, nextY, bullet.fragment ? 2 : BULLET_RADIUS, state.maze.walls);
         if (bullet.fragment && (hitX || hitY)) { bullet.vx = 0; bullet.vy = 0; bullet.stopped = true; break; }
-        if (hitX) bullet.vx *= -1;
+        if (hitX) {
+          if (bullet.kind === "ricochet") steerRicochet(state, bullet);
+          else bullet.vx *= -1;
+        }
         else bullet.x = nextX;
-        if (hitY) bullet.vy *= -1;
+        if (hitY) {
+          if (bullet.kind === "ricochet") steerRicochet(state, bullet);
+          else bullet.vy *= -1;
+        }
         else bullet.y = nextY;
         const hit = state.tanks.some((tank) => tank.alive && (tank.playerId !== bullet.ownerId || bullet.age > .12) && Math.hypot(tank.x - bullet.x, tank.y - bullet.y) <= TANK_RADIUS + BULLET_RADIUS);
         if (hit) break;
@@ -239,6 +282,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
     }
     state.tanks.forEach((tank) => { if (eliminated.has(tank.playerId)) tank.alive = false; });
     state.bullets = state.bullets.filter((bullet) => !spent.has(bullet.id) && bullet.age < (bullet.fragment || bullet.kind === "shotgun" ? 2.5 : BULLET_LIFETIME) && !state.tanks.some((tank) => eliminated.has(tank.playerId) && Math.hypot(bullet.x - tank.x, bullet.y - tank.y) < TANK_RADIUS + BULLET_RADIUS));
+    for (const tank of state.tanks) if (tank.teleportBulletId !== undefined && !state.bullets.some((bullet) => bullet.id === tank.teleportBulletId)) { tank.teleportBulletId = undefined; tank.weapon = null; tank.ammo = 0; }
 
     detonations.forEach((bomb) => explode(state, bomb.ownerId, bomb.x, bomb.y));
     const survivors = state.tanks.filter((tank) => tank.alive);
