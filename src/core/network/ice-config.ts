@@ -20,6 +20,15 @@ export async function loadRtcConfiguration(signal?: AbortSignal): Promise<RTCCon
     cache: "no-store",
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(8_000),
   });
+  if (response.status === 503) {
+    const failure = await response.clone().json().catch(() => null) as { error?: string } | null;
+    if (failure?.error === "TURN_BUDGET_EXCEEDED") {
+      throw new Error("Chơi online đang tạm dừng vì đã đạt giới hạn dung lượng tháng này. Bạn vẫn có thể chơi cùng máy.");
+    }
+    if (failure?.error === "TURN_BUDGET_UNAVAILABLE") {
+      throw new Error("Chơi online tạm dừng vì chưa kiểm tra được hạn mức kết nối. Hãy thử lại sau; bạn vẫn có thể chơi cùng máy.");
+    }
+  }
   if (!response.ok) throw new Error("Dịch vụ kết nối khác mạng chưa sẵn sàng. Hãy thử lại sau hoặc báo chủ website kiểm tra cấu hình TURN.");
   const data: unknown = await response.json();
   const iceServers = parseIceServers((data as { iceServers?: unknown })?.iceServers);

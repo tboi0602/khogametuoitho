@@ -10,7 +10,7 @@ Website dùng Next.js static export trong out/. Cloudflare Worker phục vụ as
 4. Chạy npm run check:cloudflare để build web và kiểm tra bundle Worker; npm run preview:cloudflare để chạy local trên Wrangler/workerd.
 5. Deploy tự động khi push lên main (xem mục Deploy tự động); deploy tay vẫn dùng được bằng npm run deploy:cloudflare. Nếu đây là Worker mới chưa có secrets, API trả 503 cho tới khi đặt secrets. Chỉ chia sẻ URL chơi khi API và test relay đã qua.
 6. Đặt hai secret bằng wrangler secret put TURN_KEY_ID và wrangler secret put TURN_KEY_API_TOKEN (nhập kín khi CLI hỏi), hoặc dashboard Worker → Settings → Variables and Secrets. Giá trị API token là secret của TURN key, không phải token quản trị toàn account.
-7. API gọi POST https://rtc.live.cloudflare.com/v1/turn/keys/<uid>/credentials/generate-ice-servers với Bearer token phía server và TTL 86400 giây. Browser chỉ nhận credentials có hạn. Phiên vượt TTL chưa có refresh tự động.
+7. API gọi POST https://rtc.live.cloudflare.com/v1/turn/keys/<uid>/credentials/generate-ice-servers với Bearer token phía server và TTL 1800 giây (30 phút). Browser chỉ nhận credentials có hạn. Phiên vượt TTL chưa có refresh tự động.
 8. Vercel đã ngừng dùng: vercel.json tắt deploy theo Git. Chưa thay DNS/domain chính nếu chưa chốt.
 
 ## Deploy tự động

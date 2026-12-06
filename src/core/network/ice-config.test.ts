@@ -39,6 +39,12 @@ describe("TURN configuration", () => {
     await expect(loadRtcConfiguration()).rejects.toThrow("không hợp lệ");
   });
 
+  it("explains budget cutoffs and monitoring outages without suggesting a bypass", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "TURN_BUDGET_EXCEEDED" }, { status: 503 })));
+    await expect(loadRtcConfiguration()).rejects.toThrow("giới hạn dung lượng");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "TURN_BUDGET_UNAVAILABLE" }, { status: 503 })));
+    await expect(loadRtcConfiguration()).rejects.toThrow("chưa kiểm tra được hạn mức");
+  });
   it("passes cancellation into the credential request", async () => {
     const controller = new AbortController();
     controller.abort();

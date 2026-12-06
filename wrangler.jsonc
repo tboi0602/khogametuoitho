@@ -4,6 +4,9 @@
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-12-05",
   "workers_dev": true,
+  "vars": {
+    "CLOUDFLARE_ACCOUNT_ID": "b5cab019c32e6a90b99f7dee0984b3d3"
+  },
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",

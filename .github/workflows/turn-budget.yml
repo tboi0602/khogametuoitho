@@ -1,0 +1,37 @@
+name: TURN budget monitor
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Send a clearly marked test notification (does not change the cutoff)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: turn-budget-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check monthly TURN egress and alert at 800 GB
+        run: node scripts/monitor-turn-budget.mjs
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          TURN_ANALYTICS_API_TOKEN: ${{ secrets.TURN_ANALYTICS_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          TURN_ALERT_GITHUB_USER: VQ-Vinh
+          TURN_BUDGET_TEST_ALERT: ${{ github.event.inputs.test_alert == 'true' }}
