@@ -39,7 +39,7 @@ try {
   const summary = `TURN ${budget.month}: ${gb} GB egress; ${budget.blocked ? 'BLOCKED' : budget.warning ? 'WARNING' : 'OK'}.`;
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${summary}\n`);
-  if (process.env.TURN_BUDGET_TEST_ALERT === 'true') await alert(budget.month, 'Kiểm tra cảnh báo', 'Đây là thông báo KIỂM THỬ theo yêu cầu cấu hình. Dung lượng thực chưa chạm ngưỡng; không thay đổi hoặc vô hiệu hóa bảo vệ production.');
+  if (process.env.TURN_BUDGET_TEST_ALERT === 'true') await alert(budget.month, `Kiểm tra cảnh báo${process.env.GITHUB_RUN_ID ? ` #${process.env.GITHUB_RUN_ID}` : ''}`, 'Đây là thông báo KIỂM THỬ theo yêu cầu cấu hình. Dung lượng thực chưa chạm ngưỡng; không thay đổi hoặc vô hiệu hóa bảo vệ production.');
   if (budget.warning) await alert(budget.month, budget.blocked ? '900 GB: cấp TURN đã bị chặn' : '800 GB: gần hết hạn mức miễn phí', `Đã ghi nhận **${gb} GB** egress của toàn bộ TURN keys trong account. API game kiểm tra số liệu trước khi cấp credentials (cache tối đa 60 giây), độc lập với lịch chạy monitor.`);
 } catch {
   await alert(new Date().toISOString().slice(0, 7), 'Không đọc được dung lượng', 'Không kiểm tra được TURN Analytics hoặc gửi cảnh báo. API game từ chối cấp TURN mới khi không đọc được Analytics. Kiểm tra token Analytics (hết hạn 06/03/2027) và lần chạy Actions.');
