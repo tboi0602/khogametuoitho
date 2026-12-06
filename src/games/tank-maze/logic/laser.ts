@@ -1,7 +1,7 @@
 import type { Maze, Tank, Vec2 } from "./types";
 import { muzzlePosition } from "./physics";
 
-export const LASER_RANGE = 700 * 2 / 3;
+export const LASER_RANGE = 500;
 export const LASER_FLASH_SECONDS = .18;
 export const DEATH_RAY_FLASH_SECONDS = .4;
 

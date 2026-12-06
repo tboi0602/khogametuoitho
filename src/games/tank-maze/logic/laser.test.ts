@@ -16,13 +16,13 @@ function fire(state: ReturnType<typeof setup>, playerId = "p1") {
 }
 
 describe("instant ricochet laser", () => {
-  it("limits the full reflected path to two thirds of the former range", () => {
+  it("limits the full reflected path to 500", () => {
     const state = setup();
     state.maze.walls = [];
     const shot = traceLaser(state.tanks[0], state.maze, []);
     const distance = shot.points.slice(1).reduce((sum, point, i) => sum + Math.hypot(point.x - shot.points[i].x, point.y - shot.points[i].y), 0);
-    expect(distance).toBeCloseTo(700 * 2 / 3);
-    state.tanks[1].x = 610;
+    expect(distance).toBeCloseTo(500);
+    state.tanks[1].x = 640;
     expect(traceLaser(state.tanks[0], state.maze, state.tanks).hitPlayerId).toBeNull();
   });
   it("hits a distant tank in one step and flashes exactly along the aim guide", () => {
