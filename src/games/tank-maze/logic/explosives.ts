@@ -1,15 +1,18 @@
-import { circleHitsWall } from "./maze";
+import { circleHitsWall, seededRandom } from "./maze";
 import type { TankMazeState } from "./types";
 
 export function explode(state: TankMazeState, ownerId: string, x: number, y: number, fragments = true) {
   state.blasts.push({ id: state.nextBulletId++, ownerId, x, y, age: 0 });
   if (!fragments) return;
+  const random = seededRandom(state.settings.seed + state.round * 7919 + state.nextBulletId * 101);
   for (let index = 0; index < 20; index += 1) {
-    const angle = index * Math.PI * 2 / 20;
-    const px = x + Math.cos(angle) * 7;
-    const py = y + Math.sin(angle) * 7;
-    if (circleHitsWall(px, py, 2, state.maze.walls)) continue;
-    state.bullets.push({ id: state.nextBulletId++, ownerId, x: px, y: py, vx: Math.cos(angle) * 235, vy: Math.sin(angle) * 235, age: 0, kind: "frag", fragment: true });
+    const angle = random() * Math.PI * 2;
+    const speed = 140 + random() ** 1.4 * 240;
+    let px = x + Math.cos(angle) * 7;
+    let py = y + Math.sin(angle) * 7;
+    // Explosions close to a wall must still emit every shard toward that wall.
+    if (circleHitsWall(px, py, 2, state.maze.walls)) { px = x; py = y; }
+    state.bullets.push({ id: state.nextBulletId++, ownerId, x: px, y: py, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, age: 0, kind: "frag", fragment: true });
   }
 }
 

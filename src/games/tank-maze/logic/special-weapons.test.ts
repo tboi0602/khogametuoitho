@@ -49,10 +49,10 @@ describe("classic special weapons", () => {
     expect(state.bullets.filter((bullet) => bullet.fragment)).toHaveLength(20);
     expect(state.blasts).toHaveLength(1);
     expect(state.tanks[0].weapon).toBeNull();
-    expect(new Set(state.bullets.map((bullet) => Math.round(Math.atan2(bullet.vy, bullet.vx) * 100))).size).toBe(20);
+    expect(new Set(state.bullets.map((bullet) => Math.hypot(bullet.vx, bullet.vy).toFixed(3))).size).toBeGreaterThan(15);
   });
 
-  it("auto-detonates an abandoned bomb and stops fragments at walls", () => {
+  it("auto-detonates an abandoned bomb and sends fragments through walls after impact", () => {
     const { state, step } = setup("frag");
     step({ fire: true });
     state.bullets[0].age = 4;
@@ -60,8 +60,9 @@ describe("classic special weapons", () => {
     step({}, 20);
     expect(state.blasts.length).toBeGreaterThan(0);
     expect(state.bullets.every((bullet) => bullet.fragment)).toBe(true);
-    expect(state.bullets.some((bullet) => bullet.stopped)).toBe(true);
-    expect(state.bullets.every((bullet) => bullet.x < 260)).toBe(true);
+    expect(state.bullets.some((bullet) => bullet.piercedWalls?.length)).toBe(true);
+    step({}, 30);
+    expect(state.bullets.some((bullet) => bullet.x > 265)).toBe(true);
   });
 
   it("places one mine per press, arms it, reveals on contact and explodes after movement", () => {

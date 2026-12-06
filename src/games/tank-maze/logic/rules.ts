@@ -6,6 +6,7 @@ import { explode, stepMines } from "./explosives";
 import { fireSpecial, tankLocked } from "./special-weapons";
 import { WEAPON_AMMO, WEAPON_KINDS } from "./weapons";
 import { homingTarget } from "./homing";
+import { stepFragment } from "./fragments";
 import { barrelClear, hullFits, muzzlePosition } from "./physics";
 import type { Tank, TankInput, TankMazeSettings, TankMazeState, TankMazeView } from "./types";
 
@@ -194,7 +195,11 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       if (bullet.kind === "homing" && bullet.age >= BULLET_LIFETIME) {
         spent.add(bullet.id); explode(state, bullet.ownerId, bullet.x, bullet.y, false); continue;
       }
-      if (bullet.stopped) continue;
+      if (bullet.fragment) {
+        stepFragment(bullet, state.maze, state.tanks, dt);
+        if (bullet.x < 0 || bullet.y < 0 || bullet.x > state.maze.width || bullet.y > state.maze.height) spent.add(bullet.id);
+        continue;
+      }
       if (bullet.kind === "homing" && bullet.age > HOMING_DELAY) {
         const target = homingTarget(state, bullet);
         if (target) {
@@ -214,7 +219,6 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
         const nextY = bullet.y + bullet.vy * dt / steps;
         const hitX = circleHitsWall(nextX, bullet.y, bullet.fragment ? 2 : BULLET_RADIUS, state.maze.walls);
         const hitY = circleHitsWall(bullet.x, nextY, bullet.fragment ? 2 : BULLET_RADIUS, state.maze.walls);
-        if (bullet.fragment && (hitX || hitY)) { bullet.vx = 0; bullet.vy = 0; bullet.stopped = true; break; }
         if (hitX) bullet.vx *= -1;
         else bullet.x = nextX;
         if (hitY) bullet.vy *= -1;

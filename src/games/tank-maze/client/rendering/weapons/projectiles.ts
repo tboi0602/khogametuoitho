@@ -8,8 +8,11 @@ export function drawProjectiles(context: CanvasRenderingContext2D, view: TankMaz
     context.rotate(Math.atan2(bullet.vy, bullet.vx));
     const color = SEAT_COLORS[view.tanks.find((tank) => tank.playerId === bullet.ownerId)?.seat ?? 0];
     if (bullet.fragment) {
+      if (!bullet.stopped) context.rotate(bullet.age * ((bullet.id % 2 ? 1 : -1) * (5 + bullet.id % 7)));
+      context.scale(.75 + bullet.id % 5 * .12, .7 + bullet.id % 3 * .2);
       context.fillStyle = "#272727";
       context.beginPath(); context.moveTo(4, 0); context.lineTo(-3, -2.5); context.lineTo(-2, 3); context.closePath(); context.fill();
+      context.strokeStyle = bullet.stopped ? "#efac53" : "#8b8174"; context.lineWidth = .7; context.stroke();
     } else if (bullet.kind === "frag") {
       context.fillStyle = "#252525"; context.strokeStyle = "#777"; context.lineWidth = 1;
       context.beginPath(); context.arc(0, 0, 6.5, 0, Math.PI * 2); context.fill(); context.stroke();

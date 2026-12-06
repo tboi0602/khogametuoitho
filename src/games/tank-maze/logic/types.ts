@@ -46,6 +46,8 @@ export type Bullet = {
   age: number;
   fragment?: boolean;
   stopped?: boolean;
+  fragmentWallDelay?: number;
+  piercedWalls?: number[];
   targetSeat?: number;
 };
 
