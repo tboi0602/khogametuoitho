@@ -28,7 +28,7 @@ export function parseOptions(raw: unknown): Options | null {
   const sdf = value.sdf ?? "infinity";
   if (sdf !== "infinity" && (!Number.isFinite(sdf) || sdf < 1 || sdf > 60)) return null;
   const drill = value.drill ?? "none";
-  if (!["none", "t-double", "l-double", "j-double"].includes(drill)) return null;
+  if (!["none", "t-double", "l-double", "j-double", "z-double"].includes(drill)) return null;
   const keys = { ...value.keys };
   // Migrate existing saved bindings without stealing a user's chosen key.
   if (!keys.rotate180) keys.rotate180 = ["KeyA", "ShiftLeft", "KeyX", "KeyV"].find(key => !Object.values(keys).includes(key))!;

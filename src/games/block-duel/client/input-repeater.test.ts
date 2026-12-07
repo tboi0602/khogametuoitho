@@ -2,16 +2,17 @@ import { describe, expect, it } from "vitest";
 import { act, createState, step, type Action } from "../logic/engine";
 import { createInputRepeater } from "./input-repeater";
 import { DEFAULT_OPTIONS } from "./options";
+import { DRILLS } from "../logic/drills";
 
 describe("simultaneous held input and rotation", () => {
-  for (const drill of ["t-double", "l-double", "j-double"] as const) {
+  for (const drill of ["t-double", "l-double", "j-double", "z-double"] as const) {
     it(`hold down, rotate, hard drop executes ${drill} through the real input scheduler`, () => {
       const state = createState({ mode: "practice", seed: 5, drill });
       act(state, "start");
       const input = createInputRepeater(DEFAULT_OPTIONS, action => act(state, action), () => state.status === "playing", () => 50);
       input.press("down", 0);
       step(state, .3);
-      input.press(drill === "t-double" ? "cw" : "rotate180", 300);
+      input.press(DRILLS[drill].rotation, 300);
       input.update(320);
       expect(state.pieces).toBe(0);
       input.press("drop", 330);

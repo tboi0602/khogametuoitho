@@ -5,7 +5,7 @@ export const LOCK_DELAY = .5, LOCK_RESETS = 15;
 export type Piece = { kind: Kind; x: number; y: number; rotation: number };
 export type Block = Kind | "G";
 export type Action = "start" | "pause" | "restart" | "left" | "right" | "down" | "sonic" | "drop" | "cw" | "ccw" | "rotate180" | "hold";
-export type Drill = "none" | "t-double" | "l-double" | "j-double";
+export type Drill = "none" | "t-double" | "l-double" | "j-double" | "z-double";
 export type Settings = { mode: "practice" | "sprint" | "versus"; seed: number; drill?: Drill };
 export type Rotation = { kick: number; halfTurn: boolean };
 export type Spin = { kind: Kind; mini: boolean };

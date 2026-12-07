@@ -110,7 +110,7 @@ Giữ nguyên cơ chế chia rác tự động. Cả solo và online nối point
 
 Cả solo và online dùng `client/feedback/events.ts` lấy snapshot nhỏ của bàn mình và nhận diện thay đổi; `useGameFeedback.ts` quản lý lifecycle âm thanh/Canvas. Đối thủ không tạo âm thanh. Presentation chỉ đọc state, không quyết định sát thương hay thay đổi RNG của game; snapshot lặp, đổi ván hoặc restart không phát lại clear cũ. Sự kiện theo view authority nên online chịu nhịp cập nhật view hiện có.
 
-- `client/audio/synth.ts`: âm arcade tự tổng hợp bằng Web Audio cho di chuyển, xoay, giữ, chốt, clear/spin/quad/Perfect Clear, rác, countdown, bắt đầu và thắng/thua. AudioContext chỉ tạo/resume sau pointer hoặc phím trong màn game. Âm lượng master 0.22, giới hạn 24 oscillator và cooldown theo sự kiện; không có nhạc nền hoặc tài nguyên bên ngoài. Trình duyệt không hỗ trợ/chặn audio không ảnh hưởng luật chơi.
+- `client/audio/synth.ts`: âm arcade tự tổng hợp bằng Web Audio cho di chuyển, xoay, giữ, chốt, clear/spin/quad/Perfect Clear, rác, countdown, bắt đầu và thắng/thua. AudioContext chỉ tạo/resume sau pointer hoặc phím trong màn game. Âm lượng master 0.39551, giới hạn 24 oscillator và cooldown theo sự kiện; không có nhạc nền hoặc tài nguyên bên ngoài. Trình duyệt không hỗ trợ/chặn audio không ảnh hưởng luật chơi.
 - Nút Âm thanh dưới bàn (online ở footer), có nhãn bật/tắt và aria-pressed. Lưu riêng `kgt-block-duel-sound`; tắt dừng ngay các âm đang phát và giữ lựa chọn sau tải lại. Storage bị chặn vẫn dùng được.
 - `client/rendering/board-effects.ts`: Canvas trong suốt phủ đúng bàn, không bắt pointer. Chốt có vệt rơi và đường tiếp đất; clear/spin/quad/Perfect Clear có mảnh sáng cùng màu; rác/thua màu đỏ, thắng/Perfect Clear màu vàng. Mỗi burst dưới 420 ms, tối đa 6 burst, chỉ chạy RAF khi có hiệu ứng. Nội dung bàn không rung hoặc bị phủ nền trắng.
 - `prefers-reduced-motion: reduce`: bỏ hạt di chuyển/vệt rơi và animation nhãn; giữ phản hồi viền màu ngắn. Tab ẩn hoặc blur dừng âm đang phát và xóa hiệu ứng. Unmount hủy RAF, listener, oscillator, AudioContext. Không thêm dependency.
@@ -130,3 +130,13 @@ Thứ hạng chính thức luôn đưa người thắng trận lên hạng 1 (k�
 APM = tổng hàng rác gửi thực tế × 60 / tổng giây chơi, không cộng phần đã triệt tiêu. PPS = tổng khối chốt / tổng giây chơi. Thời gian lấy từ engine: không tính loading/countdown/nghỉ ván hoặc sau khi bị loại. Chưa có thời gian chơi hiển thị “–”, tránh NaN/Infinity. Số liệu là của lượt đấu hiện tại, không lưu lịch sử hoặc bảng xếp hạng toàn cầu.
 
 234 test, typecheck, lint và production build đã qua; build đã chạy lại sau sửa phím bảng. Test gồm cộng dồn qua ván, thời gian khán giả, reset tái đấu, thắng do bỏ cuộc, đồng hạng, hòa, dữ liệu công khai và đồng bộ bảng cho cả 10 runtime. Hai tab WebRTC thật đã chơi, bỏ cuộc ra kết quả cùng PPS khớp, tái đấu về 0 và bảng tự thu gọn; xác nhận lại phím cuộn ngang tăng scrollLeft từ 0 lên 80 ở 390 px. Ảnh [desktop](../.impeccable/review/standings-desktop.png), [mobile](../.impeccable/review/standings-mobile.png). Phòng thử đã đóng; chưa deploy.
+
+### Bổ sung Z-Spin Double
+
+Sảnh Luyện tập có thêm “Z-Spin Double · xoay trái”. Thế luyện dùng khối Z ở hướng 3, hai hàng rỗng so le; ↓ xuống mềm, Z (xoay trái mặc định), rồi Space chốt. SRS 3→2 dùng kick thứ ba (-1,+1 theo tọa độ board) để cài khối. Luật immobility All-Mini+ nhận Mini Z-Spin Double: xóa 2 hàng, +400 điểm clear; điểm xuống mềm cộng riêng. Không thay bảng điểm/rác hoặc giả lập kết quả.
+
+Bản phát hành chỉ gồm bài Z-double và âm lượng mới; AI Lab tiếp tục nằm ngoài bản phát hành. Trình duyệt xác nhận ↓ → Z → Space xóa 2 hàng, báo Mini Z-Spin Double +400, tổng 416 gồm điểm xuống mềm.
+
+Theo yêu cầu tăng nhẹ âm lượng, master gain đổi từ 0.22 lên 0.28 (khoảng +2,1 dB), áp dụng cả lúc khởi tạo và bật tiếng trở lại; giữ nguyên âm sắc và compressor.
+
+Tăng tiếp master gain thêm 3 dB: 0.28 × 10^(3/20) ≈ 0.39551; giữ nguyên compressor và nút bật/tắt.

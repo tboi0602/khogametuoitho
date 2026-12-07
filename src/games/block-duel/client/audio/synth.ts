@@ -13,7 +13,7 @@ export class BlockAudio {
     try {
       if(!this.context) {
         this.context=new AudioContext();this.master=this.context.createGain();
-        this.master.gain.value=.22;
+        this.master.gain.value=.39551;
         // Catch overlapping clear transients while preserving a sharp attack.
         const compressor=this.context.createDynamicsCompressor();
         compressor.threshold.value=-8;compressor.knee.value=10;compressor.ratio.value=8;
@@ -25,7 +25,7 @@ export class BlockAudio {
   };
   setEnabled(enabled:boolean) {
     this.enabled=enabled;
-    if(this.master&&this.context) this.master.gain.setValueAtTime(enabled ? .22 : 0,this.context.currentTime);
+    if(this.master&&this.context) this.master.gain.setValueAtTime(enabled ? .39551 : 0,this.context.currentTime);
     if(!enabled) this.stop();
   }
   private stop() {for(const voice of this.voices) {try{voice.stop();}catch{}}this.voices.clear();}

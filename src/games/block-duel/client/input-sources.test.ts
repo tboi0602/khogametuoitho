@@ -3,6 +3,7 @@ import {act,createState,type Action} from "../logic/engine";
 import {createInputRepeater} from "./input-repeater";
 import {createInputSources} from "./input-sources";
 import {DEFAULT_OPTIONS} from "./options";
+import {DRILLS} from "../logic/drills";
 
 describe("keyboard and multi-pointer input ownership",()=>{
   it("keeps repeating when one of two sources holding left releases",()=>{
@@ -15,12 +16,12 @@ describe("keyboard and multi-pointer input ownership",()=>{
     input.release("pointer:1");repeater.update(200);expect(sent).toHaveLength(2);
   });
   it("supports holding soft drop with one finger and rotating/dropping with another",()=>{
-    for(const drill of ["t-double","l-double","j-double"] as const) {
+    for(const drill of ["t-double","l-double","j-double","z-double"] as const) {
       const s=createState({mode:"practice",seed:1,drill});act(s,"start");
       const repeater=createInputRepeater(DEFAULT_OPTIONS,a=>act(s,a),()=>s.status==="playing",()=>50);
       const input=createInputSources(repeater);
       input.press("down","pointer:1",0);
-      input.press(drill==="t-double" ? "cw" : "rotate180","pointer:2",10);input.release("pointer:2");
+      input.press(DRILLS[drill].rotation,"pointer:2",10);input.release("pointer:2");
       repeater.update(20);expect(s.pieces).toBe(0);
       input.press("drop","pointer:3",30);expect(s.lastClear?.lines).toBe(2);
       expect(s.lastClear?.spin?.kind).toBe(drill[0].toUpperCase());

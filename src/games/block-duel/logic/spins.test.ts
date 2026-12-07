@@ -11,7 +11,7 @@ function setup(drill: Drill) {
 }
 
 describe("soft drop, then spin into a double", () => {
-  for (const drill of ["t-double", "l-double", "j-double"] as const) {
+  for (const drill of ["t-double", "l-double", "j-double", "z-double"] as const) {
     for (const soft of ["sonic", "down"] as const) {
       it(`${drill} works with ${soft}, stays unlocked, then clears two lines`, () => {
         const s = setup(drill);
@@ -24,7 +24,7 @@ describe("soft drop, then spin into a double", () => {
         act(s, DRILLS[drill].rotation);
         expect(s.grounded).toBe(0);
         const spin = detectSpin(s);
-        expect(spin).toEqual({ kind: drill === "t-double" ? "T" : drill === "l-double" ? "L" : "J", mini: drill !== "t-double" });
+        expect(spin).toEqual({ kind: drill[0].toUpperCase(), mini: drill !== "t-double" });
         act(s, "drop");
         expect(s.lines).toBe(2);
         expect(s.lastClear?.lines).toBe(2);
@@ -115,7 +115,7 @@ describe("rotation fidelity", () => {
     expect(s.rotation).toEqual(rotation); expect(s.grounded).toBeCloseTo(.2);
   });
   it("every successful rotation leaves four distinct cells in bounds and outside stack",()=>{
-    for(const drill of ["none","t-double","l-double","j-double"] as const) {
+    for(const drill of ["none","t-double","l-double","j-double","z-double"] as const) {
       const s=setup(drill);
       for(const action of ["sonic","cw","rotate180","ccw","left","sonic","right","rotate180"] as const) {
         act(s,action);
