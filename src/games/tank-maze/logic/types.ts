@@ -40,6 +40,7 @@ export type Tank = {
 
 export type Bullet = {
   kind?: WeaponKind;
+  sourceWeapon?: WeaponKind;
   id: number;
   ownerId: string;
   x: number;
@@ -66,6 +67,8 @@ export type Maze = {
 export type TankMazeSettings = { roundSeconds: number; seed: number; timedRounds?: boolean; winningScore?: number; weapons?: WeaponKind[]; moveSpeed?: number; turnSpeed?: number; pickupSeconds?: number };
 
 export type TankMazeState = {
+  eliminations: { victimId: string; sourceId: string; weapon?: WeaponKind }[];
+  roundWinnerId?: string | null;
   matchId: string;
   players: readonly Player[];
   settings: TankMazeSettings;
@@ -88,4 +91,4 @@ export type TankMazeState = {
   result: GameResult | null;
 };
 
-export type TankMazeView = Pick<TankMazeState, "matchId" | "maze" | "round" | "phase" | "tanks" | "bullets" | "lasers" | "mines" | "blasts" | "scores" | "roundTime" | "result" | "pickups">;
+export type TankMazeView = Pick<TankMazeState, "matchId" | "maze" | "round" | "phase" | "tanks" | "bullets" | "lasers" | "mines" | "blasts" | "scores" | "roundTime" | "result" | "pickups" | "eliminations" | "roundWinnerId">;

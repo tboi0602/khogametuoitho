@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { playUrl, readPlayIntent } from "@/core/room/play-url";
 import RoomRulesEditor from "@/components/RoomRulesEditor";
+import { RoundQueueList } from "@/components/RoundQueueList";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Peer } from "peerjs";
@@ -16,6 +17,7 @@ import type { GameClientModule } from "@/core/game/client";
 import { getGame } from "@/games/catalog";
 import { gameLoaders } from "@/games/loaders.client";
 import { SEAT_COLORS, addMember, canStartRoom, createRoomCode, hostPeerId, normalizeRoomCode, randomId, setReady, type RoomMember, type RoomState } from "@/core/room/room";
+import { admitReadyQueue, disconnectRoomMember, enqueueForNextRound } from "@/core/room/round-queue";
 
 type Screen = "setup" | "connecting" | "lobby" | "game" | "error";
 type GameStart = { matchId: string; seed: number; players: Player[] };
@@ -53,6 +55,8 @@ export default function PlayClient() {
   const connectionAttemptRef = useRef<AbortController | null>(null);
   const connectionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [gameStart, setGameStart] = useState<GameStart | null>(null);
+  const activeMatchRef = useRef<GameStart | null>(null);
+  const ownPlayerIdRef = useRef("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -82,6 +86,8 @@ export default function PlayClient() {
     guestPeerRef.current?.destroy();
     guestPeerRef.current = null;
     guestsRef.current.clear();
+    activeMatchRef.current = null;
+    ownPlayerIdRef.current = "";
     setTransport(null);
   }, []);
 
@@ -217,19 +223,20 @@ export default function PlayClient() {
           if (message.type === "HELLO") {
             if (senderId) return;
             if (message.payload.gameId !== current.gameId) return;
-            if (current.members.length >= current.maxPlayers || current.phase !== "waiting") {
-              nextTransport.send({ type: "ERROR", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: { code: "ROOM_FULL", message: "Phòng đã đủ người hoặc trận đã bắt đầu." } });
+            const queuing = current.phase === "playing" && gameModule?.supportsRoundQueue;
+            if (queuing ? (current.queue?.length ?? 0) >= current.maxPlayers : current.members.length >= current.maxPlayers || current.phase !== "waiting") {
+              nextTransport.send({ type: "ERROR", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: { code: "ROOM_FULL", message: queuing ? "Hàng đợi đã đầy. Hãy thử lại sau." : "Phòng đã đủ người hoặc trận không nhận thêm người." } });
               return;
             }
             const taken = new Set(current.members.map((member) => member.seat));
             const seat = Array.from({ length: current.maxPlayers }, (_, index) => index).find((index) => !taken.has(index)) ?? current.members.length;
             const guest: RoomMember = { id: randomId("player"), name: cleanName(message.payload.name) || "Khách", seat, ready: false, host: false, connected: true };
-            const updated = addMember(current, guest);
+            const updated = queuing ? enqueueForNextRound(current, guest) : addMember(current, guest);
             guests.set(guest.id, nextTransport);
             nextTransport.send({ type: "WELCOME", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: { playerId: guest.id, resumeToken: randomId("resume"), room: updated } });
             broadcastRoom(updated);
           }
-          if (message.type === "SET_READY" && senderId && message.sessionId === current.sessionId) broadcastRoom(setReady(current, senderId, message.payload.ready));
+          if (message.type === "SET_READY" && senderId && message.sessionId === current.sessionId && typeof message.payload.ready === "boolean") broadcastRoom(setReady(current, senderId, message.payload.ready));
         });
         const stopStatus = nextTransport.subscribeStatus((status) => {
           if (status !== "closed" && status !== "error") return;
@@ -237,8 +244,8 @@ export default function PlayClient() {
           if (!leftId) return;
           guests.delete(leftId);
           const current = roomRef.current;
-          // Mid-match leavers keep an idle tank; in the lobby they free their seat.
-          if (current?.phase === "waiting") broadcastRoom({ ...current, members: current.members.filter((member) => member.id !== leftId) });
+          // The round boundary releases disconnected seats without resetting play.
+          if (current) broadcastRoom(disconnectRoomMember(current, leftId));
         });
         unsubscribeRef.current.push(stopMessages, stopStatus, () => nextTransport.close());
       });
@@ -269,14 +276,25 @@ export default function PlayClient() {
         if (message.type === "WELCOME") {
           finishConnection();
           sessionStorage.setItem(`kgt-resume-${code}`, message.payload.resumeToken);
+          ownPlayerIdRef.current = message.payload.playerId;
           setPlayerId(message.payload.playerId); setRoomBoth(message.payload.room); setScreen("lobby");
         }
-        if (message.type === "ROOM_STATE") setRoomBoth(message.payload);
+        if (message.type === "ROOM_STATE" && message.sessionId === roomRef.current?.sessionId) setRoomBoth(message.payload);
+        if (message.type === "ROUND_JOIN") {
+          const current = roomRef.current;
+          const id = ownPlayerIdRef.current;
+          if (!current || current.phase !== "playing" || message.sessionId !== current.sessionId || activeMatchRef.current) return;
+          if (!current.members.some(member => member.id === id && member.connected && member.ready)) return;
+          if (message.payload.players.length !== current.members.length || !message.payload.players.every(player => current.members.some(member => member.id === player.id && member.seat === player.seat))) return;
+          const next = { matchId: message.matchId, seed: message.payload.seed, players: message.payload.players };
+          activeMatchRef.current = next; setGameStart(next); setScreen("game");
+        }
         if (message.type === "START") {
           const current = roomRef.current;
-          if (!current || message.sessionId !== current.sessionId || !canStartRoom(current)) return;
+          if (!current || activeMatchRef.current || message.sessionId !== current.sessionId || !canStartRoom(current)) return;
           setRoomBoth({ ...current, phase: "playing" });
-          setGameStart({ matchId: message.matchId, seed: message.payload.seed, players: current.members.map(({ id, name, seat }) => ({ id, name, seat })) });
+          const next = { matchId: message.matchId, seed: message.payload.seed, players: current.members.map(({ id, name, seat }) => ({ id, name, seat })) };
+          activeMatchRef.current = next; setGameStart(next);
           setScreen("game");
         }
         if (message.type === "ERROR") { cleanup(); setError(message.payload.message); setScreen("error"); }
@@ -299,7 +317,7 @@ export default function PlayClient() {
   const toggleReady = () => {
     const current = roomRef.current;
     if (!current) return;
-    const member = current.members.find((item) => item.id === playerId);
+    const member = [...current.members, ...(current.queue ?? [])].find((item) => item.id === playerId);
     if (!member) return;
     const ready = !member.ready;
     if (member.host) {
@@ -316,12 +334,35 @@ export default function PlayClient() {
     const players = current.members.map(({ id, name, seat }) => ({ id, name, seat }));
     setRoomBoth({ ...current, phase: "playing" });
     transportRef.current?.send({ type: "START", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, matchId, payload: { countdownMs: 1200, seed } });
-    setGameStart({ matchId, seed, players }); setScreen("game");
+    activeMatchRef.current = { matchId, seed, players };
+    setGameStart(activeMatchRef.current); setScreen("game");
   };
+
+  const getRoundPlayers = useCallback((): Player[] => {
+    const current = roomRef.current;
+    const match = activeMatchRef.current;
+    if (!current || !match) return [];
+    const { room: updated, admitted } = admitReadyQueue(current);
+    const players = updated.members.map(({ id, name, seat }) => ({ id, name, seat }));
+    if (updated !== current) {
+      setRoomBoth(updated);
+      transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated });
+    }
+    for (const member of admitted) transportRef.current?.sendTo?.(member.id, { type: "ROUND_JOIN", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, matchId: match.matchId, payload: { seed: match.seed, players } });
+    return players;
+  }, [setRoomBoth]);
+
+  const onMatchEnd = useCallback(() => {
+    const current = roomRef.current;
+    if (!current || current.phase !== "playing") return;
+    const updated: RoomState = { ...current, phase: "finished" };
+    setRoomBoth(updated);
+    transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated });
+  }, [setRoomBoth]);
 
   const exitToSetup = () => { cleanup(); setGameStart(null); setRoom(null); roomRef.current = null; setScreen("setup"); };
   const isHost = room?.members.find((member) => member.id === playerId)?.host ?? false;
-  const ownMember = room?.members.find((member) => member.id === playerId);
+  const ownMember = [...(room?.members ?? []), ...(room?.queue ?? [])].find((member) => member.id === playerId);
   const inviteUrl = useMemo(() => typeof window === "undefined" || !room ? "" : `${window.location.origin}/play/?game=${room.gameId}&room=${room.code}`, [room]);
 
   if (!game || !loadGame) {
@@ -330,7 +371,7 @@ export default function PlayClient() {
 
   if (screen === "game" && gameStart && gameModule) {
     const { Game } = gameModule;
-    return <Game mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} sessionId={room?.sessionId ?? "local"} matchId={gameStart.matchId} seed={gameStart.seed} transport={transport} options={options} rulesConfig={room ? room.rulesConfig : rulesConfig} onExit={exitToSetup} />;
+    return <Game mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} sessionId={room?.sessionId ?? "local"} matchId={gameStart.matchId} seed={gameStart.seed} transport={transport} options={options} rulesConfig={room ? room.rulesConfig : rulesConfig} onExit={exitToSetup} getRoundPlayers={isHost && gameModule.supportsRoundQueue ? getRoundPlayers : undefined} onMatchEnd={isHost ? onMatchEnd : undefined} />;
   }
   const GameOptions = gameModule?.Options;
   const rulesSchema = gameModule?.rulesSchema;
@@ -370,9 +411,9 @@ export default function PlayClient() {
 
       {screen === "lobby" && room && (
         <section className="lobby-layout">
-          <div className="lobby-title"><p className="kicker">Phòng chờ · {room.members.length}/{room.maxPlayers} người · Tối thiểu {room.minPlayers}</p><h1>Chờ đủ đội,<br />rồi vào trận.</h1></div>
+          <div className="lobby-title"><p className="kicker">Phòng · {room.members.filter(member => member.connected).length}/{room.maxPlayers} người · Tối thiểu {room.minPlayers}</p><h1>{room.phase === "playing" ? "Chờ vòng kế tiếp" : room.phase === "finished" ? "Trận đã kết thúc" : <>Chờ đủ đội,<br />rồi vào trận.</>}</h1>{room.phase === "playing" && <p>Bấm sẵn sàng. Bạn sẽ vào ở đầu vòng kế tiếp khi còn ghế; nếu phòng đầy, bạn tiếp tục ở hàng đợi.</p>}{room.phase === "finished" && <p>Trận này không còn vòng mới. Hãy rời phòng để tạo hoặc tìm phòng khác.</p>}</div>
           <div className="room-card">
-            {rulesSchema && <RoomRulesEditor schema={rulesSchema} value={room.rulesConfig} readOnly={!isHost} onChange={(value) => {
+            {rulesSchema && <RoomRulesEditor schema={rulesSchema} value={room.rulesConfig} readOnly={!isHost || room.phase !== "waiting"} onChange={(value) => {
               const current = roomRef.current;
               if (!isHost || !current || current.phase !== "waiting") return;
               const updated = { ...current, rulesConfig: value, members: current.members.map((member) => ({ ...member, ready: false })) };
@@ -383,10 +424,12 @@ export default function PlayClient() {
             <div className="member-list">
               {Array.from({ length: Math.min(room.maxPlayers, room.members.length + 1) }, (_, index) => {
                 const member = room.members[index];
-                return member ? <div className="member" key={member.id}><span className="avatar" style={{ background: SEAT_COLORS[member.seat], color: "#fff" }}>{member.name.charAt(0).toUpperCase()}</span><div><strong>{member.name}{member.host ? " (Chủ phòng)" : ""}</strong><span>{member.ready ? "Đã sẵn sàng" : "Chưa sẵn sàng"}</span></div><b className={member.ready ? "ready" : ""}>{member.ready ? <Check size={18} /> : "..."}</b></div> : <div className="member empty" key={index}><span className="avatar"><Users size={19} /></span><div><strong>Đang chờ người chơi</strong><span>Gửi mã hoặc link mời</span></div></div>;
+                return member ? <div className="member" key={member.id}><span className="avatar" style={{ background: SEAT_COLORS[member.seat], color: "#fff" }}>{member.name.charAt(0).toUpperCase()}</span><div><strong>{member.name}{member.host ? " (Chủ phòng)" : ""}</strong><span>{!member.connected ? "Đã ngắt kết nối" : room.phase === "playing" ? "Đang trong trận" : member.ready ? "Đã sẵn sàng" : "Chưa sẵn sàng"}</span></div><b className={member.ready ? "ready" : ""}>{member.ready ? <Check size={18} /> : "..."}</b></div> : <div className="member empty" key={index}><span className="avatar"><Users size={19} /></span><div><strong>Đang chờ người chơi</strong><span>Gửi mã hoặc link mời</span></div></div>;
               })}
             </div>
-            <button className={`button full ${ownMember?.ready ? "secondary" : "primary"}`} onClick={toggleReady}>{ownMember?.ready ? "Hủy sẵn sàng" : "Tôi đã sẵn sàng"}</button>
+            <RoundQueueList members={room.queue ?? []} playerId={playerId} />
+            <button className={`button full ${ownMember?.ready ? "secondary" : "primary"}`} disabled={room.phase !== "waiting" && room.phase !== "playing"} onClick={toggleReady}>{ownMember?.ready ? "Hủy sẵn sàng" : "Tôi đã sẵn sàng"}</button>
+            {room.phase !== "waiting" && <button className="button secondary full" onClick={exitToSetup}>Rời phòng</button>}
             {isHost && <button className="button full host-start" disabled={!canStartRoom(room)} onClick={startOnlineGame}>Bắt đầu trận</button>}
             <p className="room-note"><LinkSimple size={16} /> Phòng dùng kết nối trực tiếp. Không chia sẻ mã ra ngoài nhóm.</p>
           </div>

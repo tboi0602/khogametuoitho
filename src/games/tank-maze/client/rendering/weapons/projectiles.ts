@@ -1,12 +1,12 @@
 import type { TankMazeView } from "../../../logic/types";
-import { SEAT_COLORS } from "@/core/room/room";
+import { tankIdentity } from "../characters/tank/identity";
 
 export function drawProjectiles(context: CanvasRenderingContext2D, view: TankMazeView) {
   for (const bullet of view.bullets) {
     context.save();
     context.translate(bullet.x, bullet.y);
     context.rotate(Math.atan2(bullet.vy, bullet.vx));
-    const color = SEAT_COLORS[view.tanks.find((tank) => tank.playerId === bullet.ownerId)?.seat ?? 0];
+    const color = tankIdentity(view.tanks.find((tank) => tank.playerId === bullet.ownerId)?.seat ?? 0).color;
     if (bullet.kind === "teleport") {
       context.fillStyle = "#7c4dff"; context.strokeStyle = "#ddd0ff"; context.lineWidth = 1;
       context.beginPath(); context.moveTo(7, 0); context.lineTo(-5, -4); context.lineTo(-3, 0); context.lineTo(-5, 4); context.closePath(); context.fill(); context.stroke();

@@ -7,6 +7,7 @@ import { fireSpecial, tankLocked } from "./special-weapons";
 import { WEAPON_AMMO, WEAPON_KINDS } from "./weapons";
 import { homingTarget } from "./homing";
 import { stepFragment } from "./fragments";
+import { eliminate } from "./eliminations";
 import { barrelClear, hullFits, muzzlePosition } from "./physics";
 import type { Tank, TankInput, TankMazeSettings, TankMazeState, TankMazeView } from "./types";
 
@@ -59,6 +60,7 @@ function steerRicochet(state: TankMazeState, bullet: TankMazeState["bullets"][nu
 
 function startNextRound(state: TankMazeState) {
   state.round += 1;
+  state.eliminations = []; state.roundWinnerId = undefined;
   const next = makeTanks(state.players, state.settings.seed + state.round * 7919);
   state.maze = next.maze;
   state.tanks = next.tanks;
@@ -76,6 +78,7 @@ function startNextRound(state: TankMazeState) {
 
 function endRound(state: TankMazeState, survivors: Tank[]) {
   if (state.phase !== "playing") return;
+  state.roundWinnerId = survivors.length === 1 ? survivors[0].playerId : null;
   if (survivors.length === 1) state.scores[survivors[0].playerId] += 1;
   const target = state.settings.winningScore ?? 0;
   if (target > 0 && survivors.length === 1 && state.scores[survivors[0].playerId] >= target) {
@@ -100,7 +103,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       scores: Object.fromEntries(players.map((player) => [player.id, 0])),
       inputs: Object.fromEntries(players.map((player) => [player.id, { ...NEUTRAL_INPUT }])),
       roundTime: settings.roundSeconds, nextRoundIn: 0, nextBulletId: 1, result: null,
-      pickups: [], pickupTimer: settings.pickupSeconds ?? 1, nextPickupId: 1,
+      pickups: [], pickupTimer: settings.pickupSeconds ?? 1, nextPickupId: 1, eliminations: [],
     };
   },
   parseAction(raw) {
@@ -108,7 +111,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
     const value = raw as Record<string, unknown>;
     const keys = ["forward", "backward", "turnLeft", "turnRight", "fire"] as const;
     if (!Number.isInteger(value.seq) || (value.seq as number) < 0 || !keys.every((key) => typeof value[key] === "boolean")) return null;
-    if (value.aimAngle !== undefined && typeof value.aimAngle !== "number") return null;
+    if (value.aimAngle !== undefined && (typeof value.aimAngle !== "number" || !Number.isFinite(value.aimAngle))) return null;
     return value as TankInput;
   },
   apply(state, playerId, action) {
@@ -151,9 +154,11 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       const pressed = input.fire && !tank.triggerHeld;
       tank.triggerHeld = input.fire;
       const locked = tankLocked(tank);
+      const turnLimit = (state.settings.turnSpeed ?? TURN_SPEED) * dt;
+      const aimDelta = input.aimAngle === undefined ? 0 : Math.atan2(Math.sin(input.aimAngle - tank.angle), Math.cos(input.aimAngle - tank.angle));
       const nextAngle = input.aimAngle === undefined
         ? tank.angle + ((input.turnRight ? 1 : 0) - (input.turnLeft ? 1 : 0)) * (state.settings.turnSpeed ?? TURN_SPEED) * dt
-        : input.aimAngle;
+        : tank.angle + Math.max(-turnLimit, Math.min(turnLimit, aimDelta));
       // Turning should follow the hull, not the swept barrel. A nearby wall
       // may block a shot, but it should never make the tank feel stuck while
       // the body itself still has room to rotate.
@@ -174,7 +179,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
         tank.charge = 0;
         state.pickups = state.pickups.filter((item) => item.id !== pickup.id);
       }
-      const activeBullets = state.bullets.filter((bullet) => bullet.ownerId === tank.playerId).length;
+      const activeBullets = state.bullets.filter((bullet) => bullet.ownerId === tank.playerId && !bullet.fragment).length;
       const kind = tank.weapon;
       if (fireSpecial(state, tank, input, pressed, dt, eliminated)) continue;
       if (kind === "gatling") {
@@ -280,7 +285,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
         const dx = bullet.x - tank.x;
         const dy = bullet.y - tank.y;
         if (dx * dx + dy * dy <= (TANK_RADIUS + (bullet.fragment ? 2 : BULLET_RADIUS)) ** 2) {
-          eliminated.add(tank.playerId); spent.add(bullet.id);
+          eliminate(state, eliminated, tank.playerId, bullet.ownerId, bullet.sourceWeapon ?? bullet.kind); spent.add(bullet.id);
           if (bullet.kind === "frag" && !bullet.fragment && !detonations.some((bomb) => bomb.id === bullet.id)) detonations.push(bullet);
           if (bullet.kind === "homing") explode(state, bullet.ownerId, bullet.x, bullet.y, false);
         }
@@ -297,7 +302,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
   getPlayerView(state) {
     return {
       matchId: state.matchId, maze: state.maze, round: state.round, phase: state.phase,
-      tanks: state.tanks, bullets: state.bullets, lasers: state.lasers, mines: state.mines, blasts: state.blasts, pickups: state.pickups, scores: state.scores, roundTime: state.roundTime, result: state.result,
+      tanks: state.tanks, bullets: state.bullets, lasers: state.lasers, mines: state.mines, blasts: state.blasts, pickups: state.pickups, scores: state.scores, roundTime: state.roundTime, result: state.result, eliminations: state.eliminations, roundWinnerId: state.roundWinnerId,
     };
   },
   getResult(state) { return state.result; },

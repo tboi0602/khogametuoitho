@@ -6,7 +6,9 @@
 
 - `src/core/game`: hợp đồng rules (`contracts.ts`) và hợp đồng module client mà sảnh `/play/` dùng (`client.ts`).
 - `src/core/room`: mã phòng, member, ready và điều kiện start.
+- `src/core/room/round-queue.ts`: hàng đợi có giới hạn của game hỗ trợ vào giữa trận. Chỉ host gọi `getRoundPlayers` ở đầu vòng mới để bỏ người mất kết nối và nhận người đã sẵn sàng vào ghế trống; gửi `ROUND_JOIN` riêng cho người vừa vào. Runtime cập nhật roster bằng `setPlayers`, không khởi tạo lại trận hoặc điểm. Khách đang chơi nhận roster qua snapshot, không mount lại khi `ROOM_STATE` thay đổi.
 - `src/core/network`: transport contract, local adapter và PeerJS adapter.
+- `src/core/network/ping.ts`: đo RTT bằng PING/PONG mỗi 2 giây, giới hạn theo session/match và sender; hết phản hồi 6 giây thì xóa số đo. `src/components/NetworkPing.tsx` hiển thị ping online trong thanh điều khiển Tank Maze; host hiển thị RTT cao nhất tới các khách, khách hiển thị RTT tới host. Local không hiện ping.
 - `cloudflare/worker.ts`: định tuyến API trước static assets, từ chối phương thức ghi vào API.
 - `src/server/turn-credentials.ts`: gọi Cloudflare TURN; không trả TURN key hoặc lỗi gốc từ provider về client. Host và guest đều lấy ICE trước khi tạo Peer; query `relay=1` ép dùng relay để kiểm tra. Credentials có TTL 24 giờ; chưa có refresh trong phiên vượt TTL.
 - `src/core/protocol`: message versioned và runtime parser.

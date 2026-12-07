@@ -4,6 +4,7 @@ import TankMazeGame from "./client/TankMazeGame";
 import { DEFAULT_RULES, RULES_SCHEMA } from "./logic/settings";
 
 const tankMaze: GameClientModule<TankMazeOptions> = {
+  supportsRoundQueue: true,
   defaultOptions: { local: ["wasd", "arrows", "mouse"], online: "wasd" },
   Options: ControlOptions,
   Game: TankMazeGame,

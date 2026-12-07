@@ -4,16 +4,20 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createGameRuntime } from "@/core/game/runtime";
 import { parseRoomRules } from "../logic/settings";
 import { renderTankMaze } from "./rendering/renderer";
-import { SEAT_COLORS } from "@/core/room/room";
+import { tankIdentity } from "./rendering/characters/tank/identity";
 import type { GameViewProps } from "@/core/game/client";
 import type { TankMazeOptions } from "./ControlOptions";
 import { tankMazeRules } from "../logic/rules";
+import { setRoundPlayers } from "../logic/round-roster";
 import { WEAPONS } from "../logic/weapons";
 import { Crosshair, Lightning, Rocket, ListBullets, Gear, ArrowsOut, Bomb, StarFour } from "@phosphor-icons/react";
 import { TankAvatar } from "./rendering/characters/tank/TankAvatar";
 import { preloadSprites } from "./rendering/characters/tank/sprites";
 import { preloadPickupAssets } from "./rendering/assets";
+import { NetworkPing } from "@/components/NetworkPing";
 import { TankAudio } from "./audio";
+import { createSnapshotInterpolator } from "./snapshot-interpolation";
+import { RoundNotice } from "./components/RoundNotice";
 import { CONTROL_KEYS, CONTROL_SCHEMES, schemeInput, type ControlScheme } from "./controls";
 import type { TankInput, TankMazeView } from "../logic/types";
 
@@ -25,13 +29,19 @@ function drawCanvas(canvas: HTMLCanvasElement | null, currentView: TankMazeView 
   renderTankMaze(context, currentView, canvas.width / dpr, canvas.height / dpr, animate);
 }
 
-export default function TankMazeGame({ mode, players, playerId, sessionId, matchId, seed, transport, options, rulesConfig, onExit }: GameViewProps<TankMazeOptions>) {
+export default function TankMazeGame({ mode, players, playerId, sessionId, matchId, seed, transport, options, rulesConfig, getRoundPlayers, onMatchEnd, onExit }: GameViewProps<TankMazeOptions>) {
   const roomRules = useMemo(() => parseRoomRules(rulesConfig), [rulesConfig]);
+  const roundPlayersRef = useRef(getRoundPlayers);
+  useEffect(() => { roundPlayersRef.current = getRoundPlayers; }, [getRoundPlayers]);
+  const matchEndRef = useRef(onMatchEnd);
+  useEffect(() => { matchEndRef.current = onMatchEnd; }, [onMatchEnd]);
   // Local: one scheme per player. Online: [own scheme].
   const controls = useMemo<ControlScheme[]>(() => mode === "local" ? options.local : [options.online], [mode, options]);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dispatchRef = useRef<((action: TankInput) => void) | null>(null);
+  const interpolationRef = useRef(createSnapshotInterpolator());
+  const sendGuestInputRef = useRef<(() => void) | null>(null);
   const viewRef = useRef<TankMazeView | null>(null);
   const keysRef = useRef(new Set<string>());
   const mouseRef = useRef<{ x: number; y: number } | null>(null);
@@ -76,15 +86,19 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     audioRef.current?.setActive(false);
     setFocused(false);
     keysRef.current.clear();
+    mouseRef.current = null;
+    sendGuestInputRef.current?.();
   }, []);
 
   const publishView = useCallback((next: TankMazeView) => {
     audioRef.current?.observe(next, activeRef.current && !document.hidden && document.hasFocus());
     viewRef.current = next;
+    interpolationRef.current.push(next, performance.now());
     setView({ ...next, tanks: next.tanks.map((tank) => ({ ...tank })), bullets: next.bullets.map((bullet) => ({ ...bullet })), scores: { ...next.scores } });
   }, []);
 
   useEffect(() => {
+    interpolationRef.current.reset();
     const runtime = createGameRuntime({
       rules: tankMazeRules, mode, transport, playerId, sessionId, matchId, players,
       settings: { ...roomRules, timedRounds: roomRules.roundSeconds > 0, seed }, random: Math.random, onView: publishView,
@@ -92,8 +106,8 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     dispatchRef.current = runtime.dispatch;
     if (mode === "guest") {
       let frame = 0;
-      const draw = () => {
-        drawCanvas(canvasRef.current, viewRef.current, activeRef.current && !document.hidden);
+      const draw = (now: number) => {
+        drawCanvas(canvasRef.current, interpolationRef.current.sample(now) ?? viewRef.current, activeRef.current && !document.hidden);
         frame = requestAnimationFrame(draw);
       };
       frame = requestAnimationFrame(draw);
@@ -107,6 +121,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     let previous = performance.now();
     let accumulator = 0;
     let broadcastAccumulator = 0;
+    let matchEndNotified = false;
     const tick = (now: number) => {
       const elapsed = Math.min(.1, (now - previous) / 1000);
       previous = now;
@@ -124,7 +139,22 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
           const tank = state.tanks.find((item) => item.playerId === player.id);
           runtime.dispatch(schemeInput(controls[index] ?? "wasd", keysRef.current, tank, mouseRef.current, ++sequenceRef.current), player.id, now);
         });
+        if (mode === "host" && state.phase === "round-end" && state.nextRoundIn <= 1 / 60 && roundPlayersRef.current) {
+          const nextPlayers = roundPlayersRef.current();
+          if (nextPlayers && setRoundPlayers(state, nextPlayers)) {
+            runtime.setPlayers(nextPlayers);
+          } else {
+            // Wait for a ready replacement instead of repeatedly awarding a solo player.
+            state.nextRoundIn = .1;
+            accumulator -= 1 / 60;
+            continue;
+          }
+        }
         runtime.step(1 / 60, now);
+        if (mode === "host" && state.phase === "finished" && !matchEndNotified) {
+          matchEndNotified = true;
+          matchEndRef.current?.();
+        }
         accumulator -= 1 / 60;
       }
       const nextView = tankMazeRules.getPlayerView(state, playerId);
@@ -143,12 +173,14 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
 
   useEffect(() => {
     if (mode !== "guest" || !transport) return;
-    const timer = window.setInterval(() => {
+    const send = () => {
       const tank = viewRef.current?.tanks.find((item) => item.playerId === playerId);
       const input = schemeInput(controls[0] ?? "wasd", keysRef.current, tank, mouseRef.current, ++sequenceRef.current);
       dispatchRef.current?.(input);
-    }, 50);
-    return () => window.clearInterval(timer);
+    };
+    sendGuestInputRef.current = send;
+    const timer = window.setInterval(send, 50);
+    return () => { window.clearInterval(timer); sendGuestInputRef.current = null; };
   }, [controls, matchId, mode, playerId, sessionId, transport]);
 
   useEffect(() => {
@@ -178,12 +210,14 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
         return;
       }
       if (!focused || event.repeat && event.code === "Space") return;
-      if (CONTROL_KEYS.includes(event.code)) { event.preventDefault(); keysRef.current.add(event.code); }
+      if (CONTROL_KEYS.includes(event.code)) { event.preventDefault(); const changed = !keysRef.current.has(event.code); keysRef.current.add(event.code); if (changed) sendGuestInputRef.current?.(); }
     };
-    const up = (event: KeyboardEvent) => keysRef.current.delete(event.code);
-    const pointerUp = () => keysRef.current.delete("Mouse0");
+    const up = (event: KeyboardEvent) => { if (keysRef.current.delete(event.code)) sendGuestInputRef.current?.(); };
+    const pointerUp = () => { if (keysRef.current.delete("Mouse0")) sendGuestInputRef.current?.(); };
     const release = () => {
       keysRef.current.clear();
+      mouseRef.current = null;
+      sendGuestInputRef.current?.();
       audioRef.current?.setActive(false);
       if (mode === "local") releaseControls();
     };
@@ -197,16 +231,19 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
   }, [focused, mode, releaseControls]);
 
   const weaponIcons = { laser: Lightning, shotgun: Crosshair, gatling: ListBullets, homing: Rocket, frag: Bomb, mine: StarFour, deathray: Lightning, teleport: ArrowsOut, ricochet: Crosshair, cloaked: StarFour, nuclear: Bomb };
+  const visiblePlayers = view?.tanks.map(({ playerId: id, name, seat }) => ({ id, name, seat })) ?? players;
+  const pingPeerKey = visiblePlayers.filter((player) => player.id !== playerId).map((player) => player.id).join("|");
+  const pingPeers = useMemo(() => pingPeerKey ? pingPeerKey.split("|") : [], [pingPeerKey]);
   const usesMouse = controls.includes("mouse");
   const controlHelp = (mode === "local" ? players : players.filter((player) => player.id === playerId)).map((player, index) => ({ player, scheme: CONTROL_SCHEMES[controls[index] ?? "wasd"] }));
-  const winner = players.find((player) => player.id === view?.result?.standings.find((item) => item.rank === 1)?.playerId);
+  const winner = visiblePlayers.find((player) => player.id === view?.result?.standings.find((item) => item.rank === 1)?.playerId);
   return (
     <section className="game-stage tank-stage" ref={stageRef}>
       <header className="game-hud classic-scoreboard" aria-label="Tỉ số" aria-live="polite">
-        {players.map((player) => {
+        {visiblePlayers.map((player) => {
           const tank = view?.tanks.find((item) => item.playerId === player.id);
           return <div className="classic-score" key={player.id} title={player.name}>
-            <TankAvatar color={SEAT_COLORS[player.seat]} weapon={tank?.weapon} variant={player.seat % 2 === 1 ? "red" : "green"} />
+            <TankAvatar color={tankIdentity(player.seat).color} weapon={tank?.weapon} variant={tankIdentity(player.seat).variant} />
             <div><b>{player.name}</b><small>{tank?.weapon ? WEAPONS[tank.weapon].name + " · " + tank.ammo : "Đạn thường"}</small></div>
             <strong aria-label={player.name + ": " + (view?.scores[player.id] ?? 0) + " điểm"}>{view?.scores[player.id] ?? 0}</strong>
           </div>;
@@ -219,9 +256,9 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
           const rect = event.currentTarget.getBoundingClientRect();
           const scale = Math.min(rect.width / maze.width, rect.height / maze.height);
           mouseRef.current = { x: (event.clientX - rect.left - (rect.width - maze.width * scale) / 2) / scale, y: (event.clientY - rect.top - (rect.height - maze.height * scale) / 2) / scale };
-        }} onPointerDown={(event) => { if (event.button === 0 && usesMouse) keysRef.current.add("Mouse0"); }} onPointerLeave={() => { mouseRef.current = null; keysRef.current.delete("Mouse0"); }} />
+        }} onPointerDown={(event) => { if (event.button === 0 && usesMouse) { keysRef.current.add("Mouse0"); sendGuestInputRef.current?.(); } }} onPointerLeave={() => { mouseRef.current = null; keysRef.current.delete("Mouse0"); sendGuestInputRef.current?.(); }} />
         {(!assetsReady || (!focused && !view?.result)) && <div className="focus-overlay"><div className="game-prompt">{!assetsReady ? <><h1>Đang tải tài nguyên…</h1><p>Chuẩn bị tank và vật phẩm.</p></> : <><h1>{mode === "local" ? started ? "Đã tạm dừng" : "Sẵn sàng chưa?" : "Vào trận Tank Maze"}</h1><p>{mode === "local" ? "Chung bàn phím và chuột. Thắng mỗi vòng được 1 điểm, chơi bao lâu tùy bạn." : "Trận online vẫn tiếp tục khi bạn rời điều khiển."}</p><button className="button primary" onClick={() => canvasRef.current?.focus()}>{started ? "Tiếp tục chơi" : "Sẵn sàng, vào trận"}</button><span>{mode === "local" ? "Esc để tạm dừng" : `${controlHelp[0]?.scheme.move} để di chuyển · ${controlHelp[0]?.scheme.fire} để bắn`}</span></>}</div></div>}
-        {view?.phase === "round-end" && !view.lasers?.length && (focused || mode !== "local") && <div className="round-overlay" role="status">Chuẩn bị vòng tiếp theo</div>}
+        {view?.phase === "round-end" && !view.lasers?.length && (focused || mode !== "local") && <RoundNotice view={view} />}
         {view?.result && (
           <div className="result-overlay">
             <p>Trận đấu kết thúc</p>
@@ -232,6 +269,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
       </div>
       </div>
       <nav className="arena-toolbar" aria-label="Điều khiển trận">
+        {mode !== "local" && transport && <NetworkPing transport={transport} sessionId={sessionId} matchId={matchId} host={mode === "host"} peers={pingPeers} />}
         <span>Vòng {view?.round ?? 1}{roomRules.roundSeconds > 0 ? ` · ${Math.ceil(view?.roundTime ?? roomRules.roundSeconds)}s` : ""}{roomRules.winningScore > 0 ? ` · Đích ${roomRules.winningScore} điểm` : ""}</span>
         <button onClick={async () => {
           try {

@@ -16,6 +16,7 @@ export type RoomState = {
   minPlayers: number;
   maxPlayers: number;
   members: RoomMember[];
+  queue?: RoomMember[];
   rulesConfig?: unknown;
 };
 
@@ -47,6 +48,7 @@ export function canStartRoom(room: RoomState) {
 }
 
 export function setReady(room: RoomState, playerId: string, ready: boolean): RoomState {
+  if (room.phase === "playing") return { ...room, queue: room.queue?.map(member => member.id === playerId && member.connected ? { ...member, ready } : member) };
   if (room.phase !== "waiting") return room;
   return { ...room, members: room.members.map((member) => member.id === playerId ? { ...member, ready } : member) };
 }

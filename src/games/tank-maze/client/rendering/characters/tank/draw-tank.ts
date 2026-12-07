@@ -1,5 +1,5 @@
 import type { TankMazeView } from "../../../../logic/types";
-import { SEAT_COLORS } from "@/core/room/room";
+import { tankIdentity } from "./identity";
 import { traceDeathRay, traceLaser } from "../../../../logic/laser";
 import { drawTankAppearance } from "./appearance";
 import { drawMuzzleFlash } from "./sprites";
@@ -11,18 +11,18 @@ export function drawTanks(context: CanvasRenderingContext2D, view: TankMazeView)
     if (tank.weapon === "deathray" && tank.charge > 0) {
       const guide = traceDeathRay(tank, maze, view.tanks);
       context.save();
-      context.strokeStyle = SEAT_COLORS[tank.seat]; context.lineWidth = 1;
+      context.strokeStyle = tankIdentity(tank.seat).color; context.lineWidth = 1;
       context.globalAlpha = .35 + (2 - tank.charge) * .2;
       context.setLineDash([2, 5]);
       context.beginPath(); context.moveTo(guide.points[0].x, guide.points[0].y); context.lineTo(guide.points[1].x, guide.points[1].y); context.stroke();
-      context.fillStyle = SEAT_COLORS[tank.seat];
+      context.fillStyle = tankIdentity(tank.seat).color;
       context.beginPath(); context.arc(guide.points[0].x, guide.points[0].y, 3 + (2 - tank.charge) * 4, 0, Math.PI * 2); context.fill();
       context.restore();
     }
     if (tank.alive && tank.weapon === "laser") {
       const guide = traceLaser(tank, maze, view.tanks);
       context.save();
-      context.strokeStyle = SEAT_COLORS[tank.seat];
+      context.strokeStyle = tankIdentity(tank.seat).color;
       context.lineWidth = 1.5;
       context.setLineDash([4, 6]);
       context.beginPath();
@@ -43,8 +43,8 @@ export function drawTanks(context: CanvasRenderingContext2D, view: TankMazeView)
     context.translate(tank.x, tank.y);
     context.rotate(tank.angle);
     context.globalAlpha = tank.alive ? 1 : .16;
-    const color = SEAT_COLORS[tank.seat % SEAT_COLORS.length];
-    drawTankAppearance(context, color, tank.weapon, tank.seat % 2 === 1 ? "red" : "green");
+    const color = tankIdentity(tank.seat).color;
+    drawTankAppearance(context, color, tank.weapon, tankIdentity(tank.seat).variant);
     const firedRecently = view.bullets.some((bullet) => bullet.ownerId === tank.playerId && bullet.age < .1);
     if (firedRecently) {
       context.translate(21, 0);

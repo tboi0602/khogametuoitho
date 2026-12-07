@@ -1,5 +1,5 @@
 import type { TankMazeView } from "../../../logic/types";
-import { SEAT_COLORS } from "@/core/room/room";
+import { tankIdentity } from "../characters/tank/identity";
 type Smoke = { x: number; y: number; age: number; drift: number; size: number };
 export type Effects = { match: string; round: number; time: number; smoke: Smoke[]; missileTrails: Map<number, { x: number; y: number; age: number; color: string }[]>; explosions: { x: number; y: number; age: number; color: string }[]; tanks: Map<string, { x: number; y: number; angle: number; distance: number; alive: boolean }> };
 const effects = new WeakMap<HTMLCanvasElement, Effects>();
@@ -16,7 +16,7 @@ export function updateEffects(view: TankMazeView, canvas: HTMLCanvasElement, ani
   const reducedMotion = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   for (const tank of view.tanks) {
     const old = fx.tanks.get(tank.playerId);
-    if (old?.alive && !tank.alive) fx.explosions.push({ x: tank.x, y: tank.y, age: 0, color: SEAT_COLORS[tank.seat] });
+    if (old?.alive && !tank.alive) fx.explosions.push({ x: tank.x, y: tank.y, age: 0, color: tankIdentity(tank.seat).color });
     const distance = old ? Math.hypot(tank.x - old.x, tank.y - old.y) : 0;
     let accumulated = old?.distance ?? 0;
     if (animate && tank.alive && !reducedMotion && old && distance < 20) {

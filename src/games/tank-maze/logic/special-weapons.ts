@@ -1,4 +1,5 @@
 import { explode } from "./explosives";
+import { eliminate } from "./eliminations";
 import { traceLaser } from "./laser";
 import { circleHitsWall } from "./maze";
 import { muzzlePosition } from "./physics";
@@ -21,7 +22,7 @@ export function fireSpecial(state: TankMazeState, tank: Tank, input: TankInput, 
       if (muzzlePosition(tank, state.maze, 2)) {
         const shot = traceLaser(tank, state.maze, state.tanks);
         state.lasers.push({ id: state.nextBulletId++, ownerId: tank.playerId, points: shot.points, age: 0, kind: "laser" });
-        if (shot.hitPlayerId) eliminated.add(shot.hitPlayerId);
+        if (shot.hitPlayerId) eliminate(state, eliminated, shot.hitPlayerId, tank.playerId, "laser");
         tank.cooldown = .6;
         if (--tank.ammo <= 0) tank.weapon = null;
       }
@@ -56,7 +57,7 @@ export function fireSpecial(state: TankMazeState, tank: Tank, input: TankInput, 
         for (const victim of state.tanks) {
           // Include the tank hull radius so touching the warning ring still
           // counts as a hit, matching what the player sees on screen.
-          if (victim.alive && Math.hypot(victim.x - target.x, victim.y - target.y) <= 82 + 10) eliminated.add(victim.playerId);
+          if (victim.alive && Math.hypot(victim.x - target.x, victim.y - target.y) <= 82 + 10) eliminate(state, eliminated, victim.playerId, tank.playerId, "nuclear");
         }
         tank.nuclearTarget = undefined; tank.weapon = null; tank.ammo = 0; tank.cooldown = 1;
       }

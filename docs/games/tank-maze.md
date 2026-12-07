@@ -1,5 +1,12 @@
 # Tank Maze
 
+## Cải thiện trải nghiệm và vào vòng
+
+- Mảnh bom không chiếm giới hạn đạn bắn của xe. Chuột và bàn phím cùng chịu giới hạn tốc độ xoay; góc ngắm không hợp lệ bị từ chối.
+- Khách online nội suy vị trí giữa các snapshot, gửi ngay nhấn/nhả phím và bắn; heartbeat vẫn duy trì 20 Hz. Dịch chuyển, xe bị hạ và đổi vòng không được nội suy xuyên cảnh.
+- Cuối vòng hiển thị người nhận thêm một điểm hoặc hòa, kèm người gây sát thương và loại vũ khí, phân biệt tự trúng đạn và mảnh mìn.
+- Người vào phòng Tank Maze đang chơi nằm trong hàng đợi. Người đã sẵn sàng và còn kết nối được vào ghế trống ở đầu vòng tiếp theo theo thứ tự chờ, giữ nguyên trận và điểm cũ. Khi thiếu hai người, phòng chờ bổ sung thay vì tự cộng điểm cho người còn lại.
+
 ## Luật
 
 - Local 2–3 người; online 2–10 người (host nhận input của mọi khách, phát snapshot cho tất cả). Chơi vô hạn, chỉ cộng tỉ số.
