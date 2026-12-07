@@ -18,6 +18,8 @@ export type GameViewProps<O> = {
   onExit: () => void;
   /** Host only: commit ready queued members exactly at a round boundary. */
   getRoundPlayers?: () => Player[];
+  /** Authority-only roster observation, without subscribing to lobby protocol. */
+  getConnectedPlayers?: () => Player[];
   onMatchEnd?: () => void;
 };
 

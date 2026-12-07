@@ -5,6 +5,7 @@ import { availableGames, games } from "@/games/catalog";
 import { SiteHeader } from "@/components/SiteHeader";
 
 const coverIcons = {
+  "block-duel": GridFour,
   caro: GridFour,
   "tien-len": CardsThree,
 } as const;

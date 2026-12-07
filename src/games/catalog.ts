@@ -1,4 +1,4 @@
-export type GameId = "tank-maze" | "caro" | "tien-len";
+export type GameId = "tank-maze" | "block-duel" | "caro" | "tien-len";
 
 export type GameCatalogItem = {
   id: GameId;
@@ -10,6 +10,7 @@ export type GameCatalogItem = {
   maxPlayers: number;
   // Player counts offered for shared-device play; empty when the game has no local mode.
   localPlayers: readonly number[];
+  online?: boolean;
   genre: string;
   status: "available" | "planned";
   accent: string;
@@ -28,6 +29,20 @@ export const games: readonly GameCatalogItem[] = [
     genre: "Đối kháng realtime",
     status: "available",
     accent: "#d8ff4f",
+  },
+  {
+    id: "block-duel",
+    name: "Block Duel",
+    shortName: "Xếp khối · Solo & phòng 10 người",
+    description: "Luyện tập, Sprint 40 hàng hoặc rủ bạn vào phòng 2–10 người. Xóa hàng để gửi rác và chạm 3 ván thắng.",
+    players: "1–10 người",
+    minPlayers: 2,
+    maxPlayers: 10,
+    localPlayers: [1],
+    online: true,
+    genre: "Xếp khối",
+    status: "available",
+    accent: "#c599f5",
   },
   {
     id: "caro",
