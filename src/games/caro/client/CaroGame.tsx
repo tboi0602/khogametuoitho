@@ -1,0 +1,63 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import type { PointerEvent, WheelEvent } from "react";
+import { ArrowLeft, ArrowsOut } from "@phosphor-icons/react";
+import type { GameViewProps } from "@/core/game/client";
+import GameAvatar from "@/components/GameAvatar";
+import { createGameRuntime } from "@/core/game/runtime";
+import { caroRules } from "../logic/rules";
+import type { CaroOptions, CaroView } from "../logic/types";
+import { cellKey, parseCellKey } from "../logic/types";
+import styles from "./caro.module.css";
+
+type Camera = { x: number; y: number; zoom: number };
+const COLORS = { x: "#e5484d", o: "#2878d7" };
+
+function drawBoard(canvas: HTMLCanvasElement, view: CaroView | null, camera: Camera, hover: { x: number; y: number } | null, showPreview: boolean) {
+  const rect = canvas.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1;
+  const width = Math.max(1, Math.floor(rect.width * dpr)); const height = Math.max(1, Math.floor(rect.height * dpr));
+  if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+  const ctx = canvas.getContext("2d"); if (!ctx) return; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, rect.width, rect.height);
+  ctx.fillStyle = "#f3f0e3"; ctx.fillRect(0, 0, rect.width, rect.height);
+  const cell = 38 * camera.zoom; const ox = rect.width / 2 - (camera.x + .5) * cell; const oy = rect.height / 2 - (camera.y + .5) * cell;
+  ctx.strokeStyle = "rgba(59,67,77,.17)"; ctx.lineWidth = 1;
+  const startX = Math.floor(-ox / cell) - 1, endX = Math.ceil((rect.width - ox) / cell) + 1;
+  const startY = Math.floor(-oy / cell) - 1, endY = Math.ceil((rect.height - oy) / cell) + 1;
+  for (let x = startX; x <= endX; x++) { const px = ox + x * cell; ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, rect.height); ctx.stroke(); }
+  for (let y = startY; y <= endY; y++) { const py = oy + y * cell; ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(rect.width, py); ctx.stroke(); }
+  const drawStone = (x: number, y: number, mark: "x" | "o", alpha = 1) => { const px = ox + (x + .5) * cell, py = oy + (y + .5) * cell; const radius = Math.max(10, cell * .3); ctx.globalAlpha = alpha; ctx.strokeStyle = COLORS[mark]; ctx.lineWidth = Math.max(3, cell * .1); ctx.lineCap = "round"; ctx.beginPath(); if (mark === "o") { ctx.arc(px, py, radius, 0, Math.PI * 2); } else { const arm = radius * .82; ctx.moveTo(px - arm, py - arm); ctx.lineTo(px + arm, py + arm); ctx.moveTo(px + arm, py - arm); ctx.lineTo(px - arm, py + arm); } ctx.stroke(); ctx.globalAlpha = 1; };
+  if (showPreview && hover && view?.phase === "playing" && !view.marks[cellKey(hover.x, hover.y)]) drawStone(hover.x, hover.y, view.players.findIndex((p) => p.id === view.currentPlayerId) === 0 ? "x" : "o", .5);
+  if (view) Object.entries(view.marks).forEach(([key, mark]) => { const { x, y } = parseCellKey(key); drawStone(x, y, mark); });
+  if (view?.winningLine.length) { const first = parseCellKey(view.winningLine[0]); const last = parseCellKey(view.winningLine[view.winningLine.length - 1]); ctx.strokeStyle = "#f0a51a"; ctx.lineWidth = Math.max(3, cell * .12); ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(ox + (first.x + .5) * cell, oy + (first.y + .5) * cell); ctx.lineTo(ox + (last.x + .5) * cell, oy + (last.y + .5) * cell); ctx.stroke(); }
+}
+
+export default function CaroGame({ mode, players, playerId, sessionId, matchId, seed, options, transport, onExit }: GameViewProps<CaroOptions>) {
+  const canvas = useRef<HTMLCanvasElement>(null); const runtimeRef = useRef<ReturnType<typeof createGameRuntime> | null>(null); const viewRef = useRef<CaroView | null>(null); const hoverRef = useRef<{ x: number; y: number } | null>(null); const camera = useRef<Camera>({ x: 0, y: 0, zoom: 1 }); const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
+  const spaceHeld = useRef(false);
+  const [view, setView] = useState<CaroView | null>(null); const [fullscreen, setFullscreen] = useState(false); const [spaceMode, setSpaceMode] = useState(false); const [isPanning, setIsPanning] = useState(false); const [musicVolume, setMusicVolume] = useState(.55); const [sfxVolume, setSfxVolume] = useState(.8); const audio = useRef<{ context: AudioContext; timer: number | null } | null>(null); const musicVolumeRef = useRef(.55); const musicStep = useRef(0);
+  useEffect(() => { const runtime = createGameRuntime({ rules: caroRules, mode, players, playerId, sessionId, matchId, transport, settings: options, random: () => 0, onView: (next) => { viewRef.current = next; setView({ ...next, marks: { ...next.marks }, players: [...next.players] }); } }); runtimeRef.current = runtime; let raf = 0; const frame = () => { if (canvas.current) drawBoard(canvas.current, viewRef.current, camera.current, hoverRef.current, mode === "local" || viewRef.current?.currentPlayerId === playerId); raf = requestAnimationFrame(frame); }; raf = requestAnimationFrame(frame); return () => { cancelAnimationFrame(raf); runtime.dispose(); runtimeRef.current = null; }; }, [mode, players, playerId, sessionId, matchId, options, transport, seed]);
+  useEffect(() => { const releaseSpace = () => { spaceHeld.current = false; setSpaceMode(false); setIsPanning(false); }; const onKeyDown = (event: KeyboardEvent) => { if (event.code !== "Space" && event.key !== " ") return; event.preventDefault(); if (!spaceHeld.current) { spaceHeld.current = true; setSpaceMode(true); } }; const onKeyUp = (event: KeyboardEvent) => { if (event.code !== "Space" && event.key !== " ") return; event.preventDefault(); releaseSpace(); }; window.addEventListener("keydown", onKeyDown); window.addEventListener("keyup", onKeyUp); window.addEventListener("blur", releaseSpace); return () => { window.removeEventListener("keydown", onKeyDown); window.removeEventListener("keyup", onKeyUp); window.removeEventListener("blur", releaseSpace); releaseSpace(); }; }, []);
+  useEffect(() => () => { audio.current?.context.close(); if (audio.current?.timer) window.clearInterval(audio.current.timer); }, []);
+  musicVolumeRef.current = musicVolume;
+  const ensureAudio = () => { if (typeof window === "undefined") return null; if (!audio.current) { const context = new AudioContext(); audio.current = { context, timer: null }; } if (audio.current.context.state === "suspended") void audio.current.context.resume(); if (!audio.current.timer && musicVolumeRef.current > 0) { audio.current.timer = window.setInterval(() => { const melody = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23]; playTone(melody[musicStep.current++ % melody.length], .42, musicVolumeRef.current * .09); }, 620); } return audio.current.context; };
+  const playTone = (frequency: number, duration: number, volume: number) => { const context = audio.current?.context; if (!context || volume <= 0) return; const oscillator = context.createOscillator(); const gain = context.createGain(); oscillator.type = "sine"; oscillator.frequency.value = frequency; gain.gain.setValueAtTime(.0001, context.currentTime); gain.gain.exponentialRampToValueAtTime(Math.max(.0001, volume), context.currentTime + .015); gain.gain.exponentialRampToValueAtTime(.0001, context.currentTime + duration); oscillator.connect(gain).connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + duration + .02); };
+  const updateMusicVolume = (value: number) => { musicVolumeRef.current = value; setMusicVolume(value); if (value > 0) ensureAudio(); if (audio.current?.timer && value === 0) { window.clearInterval(audio.current.timer); audio.current.timer = null; } };
+  const worldCell = (event: PointerEvent<HTMLCanvasElement>) => { const rect = event.currentTarget.getBoundingClientRect(); const cell = 38 * camera.current.zoom; return { x: Math.floor((event.clientX - rect.left - rect.width / 2) / cell + camera.current.x + .5), y: Math.floor((event.clientY - rect.top - rect.height / 2) / cell + camera.current.y + .5) }; };
+  const onPointerDown = (event: PointerEvent<HTMLCanvasElement>) => { if (event.button === 2 || (event.button === 0 && spaceHeld.current)) { drag.current = { x: event.clientX, y: event.clientY, cx: camera.current.x, cy: camera.current.y }; setIsPanning(true); event.currentTarget.setPointerCapture(event.pointerId); return; } if (event.button !== 0) return; ensureAudio(); const point = worldCell(event); const actor = mode === "local" ? view?.currentPlayerId : playerId; if (view?.phase === "playing" && actor && (mode === "local" || view.currentPlayerId === playerId)) { runtimeRef.current?.dispatch({ type: "place", ...point }, actor); hoverRef.current = null; playTone(520, .09, sfxVolume * .12); } };
+  const onPointerMove = (event: PointerEvent<HTMLCanvasElement>) => { if (drag.current) { const rect = event.currentTarget.getBoundingClientRect(); const cell = 38 * camera.current.zoom; camera.current.x = drag.current.cx - (event.clientX - drag.current.x) / cell; camera.current.y = drag.current.cy - (event.clientY - drag.current.y) / cell; return; } hoverRef.current = worldCell(event); };
+  const onPointerUp = (event: PointerEvent<HTMLCanvasElement>) => { if (drag.current) { drag.current = null; setIsPanning(spaceHeld.current); event.currentTarget.releasePointerCapture(event.pointerId); } };
+  const onWheel = (event: WheelEvent<HTMLCanvasElement>) => { event.preventDefault(); camera.current.zoom = Math.max(.45, Math.min(2.4, camera.current.zoom * (event.deltaY > 0 ? .9 : 1.1))); };
+  const currentPlayer = view?.players.find((player) => player.id === view.currentPlayerId);
+  const winner = view?.players.find((player) => player.id === view.winnerId);
+  const scoreCard = (player: CaroView["players"][number] | undefined) => player && <div className={`${styles.player} ${view?.currentPlayerId === player.id && view.phase === "playing" ? styles.active : ""}`} key={player.id}><span className={`${styles.dot} ${view?.players[0]?.id === player.id ? styles.xDot : styles.oDot}`}>{view?.players[0]?.id === player.id ? "X" : "O"}</span><div><strong>{player.name}</strong><small>{player.id === view?.currentPlayerId ? "Đang đi" : "Chờ lượt"}</small></div><span className={styles.wins}>{view?.scores[player.id] ?? 0}</span></div>;
+  const rematch = () => runtimeRef.current?.dispatch({ type: "rematch" }, playerId);
+  return <main className={`${styles.game} ${fullscreen ? styles.fullscreen : ""}`}>
+    <header className={styles.header}><button onClick={onExit}><ArrowLeft size={19}/> Rời sảnh</button><h1><GameAvatar game="caro"/> Caro <span>năm quân liên tiếp</span></h1></header>
+    <section className={styles.score}>{scoreCard(view?.players[0])}<div className={styles.turn}>{view?.phase === "finished" ? `Thắng: ${winner?.name ?? ""}` : `Lượt: ${currentPlayer?.name ?? ""}`}</div>{scoreCard(view?.players[1])}</section>
+    <div className={styles.boardLayout}>
+      <div className={styles.arena}><canvas ref={canvas} className={`${styles.canvas} ${isPanning ? styles.panActive : spaceMode ? styles.panReady : ""}`} onPointerMove={onPointerMove} onPointerLeave={() => { hoverRef.current = null; }} onPointerUp={onPointerUp} onPointerDown={onPointerDown} onContextMenu={(event) => event.preventDefault()} onWheel={onWheel} aria-label="Bàn cờ Caro vô hạn"/>{view?.phase === "finished" && <div className={styles.overlay}><div className={styles.winNotice}><h2>{winner?.name} thắng!</h2><p>Ván {view.round} · {view.moveCount} nước</p><button onClick={rematch}>Chơi ván mới</button></div></div>}</div>
+      <aside className={styles.settings}><header><h2>Cài đặt</h2></header><div className={styles.settingsActions}><button onClick={() => { camera.current = { x: 0, y: 0, zoom: 1 }; }}>Đặt lại bản đồ</button><button onClick={() => setFullscreen((value) => !value)}><ArrowsOut size={16}/> {fullscreen ? "Thu nhỏ map" : "Toàn màn hình"}</button><button className={styles.leaveButton} onClick={onExit}>Rời trận</button></div><label>Nhạc nền <output>{Math.round(musicVolume * 100)}%</output><input type="range" min="0" max="1" step=".05" value={musicVolume} onChange={(event) => { ensureAudio(); updateMusicVolume(Number(event.target.value)); }}/></label><label>Âm thanh đặt quân <output>{Math.round(sfxVolume * 100)}%</output><input type="range" min="0" max="1" step=".05" value={sfxVolume} onChange={(event) => setSfxVolume(Number(event.target.value))}/></label><p className={styles.settingsHelp}>Bấm vào ô để đặt quân. Giữ Space rồi kéo để di chuyển bàn cờ vô hạn.</p></aside>
+    </div>
+    <p className={styles.hint}>Giữ <kbd>Space</kbd> rồi kéo chuột để trượt bản đồ · Bấm trực tiếp để đặt quân · Lăn chuột để thu/phóng</p>
+  </main>;
+}

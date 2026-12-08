@@ -27,6 +27,7 @@ const pixelFont = VT323({
 export const metadata: Metadata = {
   title: { default: "Kho Game Tuổi Thơ", template: "%s | Kho Game Tuổi Thơ" },
   description: "Rủ bạn bè vào phòng và chơi lại những game tuổi thơ ngay trên trình duyệt.",
+  icons: { icon: "/icon.svg", shortcut: "/icon.svg", apple: "/icon.svg" },
 };
 
 export const viewport: Viewport = {

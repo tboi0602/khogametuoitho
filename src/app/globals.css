@@ -61,6 +61,12 @@ img { object-fit: cover; }
 .kicker { margin: 0 0 18px; color: var(--muted); font-family: var(--font-pixel), monospace; font-size: 22px; line-height: 1.1; letter-spacing: .04em; text-transform: uppercase; }
 .pixel-tag { display: inline-block; padding: 2px 10px 1px; border: 2px solid var(--line); border-radius: 6px; background: var(--lcd); color: var(--lcd-ink); }
 h1, h2, h3 { font-family: var(--font-display), sans-serif; font-weight: 400; letter-spacing: 0; margin: 0; }
+.game-avatar { display: inline-grid; width: 32px; height: 32px; margin-right: 8px; vertical-align: middle; place-items: center; }
+.game-avatar svg { width: 100%; height: 100%; overflow: visible; }
+.game-avatar--caro rect { fill: var(--surface-strong); stroke: var(--line); stroke-width: 2; }
+.game-avatar--caro path { fill: none; stroke: var(--red); stroke-width: 3.5; stroke-linecap: round; }
+.game-avatar--caro circle { fill: none; stroke: var(--blue); stroke-width: 3; }
+.game-avatar--block-duel path { fill: var(--accent); stroke: var(--line); stroke-width: 2; stroke-linejoin: round; }
 .button-row { display: flex; flex-wrap: wrap; gap: 14px; }
 .button { min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 2px solid var(--line); border-radius: 12px; padding: 0 22px; font-weight: 800; white-space: nowrap; cursor: pointer; box-shadow: var(--shadow); transition: transform .18s var(--ease-pop), box-shadow .18s var(--ease-pop), background .18s ease; }
 .button:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--shadow-color); }
@@ -345,6 +351,11 @@ kbd { min-width: 34px; height: 34px; padding: 0 9px; display: inline-grid; place
   .game-stage .classic-scoreboard { max-width: 100%; gap: 4px 10px; }
   .classic-score svg { width: 44px; }
 }
+
+/* Detail artwork keeps the source image ratio instead of forcing a square crop. */
+.detail-art { min-height: 0; height: min(68dvh, 640px); display: grid; place-items: center; }
+.detail-art img { position: static !important; width: 100% !important; height: auto !important; max-height: 100%; object-fit: contain !important; }
+@media (max-width: 900px) { .detail-art { height: auto; min-height: 0; } .detail-art img { max-height: none; } }
 @media (max-height: 500px) {
   .game-stage { padding: 8px; gap: 6px; }
   .game-hud { min-height: 44px; }
@@ -444,9 +455,20 @@ kbd { min-width: 34px; height: 34px; padding: 0 9px; display: inline-grid; place
 
 /* Block Duel extends the existing arcade palette. */
 .game-card-media--block-duel { background:#c599f5; color:#1f1d2b; }
+.game-card-media--tank-maze { aspect-ratio: auto; height: auto; }
+.game-card-media--tank-maze img { position: static !important; display: block; width: 100% !important; height: auto !important; object-fit: contain; }
+.game-card-media--block-duel,.game-card-media--caro { aspect-ratio: auto; height: auto; }
+.game-card-media--block-duel img,.game-card-media--caro img { position: static !important; display: block; width: 100% !important; height: auto !important; object-fit: contain; background: transparent; }
 .block-duel-detail { padding:40px; background:#151725; color:#fffaf0; border:3px solid var(--line); border-radius:14px; }
 .block-duel-detail h2 { font-size:clamp(28px,4vw,52px); color:#c599f5; }
+.block-duel-detail > img,.caro-detail > img { display:block; width:120px; height:120px; object-fit:contain; margin:0 0 18px; border-radius:12px; }
+.caro-detail { padding:40px; min-height:260px; background:var(--surface-strong); border:3px solid var(--line); border-radius:14px; }
+.caro-detail h2 { font-size:clamp(28px,4vw,52px); }
 .block-duel-cover { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; max-width:220px; margin:36px auto 0; transform:rotate(-5deg); }
 .block-duel-cover span { aspect-ratio:1; background:#c599f5; border-radius:3px; }
 .block-duel-cover span:nth-child(3n) { background:#ffcf4b; }
 .block-duel-cover span:nth-child(4n) { background:#5fdbeb; }
+
+/* Preserve original key-art proportions on the detail pages. */
+.game-detail-hero .detail-art { min-height: 0; height: auto; display: block; }
+.game-detail-hero .detail-art img { position: static !important; display: block; width: 100% !important; height: auto !important; max-height: none; object-fit: contain !important; }

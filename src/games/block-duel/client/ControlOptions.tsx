@@ -1,10 +1,18 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CaretDown } from "@phosphor-icons/react";
 import type { GameOptionsProps } from "@/core/game/client";
 import { DEFAULT_OPTIONS, INPUT_LABELS, keyLabel, OPTIONS_STORAGE, parseOptions, type InputAction, type Options } from "./options";
 import styles from "./block-duel.module.css";
 import { DRILLS } from "../logic/drills";
 import type { Drill } from "../logic/types";
+function FancySelect({ value, options, onChange }: { value: string; options: Array<{ value: string; label: string }>; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => { const close = (event: MouseEvent) => { if (root.current && !root.current.contains(event.target as Node)) setOpen(false); }; document.addEventListener("mousedown", close); return () => document.removeEventListener("mousedown", close); }, []);
+  const selected = options.find((option) => option.value === value) ?? options[0];
+  return <div className={styles.selectWrap} ref={root}><button type="button" className={styles.selectTrigger} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)}>{selected?.label}<CaretDown size={16} weight="bold"/></button>{open && <div className={styles.selectMenu} role="listbox">{options.map((option) => <button type="button" role="option" aria-selected={option.value === value} key={option.value} onClick={() => { onChange(option.value); setOpen(false); }}>{option.label}</button>)}</div>}</div>;
+}
 export default function ControlOptions({value,onChange:commit,online}: GameOptionsProps<Options>) {
   const [binding,setBinding] = useState<InputAction | null>(null);
   const [error,setError] = useState("");
@@ -18,7 +26,7 @@ export default function ControlOptions({value,onChange:commit,online}: GameOptio
     </div></fieldset>}
     {online && <p className={styles.handlingNote}>Phòng 2–10 người, chạm 3 ván thắng. Người sống cuối thắng ván; rác tự động chia mục tiêu. Mỗi người giữ cài đặt phím riêng.</p>}
     {!online && value.mode === "practice" && <label className={styles.range}>Bài luyện xoay khối
-      <select value={value.drill} onChange={e=>onChange({...value,drill:e.target.value as Drill})}>{Object.entries(DRILLS).map(([id,drill])=><option key={id} value={id}>{drill.label}</option>)}</select>
+      <FancySelect value={value.drill} options={Object.entries(DRILLS).map(([id,drill])=>({value:id,label:drill.label}))} onChange={(next)=>onChange({...value,drill:next as Drill})}/>
     </label>}
     <p className={styles.handlingNote}>↓ xuống mềm: khối chạm đáy vẫn xoay được. Space thả chốt: khóa khối ngay.</p>
     <details><summary>Phím & tốc độ điều khiển</summary>
@@ -35,7 +43,7 @@ export default function ControlOptions({value,onChange:commit,online}: GameOptio
       <label className={styles.range}>Độ trễ giữ phím (DAS): {value.das} ms<input type="range" min="0" max="250" step="10" value={value.das} onChange={e=>onChange({...value,das:Number(e.target.value)})}/></label>
       <label className={styles.range}>Nhịp di chuyển (ARR): {value.arr===0 ? "0 ms · trượt tới tường" : `${value.arr} ms`}<input type="range" min="0" max="80" step="5" value={value.arr} onChange={e=>onChange({...value,arr:Number(e.target.value)})}/></label>
       <label className={styles.range}>Tốc độ xuống mềm (SDF)
-        <select value={value.sdf} onChange={e=>onChange({...value,sdf:e.target.value==="infinity" ? "infinity" : Number(e.target.value)})}><option value="5">5×</option><option value="10">10×</option><option value="20">20×</option><option value="40">40×</option><option value="60">60×</option><option value="infinity">∞ · xuống ngay, chưa khóa khối</option></select>
+        <FancySelect value={String(value.sdf)} options={[{value:"5",label:"5×"},{value:"10",label:"10×"},{value:"20",label:"20×"},{value:"40",label:"40×"},{value:"60",label:"60×"},{value:"infinity",label:"∞ · xuống ngay, chưa khóa khối"}]} onChange={(next)=>onChange({...value,sdf:next==="infinity" ? "infinity" : Number(next)})}/>
       </label>
       <button type="button" className="text-button" onClick={()=>{onChange({...DEFAULT_OPTIONS,mode:value.mode});setBinding(null);setError("");}}>Khôi phục phím mặc định</button>
     </details>

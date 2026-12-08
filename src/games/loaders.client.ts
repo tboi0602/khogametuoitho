@@ -7,4 +7,5 @@ type Loader = () => Promise<{ default: GameClientModule }>;
 export const gameLoaders: Partial<Record<GameId, Loader>> = {
   "block-duel": () => import("./block-duel") as unknown as ReturnType<Loader>,
   "tank-maze": () => import("./tank-maze") as unknown as ReturnType<Loader>,
+  caro: () => import("./caro") as unknown as ReturnType<Loader>,
 };

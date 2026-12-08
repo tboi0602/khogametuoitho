@@ -6,7 +6,29 @@
 .header button:hover { background:var(--surface-strong); }
 .header button:disabled { opacity:.4; cursor:default; }
 .header > div { display:flex; }
-.arena { --board-width:min(300px,calc((100dvh - 190px) / 2)); display:grid; grid-template-columns:150px var(--board-width) 112px; gap:24px; justify-content:center; padding:24px 0 18px; align-items:start; }
+.gameLayout { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:20px; width:min(100%,1500px); min-width:0; margin:0 auto; }
+.gameLayout.withSettings { grid-template-columns:minmax(0,1fr) 280px; }
+.gameLayout .arena { margin:0; }
+.gameLayout .arena { min-width:0; }
+.settingsPanel { width:280px; padding:18px; border:2px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); box-shadow:5px 5px 0 var(--shadow-color); position:sticky; top:16px; }
+.settingsPanel header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.settingsPanel header h2 { font-size:20px; }
+.settingsPanel header button { display:grid; place-items:center; min-width:36px; min-height:36px; border:2px solid var(--line-soft); border-radius:8px; background:transparent; color:inherit; cursor:pointer; }
+.settingsButtons { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:16px; }
+.settingsButtons button { display:inline-flex; align-items:center; gap:5px; min-height:36px; border:2px solid var(--line-soft); border-radius:7px; background:var(--surface); color:var(--ink); padding:6px 9px; cursor:pointer; font-size:12px; }
+.settingsButtons button:hover { background:var(--accent); color:var(--accent-ink); }
+.settingsSound { margin: 10px 0 16px; }
+.settingsSound .soundToggle { width: 100%; }
+.settingsPanel h3 { font:700 13px var(--font-body),sans-serif; margin:14px 0 10px; }
+.settingsPanel .help { display:grid; justify-content:stretch; gap:8px; padding:10px 0; border-block:1px solid var(--line-soft); font-size:11px; }
+.settingsPanel .help span { display:flex; align-items:center; flex-wrap:wrap; }
+.settingsDrill,.settingsNote { color:var(--muted); font-size:11px; line-height:1.6; }
+.fullscreen { position:fixed; inset:0; z-index:30; overflow:hidden; background:var(--bg); padding-inline:24px; }
+.fullscreen .gameLayout { width:100%; max-width:none; height:100%; display:block; }
+.fullscreen .arena { width:100%; height:calc(100% - 72px); --board-width:min(360px,calc((100dvh - 100px) / 2)); }
+.fullscreen .settingsPanel { position:absolute; right:24px; top:82px; z-index:4; }
+@media (max-width:900px) { .gameLayout { grid-template-columns:1fr; } .settingsPanel { width:min(100%,420px); margin:0 auto; position:static; } }
+.arena { --board-width:min(420px,calc((100dvh - 125px) / 2)); display:grid; grid-template-columns:190px var(--board-width) 150px; gap:30px; justify-content:center; padding:24px 0 18px; align-items:start; }
 .board { position:relative; width:var(--board-width); aspect-ratio:1/2; border:3px solid var(--ink); background:#151725; border-radius:6px; overflow:hidden; box-shadow:5px 5px 0 var(--shadow-color); }
 .board canvas { display:block; width:100%; height:100%; }
 .preview h2 { display:flex; align-items:center; justify-content:space-between; gap:8px; font:700 14px var(--font-body),sans-serif; margin:0 0 14px; }
@@ -43,6 +65,12 @@
 .range { display:grid; gap:10px; font-size:13px; margin:20px 0; }
 .range input { width:100%; accent-color:var(--blue); }
 .range select { width:100%; min-height:44px; border:1px solid var(--line-soft); border-radius:6px; padding:8px; background:var(--surface); color:var(--ink); font:inherit; }
+.selectWrap { position:relative; width:100%; }
+.selectTrigger { width:100%; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:10px; border:2px solid var(--line-soft); border-radius:9px; padding:8px 12px; background:var(--surface); color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.selectTrigger:hover,.selectTrigger[aria-expanded="true"] { border-color:var(--ink); background:var(--surface-strong); }
+.selectMenu { position:absolute; z-index:30; top:calc(100% + 6px); left:0; right:0; display:grid; gap:3px; max-height:220px; overflow:auto; padding:6px; border:2px solid var(--line); border-radius:10px; background:var(--surface); box-shadow:4px 4px 0 var(--shadow-color); }
+.selectMenu button { min-height:36px; border:0; border-radius:6px; padding:7px 9px; background:transparent; color:var(--ink); font:inherit; text-align:left; cursor:pointer; }
+.selectMenu button:hover,.selectMenu button[aria-selected="true"] { background:var(--accent); color:var(--accent-ink); }
 .handlingNote { color:var(--muted); font-size:13px; line-height:1.6; }
 .feedback { display:grid; gap:6px; color:var(--ink); min-height:58px; font-size:13px; line-height:1.45; }
 .feedback strong { color:var(--blue); font-size:16px; }
@@ -52,7 +80,7 @@
 .duelScore > span { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
 .duelScore > span:first-child { text-align:right; }
 .duelScore > strong { font:32px var(--font-pixel),monospace; white-space:nowrap; }
-.duelArena { --board-width:min(300px,calc((100dvh - 285px) / 2)); grid-template-columns:140px var(--board-width) 96px auto; gap:20px; }
+.duelArena { --board-width:min(380px,calc((100dvh - 220px) / 2)); grid-template-columns:160px var(--board-width) 120px auto; gap:24px; }
 .duelRight .preview svg { width:58px; height:29px; margin-bottom:9px; }
 /* Opponents are a fourth column beside NEXT, never underneath it. */
 .opponents { min-width:0; max-width:340px; }

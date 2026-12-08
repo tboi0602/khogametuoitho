@@ -71,6 +71,8 @@ export default function HomePage() {
                           fill
                           sizes="(max-width: 767px) 100vw, 33vw"
                         />
+                      ) : game.id === "block-duel" || game.id === "caro" ? (
+                        <Image src={`/games/${game.id}/key-art.png`} alt={`${game.name} avatar`} fill sizes="(max-width: 767px) 100vw, 33vw" />
                       ) : CoverIcon ? (
                         <CoverIcon size={96} weight="thin" aria-hidden="true" />
                       ) : null}

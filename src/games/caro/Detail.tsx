@@ -1,0 +1,14 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/dist/ssr";
+
+export default function CaroDetail() {
+  return <main className="detail-page">
+    <header className="compact-header"><Link href="/"><ArrowLeft size={20}/> Kho game</Link><span>Caro</span></header>
+    <section className="game-detail-hero">
+      <div className="detail-copy reveal"><p className="kicker">Theo lượt · Bàn cờ vô hạn</p><h1>Năm quân.<br/>Một nước cờ.</h1><p>Bàn cờ vô hạn cho hai người. Lần lượt đặt X/O, pan và zoom tự do rồi tìm chuỗi năm quân liên tiếp để thắng.</p><div className="button-row"><Link className="button primary" href="/play/?game=caro&mode=create">Tạo phòng <ArrowRight size={19}/></Link><Link className="button secondary" href="/play/?game=caro&mode=local">Chơi local</Link></div></div>
+      <div className="detail-art reveal delay-1"><Image src="/games/caro/key-art.png" alt="Avatar Caro" fill priority sizes="(max-width: 767px) 100vw, 50vw"/></div>
+    </section>
+    <section className="game-instructions"><h2>Cách chơi</h2><p>Mỗi lượt đặt một quân vào ô trống. Ai tạo được năm quân liên tiếp theo hàng ngang, dọc hoặc chéo sẽ thắng. Giữ Space rồi kéo để di chuyển bàn cờ vô hạn.</p></section>
+  </main>;
+}
