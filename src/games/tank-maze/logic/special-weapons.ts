@@ -1,8 +1,8 @@
 import { explode } from "./explosives";
+import { eliminate } from "./eliminations";
 import { traceLaser } from "./laser";
 import { circleHitsWall } from "./maze";
 import { muzzlePosition } from "./physics";
-import type { NuclearStrike } from "./types";
 import type { Tank, TankInput, TankMazeState } from "./types";
 
 export const NUCLEAR_BLAST_RADIUS = 52;
@@ -27,7 +27,7 @@ export function fireSpecial(state: TankMazeState, tank: Tank, input: TankInput, 
       if (muzzlePosition(tank, state.maze, 2)) {
         const shot = traceLaser(tank, state.maze, state.tanks);
         state.lasers.push({ id: state.nextBulletId++, ownerId: tank.playerId, points: shot.points, age: 0, kind: "laser" });
-        if (shot.hitPlayerId) eliminated.add(shot.hitPlayerId);
+        if (shot.hitPlayerId) eliminate(state, eliminated, shot.hitPlayerId, tank.playerId, "laser");
         tank.cooldown = .6;
         if (--tank.ammo <= 0) tank.weapon = null;
       }

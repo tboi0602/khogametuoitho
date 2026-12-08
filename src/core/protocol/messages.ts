@@ -1,4 +1,5 @@
 import type { RoomState } from "@/core/room/room";
+import type { Player } from "@/core/game/contracts";
 
 export const PROTOCOL_VERSION = 2;
 
@@ -9,13 +10,14 @@ export type ProtocolMessage =
   | { type: "SET_READY"; protocol: number; sessionId: string; payload: { ready: boolean } }
   | { type: "SET_CHARACTER"; protocol: number; sessionId: string; payload: { character: string } }
   | { type: "START"; protocol: number; sessionId: string; matchId: string; payload: { countdownMs: number; seed: number } }
+  | { type: "ROUND_JOIN"; protocol: number; sessionId: string; matchId: string; payload: { seed: number; players: Player[] } }
   | { type: "GAME_ACTION" | "GAME_SYNC"; protocol: number; sessionId: string; matchId: string; payload: unknown }
   | { type: "GAME_STATE"; protocol: number; sessionId: string; matchId: string; payload: { seq: number; view: unknown } }
-  | { type: "PING" | "PONG"; protocol: number; sessionId: string; payload: { sentAt: number } }
+  | { type: "PING" | "PONG"; protocol: number; sessionId: string; matchId: string; payload: { sentAt: number } }
   | { type: "LEAVE"; protocol: number; sessionId: string; payload: Record<string, never> }
   | { type: "ERROR"; protocol: number; sessionId?: string; payload: { code: string; message: string } };
 
-const allowedTypes = new Set(["HELLO", "WELCOME", "ROOM_STATE", "SET_READY", "SET_CHARACTER", "START", "GAME_ACTION", "GAME_STATE", "GAME_SYNC", "PING", "PONG", "LEAVE", "ERROR"]);
+const allowedTypes = new Set(["HELLO", "WELCOME", "ROOM_STATE", "SET_READY", "SET_CHARACTER", "START", "ROUND_JOIN", "GAME_ACTION", "GAME_STATE", "GAME_SYNC", "PING", "PONG", "LEAVE", "ERROR"]);
 
 export function parseProtocolMessage(raw: unknown): ProtocolMessage | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -23,5 +25,12 @@ export function parseProtocolMessage(raw: unknown): ProtocolMessage | null {
   if (typeof value.type !== "string" || !allowedTypes.has(value.type)) return null;
   if (value.protocol !== PROTOCOL_VERSION) return null;
   if (value.type !== "GAME_ACTION" && (!value.payload || typeof value.payload !== "object")) return null;
+  if (value.type === "ROUND_JOIN") {
+    const payload = value.payload as { seed?: number; players?: Player[] };
+    if (typeof value.sessionId !== "string" || !value.sessionId || typeof value.matchId !== "string" || !value.matchId || !Number.isSafeInteger(payload.seed)) return null;
+    if (!Array.isArray(payload.players) || payload.players.length < 1 || payload.players.length > 10) return null;
+    if (!payload.players.every(p => p && typeof p.id === "string" && !!p.id && typeof p.name === "string" && Number.isInteger(p.seat) && p.seat >= 0 && p.seat < 10)) return null;
+    if (new Set(payload.players.map(p => p.id)).size !== payload.players.length || new Set(payload.players.map(p => p.seat)).size !== payload.players.length) return null;
+  }
   return value as ProtocolMessage;
 }

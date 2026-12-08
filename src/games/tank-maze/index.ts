@@ -5,6 +5,7 @@ import CharacterSelectScreen from "./client/components/CharacterSelectScreen";
 import { DEFAULT_RULES, RULES_SCHEMA } from "./logic/settings";
 
 const tankMaze: GameClientModule<TankMazeOptions> = {
+  supportsRoundQueue: true,
   defaultOptions: { local: ["wasd", "arrows", "mouse"], online: "wasd", localCharacters: ["green", "red", "luffy"], character: "green" },
   Options: ControlOptions,
   PreMatch: CharacterSelectScreen,

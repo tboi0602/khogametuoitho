@@ -16,6 +16,11 @@ export type GameViewProps<O> = {
   options: O;
   rulesConfig?: unknown;
   onExit: () => void;
+  /** Host only: commit ready queued members exactly at a round boundary. */
+  getRoundPlayers?: () => Player[];
+  /** Authority-only roster observation, without subscribing to lobby protocol. */
+  getConnectedPlayers?: () => Player[];
+  onMatchEnd?: () => void;
 };
 
 // Game-specific pre-match settings shown in the shared lobby (controls, difficulty...).
@@ -39,6 +44,7 @@ export type GamePreMatchProps<O> = {
 
 // What every game folder default-exports from its index.ts for the /play lobby.
 export type GameClientModule<O = unknown> = {
+  supportsRoundQueue?: boolean;
   defaultOptions: O;
   Options?: ComponentType<GameOptionsProps<O>>;
   PreMatch?: ComponentType<GamePreMatchProps<O>>;

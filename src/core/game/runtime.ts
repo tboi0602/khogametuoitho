@@ -13,7 +13,8 @@ type Config<S, A, V, C> = CreateContext<C> & {
 
 // The caller owns rendering and the clock; this owns authority and message routing.
 export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
-  const { rules, mode, transport, playerId, sessionId, matchId, players } = config;
+  const { rules, mode, transport, playerId, sessionId, matchId } = config;
+  let players = config.players;
   if (mode === "host" && !transport?.sendTo) throw new Error("Host transport requires sendTo");
   const state = mode === "guest" ? null : rules.create(config);
   let revision = 0;
@@ -58,6 +59,7 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
   else publish();
   return {
     state,
+    setPlayers(next: readonly typeof players[number][]) { if (!disposed) players = [...next]; },
     dispatch(action: A, id = playerId, now = performance.now()) {
       if (disposed) return;
       if (mode === "guest") transport?.send({ ...envelope, type: "GAME_ACTION", payload: action });

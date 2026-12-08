@@ -1,167 +1,142 @@
 <p align="center">
-  <img src="docs/images/home.png" alt="Trang chủ Kho Game Tuổi Thơ: tiêu đề kiểu biển hiệu tiệm điện tử, màn hình CRT và dải chữ chạy" width="900">
+  <img src="docs/images/logo.svg" alt="Kho Game Tuổi Thơ" width="600">
 </p>
 
-<h1 align="center">Kho Game Tuổi Thơ</h1>
+<p align="center"><b>MỘT GÓC TUỔI THƠ · MỘT CUỘC HẸN VỚI BẠN BÈ</b></p>
+
+<h1 align="center">Game tuổi thơ,<br>chơi lại cùng bạn.</h1>
 
 <p align="center">
-  <b>Mở game, gọi bạn, vào trận.</b><br>
-  Những trò chơi tuổi thơ chơi ngay trên trình duyệt, chung một bàn phím hoặc online qua link mời.
-</p>
-
-<p align="center">
-  <a href="https://khogametuoitho.vinh-vo28022005.workers.dev"><b>▶ Chơi ngay</b></a>
-  ·
-  <a href="#chạy-ở-máy">Chạy ở máy</a>
-  ·
-  <a href="docs/add-game.md">Thêm game mới</a>
+  Những trò chơi quen thuộc, giờ mở ngay trên trình duyệt.<br>
+  Ngồi chung một chiếc máy hoặc gửi nhau đường link để cả nhóm vào chơi.
 </p>
 
 <p align="center">
-  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000?logo=nextdotjs">
-  <img alt="React 19" src="https://img.shields.io/badge/React-19-149eca?logo=react&logoColor=white">
-  <img alt="Cloudflare Workers" src="https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflare&logoColor=white">
-  <img alt="WebRTC" src="https://img.shields.io/badge/WebRTC-PeerJS-333?logo=webrtc">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white">
+  <a href="https://khogametuoitho.vinh-vo28022005.workers.dev"><b>▶ CHƠI NGAY</b></a>
+  &nbsp; · &nbsp;
+  <a href="#hai-cách-chơi-một-cuộc-vui">Cách chơi cùng bạn</a>
+  &nbsp; · &nbsp;
+  <a href="#cùng-làm-kho-game-lớn-hơn">Góp ý & đóng góp</a>
+</p>
+
+<p align="center"><sub>Không cần cài đặt &nbsp; / &nbsp; Không cần tài khoản &nbsp; / &nbsp; Giao diện tiếng Việt</sub></p>
+
+<p align="center">
+  <a href="https://khogametuoitho.vinh-vo28022005.workers.dev">
+    <img src="docs/images/home.png" alt="Không gian Kho Game Tuổi Thơ với nền giấy ô li, biển hiệu và màn hình CRT" width="960">
+  </a>
 </p>
 
 ---
 
-## Chọn game, vào chơi ngay
+<h2 align="center">Nhớ những buổi “thêm một ván nữa”?</h2>
 
-Không cần tài khoản, không cần cài đặt. Trang chủ chỉ tải danh mục; engine của game chỉ được tải khi bạn bấm vào chơi.
-
-<p align="center"><img src="docs/images/home-catalog.png" alt="Kho game dạng thẻ sticker: Tank Maze chơi ngay, Caro và Tiến Lên sắp ra mắt" width="900"></p>
-
-| Game | Số người | Thể loại | Trạng thái |
-|---|---|---|---|
-| **Tank Maze** | 2–10 | Đối kháng realtime | Chơi được |
-| Caro | 2 | Theo lượt | Đang phát triển |
-| Tiến Lên | 4 | Game bài | Đang phát triển |
-
-## Tank Maze: đạn nảy tường, bạn nảy số
-
-Lái xe tăng qua mê cung ngẫu nhiên, tính góc phản xạ để bắn trúng đối thủ sau góc tường. Xe sống sót cuối cùng ăn điểm, rồi mê cung đổi bố cục cho vòng sau.
-
-<p align="center"><img src="docs/images/tank-maze-detail.jpg" alt="Trang giới thiệu Tank Maze" width="900"></p>
+<p align="center">
+  Một bàn phím chia đôi, vài người bạn ngồi cạnh, tiếng cười mỗi khi có pha bất ngờ.<br>
+  Kho Game Tuổi Thơ bắt đầu từ mong muốn mang cảm giác ấy trở lại —<br>
+  một nơi dễ mở, dễ rủ nhau và có thể quay lại bất cứ lúc nào rảnh.
+</p>
 
 <table>
   <tr>
-    <td width="48%"><img src="docs/images/gameplay.png" alt="Ba xe tăng giữa trận, đạn đang nảy trong mê cung"></td>
-    <td>
-      <h3>Trong trận</h3>
-      <ul>
-        <li>Mê cung sinh từ seed, mọi phòng đều có đường thông; mỗi xe xuất hiện ở một phòng riêng.</li>
-        <li>Đạn nảy tường, sống 7 giây và <b>có thể hạ chính bạn</b>.</li>
-        <li>Hộp vật phẩm rơi liên tục: nhặt để đổi sang vũ khí đặc biệt.</li>
-        <li>Thân và cả nòng xe đều va chạm với tường, không bắn xuyên vách mỏng.</li>
-        <li>Nhạc nền, hiệu ứng nổ và âm thanh riêng cho từng vũ khí.</li>
-      </ul>
+    <td align="center" width="33%">
+      <h3>Mở lên là chơi</h3>
+      <p>Chọn trò chơi đang có sẵn và bắt đầu ngay trên trình duyệt. Không tải bộ cài, không đăng ký tài khoản.</p>
+    </td>
+    <td align="center" width="33%">
+      <h3>Rủ bạn thật dễ</h3>
+      <p>Ngồi cạnh nhau hoặc chia sẻ link mời, mã phòng. Một cuộc hẹn chơi game bắt đầu từ vài thao tác.</p>
+    </td>
+    <td align="center" width="33%">
+      <h3>Quen mà vẫn mới</h3>
+      <p>Không khí hoài niệm đi cùng giao diện tiếng Việt, hướng dẫn rõ ràng và trải nghiệm trên trình duyệt hiện nay.</p>
     </td>
   </tr>
 </table>
 
-### 7 vũ khí đặc biệt
+## Hai cách chơi, một cuộc vui
 
-<p align="center"><img src="docs/images/weapons.png" alt="Laser, shotgun, bom mảnh và súng liên thanh trong phòng tập" width="900"></p>
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Chung một màn hình</h3>
+      <p>Dành cho những buổi tụ tập, khi cả nhóm ở cạnh nhau và muốn vào chơi ngay trên một chiếc máy.</p>
+      <p>Chọn chế độ <b>local</b>, chọn số người và kiểu điều khiển phù hợp rồi bắt đầu. Bàn phím và chuột trở thành nơi cả nhóm chia nhau cuộc vui.</p>
+      <p><sub>Có ở những trò chơi hỗ trợ chơi chung một máy.</sub></p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Mỗi người một nơi</h3>
+      <p>Không ngồi cùng nhau vẫn có thể vào chung một phòng. Chủ phòng tạo trận và gửi link mời hoặc mã phòng cho bạn bè.</p>
+      <p>Nhập tên, vào phòng và bấm <b>sẵn sàng</b>. Mã phòng bốn chữ số giúp mọi người dễ đọc, dễ nhập và tìm đúng nhóm đang chờ.</p>
+      <p><sub>Số người và lựa chọn trong phòng phụ thuộc vào trò chơi.</sub></p>
+    </td>
+  </tr>
+</table>
 
-| Vũ khí | Cách dùng |
-|---|---|
-| Laser | Tia tức thời theo nét ngắm, nảy tường · 2 phát |
-| Shotgun | 20 viên tỏa rộng, tầm ngắn · 3 phát |
-| Liên thanh | Giữ phím 1 giây cho nòng quay rồi xả đạn · 24 viên |
-| Tên lửa | Bay 1,5 giây rồi đuổi xe gần nhất, kể cả bạn · 2 quả |
-| Bom mảnh | Bấm để bắn, bấm lại để nổ thành mảnh · 1 quả |
-| Mìn | Đặt sau xe, tự ẩn, nổ khi có xe giẫm rồi đi tiếp · 3 quả |
-| Tia xuyên tường | Nạp 2 giây, xe đứng yên, tia xuyên mọi vách trong map · 1 phát |
+<p align="center"><b>Ở gần hay ở xa, vẫn có một chỗ để cả nhóm cùng chơi.</b></p>
 
-## Chơi chung một máy
+---
 
-Tối đa 3 người trên một máy. Mỗi người chọn một kiểu điều khiển; chọn trùng kiểu của người khác thì hai người tự đổi cho nhau.
+## Một kho game để quay lại
 
-<p align="center"><img src="docs/images/lobby-local.png" alt="Sảnh chơi local, mỗi người chọn kiểu điều khiển" width="900"></p>
+Danh mục tập hợp những trò chơi gợi nhớ các buổi giải trí cùng bạn bè. Bạn có thể xem giới thiệu, nhận biết trò nào đang mở và chọn cách vào chơi từ cùng một nơi.
 
-| Kiểu | Di chuyển | Bắn |
-|---|---|---|
-| WASD | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> | <kbd>Space</kbd> |
-| Mũi tên | <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | <kbd>Enter</kbd> hoặc <kbd>M</kbd> |
-| Chuột | Xe chạy theo con trỏ | Click |
+<p align="center">
+  <img src="docs/images/home-catalog.png" alt="Danh mục trò chơi trên website Kho Game Tuổi Thơ" width="960">
+</p>
 
-<kbd>Esc</kbd> để tạm dừng.
+Kho game đang được bổ sung từng bước. Những trò chơi chưa hoàn thiện được đánh dấu riêng trên website; những trò đã sẵn sàng có thể mở vào chơi ngay. Hướng dẫn và lựa chọn cụ thể nằm tại trang của từng trò chơi, để bạn tìm thấy đúng lúc cần.
 
-## Online tới 10 người
+## Một chút tiệm điện tử, một chút trang vở cũ
 
-Tạo phòng, gửi mã 4 chữ số hoặc link mời, chờ mọi người bấm sẵn sàng rồi vào trận. Máy chủ phòng chạy luật 60 lần/giây, khách gửi thao tác và nhận trạng thái trận 20 lần/giây. Kết nối giữa các trình duyệt dùng WebRTC; khi mạng chặn kết nối trực tiếp thì đi qua Cloudflare TURN.
+Nền giấy kem kẻ ô, nét viền đậm, chữ biển hiệu và những bảng hiển thị gợi nhớ màn hình LCD tạo nên diện mạo của Kho Game Tuổi Thơ. Đó là cảm hứng từ các tiệm điện tử, màn hình CRT và máy chơi game cầm tay ngày trước.
 
-<p align="center"><img src="docs/images/online-room.png" alt="Phòng chờ online với mã phòng và danh sách người chơi" width="900"></p>
+Hình ảnh, nhạc nền và hiệu ứng âm thanh mang thêm không khí vào cuộc chơi. Tiếng Việt được dùng xuyên suốt từ trang chủ đến sảnh chờ, để việc tìm game, rủ bạn và vào trận luôn gần gũi.
 
-## Giao diện: hiện đại mà vẫn hoài niệm
+## Hẹn nhau một ván, bắt đầu thế nào?
 
-| Chất liệu | Gợi nhớ |
-|---|---|
-| Nền giấy kem kẻ ô | Trang vở ô li |
-| Tiêu đề **Bungee** | Biển hiệu tiệm điện tử, tiệm net |
-| Nhãn, mã phòng, điểm số **VT323** trên nền xanh rêu | Màn LCD máy chơi game cầm tay |
-| Viền mực đậm, bóng đổ cứng, thẻ nghiêng | Sticker dán hộp bút |
-| Khung CRT có scanline, dải chữ chạy | Màn hình tivi đời cũ, bảng hiệu chạy chữ |
+| 01 · Chọn game | 02 · Gọi bạn | 03 · Vào chơi |
+|:---|:---|:---|
+| Mở website và chọn một trò chơi đang có sẵn. | Chọn local hoặc tạo/vào phòng online theo các lựa chọn được hỗ trợ. | Xem điều khiển, chọn sẵn sàng và cùng bắt đầu. |
 
-Nội dung dùng **Be Vietnam Pro** cho dễ đọc; cả ba font đều hỗ trợ đầy đủ dấu tiếng Việt. Có chế độ tối, bố cục co giãn tới màn hình 375px, và hiệu ứng chuyển động tắt theo `prefers-reduced-motion`.
+<p align="center">
+  <a href="https://khogametuoitho.vinh-vo28022005.workers.dev"><b>▶ MỞ KHO GAME — RỦ BẠN VÀO CHƠI</b></a>
+</p>
 
-## Chạy ở máy
+<p align="center"><sub>Chơi online? Hãy giữ tab của chủ phòng mở trong suốt trận.</sub></p>
 
-Yêu cầu Node.js 22+ và pnpm 10+.
+---
 
-```bash
-pnpm install
-pnpm dev
-```
+## Cùng làm kho game lớn hơn
 
-Mở `http://localhost:3000`. `pnpm dev` chỉ chạy giao diện Next.js. Muốn thử online có API TURN thì chạy bản giống production bằng `pnpm preview:cloudflare`.
+Dự án tiếp tục được hoàn thiện từ những lần chơi thực tế: thêm trò chơi, cải thiện phòng online, làm điều khiển dễ làm quen hơn và chăm chút hình ảnh, âm thanh.
 
-| Lệnh | Việc làm |
-|---|---|
-| `pnpm typecheck` | Kiểm tra kiểu TypeScript |
-| `pnpm lint` | ESLint |
-| `pnpm test` | Unit test bằng Vitest |
-| `pnpm build` | Xuất web tĩnh ra `out/` |
-| `pnpm preview:cloudflare` | Build rồi chạy web cùng API bằng Wrangler |
-| `pnpm check:cloudflare` | Kiểm tra bundle Worker, không deploy |
-| `pnpm deploy:cloudflare` | Build rồi deploy tay lên Cloudflare Workers |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>Bạn thích chơi thử?</h3>
+      <p>Rủ nhóm bạn vào chơi rồi kể lại điều bạn thích, chỗ khiến bạn khó thao tác hoặc trò chơi bạn muốn thấy tiếp theo.</p>
+      <p><a href="https://github.com/tboi0602/khogametuoitho/issues"><b>Gửi ý tưởng hoặc báo lỗi →</b></a></p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>Bạn muốn cùng xây dựng?</h3>
+      <p>Đóng góp giao diện, hình ảnh, âm thanh, sửa lỗi hoặc phát triển thêm trò chơi qua pull request.</p>
+      <p><a href="docs/architecture.md">Kiến trúc dự án</a> &nbsp; · &nbsp; <a href="docs/add-game.md">Hướng dẫn thêm trò chơi</a></p>
+    </td>
+  </tr>
+</table>
 
-Đây là bản static export, không dùng `pnpm start`. Cấu hình TURN và secrets xem [docs/turn-setup.md](docs/turn-setup.md).
+Khi báo lỗi, hãy ghi trình duyệt, cách chơi local/online và các bước để gặp lại lỗi. Một ảnh chụp hoặc video ngắn sẽ giúp việc kiểm tra dễ hơn.
 
-## Deploy
+<details>
+  <summary><b>Công nghệ phía sau cuộc vui</b></summary>
+  <p>Website được xây dựng với <b>Next.js, React và TypeScript</b>, triển khai trên <b>Cloudflare Workers</b>. Phần chơi online dùng <b>WebRTC qua PeerJS</b>, kết hợp <b>Cloudflare TURN</b> khi cần chuyển tiếp kết nối.</p>
+  <p>Mỗi trò chơi được tổ chức thành module riêng, dùng chung danh mục và hệ thống phòng để giữ trải nghiệm vào chơi nhất quán khi kho game mở rộng.</p>
+</details>
 
-Push hoặc merge vào `main` là GitHub Actions tự kiểm tra (typecheck, lint, test, build) rồi deploy lên Cloudflare Workers. Mỗi PR cũng chạy các bước kiểm tra đó. Repo cần variable `CLOUDFLARE_ACCOUNT_ID` và secret `CLOUDFLARE_API_TOKEN`; chi tiết trong [docs/turn-setup.md](docs/turn-setup.md#deploy-tự-động).
+---
 
-## Cấu trúc dự án
-
-```
-src/
-  app/                  chỉ chứa route: trang chủ, /games/[id], sảnh /play dùng chung
-  core/                 dùng chung cho mọi game
-    game/               hợp đồng luật chơi và module client
-    room/ network/ protocol/   phòng, WebRTC transport, message có version
-  games/
-    catalog.ts          danh mục game (nhẹ, không tải engine)
-    loaders.client.ts   tải động từng game
-    details.ts          trang giới thiệu từng game
-    tank-maze/
-      logic/            luật thuần TypeScript và test
-      client/           React view, renderer canvas, âm thanh, điều khiển
-cloudflare/worker.ts    phục vụ web tĩnh và API /api/ice-servers
-```
-
-Mỗi game mới là một thư mục trong `src/games/`; sảnh, phòng và kết nối mạng dùng lại nguyên. Các bước xem [docs/add-game.md](docs/add-game.md).
-
-## Giới hạn hiện tại
-
-- Chủ phòng đóng tab thì phiên kết thúc; chưa có chuyển quyền chủ phòng.
-- Resume token đã được cấp nhưng luồng kết nối lại chưa hoàn thiện.
-- Phòng đông người phụ thuộc mạng của chủ phòng, vì chủ phòng gửi trạng thái cho mọi khách.
-- Chưa có điều khiển cảm ứng.
-- Caro và Tiến Lên mới có trong danh mục.
-
-## Tài liệu
-
-[Kiến trúc](docs/architecture.md) · [Protocol](docs/protocol.md) · [Luật Tank Maze](docs/games/tank-maze.md) · [Hiệu năng](docs/performance.md) · [Giới hạn đã biết](docs/known-limitations.md) · [Thêm game](docs/add-game.md)
+<h3 align="center">Máy đã mở. Còn thiếu hội bạn thôi.</h3>
+<p align="center">
+  <a href="https://khogametuoitho.vinh-vo28022005.workers.dev"><b>Chơi ngay tại Kho Game Tuổi Thơ →</b></a>
+</p>

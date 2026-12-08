@@ -23,6 +23,18 @@ const base = { players, matchId: "m", sessionId: "s", settings: {}, random: Math
 const message = (extra: object) => ({ protocol: 2, sessionId: "s", matchId: "m", type: "GAME_ACTION", senderId: "guest", payload: 2, ...extra });
 
 describe("shared game runtime", () => {
+  it("admits a new round roster without resetting state and rejects departed actors", () => {
+    const { transport, receive } = channel();
+    const runtime = createGameRuntime({ ...base, rules, transport, mode: "host", playerId: "host", onView: vi.fn() });
+    receive(message({}));
+    runtime.setPlayers([players[0], { id: "new", seat: 1, name: "New" }]);
+    receive(message({ senderId: "guest" }));
+    expect(runtime.state?.count).toBe(2);
+    receive(message({ senderId: "new", payload: 3 }));
+    expect(runtime.state?.count).toBe(5);
+    expect(transport.sendTo).toHaveBeenCalledWith("new", expect.objectContaining({ payload: expect.objectContaining({ view: { count: 5, secret: "new" } }) }));
+    runtime.dispose();
+  });
   it("applies generic turn actions and sends each player only their own view", () => {
     const { transport, receive } = channel();
     const runtime = createGameRuntime({ ...base, rules, transport, mode: "host", playerId: "host", onView: vi.fn() });
