@@ -26,10 +26,22 @@ export type GameOptionsProps<O> = {
   onChange: (next: O) => void;
 };
 
+export type GamePreMatchProps<O> = {
+  mode: PlayMode;
+  players: Player[];
+  playerId: string;
+  options: O;
+  readyPlayerIds: string[];
+  onPlayersChange: (players: Player[]) => void;
+  onReady: (playerId?: string) => void;
+  onExit: () => void;
+};
+
 // What every game folder default-exports from its index.ts for the /play lobby.
 export type GameClientModule<O = unknown> = {
   defaultOptions: O;
   Options?: ComponentType<GameOptionsProps<O>>;
+  PreMatch?: ComponentType<GamePreMatchProps<O>>;
   Game: ComponentType<GameViewProps<O>>;
   defaultRulesConfig?: unknown;
   rulesSchema?: RulesSchema;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createMaze } from "./maze";
 import { tankMazeRules } from "./rules";
+import { NUCLEAR_CORE_RADIUS, NUCLEAR_BLAST_RADIUS } from "./special-weapons";
 import { WEAPON_AMMO } from "./weapons";
 import type { TankInput, WeaponKind } from "./types";
 
@@ -89,6 +90,17 @@ describe("classic special weapons", () => {
     step({ fire: true }, 125);
     expect(state.lasers).toHaveLength(0);
     expect(state.tanks[0].weapon).toBeNull();
+  });
+
+  it("lets a tank use a wall as cover from the nuclear outer ring", () => {
+    const { state, step } = setup("nuclear");
+    Object.assign(state.tanks[0], { nuclearTarget: { x: 300, y: 200 }, charge: .01 });
+    Object.assign(state.tanks[1], { x: 340, y: 200 });
+    state.maze.walls = [{ x: 320, y: 0, width: 8, height: state.maze.height }];
+    expect(40).toBeGreaterThan(NUCLEAR_CORE_RADIUS);
+    expect(40).toBeLessThan(NUCLEAR_BLAST_RADIUS);
+    step();
+    expect(state.tanks[1].alive).toBe(true);
   });
 
   it("spins up the gatling before firing and resets spin when released", () => {

@@ -16,9 +16,17 @@ const paths = {
 const images = new Map<string, HTMLImageElement>();
 const listeners = new Set<() => void>();
 export let assetVersion = 0;
-export function preloadPickupAssets() {
-  return Promise.all(Object.values(paths).map((path) => new Promise<void>((resolve) => {
-    const image = new Image(); image.onload = () => resolve(); image.onerror = () => resolve(); image.src = path;
+export function preloadPickupAssets(onProgress?: (loaded: number, total: number) => void) {
+  const entries = Object.entries(paths) as Array<[keyof typeof paths, string]>;
+  let loaded = 0;
+  return Promise.all(entries.map(([key, path]) => new Promise<void>((resolve, reject) => {
+    const cached = images.get(key);
+    if (cached?.complete && cached.naturalWidth > 0) { loaded += 1; onProgress?.(loaded, entries.length); resolve(); return; }
+    const image = cached ?? new Image();
+    images.set(key, image);
+    image.onload = () => { loaded += 1; onProgress?.(loaded, entries.length); resolve(); };
+    image.onerror = () => reject(new Error(`Không tải được asset: ${path}`));
+    image.src = path;
   })));
 }
 function image(key: keyof typeof paths) {

@@ -2,8 +2,9 @@
 
 import type { GameOptionsProps } from "@/core/game/client";
 import { CONTROL_KINDS, CONTROL_SCHEMES, type ControlScheme } from "./controls";
+import type { TankCharacter } from "./rendering/characters/tank/characters";
 
-export type TankMazeOptions = { local: ControlScheme[]; online: ControlScheme };
+export type TankMazeOptions = { local: ControlScheme[]; online: ControlScheme; localCharacters: TankCharacter[]; character: TankCharacter; takenCharacters?: TankCharacter[] };
 
 function ControlPicker({ value, onChange, label }: { value: ControlScheme; onChange: (next: ControlScheme) => void; label: string }) {
   return <div className="local-player-options" role="group" aria-label={label}>{CONTROL_KINDS.map((kind) => <button key={kind} className="button secondary" aria-pressed={value === kind} onClick={() => onChange(kind)}>{CONTROL_SCHEMES[kind].label}</button>)}</div>;

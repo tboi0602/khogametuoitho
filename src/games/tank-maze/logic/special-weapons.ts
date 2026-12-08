@@ -2,10 +2,16 @@ import { explode } from "./explosives";
 import { traceLaser } from "./laser";
 import { circleHitsWall } from "./maze";
 import { muzzlePosition } from "./physics";
+import type { NuclearStrike } from "./types";
 import type { Tank, TankInput, TankMazeState } from "./types";
 
+export const NUCLEAR_BLAST_RADIUS = 52;
+export const NUCLEAR_CORE_RADIUS = 30;
+export const NUCLEAR_FUSE_SECONDS = 1.2;
+
+
 export function tankLocked(tank: Tank) {
-  return (tank.weapon === "deathray" && tank.charge > 0) || (tank.weapon === "nuclear" && tank.nuclearTarget !== undefined);
+  return tank.weapon === "deathray" && tank.charge > 0;
 }
 
 // Returns true when this weapon owns the trigger; normal shells must not fire too.
@@ -41,32 +47,12 @@ export function fireSpecial(state: TankMazeState, tank: Tank, input: TankInput, 
     return true;
   }
   if (kind === "nuclear") {
-    if (tank.nuclearTarget && tank.charge <= 0) {
-      const targetSpeed = 150 * dt;
-      const nextX = tank.nuclearTarget.x + ((input.turnRight ? 1 : 0) - (input.turnLeft ? 1 : 0)) * targetSpeed;
-      const nextY = tank.nuclearTarget.y + ((input.backward ? 1 : 0) - (input.forward ? 1 : 0)) * targetSpeed;
-      tank.nuclearTarget.x = Math.max(18, Math.min(state.maze.width - 18, nextX));
-      tank.nuclearTarget.y = Math.max(18, Math.min(state.maze.height - 18, nextY));
-    }
-    if (tank.nuclearTarget && tank.charge > 0) {
-      tank.charge = Math.max(0, tank.charge - dt);
-      if (tank.charge === 0) {
-        const target = tank.nuclearTarget;
-        state.blasts.push({ id: state.nextBulletId++, ownerId: tank.playerId, x: target.x, y: target.y, age: 0, nuclear: true, radius: 82 });
-        for (const victim of state.tanks) {
-          // Include the tank hull radius so touching the warning ring still
-          // counts as a hit, matching what the player sees on screen.
-          if (victim.alive && Math.hypot(victim.x - target.x, victim.y - target.y) <= 82 + 10) eliminated.add(victim.playerId);
-        }
-        tank.nuclearTarget = undefined; tank.weapon = null; tank.ammo = 0; tank.cooldown = 1;
+    if (pressed && tank.cooldown <= 0) {
+      for (const target of state.tanks) {
+        if (!target.alive || target.playerId === tank.playerId) continue;
+        state.nuclearStrikes.push({ id: state.nextBulletId++, ownerId: tank.playerId, targetId: target.playerId, x: target.x, y: target.y, age: 0, dropIndex: 0, nextDrop: .8, seed: state.settings.seed + state.round * 7919, points: [] });
       }
-    } else if (pressed && tank.cooldown <= 0) {
-      if (!tank.nuclearTarget) {
-        const distance = 120;
-        tank.nuclearTarget = { x: tank.x + Math.cos(tank.angle) * distance, y: tank.y + Math.sin(tank.angle) * distance };
-        tank.nuclearTarget.x = Math.max(20, Math.min(state.maze.width - 20, tank.nuclearTarget.x));
-        tank.nuclearTarget.y = Math.max(20, Math.min(state.maze.height - 20, tank.nuclearTarget.y));
-      } else tank.charge = 1.5;
+      tank.nuclearTarget = undefined; tank.weapon = null; tank.ammo = 0; tank.cooldown = 1;
     }
     return true;
   }

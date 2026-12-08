@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createGameRuntime } from "@/core/game/runtime";
 import { parseRoomRules } from "../logic/settings";
 import { renderTankMaze } from "./rendering/renderer";
@@ -47,12 +47,20 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
   const settingsRef = useRef<HTMLDialogElement>(null);
   const [fullscreenError, setFullscreenError] = useState("");
   const [assetsReady, setAssetsReady] = useState(false);
+  const [assetProgress, setAssetProgress] = useState(0);
+  const [assetError, setAssetError] = useState("");
   const [arenaSize, setArenaSize] = useState({ width: 800, height: 450 });
   const arenaRef = useRef<HTMLDivElement>(null);
   const ratio = view ? view.maze.width / view.maze.height : 16 / 9;
   useEffect(() => {
     let active = true;
-    void Promise.all([preloadSprites(), preloadPickupAssets()]).then(() => { if (active) setAssetsReady(true); });
+    let spriteProgress = 0;
+    let pickupProgress = 0;
+    const updateProgress = () => { if (active) setAssetProgress(Math.round((spriteProgress + pickupProgress) / 2)); };
+    void Promise.all([
+      preloadSprites((loaded, total) => { spriteProgress = loaded / total * 100; updateProgress(); }),
+      preloadPickupAssets((loaded, total) => { pickupProgress = loaded / total * 100; updateProgress(); }),
+    ]).then(() => { if (active) { setAssetProgress(100); setAssetsReady(true); } }).catch((error: unknown) => { if (active) setAssetError(error instanceof Error ? error.message : "Không tải được tài nguyên trận đấu."); });
     return () => { active = false; };
   }, []);
   useEffect(() => {
@@ -110,7 +118,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     const tick = (now: number) => {
       const elapsed = Math.min(.1, (now - previous) / 1000);
       previous = now;
-      if (mode === "local" && !activeRef.current) {
+      if (!activeRef.current || !assetsReady) {
         accumulator = 0;
         drawCanvas(canvasRef.current, viewRef.current);
         frame = requestAnimationFrame(tick);
@@ -139,7 +147,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     };
     frame = requestAnimationFrame(tick);
     return () => { cancelAnimationFrame(frame); runtime.dispose(); dispatchRef.current = null; };
-  }, [controls, matchId, mode, playerId, players, publishView, seed, sessionId, transport, roomRules]);
+  }, [assetsReady, controls, matchId, mode, playerId, players, publishView, seed, sessionId, transport, roomRules]);
 
   useEffect(() => {
     if (mode !== "guest" || !transport) return;
@@ -181,7 +189,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
       if (CONTROL_KEYS.includes(event.code)) { event.preventDefault(); keysRef.current.add(event.code); }
     };
     const up = (event: KeyboardEvent) => keysRef.current.delete(event.code);
-    const pointerUp = () => keysRef.current.delete("Mouse0");
+    const pointerUp = () => { keysRef.current.delete("Mouse0"); keysRef.current.delete("Mouse2"); };
     const release = () => {
       keysRef.current.clear();
       audioRef.current?.setActive(false);
@@ -206,21 +214,22 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
         {players.map((player) => {
           const tank = view?.tanks.find((item) => item.playerId === player.id);
           return <div className="classic-score" key={player.id} title={player.name}>
-            <TankAvatar color={SEAT_COLORS[player.seat]} weapon={tank?.weapon} variant={player.seat % 2 === 1 ? "red" : "green"} />
+            <TankAvatar color={SEAT_COLORS[player.seat]} weapon={tank?.weapon} variant={tank?.character === "red" || tank?.character === "luffy" || tank?.character === "zoro" || tank?.character === "sanji" ? tank.character : "green"} />
             <div><b>{player.name}</b><small>{tank?.weapon ? WEAPONS[tank.weapon].name + " · " + tank.ammo : "Đạn thường"}</small></div>
+            {(!tank?.character || tank.character === "green" || tank.character === "red" || tank.character === "luffy" || tank.character === "zoro" || tank.character === "sanji") && (() => { const gear2 = tank?.character === "luffy"; const zoro = tank?.character === "zoro"; const sanji = tank?.character === "sanji"; const active = (tank?.skillTime ?? 0) > 0; const progress = active ? (tank?.skillTime ?? 0) / 6 : (tank?.skillCooldown ?? 0) / 20; const seconds = active ? Math.ceil(tank?.skillTime ?? 0) : tank?.skillCooldown ? Math.ceil(tank.skillCooldown) : ""; const name = gear2 ? "Gear 2" : zoro ? "Kiếm khí" : sanji ? "Quỷ cước" : "Tăng tốc đạn"; const description = gear2 ? "Tăng 55% tốc độ di chuyển và xoay · hiệu lực 6 giây" : zoro ? "Biến đổi đạn thường thành lưỡi kiếm trong 6s" : sanji ? "Đá lửa quét sạch đạn chạm phải · hiệu lực 6 giây" : "Tăng 65% tốc độ mọi loại đạn · hiệu lực 6 giây"; return <span className={`tank-skill ${active ? "is-active" : tank?.skillCooldown ? "is-cooling" : "is-ready"}`} style={{ "--skill-progress": `${Math.max(0, Math.min(1, progress)) * 100}%` } as CSSProperties} tabIndex={0} aria-label={`Skill ${name}`}><span className="tank-skill-ring"><Lightning size={19} weight="fill" />{seconds !== "" && <b className="tank-skill-time">{seconds}</b>}</span><span className="tank-skill-detail"><b>{name}<i>Hồi 20s</i></b><small>{description}</small></span></span>; })()}
             <strong aria-label={player.name + ": " + (view?.scores[player.id] ?? 0) + " điểm"}>{view?.scores[player.id] ?? 0}</strong>
           </div>;
         })}
       </header>
       <div className="arena-space" ref={arenaRef}><div className={`canvas-wrap ${focused ? "is-focused" : ""}`} ref={wrapperRef} style={arenaSize}>
-        <canvas ref={canvasRef} tabIndex={0} aria-label="Khu vực chơi Tank Maze"  onFocus={() => { audioRef.current?.unlock(); activeRef.current = true; setFocused(true); setStarted(true); }} onBlur={releaseControls} onPointerMove={(event) => {
+        <canvas ref={canvasRef} tabIndex={0} aria-label="Khu vực chơi Tank Maze"  onFocus={() => { if (!assetsReady) { canvasRef.current?.blur(); return; } audioRef.current?.unlock(); activeRef.current = true; setFocused(true); setStarted(true); }} onBlur={releaseControls} onPointerMove={(event) => {
           const maze = viewRef.current?.maze;
           if (!maze || !usesMouse) return;
           const rect = event.currentTarget.getBoundingClientRect();
           const scale = Math.min(rect.width / maze.width, rect.height / maze.height);
           mouseRef.current = { x: (event.clientX - rect.left - (rect.width - maze.width * scale) / 2) / scale, y: (event.clientY - rect.top - (rect.height - maze.height * scale) / 2) / scale };
-        }} onPointerDown={(event) => { if (event.button === 0 && usesMouse) keysRef.current.add("Mouse0"); }} onPointerLeave={() => { mouseRef.current = null; keysRef.current.delete("Mouse0"); }} />
-        {(!assetsReady || (!focused && !view?.result)) && <div className="focus-overlay"><div className="game-prompt">{!assetsReady ? <><h1>Đang tải tài nguyên…</h1><p>Chuẩn bị tank và vật phẩm.</p></> : <><h1>{mode === "local" ? started ? "Đã tạm dừng" : "Sẵn sàng chưa?" : "Vào trận Tank Maze"}</h1><p>{mode === "local" ? "Chung bàn phím và chuột. Thắng mỗi vòng được 1 điểm, chơi bao lâu tùy bạn." : "Trận online vẫn tiếp tục khi bạn rời điều khiển."}</p><button className="button primary" onClick={() => canvasRef.current?.focus()}>{started ? "Tiếp tục chơi" : "Sẵn sàng, vào trận"}</button><span>{mode === "local" ? "Esc để tạm dừng" : `${controlHelp[0]?.scheme.move} để di chuyển · ${controlHelp[0]?.scheme.fire} để bắn`}</span></>}</div></div>}
+        }} onContextMenu={(event) => event.preventDefault()} onPointerDown={(event) => { if (event.button === 0 && usesMouse) keysRef.current.add("Mouse0"); if (event.button === 2 && usesMouse) keysRef.current.add("Mouse2"); }} onPointerLeave={() => { mouseRef.current = null; keysRef.current.delete("Mouse0"); keysRef.current.delete("Mouse2"); }} />
+        {(!assetsReady || (!focused && !view?.result)) && <div className="focus-overlay"><div className="game-prompt">{!assetsReady ? <><h1>{assetError ? "Không tải được tài nguyên" : "Đang tải tài nguyên…"}</h1><p>{assetError || "Chuẩn bị tank và vật phẩm."}</p>{!assetError && <><progress max="100" value={assetProgress} aria-label="Tiến độ tải tài nguyên" /><strong>{assetProgress}%</strong></>}</> : <><h1>{mode === "local" ? started ? "Đã tạm dừng" : "Sẵn sàng chưa?" : "Vào trận Tank Maze"}</h1><p>{mode === "local" ? "Chung bàn phím và chuột. Thắng mỗi vòng được 1 điểm, chơi bao lâu tùy bạn." : "Trận online vẫn tiếp tục khi bạn rời điều khiển."}</p><button className="button primary" onClick={() => canvasRef.current?.focus()}>{started ? "Tiếp tục chơi" : "Sẵn sàng, vào trận"}</button><span>{mode === "local" ? "Esc để tạm dừng" : `${controlHelp[0]?.scheme.move} để di chuyển · ${controlHelp[0]?.scheme.fire} để bắn`}</span></>}</div></div>}
         {view?.phase === "round-end" && !view.lasers?.length && (focused || mode !== "local") && <div className="round-overlay" role="status">Chuẩn bị vòng tiếp theo</div>}
         {view?.result && (
           <div className="result-overlay">
@@ -248,7 +257,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
         <label>Âm thanh hiệu ứng <output>{volume}%</output><input type="range" min="0" max="100" value={volume} onChange={(event) => { const value = Number(event.target.value); setVolume(value); audioRef.current?.unlock(); audioRef.current?.setVolume(value / 100); }} /></label>
         <label>Nhạc nền <output>{musicVolume}%</output><input type="range" min="0" max="100" value={musicVolume} onChange={(event) => { const value = Number(event.target.value); setMusicVolume(value); audioRef.current?.unlock(); audioRef.current?.setMusicVolume(value / 100); }} /></label>
         <details><summary>Hướng dẫn điều khiển & vũ khí</summary>
-          {controlHelp.map(({ player, scheme }) => <p key={player.id}><b>{player.name}</b>: <kbd>{scheme.move}</kbd> di chuyển · <kbd>{scheme.fire}</kbd> bắn</p>)}
+          {controlHelp.map(({ player, scheme }) => <p key={player.id}><b>{player.name}</b>: <kbd>{scheme.move}</kbd> di chuyển · <kbd>{scheme.fire}</kbd> bắn · <kbd>{scheme.skill}</kbd> skill</p>)}
           <p>Lái xe qua hộp để nhặt vũ khí. Hết đạn, nòng xe trở về đạn thường.</p>
           {Object.entries(WEAPONS).filter(([kind]) => kind !== "deathray").map(([kind, weapon]) => { const Icon = weaponIcons[kind as keyof typeof weaponIcons]; return <p key={kind}><Icon size={18} /> <b>{weapon.name}</b> — {weapon.description}</p>; })}
         </details>

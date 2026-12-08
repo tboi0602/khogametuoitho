@@ -4,6 +4,7 @@ export type Player = {
   id: PlayerId;
   name: string;
   seat: number;
+  character?: string;
 };
 
 export type GameResult = {

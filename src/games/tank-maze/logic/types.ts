@@ -10,6 +10,7 @@ export type TankInput = {
   turnLeft: boolean;
   turnRight: boolean;
   fire: boolean;
+  skill?: boolean;
   /** Absolute aim angle used by pointer controls. Keyboard controls omit it. */
   aimAngle?: number;
 };
@@ -19,8 +20,10 @@ export type Pickup = Vec2 & { id: number; kind: WeaponKind };
 export type LaserBeam = { id: number; ownerId: string; points: Vec2[]; age: number; kind?: "laser" | "deathray" };
 export type Mine = Vec2 & { id: number; ownerId: string; age: number; triggeredBy: string | null; triggerX: number; triggerY: number };
 export type Blast = Vec2 & { id: number; ownerId: string; age: number; nuclear?: boolean; radius?: number; fragments?: boolean };
+export type NuclearStrike = Vec2 & { id: number; ownerId: string; targetId: string; age: number; dropIndex: number; nextDrop: number; seed: number; points: Vec2[] };
 
 export type Tank = {
+  character?: string;
   weapon: WeaponKind | null;
   ammo: number;
   playerId: string;
@@ -33,6 +36,10 @@ export type Tank = {
   cooldown: number;
   triggerHeld: boolean;
   charge: number;
+  skillCooldown: number;
+  skillTime: number;
+  skillTriggerHeld: boolean;
+  flameKickUsed: boolean;
   teleportAnchor?: Vec2;
   teleportBulletId?: number;
   nuclearTarget?: Vec2;
@@ -52,6 +59,14 @@ export type Bullet = {
   fragmentWallDelay?: number;
   piercedWalls?: number[];
   targetSeat?: number;
+  /** Set after a homing missile has bounced/escaped a wall; only then can it lock back onto its owner. */
+  homingBounced?: boolean;
+  speedScale?: number;
+  /** Zoro's active skill converts ordinary rounds into blue crescent blades. */
+  crescent?: boolean;
+  flameKick?: boolean;
+  flameKickOrigin?: Vec2;
+  flameKickAngle?: number;
 };
 
 export type Maze = {
@@ -77,6 +92,7 @@ export type TankMazeState = {
   lasers: LaserBeam[];
   mines: Mine[];
   blasts: Blast[];
+  nuclearStrikes: NuclearStrike[];
   scores: Record<string, number>;
   inputs: Record<string, TankInput>;
   roundTime: number;
@@ -88,4 +104,4 @@ export type TankMazeState = {
   result: GameResult | null;
 };
 
-export type TankMazeView = Pick<TankMazeState, "matchId" | "maze" | "round" | "phase" | "tanks" | "bullets" | "lasers" | "mines" | "blasts" | "scores" | "roundTime" | "result" | "pickups">;
+export type TankMazeView = Pick<TankMazeState, "matchId" | "maze" | "round" | "phase" | "tanks" | "bullets" | "lasers" | "mines" | "blasts" | "nuclearStrikes" | "scores" | "roundTime" | "result" | "pickups">;

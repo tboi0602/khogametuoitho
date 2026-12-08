@@ -1,5 +1,4 @@
 import type { TankMazeView } from "../../../logic/types";
-import { SEAT_COLORS } from "@/core/room/room";
 import type { Effects } from "./state";
 
 export function drawTrails(context: CanvasRenderingContext2D, view: TankMazeView, fx: Effects, dt: number, animate: boolean) {
@@ -17,7 +16,7 @@ export function drawTrails(context: CanvasRenderingContext2D, view: TankMazeView
     const trail = fx.missileTrails.get(bullet.id) ?? [];
     const last = trail.at(-1);
     if (animate && (!last || Math.hypot(last.x - bullet.x, last.y - bullet.y) > 4)) {
-      trail.push({ x: bullet.x, y: bullet.y, age: 0, color: bullet.targetSeat === undefined ? "#666" : SEAT_COLORS[bullet.targetSeat] });
+      trail.push({ x: bullet.x, y: bullet.y, age: 0, color: "#59636b" });
     }
     fx.missileTrails.set(bullet.id, trail.slice(-25));
   }

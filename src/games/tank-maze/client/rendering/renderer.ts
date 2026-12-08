@@ -9,6 +9,7 @@ import { drawPickups } from "./weapons/pickups";
 import { drawProjectiles } from "./weapons/projectiles";
 import { drawBeams } from "./weapons/beams";
 import { fragmentShake } from "./effects/camera-shake";
+import { drawNuclearStrikes } from "./effects/nuclear-strikes";
 
 export function renderTankMaze(context: CanvasRenderingContext2D, view: TankMazeView, width: number, height: number, animate = true) {
   const { maze } = view;
@@ -24,6 +25,7 @@ export function renderTankMaze(context: CanvasRenderingContext2D, view: TankMaze
   context.translate(offsetX + shake.x, offsetY + shake.y);
   context.scale(scale, scale);
   drawStaticArena(context, maze);
+  drawNuclearStrikes(context, view);
   const { fx, dt } = updateEffects(view, context.canvas, animate);
   drawTrails(context, view, fx, dt, animate);
   drawMines(context, view);

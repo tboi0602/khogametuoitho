@@ -5,6 +5,43 @@ import { tankMazeRules } from "./rules";
 const players = [{ id: "p1", name: "Minh", seat: 0 }, { id: "p2", name: "Lan", seat: 1 }];
 
 describe("Tank Maze", () => {
+  it("activates the basic tank ammo-speed skill for six seconds with a 20s cooldown", () => {
+    const state = tankMazeRules.create({ matchId: "skill-speed", players, settings: { roundSeconds: 90, seed: 2 }, random: Math.random });
+    const tank = state.tanks[0];
+    tank.x = 100; tank.y = 100; tank.angle = 0;
+    tankMazeRules.apply(state, tank.playerId, { seq: 1, forward: false, backward: false, turnLeft: false, turnRight: false, fire: false, skill: true }, 0);
+    tankMazeRules.step(state, 1 / 60, 16);
+    expect(tank.skillCooldown).toBe(0);
+    expect(tank.skillTime).toBeCloseTo(6, 1);
+    tankMazeRules.apply(state, tank.playerId, { seq: 2, forward: false, backward: false, turnLeft: false, turnRight: false, fire: true, skill: false }, 16);
+    tankMazeRules.step(state, 1 / 60, 32);
+    expect(Math.hypot(state.bullets[0].vx, state.bullets[0].vy)).toBeCloseTo(155 * 1.65, 1);
+    tankMazeRules.apply(state, tank.playerId, { seq: 3, forward: false, backward: false, turnLeft: false, turnRight: false, fire: false, skill: true }, 32);
+    tankMazeRules.step(state, 1 / 60, 48);
+    expect(tank.skillTime).toBeLessThan(6);
+    tankMazeRules.step(state, 6, 48);
+    expect(tank.skillTime).toBe(0);
+    expect(tank.skillCooldown).toBeCloseTo(20, 1);
+  });
+  it("activates Luffy Gear 2 to boost movement and turning without boosting bullets", () => {
+    const state = tankMazeRules.create({ matchId: "gear-2", players: [{ ...players[0], character: "luffy" } , players[1]], settings: { roundSeconds: 90, seed: 2 }, random: Math.random });
+    const tank = state.tanks[0];
+    tank.angle = 0;
+    tankMazeRules.apply(state, tank.playerId, { seq: 1, forward: false, backward: false, turnLeft: false, turnRight: true, fire: false, skill: true }, 0);
+    tankMazeRules.step(state, 0.1, 16);
+    expect(tank.skillTime).toBeCloseTo(6, 1);
+    expect(tank.angle).toBeCloseTo(4.5 * 1.55 * 0.1, 2);
+  });
+  it("marks Zoro's ordinary rounds as blue crescent blades while the skill is active", () => {
+    const state = tankMazeRules.create({ matchId: "zoro-skill", players: [{ ...players[0], character: "zoro" }, players[1]], settings: { roundSeconds: 90, seed: 2 }, random: Math.random });
+    const tank = state.tanks[0];
+    tank.x = 100; tank.y = 100; tank.angle = 0;
+    tankMazeRules.apply(state, tank.playerId, { seq: 1, forward: false, backward: false, turnLeft: false, turnRight: false, fire: false, skill: true }, 0);
+    tankMazeRules.step(state, 1 / 60, 16);
+    tankMazeRules.apply(state, tank.playerId, { seq: 2, forward: false, backward: false, turnLeft: false, turnRight: false, fire: true, skill: false }, 16);
+    tankMazeRules.step(state, 1 / 60, 32);
+    expect(state.bullets[0].crescent).toBe(true);
+  });
   it("gives up to ten players their own spawn room and rejects an eleventh", () => {
     const ten = Array.from({ length: 10 }, (_, seat) => ({ id: `p${seat}`, name: `P${seat}`, seat }));
     for (const seed of [1, 2, 3, 99, 4242]) {

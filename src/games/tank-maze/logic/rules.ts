@@ -5,9 +5,10 @@ import { DEATH_RAY_FLASH_SECONDS, LASER_FLASH_SECONDS } from "./laser";
 import { explode, stepMines } from "./explosives";
 import { fireSpecial, tankLocked } from "./special-weapons";
 import { WEAPON_AMMO, WEAPON_KINDS } from "./weapons";
-import { homingTarget } from "./homing";
+import { homingTarget, steerHoming } from "./homing";
 import { stepFragment } from "./fragments";
 import { barrelClear, hullFits, muzzlePosition } from "./physics";
+import { stepNuclearStrikes } from "./nuclear-strikes";
 import type { Tank, TankInput, TankMazeSettings, TankMazeState, TankMazeView } from "./types";
 
 export const MAX_PLAYERS = getGame("tank-maze")!.maxPlayers;
@@ -21,15 +22,45 @@ const BULLET_LIFETIME = 7;
 const MAX_BULLETS = 5;
 const HOMING_DELAY = 1.5;
 const HOMING_TURN = 3.2; // rad/s
-const NEUTRAL_INPUT: TankInput = { seq: 0, forward: false, backward: false, turnLeft: false, turnRight: false, fire: false };
+const NEUTRAL_INPUT: TankInput = { seq: 0, forward: false, backward: false, turnLeft: false, turnRight: false, fire: false, skill: false };
+const SKILL_COOLDOWN = 20;
+const SKILL_DURATION = 6;
+const SKILL_BULLET_SPEED = 1.65;
+// Match the outer radius of the rendered crescent blade so its visible edge
+// and collision edge stay consistent.
+const CRESCENT_RADIUS = 11;
+const GEAR2_SPEED = 1.55;
+function hasSkill(tank: Tank) {
+  return !tank.character || tank.character === "green" || tank.character === "red" || tank.character === "luffy" || tank.character === "zoro" || tank.character === "sanji";
+}
+
+function hasBulletSkill(tank: Tank) {
+  return !tank.character || tank.character === "green" || tank.character === "red";
+}
+
+function hasGear2Skill(tank: Tank) {
+  return tank.character === "luffy";
+}
+
+function hasZoroSkill(tank: Tank) {
+  return tank.character === "zoro";
+}
+
+function hasSanjiSkill(tank: Tank) {
+  return tank.character === "sanji";
+}
+
+function projectileRadius(bullet: TankMazeState["bullets"][number]) {
+  return bullet.fragment ? 2 : bullet.crescent ? CRESCENT_RADIUS : BULLET_RADIUS;
+}
 
 function makeTanks(players: readonly Player[], seed: number): { maze: ReturnType<typeof createMaze>; tanks: Tank[] } {
   const maze = createMaze(seed, undefined, undefined, 80, Math.max(3, players.length));
   return {
     maze,
     tanks: players.map((player, index) => ({
-      playerId: player.id, seat: player.seat, name: player.name,
-      ...maze.spawns[index % maze.spawns.length], alive: true, cooldown: index * 0.05, weapon: null, ammo: 0, triggerHeld: false, charge: 0,
+      playerId: player.id, seat: player.seat, name: player.name, character: player.character,
+      ...maze.spawns[index % maze.spawns.length], alive: true, cooldown: index * 0.05, weapon: null, ammo: 0, triggerHeld: false, charge: 0, skillCooldown: 0, skillTime: 0, skillTriggerHeld: false, flameKickUsed: false,
     })),
   };
 }
@@ -67,6 +98,7 @@ function startNextRound(state: TankMazeState) {
   state.pickups = [];
   state.mines = [];
   state.blasts = [];
+  state.nuclearStrikes = [];
   state.pickupTimer = state.settings.pickupSeconds ?? 1;
   state.roundTime = state.settings.roundSeconds;
   state.phase = "playing";
@@ -96,7 +128,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
     if (players.length < 2 || players.length > MAX_PLAYERS) throw new Error(`Tank Maze hỗ trợ 2 đến ${MAX_PLAYERS} người chơi.`);
     const { maze, tanks } = makeTanks(players, settings.seed);
     return {
-      matchId, players, settings, maze, tanks, round: 1, phase: "playing", bullets: [], lasers: [], mines: [], blasts: [],
+      matchId, players, settings, maze, tanks, round: 1, phase: "playing", bullets: [], lasers: [], mines: [], blasts: [], nuclearStrikes: [],
       scores: Object.fromEntries(players.map((player) => [player.id, 0])),
       inputs: Object.fromEntries(players.map((player) => [player.id, { ...NEUTRAL_INPUT }])),
       roundTime: settings.roundSeconds, nextRoundIn: 0, nextBulletId: 1, result: null,
@@ -107,9 +139,9 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
     if (!raw || typeof raw !== "object") return null;
     const value = raw as Record<string, unknown>;
     const keys = ["forward", "backward", "turnLeft", "turnRight", "fire"] as const;
-    if (!Number.isInteger(value.seq) || (value.seq as number) < 0 || !keys.every((key) => typeof value[key] === "boolean")) return null;
+    if (!Number.isInteger(value.seq) || (value.seq as number) < 0 || !keys.every((key) => typeof value[key] === "boolean") || (value.skill !== undefined && typeof value.skill !== "boolean")) return null;
     if (value.aimAngle !== undefined && typeof value.aimAngle !== "number") return null;
-    return value as TankInput;
+    return { ...(value as TankInput), skill: Boolean(value.skill) };
   },
   apply(state, playerId, action) {
     if (state.phase !== "playing" || !state.inputs[playerId] || action.seq <= state.inputs[playerId].seq) return false;
@@ -151,16 +183,29 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       const pressed = input.fire && !tank.triggerHeld;
       tank.triggerHeld = input.fire;
       const locked = tankLocked(tank);
+      if (tank.skillTime > 0) {
+        tank.skillTime = Math.max(0, tank.skillTime - dt);
+        if (tank.skillTime === 0) tank.skillCooldown = SKILL_COOLDOWN;
+      } else tank.skillCooldown = Math.max(0, tank.skillCooldown - dt);
+      const skillPressed = Boolean(input.skill) && !tank.skillTriggerHeld;
+      tank.skillTriggerHeld = Boolean(input.skill);
+      if (skillPressed && hasSkill(tank) && tank.skillTime <= 0 && tank.skillCooldown <= 0) {
+        tank.skillTime = SKILL_DURATION;
+        tank.skillCooldown = 0;
+        tank.flameKickUsed = false;
+      }
+      const skillActive = tank.skillTime > 0;
+      const movementScale = skillActive && hasGear2Skill(tank) ? GEAR2_SPEED : 1;
       const nextAngle = input.aimAngle === undefined
-        ? tank.angle + ((input.turnRight ? 1 : 0) - (input.turnLeft ? 1 : 0)) * (state.settings.turnSpeed ?? TURN_SPEED) * dt
+        ? tank.angle + ((input.turnRight ? 1 : 0) - (input.turnLeft ? 1 : 0)) * (state.settings.turnSpeed ?? TURN_SPEED) * movementScale * dt
         : input.aimAngle;
       // Turning should follow the hull, not the swept barrel. A nearby wall
       // may block a shot, but it should never make the tank feel stuck while
       // the body itself still has room to rotate.
       if (!locked && hullFits(state.maze, tank.x, tank.y)) tank.angle = nextAngle;
       const direction = locked ? 0 : (input.forward ? 1 : 0) - (input.backward ? 1 : 0);
-      const nextX = tank.x + Math.cos(tank.angle) * (state.settings.moveSpeed ?? MOVE_SPEED) * direction * dt;
-      const nextY = tank.y + Math.sin(tank.angle) * (state.settings.moveSpeed ?? MOVE_SPEED) * direction * dt;
+      const nextX = tank.x + Math.cos(tank.angle) * (state.settings.moveSpeed ?? MOVE_SPEED) * movementScale * direction * dt;
+      const nextY = tank.y + Math.sin(tank.angle) * (state.settings.moveSpeed ?? MOVE_SPEED) * movementScale * direction * dt;
       if (hullFits(state.maze, nextX, tank.y)) tank.x = nextX;
       if (hullFits(state.maze, tank.x, nextY)) tank.y = nextY;
       tank.cooldown = Math.max(0, tank.cooldown - dt);
@@ -173,6 +218,18 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
         tank.ammo = WEAPON_AMMO[pickup.kind];
         tank.charge = 0;
         state.pickups = state.pickups.filter((item) => item.id !== pickup.id);
+      }
+      if (hasSanjiSkill(tank) && tank.skillTime > 0) {
+        if (input.fire && tank.cooldown <= 0) {
+          const origin = { x: tank.x, y: tank.y };
+          const angle = tank.angle;
+          state.bullets.push({ id: state.nextBulletId++, ownerId: tank.playerId, x: tank.x, y: tank.y, vx: 0, vy: 0, age: 0, flameKick: true, flameKickOrigin: origin, flameKickAngle: angle });
+          tank.flameKickUsed = true;
+          tank.cooldown = .22;
+        }
+        // While Quỷ cước is active, holding fire repeats the kick and never
+        // leaks normal rounds.
+        continue;
       }
       const activeBullets = state.bullets.filter((bullet) => bullet.ownerId === tank.playerId).length;
       const kind = tank.weapon;
@@ -193,7 +250,8 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
           const teleportBullet = tank.teleportBulletId === undefined ? undefined : state.bullets.find((bullet) => bullet.id === tank.teleportBulletId);
           if (!teleportBullet) {
             const id = state.nextBulletId++;
-            state.bullets.push({ id, ownerId: tank.playerId, x: target.x, y: target.y, vx: Math.cos(tank.angle) * BULLET_SPEED, vy: Math.sin(tank.angle) * BULLET_SPEED, age: 0, kind: "teleport" });
+            const speedScale = tank.skillTime > 0 && hasBulletSkill(tank) ? SKILL_BULLET_SPEED : 1;
+            state.bullets.push({ id, ownerId: tank.playerId, x: target.x, y: target.y, vx: Math.cos(tank.angle) * BULLET_SPEED * speedScale, vy: Math.sin(tank.angle) * BULLET_SPEED * speedScale, age: 0, kind: "teleport", speedScale });
             tank.teleportBulletId = id;
           } else if (hullFits(state.maze, teleportBullet.x, teleportBullet.y)) {
             tank.x = teleportBullet.x; tank.y = teleportBullet.y; tank.teleportAnchor = undefined; tank.teleportBulletId = undefined; tank.weapon = null; tank.ammo = 0;
@@ -211,7 +269,8 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
           if (!muzzle) continue;
           const { x, y } = muzzle;
           const speed = kind === "gatling" ? 210 : kind === "shotgun" ? 230 : kind === "homing" ? 135 : kind === "cloaked" ? 165 : BULLET_SPEED;
-          state.bullets.push({ id: state.nextBulletId++, ownerId: tank.playerId, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, age: 0, kind: kind ?? undefined });
+          const speedScale = tank.skillTime > 0 && hasBulletSkill(tank) ? SKILL_BULLET_SPEED : 1;
+          state.bullets.push({ id: state.nextBulletId++, ownerId: tank.playerId, x, y, vx: Math.cos(angle) * speed * speedScale, vy: Math.sin(angle) * speed * speedScale, age: 0, kind: kind ?? undefined, speedScale, crescent: tank.skillTime > 0 && hasZoroSkill(tank) && !kind });
           fired = true;
         }
         if (fired) {
@@ -222,10 +281,31 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
     }
 
     stepMines(state, dt);
+    stepNuclearStrikes(state, dt, eliminated);
     const spent = new Set<number>();
-    const detonations: Array<{ id: number; ownerId: string; x: number; y: number }> = [];
+    const detonations: Array<{ id: number; ownerId: string; x: number; y: number; speedScale?: number }> = [];
     for (const bullet of state.bullets) {
       bullet.age += dt;
+      if (bullet.flameKick) {
+        // Sweep a close-range arc from the tank's right to left. It clears
+        // projectiles only; it is intentionally harmless to tanks and walls.
+        const origin = bullet.flameKickOrigin ?? { x: bullet.x, y: bullet.y };
+        const baseAngle = bullet.flameKickAngle ?? 0;
+        const duration = .38;
+        const progress = Math.min(1, bullet.age / duration);
+        const sweep = -1.18 + progress * 2.36;
+        const radius = 28;
+        const localX = 22 + Math.cos(sweep) * 9;
+        const localY = Math.sin(sweep) * radius;
+        bullet.x = origin.x + Math.cos(baseAngle) * localX - Math.sin(baseAngle) * localY;
+        bullet.y = origin.y + Math.sin(baseAngle) * localX + Math.cos(baseAngle) * localY;
+        if (bullet.age > duration) { spent.add(bullet.id); continue; }
+        for (const other of state.bullets) {
+          if (other.id === bullet.id || other.flameKick || spent.has(other.id)) continue;
+          if (Math.hypot(other.x - bullet.x, other.y - bullet.y) <= 16) spent.add(other.id);
+        }
+        continue;
+      }
       if (bullet.kind === "frag" && !bullet.fragment && bullet.age >= 4) {
         spent.add(bullet.id); detonations.push(bullet); continue;
       }
@@ -241,45 +321,45 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
         const target = homingTarget(state, bullet);
         if (target) {
           bullet.targetSeat = target.seat;
-          const angle = Math.atan2(bullet.vy, bullet.vx);
-          const desired = Math.atan2(target.y - bullet.y, target.x - bullet.x);
-          const delta = Math.atan2(Math.sin(desired - angle), Math.cos(desired - angle));
-          const turn = Math.max(-dt * HOMING_TURN, Math.min(dt * HOMING_TURN, delta));
-          bullet.vx = Math.cos(angle + turn) * 135;
-          bullet.vy = Math.sin(angle + turn) * 135;
-        }
+          steerHoming(state, bullet, target, dt, 135, HOMING_TURN);
+        } else bullet.targetSeat = undefined;
       }
       // Substeps keep projectiles from skipping thin walls or tanks.
       const steps = Math.max(1, Math.ceil(Math.hypot(bullet.vx, bullet.vy) * dt / 4));
       for (let step = 0; step < steps; step += 1) {
         const nextX = bullet.x + bullet.vx * dt / steps;
         const nextY = bullet.y + bullet.vy * dt / steps;
-        const hitX = circleHitsWall(nextX, bullet.y, bullet.fragment ? 2 : BULLET_RADIUS, state.maze.walls);
-        const hitY = circleHitsWall(bullet.x, nextY, bullet.fragment ? 2 : BULLET_RADIUS, state.maze.walls);
+        const radius = projectileRadius(bullet);
+        const hitX = circleHitsWall(nextX, bullet.y, radius, state.maze.walls);
+        const hitY = circleHitsWall(bullet.x, nextY, radius, state.maze.walls);
         if (bullet.fragment && (hitX || hitY)) { bullet.vx = 0; bullet.vy = 0; bullet.stopped = true; break; }
         if (hitX) {
           if (bullet.kind === "ricochet") steerRicochet(state, bullet);
+          else if (bullet.kind === "homing" && bullet.age > HOMING_DELAY) { bullet.homingBounced = true; bullet.x += bullet.vx > 0 ? -2 : 2; const target = homingTarget(state, bullet); if (target) steerHoming(state, bullet, target, dt, 135 * (bullet.speedScale ?? 1), HOMING_TURN, true); else bullet.vx *= -1; }
+          else if (bullet.kind === "homing") bullet.vx *= -1;
           else bullet.vx *= -1;
         }
         else bullet.x = nextX;
         if (hitY) {
           if (bullet.kind === "ricochet") steerRicochet(state, bullet);
+          else if (bullet.kind === "homing" && bullet.age > HOMING_DELAY) { bullet.homingBounced = true; bullet.y += bullet.vy > 0 ? -2 : 2; const target = homingTarget(state, bullet); if (target) steerHoming(state, bullet, target, dt, 135 * (bullet.speedScale ?? 1), HOMING_TURN, true); else bullet.vy *= -1; }
+          else if (bullet.kind === "homing") bullet.vy *= -1;
           else bullet.vy *= -1;
         }
         else bullet.y = nextY;
-        const hit = state.tanks.some((tank) => tank.alive && (tank.playerId !== bullet.ownerId || bullet.age > .12) && Math.hypot(tank.x - bullet.x, tank.y - bullet.y) <= TANK_RADIUS + BULLET_RADIUS);
+        const hit = state.tanks.some((tank) => tank.alive && (tank.playerId !== bullet.ownerId || bullet.age > .12) && Math.hypot(tank.x - bullet.x, tank.y - bullet.y) <= TANK_RADIUS + projectileRadius(bullet));
         if (hit) break;
       }
     }
 
     // Resolve every hit before scoring so simultaneous eliminations become a draw.
     for (const bullet of state.bullets) {
-      if (spent.has(bullet.id) || bullet.stopped) continue;
+      if (bullet.flameKick || spent.has(bullet.id) || bullet.stopped) continue;
       for (const tank of state.tanks) {
         if (!tank.alive || (!bullet.fragment && bullet.ownerId === tank.playerId && bullet.age < .12)) continue;
         const dx = bullet.x - tank.x;
         const dy = bullet.y - tank.y;
-        if (dx * dx + dy * dy <= (TANK_RADIUS + (bullet.fragment ? 2 : BULLET_RADIUS)) ** 2) {
+        if (dx * dx + dy * dy <= (TANK_RADIUS + projectileRadius(bullet)) ** 2) {
           eliminated.add(tank.playerId); spent.add(bullet.id);
           if (bullet.kind === "frag" && !bullet.fragment && !detonations.some((bomb) => bomb.id === bullet.id)) detonations.push(bullet);
           if (bullet.kind === "homing") explode(state, bullet.ownerId, bullet.x, bullet.y, false);
@@ -287,17 +367,17 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       }
     }
     state.tanks.forEach((tank) => { if (eliminated.has(tank.playerId)) tank.alive = false; });
-    state.bullets = state.bullets.filter((bullet) => !spent.has(bullet.id) && (bullet.fragment || bullet.age < (bullet.kind === "shotgun" ? 2.5 : BULLET_LIFETIME)) && !state.tanks.some((tank) => eliminated.has(tank.playerId) && Math.hypot(bullet.x - tank.x, bullet.y - tank.y) < TANK_RADIUS + BULLET_RADIUS));
+    state.bullets = state.bullets.filter((bullet) => !spent.has(bullet.id) && (bullet.fragment || bullet.age < (bullet.kind === "shotgun" ? 2.5 : BULLET_LIFETIME)) && !state.tanks.some((tank) => eliminated.has(tank.playerId) && Math.hypot(bullet.x - tank.x, bullet.y - tank.y) < TANK_RADIUS + projectileRadius(bullet)));
     for (const tank of state.tanks) if (tank.teleportBulletId !== undefined && !state.bullets.some((bullet) => bullet.id === tank.teleportBulletId)) { tank.teleportBulletId = undefined; tank.weapon = null; tank.ammo = 0; }
 
-    detonations.forEach((bomb) => explode(state, bomb.ownerId, bomb.x, bomb.y));
+    detonations.forEach((bomb) => explode(state, bomb.ownerId, bomb.x, bomb.y, true, bomb.speedScale ?? 1));
     const survivors = state.tanks.filter((tank) => tank.alive);
     if (survivors.length <= 1) endRound(state, survivors);
   },
   getPlayerView(state) {
     return {
       matchId: state.matchId, maze: state.maze, round: state.round, phase: state.phase,
-      tanks: state.tanks, bullets: state.bullets, lasers: state.lasers, mines: state.mines, blasts: state.blasts, pickups: state.pickups, scores: state.scores, roundTime: state.roundTime, result: state.result,
+      tanks: state.tanks, bullets: state.bullets, lasers: state.lasers, mines: state.mines, blasts: state.blasts, nuclearStrikes: state.nuclearStrikes, pickups: state.pickups, scores: state.scores, roundTime: state.roundTime, result: state.result,
     };
   },
   getResult(state) { return state.result; },

@@ -4,7 +4,7 @@ import type { Player } from "@/core/game/contracts";
 export const SEAT_COLORS = ["#e31c17", "#20c51a", "#153ddb", "#f08a0c", "#8e2fd0", "#0fa3a3", "#e0459b", "#7b4a1e", "#c9b30a", "#1d1d1d"];
 
 
-export type RoomPhase = "waiting" | "synchronizing" | "countdown" | "playing" | "paused" | "finished" | "closed";
+export type RoomPhase = "waiting" | "character-select" | "synchronizing" | "countdown" | "playing" | "paused" | "finished" | "closed";
 
 export type RoomMember = Player & { ready: boolean; host: boolean; connected: boolean };
 
@@ -47,8 +47,14 @@ export function canStartRoom(room: RoomState) {
 }
 
 export function setReady(room: RoomState, playerId: string, ready: boolean): RoomState {
-  if (room.phase !== "waiting") return room;
+  if (room.phase !== "waiting" && room.phase !== "character-select") return room;
   return { ...room, members: room.members.map((member) => member.id === playerId ? { ...member, ready } : member) };
+}
+
+export function setCharacter(room: RoomState, playerId: string, character: string): RoomState {
+  if (room.phase !== "waiting" || !character) return room;
+  if (room.members.some((member) => member.id !== playerId && member.character === character)) return room;
+  return { ...room, members: room.members.map((member) => member.id === playerId ? { ...member, character, ready: false } : member) };
 }
 
 export function addMember(room: RoomState, member: RoomMember): RoomState {
