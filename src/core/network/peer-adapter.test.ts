@@ -8,8 +8,9 @@ class FakePeer extends EventEmitter {
 }
 class FakeConnection extends EventEmitter {
   open = false;
+  serialization = "binary";
   close = vi.fn(() => this.emit("close"));
-  send = vi.fn();
+  send = vi.fn<(message: unknown) => void>();
 }
 
 afterEach(() => vi.useRealTimers());
@@ -80,5 +81,55 @@ describe("PeerJS connection lifecycle", () => {
     transport.subscribeStatus(status);
     transport.close();
     expect(status).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves JSON semantics and UTF-8 in binary snapshots above the old channel limit", () => {
+    const peer = new FakePeer();
+    const wire = new FakeConnection();
+    wire.open = true;
+    const transport = new PeerTransport(wire as unknown as DataConnection, peer as unknown as Peer);
+    const receive = vi.fn();
+    transport.subscribe(receive);
+    const snapshot = {
+      type: "GAME_STATE",
+      payload: {
+        seq: 1,
+        name: "Người chơi 🚀",
+        bullets: Array.from({ length: 96 }, (_, id) => ({
+          id, ownerId: "player-00000000-0000-0000-0000-000000000000",
+          x: 123.123456789, y: 234.123456789, vx: 23.123456789, vy: 34.123456789,
+          age: 0.123456789, kind: "frag", sourceWeapon: "mine", fragment: true, stopped: undefined,
+        })),
+      },
+    };
+    transport.send(snapshot);
+    const bytes = wire.send.mock.lastCall![0] as ArrayBuffer;
+    expect(bytes).toBeInstanceOf(ArrayBuffer);
+    expect(bytes.byteLength).toBeGreaterThan(16_300);
+    wire.emit("data", bytes);
+    expect(receive).toHaveBeenLastCalledWith(JSON.parse(JSON.stringify(snapshot)));
+    transport.close();
+  });
+
+  it("keeps sending after a size error on an open data channel and reports closure", () => {
+    const peer = new FakePeer();
+    const connection = new FakeConnection();
+    connection.open = true;
+    const transport = new PeerTransport(connection as unknown as DataConnection, peer as unknown as Peer);
+    const status = vi.fn();
+    transport.subscribeStatus(status);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      connection.emit("error", Object.assign(new Error("Message too big"), { type: "message-too-big" }));
+      expect(status.mock.calls).toEqual([["connected"]]);
+      expect(warn).toHaveBeenCalledOnce();
+      transport.send({ type: "GAME_STATE", payload: { seq: 2 } });
+      expect(connection.send).toHaveBeenCalledOnce();
+      connection.emit("close");
+      expect(status).toHaveBeenLastCalledWith("closed");
+    } finally {
+      warn.mockRestore();
+      transport.close();
+    }
   });
 });

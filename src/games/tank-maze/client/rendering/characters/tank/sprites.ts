@@ -149,8 +149,10 @@ export function subscribeSprites(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 export function drawSpriteBody(context: CanvasRenderingContext2D, variant: TankVariant = "green", quality = 1) {
-  const source = getImage("body", variant);
-  const height = source ? 32 * source.naturalHeight / source.naturalWidth : 20;
+  const original = getImage("body", variant);
+  if (!original) return false;
+  const height = 32 * original.naturalHeight / original.naturalWidth;
+  const source = getScaled("body", 32, height, variant, quality);
   if (!source) return false;
   context.save();
   context.imageSmoothingEnabled = true;

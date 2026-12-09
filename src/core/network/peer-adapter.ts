@@ -14,13 +14,32 @@ export class PeerTransport implements Transport {
   status: TransportStatus;
   private messageListeners = new Set<(message: unknown) => void>();
   private statusListeners = new Set<(status: TransportStatus) => void>();
+  private encoder = new TextEncoder();
+  private decoder = new TextDecoder();
 
   constructor(private connection: DataConnection, private peer: Peer) {
     this.status = connection.open ? "connected" : "connecting";
     connection.on("open", () => this.setStatus("connected"));
-    connection.on("data", (data) => this.messageListeners.forEach((listener) => listener(data)));
+    connection.on("data", (data) => {
+      let message = data;
+      if (data instanceof ArrayBuffer) {
+        try {
+          message = JSON.parse(this.decoder.decode(data));
+        } catch {
+          console.warn("[P2P] Invalid JSON payload", { bytes: data.byteLength });
+          return;
+        }
+      }
+      this.messageListeners.forEach((listener) => listener(message));
+    });
     connection.on("close", () => this.setStatus("closed"));
-    connection.on("error", () => this.setStatus("error"));
+    connection.on("error", (error) => {
+      if (connection.open && error.type === "message-too-big") {
+        console.warn("[P2P] Message exceeds channel size limit", { type: error.type });
+        return;
+      }
+      this.setStatus("error");
+    });
     peer.on("error", this.onPeerError);
     peer.on("disconnected", this.onPeerDisconnected);
   }
@@ -36,7 +55,19 @@ export class PeerTransport implements Transport {
   }
 
   send(message: unknown) {
-    if (this.status === "connected" && this.connection.open) this.connection.send(message);
+    if (this.status !== "connected" || !this.connection.open) return;
+    const isSnapshot = !!message && typeof message === "object" && "type" in message && message.type === "GAME_STATE";
+    let bytes: ArrayBuffer | undefined;
+    try {
+      if (this.connection.serialization === "binary") {
+        // Keep JSON semantics and Unicode while PeerJS splits the binary payload.
+        bytes = this.encoder.encode(JSON.stringify(message)).buffer;
+      }
+      this.connection.send(bytes ?? message);
+    } catch (error) {
+      if (!isSnapshot) throw error;
+      console.warn("[P2P] Could not send game snapshot", { bytes: bytes?.byteLength, error });
+    }
   }
 
   subscribe(listener: (message: unknown) => void) {
@@ -103,7 +134,7 @@ export async function connectToPeer(id: string, signal?: AbortSignal): Promise<{
   const { default: Peer } = await import("peerjs");
   const peer = new Peer({ debug: 1, config });
   await waitForPeer(peer, signal);
-  const connection = peer.connect(id, { reliable: true, serialization: "json" });
+  const connection = peer.connect(id, { reliable: true, serialization: "binary" });
   const transport = new PeerTransport(connection, peer);
   return { peer, transport };
 }

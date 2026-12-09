@@ -133,7 +133,8 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     const tick = (now: number) => {
       const elapsed = Math.min(.1, (now - previous) / 1000);
       previous = now;
-      if (!activeRef.current || !assetsReady) {
+      // Losing canvas focus releases inputs. Only local matches pause on blur.
+      if (!assetsReady || (mode === "local" && !activeRef.current)) {
         accumulator = 0;
         drawCanvas(canvasRef.current, viewRef.current);
         frame = requestAnimationFrame(tick);

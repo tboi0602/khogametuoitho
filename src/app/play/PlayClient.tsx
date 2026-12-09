@@ -336,7 +336,12 @@ export default function PlayClient() {
       const stopStatus = nextTransport.subscribeStatus((status) => {
         if (status === "connected") nextTransport.send({ type: "HELLO", protocol: PROTOCOL_VERSION, roomCode: code, payload: { name: playerName, gameId } });
         if (status === "error" || status === "closed") {
-          cleanup(); setError("Không kết nối được tới chủ phòng. Kiểm tra mã phòng và đảm bảo chủ phòng vẫn mở tab. Nếu mã đúng, hãy thử lại hoặc đổi mạng."); setScreen("error");
+          const inMatch = roomRef.current?.phase === "playing";
+          cleanup();
+          setError(inMatch
+            ? "Đã mất kết nối với chủ phòng giữa trận. Kiểm tra mạng và mở lại phòng để chơi tiếp."
+            : "Không kết nối được tới chủ phòng. Kiểm tra mã phòng và đảm bảo chủ phòng vẫn mở tab. Nếu mã đúng, hãy thử lại hoặc đổi mạng.");
+          setScreen("error");
         }
       });
       if (signal.aborted) stopStatus();
