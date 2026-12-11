@@ -20,6 +20,7 @@ export type CaroState = {
   phase: CaroPhase;
   winnerId: string | null;
   winningLine: string[];
+  lastMove: string | null;
   moveCount: number;
   round: number;
   winLength: number;

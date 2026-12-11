@@ -13,11 +13,18 @@ describe("caro rules", () => {
     expect(state.winnerId).toBe("a");
     expect(state.scores.a).toBe(1);
     expect(state.winningLine).toHaveLength(5);
+    expect(state.lastMove).toBe("4,0");
+    expect(caroRules.apply(state, "a", { type: "rematch" }, 0)).toBe(true);
+    expect(state.lastMove).toBeNull();
   });
   it("rejects occupied cells and out-of-turn actions", () => {
     const state = create();
     expect(caroRules.apply(state, "b", place(0, 0), 0)).toBe(false);
+    expect(state.lastMove).toBeNull();
     expect(caroRules.apply(state, "a", place(0, 0), 0)).toBe(true);
     expect(caroRules.apply(state, "b", place(0, 0), 0)).toBe(false);
+    expect(caroRules.getPlayerView(state, "b").lastMove).toBe("0,0");
+    expect(caroRules.apply(state, "b", place(-2, 1), 0)).toBe(true);
+    expect(caroRules.getPlayerView(state, "a").lastMove).toBe("-2,1");
   });
 });

@@ -23,6 +23,7 @@
 
 - Ba kiểu: WASD + Space; mũi tên + Enter (hoặc M); chuột (xe chạy theo con trỏ, click để bắn).
 - Online: mỗi người tự chọn trước khi tạo/vào phòng. Local: mỗi người một kiểu, chọn trùng sẽ hoán đổi.
+- Trong trận, mở **Cài đặt → Tùy chỉnh phím điều khiển** để đổi các phím tiến, lùi, xoay, bắn và kỹ năng. Phím được lưu theo trình duyệt và có thể khôi phục về mặc định.
 
 Input chỉ được chặn khi canvas đang focus. Mất focus sẽ nhả toàn bộ phím.
 Local tự tạm dừng khi mất focus; Esc để tạm dừng. Nhạc và âm thanh có nút bật/tắt riêng.
@@ -35,9 +36,9 @@ Lái qua ô vật phẩm để nhặt; phím bắn hiện tại dùng cho mọi 
 | --- | --- |
 | Laser | Tia tức thời theo đường ngắm nét đứt, nảy tường, tầm 700, có thể trúng chủ; 2 phát |
 | Shotgun | 20 viên tỏa rộng, sống 2,5 giây; 3 phát |
-| Liên thanh | Giữ cò để quay nòng 1 giây rồi xả 24 viên; nhả cò phải quay nòng lại |
+| Liên thanh | Nhấn cò bắn ngay nếu có thể, tối đa 24 viên trong 2,5 giây từ lúc nhấn. Nhả cò hoặc hết thời gian sẽ bỏ đạn còn lại, kể cả khi chưa bắn được viên nào |
 | Tự tìm | Bay 1,5 giây rồi tìm xe gần nhất, kể cả xe đã bắn; bẻ lái 2,8 rad/s; 2 quả |
-| Bom mảnh | Bấm bắn, nhả rồi bấm lại để nổ; chạm xe hoặc sau 4 giây cũng nổ thành 48 mảnh với góc và tốc độ khác nhau. Mảnh khựng 80–160 ms khi chạm mỗi tường rồi xuyên qua, giữ tốc độ tối thiểu 140 px/s và bay tới mép map thay vì hết hạn sau 2,5 giây. Vụ nổ rung nhẹ sân đấu 0,28 giây, tôn trọng chế độ giảm chuyển động |
+| Bom mảnh | Bấm bắn, nhả rồi bấm lại để nổ; chạm xe hoặc sau 4 giây cũng nổ thành 24 mảnh với góc và tốc độ khác nhau. Mảnh khựng 80–160 ms khi chạm mỗi tường rồi xuyên qua, giữ tốc độ tối thiểu 140 px/s và bay tới mép map thay vì hết hạn sau 2,5 giây. Vụ nổ rung nhẹ sân đấu 0,28 giây, tôn trọng chế độ giảm chuyển động |
 | Mìn | Đặt sau xe, ẩn sau 0,8 giây; giẫm lên hiện lại, di chuyển tiếp sẽ nổ; 3 quả |
 | Xuyên tường | Nạp 2 giây, khóa xe trong lúc nạp, bắn tia xuyên vách trong map và dừng ở biên ngoài; 1 phát |
 

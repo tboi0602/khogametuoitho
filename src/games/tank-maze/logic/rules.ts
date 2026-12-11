@@ -3,7 +3,7 @@ import { getGame } from "@/games/catalog";
 import { circleHitsWall, createMaze, seededRandom } from "./maze";
 import { DEATH_RAY_FLASH_SECONDS, LASER_FLASH_SECONDS } from "./laser";
 import { explode, stepMines } from "./explosives";
-import { fireSpecial, tankLocked } from "./special-weapons";
+import { endGatlingBurst, fireSpecial, stepGatlingTrigger, tankLocked } from "./special-weapons";
 import { WEAPON_AMMO, WEAPON_KINDS } from "./weapons";
 import { homingTarget, steerHoming } from "./homing";
 import { stepFragment } from "./fragments";
@@ -151,7 +151,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
     state.inputs[playerId] = action;
     return true;
   },
-  step(state, dt) {
+  step(state, dt, nowMs) {
     state.lasers = state.lasers.map((beam) => ({ ...beam, age: beam.age + dt })).filter((beam) => beam.age < (beam.kind === "deathray" ? DEATH_RAY_FLASH_SECONDS : LASER_FLASH_SECONDS));
     state.blasts = state.blasts.map((blast) => ({ ...blast, age: blast.age + dt })).filter((blast) => blast.age < .6);
     if (state.phase === "round-end") {
@@ -225,6 +225,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
         tank.charge = 0;
         state.pickups = state.pickups.filter((item) => item.id !== pickup.id);
       }
+      if (!stepGatlingTrigger(tank, input.fire, pressed, nowMs)) continue;
       if (hasSanjiSkill(tank) && tank.skillTime > 0) {
         if (input.fire && tank.cooldown <= 0) {
           const origin = { x: tank.x, y: tank.y };
@@ -240,15 +241,6 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       const activeBullets = state.bullets.filter((bullet) => bullet.ownerId === tank.playerId && !bullet.fragment).length;
       const kind = tank.weapon;
       if (fireSpecial(state, tank, input, pressed, dt, eliminated)) continue;
-      if (kind === "gatling") {
-        if (!input.fire) { if (tank.charge === -1) { tank.weapon = null; tank.ammo = 0; } tank.charge = 0; continue; }
-        if (tank.charge === 0) tank.charge = 1;
-        if (tank.charge > 0) {
-          tank.charge -= dt;
-          if (tank.charge > 0) continue;
-          tank.charge = -1;
-        }
-      }
       const limit = kind === "gatling" ? 30 : kind === "shotgun" ? 60 : MAX_BULLETS;
       if (input.fire && tank.cooldown <= 0 && activeBullets < limit) {
         if (kind === "teleport") {
@@ -281,7 +273,10 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
         }
         if (fired) {
           tank.cooldown = kind === "gatling" ? .09 : kind === "shotgun" ? .65 : kind ? .6 : COOLDOWN;
-          if (kind && --tank.ammo <= 0) { tank.weapon = null; tank.charge = 0; }
+          if (kind && --tank.ammo <= 0) {
+            if (kind === "gatling") endGatlingBurst(tank, true);
+            else { tank.weapon = null; tank.charge = 0; }
+          }
         }
       }
     }

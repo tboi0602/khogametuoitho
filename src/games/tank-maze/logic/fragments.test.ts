@@ -29,7 +29,7 @@ describe("bomb fragments", () => {
     a.maze.walls = []; b.maze.walls = [];
     explode(a, "p0", 200, 200); explode(b, "p0", 200, 200);
     expect(a.bullets).toEqual(b.bullets);
-    expect(a.bullets).toHaveLength(48);
+    expect(a.bullets).toHaveLength(24);
     const speeds = a.bullets.map((bullet) => Math.hypot(bullet.vx, bullet.vy));
     expect(Math.max(...speeds) - Math.min(...speeds)).toBeGreaterThan(100);
     const angles = a.bullets.map((bullet) => Math.atan2(bullet.vy, bullet.vx)).sort((a, b) => a - b);

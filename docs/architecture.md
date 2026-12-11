@@ -25,6 +25,8 @@
 
 ## Authority
 
+Tiến Lên dùng sảnh P2P và runtime theo lượt chung. Runtime chủ phòng gửi riêng bài cho từng ghế. Sau một ván, chủ phòng có thể chia lại bài cho những người còn kết nối ngay trong phòng. Xem [quy ước tính điểm](games/tien-len.md).
+
 Ở local, một runtime điều khiển mọi người chơi trên máy. Ở online, host chạy rules 60 Hz, nhận input mọi guest (host gắn `senderId` theo kết nối) và gửi view theo nhịp do client điều phối (thường 20 Hz; Block Duel dùng 10 Hz khi có 5–10 người). Guest không tự quyết định va chạm, điểm hoặc kết quả.
 
 ## Vòng đời
@@ -32,6 +34,8 @@
 Mỗi phiên giữ Peer, Transport, subscription và game loop trong phạm vi component. Khi rời phiên, app hủy RAF, listener bàn phím, ResizeObserver, subscription, DataConnection và Peer. `close()` có thể gọi lặp mà không tạo phiên mới.
 
 ## Tổ chức file theo trách nhiệm
+
+Với Caro, `client/rendering/draw-board.ts` vẽ bàn, nước vừa đi và đường thắng từ snapshot. Luật vẫn quản lý nước vừa đi trong `logic/`.
 
 Đây là cấu trúc mục tiêu cho mã mới hoặc phần được refactor, không phải mô tả rằng mọi file hiện tại đã được chuyển. Chỉ tạo nhánh có chức năng thực tế.
 

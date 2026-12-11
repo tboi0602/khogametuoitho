@@ -127,7 +127,6 @@ describe("Tank Maze", () => {
     expect(tank.weapon).toBe(kind);
     expect(state.pickups).toHaveLength(1);
     tank.ammo = 1;
-    if (kind === "gatling") tank.charge = -1;
     tankMazeRules.apply(state, tank.playerId, { seq: 1, forward: false, backward: false, turnLeft: false, turnRight: false, fire: true }, 0);
     tankMazeRules.step(state, 1 / 60, 16);
     expect(state.bullets).toHaveLength(kind === "laser" ? 0 : kind === "shotgun" ? 20 : 1);

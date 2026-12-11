@@ -5,6 +5,7 @@ export type RuleField = {
   | { type: "number"; min: number; max: number; step: number; unit?: string; unlimited?: string }
   | { type: "choice"; choices: readonly { value: string; label: string }[] }
   | { type: "multi"; choices: readonly { value: string; label: string }[] }
+  | { type: "order"; choices: readonly { value: string; label: string }[] }
 );
 export type RulesSchema = {
   fields: readonly RuleField[];

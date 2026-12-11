@@ -33,8 +33,9 @@ describe("classic special weapons", () => {
 
   it("ends the single gatling burst when released after firing", () => {
     const { state, step } = setup("gatling");
-    step({ fire: true }, 62);
-    expect(state.tanks[0].ammo).toBeGreaterThan(0);
+    step({ fire: true });
+    expect(state.bullets[0].kind).toBe("gatling");
+    expect(state.tanks[0].ammo).toBe(23);
     step();
     expect(state.tanks[0].weapon).toBeNull();
     expect(state.tanks[0].ammo).toBe(0);
@@ -47,7 +48,7 @@ describe("classic special weapons", () => {
     expect(state.tanks[0].ammo).toBe(0);
     step(); step({ fire: true });
     expect(state.bullets.filter((bullet) => !bullet.fragment)).toHaveLength(0);
-    expect(state.bullets.filter((bullet) => bullet.fragment)).toHaveLength(48);
+    expect(state.bullets.filter((bullet) => bullet.fragment)).toHaveLength(24);
     expect(state.blasts).toHaveLength(1);
     expect(state.tanks[0].weapon).toBeNull();
     expect(new Set(state.bullets.map((bullet) => Math.hypot(bullet.vx, bullet.vy).toFixed(3))).size).toBeGreaterThan(15);
@@ -103,16 +104,18 @@ describe("classic special weapons", () => {
     expect(state.tanks[1].alive).toBe(true);
   });
 
-  it("spins up the gatling before firing and resets spin when released", () => {
+  it("expires gatling ammo from the initial press even when cooldown blocks every shot", () => {
     const { state, step } = setup("gatling");
-    step({ fire: true }, 30);
+    state.tanks[0].cooldown = 3;
+    step({ fire: true }, 151);
     expect(state.bullets).toHaveLength(0);
-    expect(state.tanks[0].charge).toBeGreaterThan(0);
+    expect(state.tanks[0].weapon).toBeNull();
+    expect(state.tanks[0].ammo).toBe(0);
+    step({ fire: true }, 40);
+    expect(state.bullets).toHaveLength(0);
     step();
-    expect(state.tanks[0].charge).toBe(0);
-    step({ fire: true }, 62);
-    expect(state.bullets.length).toBeGreaterThan(0);
-    expect(state.tanks[0].ammo).toBeLessThan(24);
+    step({ fire: true });
+    expect(state.bullets[0].kind).toBeUndefined();
   });
 
   it("cleans up mines, missiles, charges and blasts on a new round", () => {

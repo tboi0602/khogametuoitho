@@ -8,7 +8,33 @@ import type { Tank, TankInput, TankMazeState } from "./types";
 export const NUCLEAR_BLAST_RADIUS = 52;
 export const NUCLEAR_CORE_RADIUS = 30;
 export const NUCLEAR_FUSE_SECONDS = 1.2;
+export const GATLING_BURST_SECONDS = 2.5;
 
+export function endGatlingBurst(tank: Tank, held: boolean) {
+  tank.weapon = null;
+  tank.ammo = 0;
+  tank.gatlingUntilMs = undefined;
+  tank.gatlingNeedsRelease = held;
+}
+
+export function stepGatlingTrigger(tank: Tank, fire: boolean, pressed: boolean, nowMs: number) {
+  if (tank.gatlingNeedsRelease) {
+    if (fire) return false;
+    tank.gatlingNeedsRelease = false;
+  }
+  if (tank.weapon !== "gatling") return true;
+  if (!fire) {
+    if (tank.gatlingUntilMs !== undefined) endGatlingBurst(tank, false);
+    return false;
+  }
+  if (pressed) tank.gatlingUntilMs = nowMs + GATLING_BURST_SECONDS * 1000;
+  if (tank.gatlingUntilMs === undefined) return false;
+  if (nowMs >= tank.gatlingUntilMs) {
+    endGatlingBurst(tank, true);
+    return false;
+  }
+  return true;
+}
 
 export function tankLocked(tank: Tank) {
   return tank.weapon === "deathray" && tank.charge > 0;

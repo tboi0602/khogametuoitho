@@ -13,6 +13,21 @@ export default function RoomRulesEditor({ schema, value, onChange, readOnly = fa
     {schema.fields.map((field) => {
       if (field.enabledWhen && rules[field.enabledWhen.key] !== field.enabledWhen.value) return null;
       const inputId = `${id}-${field.key}`;
+      if (field.type === "order") {
+        const order = rules[field.key] as string[];
+        return <div className="field" key={field.key}><span id={inputId}>{field.label}</span>
+          <ol aria-labelledby={inputId}>{order.map((item, index) => {
+            const label = field.choices.find((choice) => choice.value === item)?.label ?? item;
+            return <li key={item}>{label}{!readOnly && index > 0 && <>
+              {" "}<button type="button" className="text-button" aria-label={`Tăng ưu tiên ${label}`} onClick={() => {
+                const next = [...order];
+                [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                update(field.key, next);
+              }}>↑</button>
+            </>}</li>;
+          })}</ol>
+        </div>;
+      }
       if (field.type === "multi") {
         const selected = rules[field.key] as string[];
         return <details key={field.key}><summary>{field.label} · {selected.length}/{field.choices.length}</summary>{field.choices.map((choice) => <label className="rule-checkbox" key={choice.value}><input type="checkbox" checked={selected.includes(choice.value)} onChange={(e) => update(field.key, e.target.checked ? [...selected, choice.value] : selected.filter((v) => v !== choice.value))} /> {choice.label}</label>)}</details>;

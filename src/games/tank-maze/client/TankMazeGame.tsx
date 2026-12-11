@@ -18,8 +18,16 @@ import { NetworkPing } from "@/components/NetworkPing";
 import { TankAudio } from "./audio";
 import { createSnapshotInterpolator } from "./snapshot-interpolation";
 import { RoundNotice } from "./components/RoundNotice";
-import { CONTROL_KEYS, CONTROL_SCHEMES, schemeInput, type ControlScheme } from "./controls";
+import { controlHelpFor, DEFAULT_KEY_BINDINGS, parseKeyBindings, schemeInput, type ControlScheme, type KeyBindings } from "./controls";
+import { KeyBindingsEditor } from "./components/KeyBindingsEditor";
 import type { TankInput, TankMazeView } from "../logic/types";
+
+const KEY_BINDINGS_STORAGE = "kgt:tank-maze:keys:v1";
+
+function loadKeyBindings(): KeyBindings {
+  try { return parseKeyBindings(JSON.parse(localStorage.getItem(KEY_BINDINGS_STORAGE) ?? "null")); }
+  catch { return DEFAULT_KEY_BINDINGS; }
+}
 
 function drawCanvas(canvas: HTMLCanvasElement | null, currentView: TankMazeView | null, animate = false) {
   if (!canvas || !currentView) return;
@@ -37,6 +45,9 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
   useEffect(() => { matchEndRef.current = onMatchEnd; }, [onMatchEnd]);
   // Local: one scheme per player. Online: [own scheme].
   const controls = useMemo<ControlScheme[]>(() => mode === "local" ? options.local : [options.online], [mode, options]);
+  const [keyBindings, setKeyBindings] = useState(loadKeyBindings);
+  // Input loops read new bindings without recreating the match runtime.
+  const keyBindingsRef = useRef(keyBindings);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dispatchRef = useRef<((action: TankInput) => void) | null>(null);
@@ -146,7 +157,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
         const controlled = mode === "local" ? players : players.filter((player) => player.id === playerId);
         controlled.forEach((player, index) => {
           const tank = state.tanks.find((item) => item.playerId === player.id);
-          runtime.dispatch(schemeInput(controls[index] ?? "wasd", keysRef.current, tank, mouseRef.current, ++sequenceRef.current), player.id, now);
+          runtime.dispatch(schemeInput(controls[index] ?? "wasd", keysRef.current, tank, mouseRef.current, ++sequenceRef.current, keyBindingsRef.current), player.id, now);
         });
         if (mode === "host" && state.phase === "round-end" && state.nextRoundIn <= 1 / 60 && roundPlayersRef.current) {
           const nextPlayers = roundPlayersRef.current();
@@ -184,7 +195,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     if (mode !== "guest" || !transport) return;
     const send = () => {
       const tank = viewRef.current?.tanks.find((item) => item.playerId === playerId);
-      const input = schemeInput(controls[0] ?? "wasd", keysRef.current, tank, mouseRef.current, ++sequenceRef.current);
+      const input = schemeInput(controls[0] ?? "wasd", keysRef.current, tank, mouseRef.current, ++sequenceRef.current, keyBindingsRef.current);
       dispatchRef.current?.(input);
     };
     sendGuestInputRef.current = send;
@@ -218,8 +229,13 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
         releaseControls();
         return;
       }
-      if (!focused || event.repeat && event.code === "Space") return;
-      if (CONTROL_KEYS.includes(event.code)) { event.preventDefault(); const changed = !keysRef.current.has(event.code); keysRef.current.add(event.code); if (changed) sendGuestInputRef.current?.(); }
+      if (!focused || event.altKey || event.ctrlKey || event.metaKey) return;
+      const bound = controls.some((scheme) => scheme !== "mouse" && Object.values(keyBindingsRef.current[scheme]).includes(event.code));
+      if (!bound) return;
+      event.preventDefault();
+      if (event.repeat || keysRef.current.has(event.code)) return;
+      keysRef.current.add(event.code);
+      sendGuestInputRef.current?.();
     };
     const up = (event: KeyboardEvent) => { if (keysRef.current.delete(event.code)) sendGuestInputRef.current?.(); };
     const pointerUp = () => { if (keysRef.current.delete("Mouse0") || keysRef.current.delete("Mouse2")) sendGuestInputRef.current?.(); };
@@ -237,14 +253,21 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     window.addEventListener("blur", release);
     document.addEventListener("visibilitychange", visibility);
     return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("pointerup", pointerUp); window.removeEventListener("blur", release); document.removeEventListener("visibilitychange", visibility); };
-  }, [focused, mode, releaseControls]);
+  }, [controls, focused, mode, releaseControls]);
+
+  const updateKeyBindings = (next: KeyBindings) => {
+    keysRef.current.clear();
+    keyBindingsRef.current = next;
+    setKeyBindings(next);
+    try { localStorage.setItem(KEY_BINDINGS_STORAGE, JSON.stringify(next)); } catch { /* Storage unavailable. */ }
+  };
 
   const weaponIcons = { laser: Lightning, shotgun: Crosshair, gatling: ListBullets, homing: Rocket, frag: Bomb, mine: StarFour, deathray: Lightning, teleport: ArrowsOut, ricochet: Crosshair, cloaked: StarFour, nuclear: Bomb };
   const visiblePlayers = view?.tanks.map(({ playerId: id, name, seat }) => ({ id, name, seat })) ?? players;
   const pingPeerKey = visiblePlayers.filter((player) => player.id !== playerId).map((player) => player.id).join("|");
   const pingPeers = useMemo(() => pingPeerKey ? pingPeerKey.split("|") : [], [pingPeerKey]);
   const usesMouse = controls.includes("mouse");
-  const controlHelp = (mode === "local" ? players : players.filter((player) => player.id === playerId)).map((player, index) => ({ player, scheme: CONTROL_SCHEMES[controls[index] ?? "wasd"] }));
+  const controlHelp = (mode === "local" ? players : players.filter((player) => player.id === playerId)).map((player, index) => ({ player, scheme: controlHelpFor(controls[index] ?? "wasd", keyBindings) }));
   const winner = visiblePlayers.find((player) => player.id === view?.result?.standings.find((item) => item.rank === 1)?.playerId);
   return (
     <section className="game-stage tank-stage" ref={stageRef}>
@@ -299,6 +322,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
         <header><h2>Cài đặt trận</h2><button autoFocus onClick={() => settingsRef.current?.close()} aria-label="Đóng cài đặt">✕</button></header>
         <label>Âm thanh hiệu ứng <output>{volume}%</output><input type="range" min="0" max="100" value={volume} onChange={(event) => { const value = Number(event.target.value); setVolume(value); audioRef.current?.unlock(); audioRef.current?.setVolume(value / 100); }} /></label>
         <label>Nhạc nền <output>{musicVolume}%</output><input type="range" min="0" max="100" value={musicVolume} onChange={(event) => { const value = Number(event.target.value); setMusicVolume(value); audioRef.current?.unlock(); audioRef.current?.setMusicVolume(value / 100); }} /></label>
+        <KeyBindingsEditor schemes={mode === "local" ? controls.slice(0, players.length) : controls} bindings={keyBindings} onChange={updateKeyBindings} />
         <details><summary>Hướng dẫn điều khiển & vũ khí</summary>
           {controlHelp.map(({ player, scheme }) => <p key={player.id}><b>{player.name}</b>: <kbd>{scheme.move}</kbd> di chuyển · <kbd>{scheme.fire}</kbd> bắn · <kbd>{scheme.skill}</kbd> skill</p>)}
           <p>Lái xe qua hộp để nhặt vũ khí. Hết đạn, nòng xe trở về đạn thường.</p>

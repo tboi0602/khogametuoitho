@@ -8,7 +8,7 @@ function setup(weapon: WeaponKind | null) {
   const state = tankMazeRules.create({ matchId: "wall", players: [0, 1, 2].map((seat) => ({ id: `p${seat}`, name: `P${seat}`, seat })), settings: { seed: 2, roundSeconds: 90 }, random: Math.random });
   state.maze = createMaze(2, 10, 8); state.maze.walls = state.maze.walls.slice(0, 4);
   state.maze.walls.push({ x: 119, y: 50, width: 3, height: 100 });
-  Object.assign(state.tanks[0], { x: 100, y: 100, angle: 0, weapon, ammo: 3, charge: weapon === "gatling" ? -1 : 0, cooldown: 0 });
+  Object.assign(state.tanks[0], { x: 100, y: 100, angle: 0, weapon, ammo: 3, cooldown: 0 });
   Object.assign(state.tanks[1], { x: 400, y: 100 });
   Object.assign(state.tanks[2], { x: 600, y: 500 });
   state.pickupTimer = 100;

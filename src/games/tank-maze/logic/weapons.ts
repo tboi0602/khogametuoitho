@@ -3,7 +3,7 @@ import type { WeaponKind } from "./types";
 export const WEAPONS: Record<WeaponKind, { name: string; color: string; description: string }> = {
   laser: { name: "Laser", color: "#863bc4", description: "Tia tức thời theo nét ngắm, nảy tường · 1 phát" },
   shotgun: { name: "Shotgun", color: "#a35b10", description: "20 viên tỏa rộng, tầm ngắn · 1 phát" },
-  gatling: { name: "Liên thanh", color: "#1369a3", description: "Giữ phím để quay nòng 1 giây rồi xả đạn · 1 lượt xả, tối đa 24 viên" },
+  gatling: { name: "Liên thanh", color: "#1369a3", description: "Bắn ngay khi nhấn cò. Một loạt tối đa 24 viên trong 2,5 giây từ lúc nhấn. Nhả cò kết thúc loạt." },
   homing: { name: "Tên lửa", color: "#6f777d", description: "Khóa xe trong bán kính 300 px sau 1,5 giây, có thể đuổi cả bạn · 1 quả" },
   frag: { name: "Bom mảnh", color: "#8b6039", description: "Bấm để bắn bom, nhả rồi bấm lại để nổ thành mảnh · 1 quả" },
   mine: { name: "Mìn", color: "#686844", description: "Đặt sau xe, tự ẩn; giẫm lên sẽ lộ và nổ khi xe di chuyển tiếp · 1 quả" },

@@ -20,6 +20,10 @@ export type RoomState = {
   rulesConfig?: unknown;
 };
 
+export function roomPlayers(members: readonly RoomMember[]): Player[] {
+  return members.map(({ id, name, seat, character }) => ({ id, name, seat, character }));
+}
+
 export function randomId(prefix: string) {
   return `${prefix}-${crypto.randomUUID()}`;
 }
@@ -45,6 +49,13 @@ export function canStartRoom(room: RoomState) {
     Number.isInteger(room.maxPlayers) && room.maxPlayers >= room.minPlayers &&
     room.members.length >= room.minPlayers && room.members.length <= room.maxPlayers &&
     room.members.every((member) => member.ready && member.connected);
+}
+
+export function getRematchRoom(room: RoomState): RoomState | null {
+  if (room.phase !== "playing") return null;
+  const members = room.members.filter(({ connected }) => connected);
+  if (members.length < room.minPlayers || members.length > room.maxPlayers || !members.some(({ host }) => host)) return null;
+  return { ...room, members };
 }
 
 export function setReady(room: RoomState, playerId: string, ready: boolean): RoomState {

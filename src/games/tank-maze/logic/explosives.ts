@@ -7,7 +7,8 @@ export function explode(state: TankMazeState, ownerId: string, x: number, y: num
   state.blasts.push({ id: state.nextBulletId++, ownerId, x, y, age: 0, fragments });
   if (!fragments) return;
   const random = seededRandom(state.settings.seed + state.round * 7919 + state.nextBulletId * 101);
-  for (let index = 0; index < 48; index += 1) {
+  const fragmentCount = sourceWeapon === "mine" ? 48 : 24;
+  for (let index = 0; index < fragmentCount; index += 1) {
     const angle = random() * Math.PI * 2;
     const speed = 140 + random() ** 1.4 * 240;
     let px = x + Math.cos(angle) * 7;

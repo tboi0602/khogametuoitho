@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keyboardInput, mouseInput, schemeInput } from "./controls";
+import { changeKeyBinding, DEFAULT_KEY_BINDINGS, keyboardInput, mouseInput, parseKeyBindings, schemeInput } from "./controls";
 import { tankMazeRules } from "../logic/rules";
 
 describe("AZ controls", () => {
@@ -18,5 +18,15 @@ describe("AZ controls", () => {
     expect(mouseInput(tank, { x: 100, y: 200 }, false, 2)).toMatchObject({ forward: false, turnRight: true });
     expect(mouseInput(tank, { x: 100, y: 100 }, false, 3)).toMatchObject({ forward: false, turnLeft: false, turnRight: false });
     expect(mouseInput(tank, null, false, 4)).toMatchObject({ forward: false, fire: false });
+  });
+
+  it("applies a saved key override and rejects conflicts between local profiles", () => {
+    const change = changeKeyBinding(DEFAULT_KEY_BINDINGS, "wasd", "fire", "KeyJ");
+    expect(change.bindings).toBeDefined();
+    const saved = parseKeyBindings(JSON.parse(JSON.stringify(change.bindings)));
+    expect(keyboardInput(new Set(["KeyJ"]), "wasd", 1, saved).fire).toBe(true);
+    expect(keyboardInput(new Set(["Space"]), "wasd", 2, saved).fire).toBe(false);
+    expect(changeKeyBinding(saved, "arrows", "skill", "KeyJ").error).toContain("đã được dùng");
+    expect(changeKeyBinding(saved, "wasd", "fire", "Escape").error).toBeDefined();
   });
 });

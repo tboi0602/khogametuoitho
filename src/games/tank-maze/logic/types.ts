@@ -36,6 +36,8 @@ export type Tank = {
   cooldown: number;
   triggerHeld: boolean;
   charge: number;
+  gatlingUntilMs?: number;
+  gatlingNeedsRelease?: boolean;
   skillCooldown: number;
   skillTime: number;
   skillTriggerHeld: boolean;

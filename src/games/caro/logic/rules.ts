@@ -31,7 +31,7 @@ export const caroRules: GameRules<CaroState, CaroAction, CaroView, CaroOptions> 
     const selected = players.slice(0, 2);
     const scores: Record<string, number> = {};
     selected.forEach((player) => { scores[player.id] = 0; });
-    return { matchId, players: selected, board: {}, currentPlayerId: selected[0]?.id ?? "", scores, phase: "playing", winnerId: null, winningLine: [], moveCount: 0, round: 1, winLength: Math.max(3, Math.min(10, Math.floor(settings.winLength || 5))) };
+    return { matchId, players: selected, board: {}, currentPlayerId: selected[0]?.id ?? "", scores, phase: "playing", winnerId: null, winningLine: [], lastMove: null, moveCount: 0, round: 1, winLength: Math.max(3, Math.min(10, Math.floor(settings.winLength || 5))) };
   },
   parseAction(raw) {
     if (!raw || typeof raw !== "object") return null;
@@ -49,6 +49,7 @@ export const caroRules: GameRules<CaroState, CaroAction, CaroView, CaroOptions> 
       state.phase = "playing";
       state.winnerId = null;
       state.winningLine = [];
+      state.lastMove = null;
       state.moveCount = 0;
       state.round += 1;
       state.currentPlayerId = state.players[0]?.id ?? playerId;
@@ -59,6 +60,7 @@ export const caroRules: GameRules<CaroState, CaroAction, CaroView, CaroOptions> 
     if (state.board[key]) return false;
     const mark = state.players.findIndex((player) => player.id === playerId) === 0 ? "x" : "o";
     state.board[key] = mark;
+    state.lastMove = key;
     state.moveCount += 1;
     const winningDirection = DIRECTIONS.find(([dx, dy]) => lineLength(state, action.x, action.y, dx, dy, mark) >= state.winLength);
     if (winningDirection) {

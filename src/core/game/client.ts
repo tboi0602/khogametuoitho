@@ -21,6 +21,8 @@ export type GameViewProps<O> = {
   /** Authority-only roster observation, without subscribing to lobby protocol. */
   getConnectedPlayers?: () => Player[];
   onMatchEnd?: () => void;
+  /** Host only. Returns false when there are too few connected players. */
+  onNextRound?: () => boolean;
 };
 
 // Game-specific pre-match settings shown in the shared lobby (controls, difficulty...).
@@ -45,6 +47,8 @@ export type GamePreMatchProps<O> = {
 // What every game folder default-exports from its index.ts for the /play lobby.
 export type GameClientModule<O = unknown> = {
   supportsRoundQueue?: boolean;
+  /** Reuse the current P2P room for a new match without another ready check. */
+  supportsInPlaceRematch?: boolean;
   defaultOptions: O;
   Options?: ComponentType<GameOptionsProps<O>>;
   PreMatch?: ComponentType<GamePreMatchProps<O>>;

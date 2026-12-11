@@ -123,7 +123,7 @@ export class TankAudio {
   private loadSamples(context: AudioContext) {
     const controller = new AbortController();
     this.sampleLoad = controller;
-    const files = new Set([...Object.values(ORIGINAL_SOUNDS), "soundGatlingMotorStart.mp3", "soundGatlingMotorStop.mp3", "explosion4.mp3", "explosion5.mp3"]);
+    const files = new Set([...Object.values(ORIGINAL_SOUNDS), "explosion4.mp3", "explosion5.mp3"]);
     for (const file of files) {
       void fetch(`/games/tank-maze/audio/${file}`, { signal: controller.signal })
         .then((response) => { if (!response.ok) throw new Error("Audio unavailable"); return response.arrayBuffer(); })
@@ -210,8 +210,6 @@ export class TankAudio {
       const old = this.previous?.tanks.find((item) => item.playerId === tank.playerId);
       return tank.alive && old && (Math.hypot(tank.x - old.x, tank.y - old.y) > .1 || Math.abs(tank.angle - old.angle) > .002);
     });
-    const motorStarting = next.tanks.some((tank) => tank.weapon === "gatling" && tank.charge > 0 && (this.previous?.tanks.find((old) => old.playerId === tank.playerId)?.charge ?? 0) <= 0);
-    const motorStopping = this.previous?.tanks.some((old) => old.weapon === "gatling" && old.charge !== 0 && !next.tanks.some((tank) => tank.playerId === old.playerId && tank.weapon === "gatling" && tank.charge !== 0));
     this.previous = next;
     this.setActive(audible && !view.result);
     if (this.context && this.engineGain && this.engine) {
@@ -221,9 +219,7 @@ export class TankAudio {
       this.engine.frequency.setTargetAtTime(driving ? 64 : 42, this.context.currentTime, .08);
     }
     if (!audible || this.muted || this.context?.state !== "running") return;
-    if (motorStarting) this.sample("soundGatlingMotorStart.mp3", .45);
-    if (motorStopping) this.sample("soundGatlingMotorStop.mp3", .4);
-    for (const sound of sounds) if (sound !== "charge" || !motorStarting) this.play(sound);
+    for (const sound of sounds) this.play(sound);
   }
 
   private tone(from: number, to: number, duration: number, volume: number, delay = 0, type: OscillatorType = "sine", destination = this.master!) {
