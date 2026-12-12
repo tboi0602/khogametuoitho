@@ -1,0 +1,24 @@
+.screen { max-width: 1040px; margin: auto; padding: 12px; }
+.game { display: block; width: 100%; aspect-ratio: 4/3; border: 0; background: #111; }
+.bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bar button { padding: 8px 12px; gap: 7px; }
+.summary { margin-right: auto; }
+.panel {
+  position: absolute; z-index: 2; right: 0; top: calc(100% + 10px);
+  width: min(300px, 90vw); display: grid; gap: 16px; padding: 18px;
+  background: var(--surface); color: var(--ink); border: 2px solid var(--line);
+  border-radius: 14px; box-shadow: 4px 4px var(--line);
+}
+.panel span { display: flex; justify-content: space-between; }
+.panel input { width: 100%; margin: 10px 0 0; cursor: pointer; accent-color: var(--blue); }
+.screen[data-full="true"] {
+  position: fixed; inset: 0; z-index: 999; width: 100%; max-width: none;
+  height: 100%; padding: 0; background: #111;
+}
+.screen[data-full="true"] .game { height: 100%; }
+.screen[data-full="true"] .bar { position: absolute; top: 10px; right: 10px; z-index: 1; }
+.screen[data-full="true"] .bar:not(:hover):not(:focus-within):not(:has(.panel)) { opacity: .4; }
+@media (max-width: 630px) {
+  .summary { order: 4; width: 100%; }
+  .bar button { padding: 6px 8px; font-size: 14px; }
+}

@@ -1,0 +1,3067 @@
+<fighter_config>
+  <fighter id="naruto_first" name="" comic_type="1">
+    <file url="assets/fighter/naruto_first.swf" startFrame="1" />
+    <face url="assets/face/naruto_first.png" big_url="assets/face/naruto_first_b.png" bar_url="assets/face/naruto_first_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto" name="" comic_type="1">
+    <file url="assets/fighter/naruto6.swf" startFrame="1" />
+    <face url="assets/face/naruto.png" big_url="assets/face/naruto_b.png" bar_url="assets/face/naruto_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/minren.mp3" rate="0" />
+  </fighter>
+  <fighter id="NarutoShippuuden" name="" comic_type="1">
+    <file url="assets/fighter/NarutoShippuuden.swf" startFrame="1" />
+    <face url="assets/face/NarutoShippuuden.png" big_url="assets/face/NarutoShippuuden_b.png" bar_url="assets/face/NarutoShippuuden_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="nlt" name="" comic_type="1">
+    <file url="assets/fighter/nlt.swf" startFrame="1" />
+    <face url="assets/face/nlt.png" big_url="assets/face/nlt_b.png" bar_url="assets/face/nlt_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_yw" name="" comic_type="1">
+    <file url="assets/fighter/naruto6.swf" startFrame="2" />
+    <face url="assets/face/naruto_yw.png" big_url="assets/face/naruto_yw_b.png" bar_url="assets/face/naruto_yw_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Monster.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_sw" name="" comic_type="1">
+    <file url="assets/fighter/naruto6.swf" startFrame="3" />
+    <face url="assets/face/naruto_sw.png" big_url="assets/face/naruto_sw_b.png" bar_url="assets/face/naruto_sw_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Monster.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_lw" name="" comic_type="1">
+    <file url="assets/fighter/naruto6.swf" startFrame="4" />
+    <face url="assets/face/naruto_lw.png" big_url="assets/face/naruto_lw_b.png" bar_url="assets/face/naruto_lw_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Monster.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_xianren" name="" comic_type="1">
+    <file url="assets/fighter/naruto_xr.swf" startFrame="1" />
+    <face url="assets/face/naruto_xr.png" big_url="assets/face/naruto_xr_b.png" bar_url="assets/face/naruto_xr_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/minren.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_xianren2" name="" comic_type="1">
+    <file url="assets/fighter/naruto_xr2.swf" startFrame="1" />
+    <face url="assets/face/naruto_xr2.png" big_url="assets/face/naruto_xr2_b.png" bar_url="assets/face/naruto_xr2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/minren.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_sannin" name="" comic_type="1">
+    <file url="assets/fighter/naruto_sennin.swf" startFrame="1" />
+    <face url="assets/face/naruto_sannin.png" big_url="assets/face/naruto_sannin_b.png" bar_url="assets/face/naruto_sannin_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_gold" name="" comic_type="1">
+    <file url="assets/fighter/naruto_xr.swf" startFrame="2" />
+    <face url="assets/face/naruto_gold.png" big_url="assets/face/naruto_gold_b.png" bar_url="assets/face/naruto_hj_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Naruto Shippuden.mp3" rate="0" />
+  </fighter>
+  <fighter id="kcm" name="" comic_type="1">
+    <file url="assets/fighter/kcm.swf" startFrame="1" />
+    <face url="assets/face/kcm.png" big_url="assets/face/kcm_b.png" bar_url="assets/face/kcm_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="newnarkcm" name="" comic_type="1">
+    <file url="assets/fighter/newnarkcm.swf" startFrame="1" />
+    <face url="assets/face/newnarkcm.png" big_url="assets/face/newnarkcm_b.png" bar_url="assets/face/newnarkcm_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="nlt_x" name="" comic_type="1">
+    <file url="assets/fighter/nlt.swf" startFrame="2" />
+    <face url="assets/face/nlt_x.png" big_url="assets/face/nlt_x_b.png" bar_url="assets/face/nlt_x_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto233" name="" comic_type="1">
+    <file url="assets/fighter/naruto6.swf" startFrame="5" />
+    <face url="assets/face/naruto2.png" big_url="assets/face/naruto2_b.png" bar_url="assets/face/naruto2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Naruto Shippuden.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_ww" name="" comic_type="1">
+    <file url="assets/fighter/naruto_ww.swf" startFrame="1" />
+    <face url="assets/face/naruto_ww.png" big_url="assets/face/naruto_ww_b.png" bar_url="assets/face/naruto_ww_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Hibiki Kenzan.mp3" rate="0" />
+  </fighter>
+  <fighter id="xiouluo" name="" comic_type="1">
+    <file url="assets/fighter/axiouluo.swf" startFrame="1" />
+    <face url="assets/face/xiouluo.png" big_url="assets/face/xiouluo_b.png" bar_url="assets/face/xiouluo_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Naruto Shippuden.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_ashura" name="" comic_type="1">
+    <file url="assets/fighter/naruto_ashura.swf" startFrame="1" />
+    <face url="assets/face/naruto_ashura.png" big_url="assets/face/naruto_ashura_b.png" bar_url="assets/face/naruto_ashura_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sixthpath" name="" comic_type="1">
+    <file url="assets/fighter/sixthpath.swf" startFrame="1" />
+    <face url="assets/face/sixthpath.png" big_url="assets/face/sixthpath_b.png" bar_url="assets/face/sixthpath_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_last" name="" comic_type="1">
+    <file url="assets/fighter/naruto_last.swf" startFrame="1" />
+    <face url="assets/face/naruto_last.png" big_url="assets/face/naruto_last_b.png" bar_url="assets/face/naruto_last_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto_qd" name="" comic_type="1">
+    <file url="assets/fighter/naruto_qd.swf" startFrame="1" />
+    <face url="assets/face/naruto_qd.png" big_url="assets/face/naruto_qd_b.png" bar_url="assets/face/naruto_qd_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto7" name="" comic_type="1">
+    <file url="assets/fighter/naruto7th.swf" startFrame="1" />
+    <face url="assets/face/naruto7.png" big_url="assets/face/naruto7_b.png" bar_url="assets/face/naruto7_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="naruto7th" name="" comic_type="1">
+    <file url="assets/fighter/naruto7th.swf" startFrame="2" />
+    <face url="assets/face/naruto7th.png" big_url="assets/face/naruto7th_b.png" bar_url="assets/face/naruto7th_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="Mecha Naruto" name="" comic_type="1">
+    <file url="assets/fighter/Mecha Naruto.swf" startFrame="1" />
+    <face url="assets/face/Mecha Naruto.png" big_url="assets/face/Mecha Naruto_b.png" bar_url="assets/face/Mecha Naruto_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasuke_first" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_first.swf" startFrame="1" />
+    <face url="assets/face/sasuke_first.png" big_url="assets/face/sasuke_first_b.png" bar_url="assets/face/sasuke_first_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_zy2" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_zy2.swf" startFrame="1" />
+    <face url="assets/face/sasuke_zy2.png" big_url="assets/face/sasuke_zy2_b.png" bar_url="assets/face/sasuke_zy2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke" name="" comic_type="1">
+    <file url="assets/fighter/sasuke.swf" startFrame="1" />
+    <face url="assets/face/sasuke.png" big_url="assets/face/sasuke_b.png" bar_url="assets/face/sasuke_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasukehcs" name="" comic_type="1">
+    <file url="assets/fighter/sasukehcs.swf" startFrame="1" />
+    <face url="assets/face/sasukehcs.png" big_url="assets/face/sasukehcs_b.png" bar_url="assets/face/sasukehcs_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasuke_hcs3" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_hcs3.swf" startFrame="1" />
+    <face url="assets/face/sasuke_hcs3.png" big_url="assets/face/sasuke_hcs3_b.png" bar_url="assets/face/sasuke_hcs3_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasuke_zy" name="" comic_type="1">
+    <file url="assets/fighter/sasuke.swf" startFrame="2" />
+    <face url="assets/face/sasuke_zy.png" big_url="assets/face/sasuke_zy_b.png" bar_url="assets/face/sasuke_zy_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_xiao" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_xiao.swf" startFrame="1" />
+    <face url="assets/face/sasuke_xiao.png" big_url="assets/face/sasuke_xiao_b.png" bar_url="assets/face/sasuke_xiao_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_taka" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_taka.swf" startFrame="1" />
+    <face url="assets/face/gay.png" big_url="assets/face/gay_b.png" bar_url="assets/face/gay_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_akare" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_akare.swf" startFrame="1" />
+    <face url="assets/face/sasuke_akare.png" big_url="assets/face/sasuke_akare_b.png" bar_url="assets/face/sasuke_akare_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasuke_xz5" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_xz5.swf" startFrame="1" />
+    <face url="assets/face/sasuke_xz5.png" big_url="assets/face/sasuke_xz5_b.png" bar_url="assets/face/sasuke_xz5_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_xz1" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_xz1.swf" startFrame="1" />
+    <face url="assets/face/sasuke_xz1.png" big_url="assets/face/sasuke_xz1_b.png" bar_url="assets/face/sasuke_xz1_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_xz4" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_xz4.swf" startFrame="1" />
+    <face url="assets/face/sasuke_xz4.png" big_url="assets/face/sasuke_xz4_b.png" bar_url="assets/face/sasuke_xz4_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_3d" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_3d.swf" startFrame="1" />
+    <face url="assets/face/sasuke_3d.png" big_url="assets/face/sasuke_3d_b.png" bar_url="assets/face/sasuke_3d_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasuke_xz2" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_xz2.swf" startFrame="1" />
+    <face url="assets/face/sasuke_xz2.png" big_url="assets/face/sasuke_xz2_b.png" bar_url="assets/face/sasuke_xz2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_xz" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_xz.swf" startFrame="1" />
+    <face url="assets/face/sasuke_xz.png" big_url="assets/face/sasuke_xz_b.png" bar_url="assets/face/sasuke_xz_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_xz3" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_yh.swf" startFrame="1" />
+    <face url="assets/face/sasuke_yh.png" big_url="assets/face/sasuke_yh_b.png" bar_url="assets/face/sasuke_yh_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasukems" name="" comic_type="1">
+    <file url="assets/fighter/sasukems.swf" startFrame="1" />
+    <face url="assets/face/sasukems.png" big_url="assets/face/sasukems_b.png" bar_url="assets/face/sasukems_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_ssn" name="" comic_type="1">
+    <file url="assets/fighter/susano'o_sasuke.swf" startFrame="1" />
+    <face url="assets/face/susano'o_sasuke.png" big_url="assets/face/susano'o_sasuke_b.png" bar_url="assets/face/susano'o_sasuke_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_gay" name="" comic_type="1">
+    <file url="assets/fighter/lungay.swf" startFrame="1" />
+    <face url="assets/face/sasuke_lh.png" big_url="assets/face/sasuke_lh_b.png" bar_url="assets/face/sasuke_lh_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_xz10" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_xz10.swf" startFrame="1" />
+    <face url="assets/face/sasuke_xz10.png" big_url="assets/face/sasuke_xz10_b.png" bar_url="assets/face/sasuke_xz10_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_rng" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_rng.swf" startFrame="1" />
+    <face url="assets/face/sasuke_rng.png" big_url="assets/face/sasuke_rng_b.png" bar_url="assets/face/sasuke_rng_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasuke_lhy2" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_lhy2.swf" startFrame="1" />
+    <face url="assets/face/sasuke_lhy2.png" big_url="assets/face/sasuke_lhy2_b.png" bar_url="assets/face/sasuke_lhy2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_last" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_last.swf" startFrame="1" />
+    <face url="assets/face/sasuke_last.png" big_url="assets/face/sasuke_last_b.png" bar_url="assets/face/sasuke_last_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasuke4" name="" comic_type="1">
+    <file url="assets/fighter/sasukebrz.swf" startFrame="1" />
+    <face url="assets/face/sasukebrz.png" big_url="assets/face/sasukebrz_b.png" bar_url="assets/face/sasukebrz_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_brz" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_brz.swf" startFrame="1" />
+    <face url="assets/face/sasuke_brz.png" big_url="assets/face/sasuke_brz_b.png" bar_url="assets/face/sasuke_brz_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sasuke_boruto" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_sensei.swf" startFrame="1" />
+    <face url="assets/face/sasuke_boruto.png" big_url="assets/face/sasuke_boruto_b.png" bar_url="assets/face/sasuke_boruto_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="adult_sasuke" name="" comic_type="1">
+    <file url="assets/fighter/adult_sasuke.swf" startFrame="1" />
+    <face url="assets/face/adult_sasuke.png" big_url="assets/face/adult_sasuke_b.png" bar_url="assets/face/adult_sasuke_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou &amp; Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou &amp; Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou &amp; Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasuke_sensei" name="" comic_type="1">
+    <file url="assets/fighter/sasuke_sensei.swf" startFrame="2" />
+    <face url="assets/face/sasuke_sensei.png" big_url="assets/face/sasuke_sensei_b.png" bar_url="assets/face/sasuke_sensei_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="100" />
+  </fighter>
+  <fighter id="sakura" name="" comic_type="1">
+    <file url="assets/fighter/sakura.swf" startFrame="1" />
+    <face url="assets/face/sakura.png" big_url="assets/face/sakura_b.png" bar_url="assets/face/sakura_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="sakura2" name="" comic_type="1">
+    <file url="assets/fighter/sakura2.swf" startFrame="1" />
+    <face url="assets/face/sakura2.png" big_url="assets/face/sakura2_b.png" bar_url="assets/face/sakura2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Lovers.mp3" rate="0" />
+  </fighter>
+  <fighter id="sai" name="" comic_type="1">
+    <file url="assets/fighter/Sai.swf" startFrame="1" />
+    <face url="assets/face/sai.png" big_url="assets/face/sai_b.png" bar_url="assets/face/Sai_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kid_kakashi" name="" comic_type="1">
+    <file url="assets/fighter/kid_kakashi.swf" startFrame="1" />
+    <face url="assets/face/kid_kakashi.png" big_url="assets/face/kid_kakashi_b.png" bar_url="assets/face/kid_kakashi_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kakashi" name="" comic_type="1">
+    <file url="assets/fighter/kakashi.swf" startFrame="1" />
+    <face url="assets/face/kakashi.png" big_url="assets/face/kakashi_b.png" bar_url="assets/face/kakashi_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="kakashii" name="" comic_type="1">
+    <file url="assets/fighter/kakashii.swf" startFrame="1" />
+    <face url="assets/face/kakashii.png" big_url="assets/face/kakashii_b.png" bar_url="assets/face/kakashii_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kakashi_sw" name="" comic_type="1">
+    <file url="assets/fighter/kakashi_sw.swf" startFrame="1" />
+    <face url="assets/face/kakashi_sw.png" big_url="assets/face/kakashi_sw_b.png" bar_url="assets/face/kakashi_sw_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kakashi6" name="" comic_type="1">
+    <file url="assets/fighter/kakashi6.swf" startFrame="1" />
+    <face url="assets/face/kakashi6.png" big_url="assets/face/kakashi6_b.png" bar_url="assets/face/kakashi6_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kakashi_susano'o" name="" comic_type="1">
+    <file url="assets/fighter/kakashi_susanoo.swf" startFrame="1" />
+    <face url="assets/face/kakashi_susanoo.png" big_url="assets/face/kakashi_susanoo_b.png" bar_url="assets/face/kakashi_susanoo_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sakumo" name="" comic_type="1">
+    <file url="assets/fighter/sakumo.swf" startFrame="1" />
+    <face url="assets/face/sakumo.png" big_url="assets/face/sakumo_b.png" bar_url="assets/face/sakumo_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="yamato" name="" comic_type="1">
+    <file url="assets/fighter/yamato.swf" startFrame="1" />
+    <face url="assets/face/yamato.png" big_url="assets/face/yamato_b.png" bar_url="assets/face/yamato_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="gai" name="" comic_type="1">
+    <file url="assets/fighter/gai.swf" startFrame="1" />
+    <face url="assets/face/gai.png" big_url="assets/face/gai_b.png" bar_url="assets/face/gai_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="gai3" name="" comic_type="1">
+    <file url="assets/fighter/guy.swf" startFrame="1" />
+    <face url="assets/face/gai3.png" big_url="assets/face/gai3_b.png" bar_url="assets/face/gai3_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="gai2" name="" comic_type="1">
+    <file url="assets/fighter/gai.swf" startFrame="2" />
+    <face url="assets/face/gai2.png" big_url="assets/face/gai2_b.png" bar_url="assets/face/gai2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="guy" name="" comic_type="1">
+    <file url="assets/fighter/guy.swf" startFrame="2" />
+    <face url="assets/face/guy.png" big_url="assets/face/guy_b.png" bar_url="assets/face/guy_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kai" name="" comic_type="1">
+    <file url="assets/fighter/kai.swf" startFrame="1" />
+    <face url="assets/face/kai.png" big_url="assets/face/kai_b.png" bar_url="assets/face/kai_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="lee" name="" comic_type="1">
+    <file url="assets/fighter/lee.swf" startFrame="1" />
+    <face url="assets/face/lee.png" big_url="assets/face/lee_b.png" bar_url="assets/face/lee_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="lee_dm" name="" comic_type="1">
+    <file url="assets/fighter/lee.swf" startFrame="2" />
+    <face url="assets/face/dumen.png" big_url="assets/face/dumen_b.png" bar_url="assets/face/dumen_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="lee2" name="" comic_type="1">
+    <file url="assets/fighter/lee_bm.swf" startFrame="1" />
+    <face url="assets/face/leex.png" big_url="assets/face/leex_b.png" bar_url="assets/face/leex_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="neji" name="" comic_type="1">
+    <file url="assets/fighter/neji.swf" startFrame="1" />
+    <face url="assets/face/neji.png" big_url="assets/face/neji_b.png" bar_url="assets/face/neji_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="hinata" name="" comic_type="1">
+    <file url="assets/fighter/hinata.swf" startFrame="1" />
+    <face url="assets/face/hinata.png" big_url="assets/face/hinata_b.png" bar_url="assets/face/hinata_m.jpg" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Blue Bird (Opening Full ver).mp3" rate="0" />
+  </fighter>
+  <fighter id="kiba" name="" comic_type="1">
+    <file url="assets/fighter/kiba.swf" startFrame="1" />
+    <face url="assets/face/kiba.png" big_url="assets/face/kiba_b.png" bar_url="assets/face/kiba_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="shino" name="" comic_type="1">
+    <file url="assets/fighter/shino.swf" startFrame="1" />
+    <face url="assets/face/shino.png" big_url="assets/face/shino_b.png" bar_url="assets/face/shino_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="asuma" name="" comic_type="1">
+    <file url="assets/fighter/asuma.swf" startFrame="1" />
+    <face url="assets/face/asuma.png" big_url="assets/face/asuma_b.png" bar_url="assets/face/asuma_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="konohamaru" name="" comic_type="1">
+    <file url="assets/fighter/konohamaru.swf" startFrame="1" />
+    <face url="assets/face/konohamaru.png" big_url="assets/face/konohamaru_b.png" bar_url="assets/face/konohamaru_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="killerbee" name="" comic_type="1">
+    <file url="assets/fighter/killerbee.swf" startFrame="1" />
+    <face url="assets/face/killerbee.png" big_url="assets/face/killerbee_b.png" bar_url="assets/face/killerbee_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="killerbee2" name="" comic_type="1">
+    <file url="assets/fighter/killerbee2.swf" startFrame="1" />
+    <face url="assets/face/killerbee2.png" big_url="assets/face/killerbee2_b.png" bar_url="assets/face/killerbee2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="killerbee3" name="" comic_type="1">
+    <file url="assets/fighter/killerbee3.swf" startFrame="1" />
+    <face url="assets/face/killerbee3.png" big_url="assets/face/killerbee3_b.png" bar_url="assets/face/killerbee3_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="killerbee4" name="" comic_type="1">
+    <file url="assets/fighter/killerbee4.swf" startFrame="1" />
+    <face url="assets/face/killerbee4.png" big_url="assets/face/killerbee4_b.png" bar_url="assets/face/killerbee4_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="killerbee5" name="" comic_type="1">
+    <file url="assets/fighter/killerbee5.swf" startFrame="1" />
+    <face url="assets/face/killerbee5.png" big_url="assets/face/killerbee5_b.png" bar_url="assets/face/killerbee5_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="yugito" name="" comic_type="1">
+    <file url="assets/fighter/yugito.swf" startFrame="1" />
+    <face url="assets/face/yugito.png" big_url="assets/face/yugito_b.png" bar_url="assets/face/yugito_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="darui" name="" comic_type="1">
+    <file url="assets/fighter/darui.swf" startFrame="1" />
+    <face url="assets/face/darui.png" big_url="assets/face/darui_b.png" bar_url="assets/face/darui_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="rasa" name="" comic_type="1">
+    <file url="assets/fighter/rasa.swf" startFrame="1" />
+    <face url="assets/face/rasa.png" big_url="assets/face/rasa_b.png" bar_url="assets/face/rasa_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="gaara" name="" comic_type="1">
+    <file url="assets/fighter/gaara.swf" startFrame="1" />
+    <face url="assets/face/gaara.png" big_url="assets/face/gaara_b.png" bar_url="assets/face/gaara_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="gaara_rz" name="" comic_type="1">
+    <file url="assets/fighter/gaara_rz.swf" startFrame="1" />
+    <face url="assets/face/gaara_rz.png" big_url="assets/face/gaara_rz_b.png" bar_url="assets/face/gaara_rz_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="temari" name="" comic_type="1">
+    <file url="assets/fighter/temari.swf" startFrame="1" />
+    <face url="assets/face/temari.png" big_url="assets/face/temari_b.png" bar_url="assets/face/temari_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="temari2" name="" comic_type="1">
+    <file url="assets/fighter/temari2.swf" startFrame="1" />
+    <face url="assets/face/temari2.png" big_url="assets/face/temari2_b.png" bar_url="assets/face/temari2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="juggo" name="" comic_type="1">
+    <file url="assets/fighter/juggo.swf" startFrame="1" />
+    <face url="assets/face/juggo.png" big_url="assets/face/juggo_b.png" bar_url="assets/face/juggo_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="00" />
+  </fighter>
+  <fighter id="karin" name="" comic_type="1">
+    <file url="assets/fighter/karin.swf" startFrame="1" />
+    <face url="assets/face/karin.png" big_url="assets/face/karin_b.png" bar_url="assets/face/karin_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="00" />
+  </fighter>
+  <fighter id="suigetsu" name="" comic_type="1">
+    <file url="assets/fighter/suigetsu.swf" startFrame="1" />
+    <face url="assets/face/suigetsu.png" big_url="assets/face/suigetsu_b.png" bar_url="assets/face/suigetsu_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="mangetsu" name="" comic_type="1">
+    <file url="assets/fighter/mangetsu.swf" startFrame="1" />
+    <face url="assets/face/mangetsu.png" big_url="assets/face/mangetsu_b.png" bar_url="assets/face/mangetsu_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="zabuza" name="" comic_type="1">
+    <file url="assets/fighter/zabuza.swf" startFrame="1" />
+    <face url="assets/face/zabuza.png" big_url="assets/face/zabuza_b.png" bar_url="assets/face/zabuza_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="haku" name="" comic_type="1">
+    <file url="assets/fighter/haku.swf" startFrame="1" />
+    <face url="assets/face/haku.png" big_url="assets/face/haku_b.png" bar_url="assets/face/haku_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="hozuki" name="" comic_type="1">
+    <file url="assets/fighter/hozuki.swf" startFrame="1" />
+    <face url="assets/face/hozuki.png" big_url="assets/face/hozuki_b.png" bar_url="assets/face/hozuki_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="utakata" name="" comic_type="1">
+    <file url="assets/fighter/utakata.swf" startFrame="1" />
+    <face url="assets/face/utakata.png" big_url="assets/face/utakata_b.png" bar_url="assets/face/utakata_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="utakata2" name="" comic_type="1">
+    <file url="assets/fighter/utakata2.swf" startFrame="1" />
+    <face url="assets/face/utakata2.png" big_url="assets/face/utakata2_b.png" bar_url="assets/face/utakata2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="yagura" name="" comic_type="1">
+    <file url="assets/fighter/yagura.swf" startFrame="1" />
+    <face url="assets/face/yagura.png" big_url="assets/face/yagura_b.png" bar_url="assets/face/yagura_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="mei" name="" comic_type="1">
+    <file url="assets/fighter/mei.swf" startFrame="1" />
+    <face url="assets/face/mei.png" big_url="assets/face/mei_b.png" bar_url="assets/face/mei_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="hanzo" name="" comic_type="1">
+    <file url="assets/fighter/hanzo.swf" startFrame="1" />
+    <face url="assets/face/hanzo.png" big_url="assets/face/hanzo_b.png" bar_url="assets/face/hanzo_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="danzo" name="" comic_type="1">
+    <file url="assets/fighter/danzo.swf" startFrame="1" />
+    <face url="assets/face/danzo.png" big_url="assets/face/danzo_b.png" bar_url="assets/face/danzo_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="shisui" name="" comic_type="1">
+    <file url="assets/fighter/shisui.swf" startFrame="1" />
+    <face url="assets/face/shisui.png" big_url="assets/face/shisui_b.png" bar_url="assets/face/shisui_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/bleachboss.mp3" rate="0" />
+  </fighter>
+  <fighter id="shisui2" name="" comic_type="1">
+    <file url="assets/fighter/shisui2.swf" startFrame="1" />
+    <face url="assets/face/shisui2.png" big_url="assets/face/shisui2_b.png" bar_url="assets/face/shisui2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/bleachboss.mp3" rate="0" />
+  </fighter>
+  <fighter id="new_shisui" name="" comic_type="1">
+    <file url="assets/fighter/new_shisui.swf" startFrame="1" />
+    <face url="assets/face/new_shisui.png" big_url="assets/face/new_shisui_b.png" bar_url="assets/face/new_shisui_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="itachi2" name="" comic_type="1">
+    <file url="assets/fighter/itachi2.swf" startFrame="1" />
+    <face url="assets/face/itachi.png" big_url="assets/face/itachi_b.png" bar_url="assets/face/itachi_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="0" />
+  </fighter>
+  <fighter id="itachi" name="" comic_type="1">
+    <file url="assets/fighter/itachi.swf" startFrame="1" />
+    <face url="assets/face/itachi.png" big_url="assets/face/itachi_b.png" bar_url="assets/face/itachi_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="0" />
+  </fighter>
+  <fighter id="itachi3" name="" comic_type="1">
+    <file url="assets/fighter/gaiyou.swf" startFrame="1" />
+    <face url="assets/face/itachi.png" big_url="assets/face/itachi_b.png" bar_url="assets/face/itachi_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/op.mp3" rate="0" />
+  </fighter>
+  <fighter id="itachi6" name="" comic_type="1">
+    <file url="assets/fighter/itachi6.swf" startFrame="1" />
+    <face url="assets/face/itachi6.png" big_url="assets/face/itachi6_b.png" bar_url="assets/face/itachi6_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="itachi62" name="" comic_type="1">
+    <file url="assets/fighter/itachi6.swf" startFrame="2" />
+    <face url="assets/face/itachi62.png" big_url="assets/face/itachi62_b.png" bar_url="assets/face/itachi62_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="new_itachi" name="" comic_type="1">
+    <file url="assets/fighter/new_itachi.swf" startFrame="1" />
+    <face url="assets/face/new_itachi.png" big_url="assets/face/new_itachi_b.png" bar_url="assets/face/new_itachi_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="itachi5" name="" comic_type="1">
+    <file url="assets/fighter/itachi5.swf" startFrame="1" />
+    <face url="assets/face/itachi5.png" big_url="assets/face/itachi5_b.png" bar_url="assets/face/itachi5_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/bleachboss.mp3" rate="0" />
+  </fighter>
+  <fighter id="kisame" name="" comic_type="1">
+    <file url="assets/fighter/kisame.swf" startFrame="1" />
+    <face url="assets/face/kisame.png" big_url="assets/face/kisame_b.png" bar_url="assets/face/kisame_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kisame2" name="" comic_type="1">
+    <file url="assets/fighter/kisame2.swf" startFrame="1" />
+    <face url="assets/face/kisame2.png" big_url="assets/face/kisame2_b.png" bar_url="assets/face/kisame2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kisame_final" name="" comic_type="1">
+    <file url="assets/fighter/kisame_final.swf" startFrame="1" />
+    <face url="assets/face/kisame_final.png" big_url="assets/face/kisame_final_b.png" bar_url="assets/face/kisame_final_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="didala" name="" comic_type="1">
+    <file url="assets/fighter/didala.swf" startFrame="1" />
+    <face url="assets/face/didala.png" big_url="assets/face/didala_b.png" bar_url="assets/face/didala_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="dila" name="" comic_type="1">
+    <file url="assets/fighter/dila.swf" startFrame="1" />
+    <face url="assets/face/dila.png" big_url="assets/face/dila_b.png" bar_url="assets/face/dila_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="edo_deidara" name="" comic_type="1">
+    <file url="assets/fighter/edo_deidara.swf" startFrame="1" />
+    <face url="assets/face/edo_deidara.png" big_url="assets/face/edo_deidara_b.png" bar_url="assets/face/edo_deidara_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="edo_deidara2" name="" comic_type="1">
+    <file url="assets/fighter/edo_deidara2.swf" startFrame="1" />
+    <face url="assets/face/edo_deidara2.png" big_url="assets/face/edo_deidara2_b.png" bar_url="assets/face/edo_deidara2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasori" name="" comic_type="1">
+    <file url="assets/fighter/sasori.swf" startFrame="1" />
+    <face url="assets/face/sasori.png" big_url="assets/face/sasori_b.png" bar_url="assets/face/sasori_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasori2" name="" comic_type="1">
+    <file url="assets/fighter/sasori.swf" startFrame="2" />
+    <face url="assets/face/sasori2.png" big_url="assets/face/sasori2_b.png" bar_url="assets/face/sasori2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sasori4" name="" comic_type="1">
+    <file url="assets/fighter/sasori4.swf" startFrame="1" />
+    <face url="assets/face/sasori4.png" big_url="assets/face/sasori4_b.png" bar_url="assets/face/sasori4_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="newhidan" name="" comic_type="1">
+    <file url="assets/fighter/newhidan.swf" startFrame="1" />
+    <face url="assets/face/newhidan.png" big_url="assets/face/newhidan_b.png" bar_url="assets/face/newhidan_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="hidan4" name="" comic_type="1">
+    <file url="assets/fighter/hidan4.swf" startFrame="1" />
+    <face url="assets/face/hidan4.png" big_url="assets/face/hidan4_b.png" bar_url="assets/face/hidan4_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kakuzu2" name="" comic_type="1">
+    <file url="assets/fighter/kakuzu2.swf" startFrame="1" />
+    <face url="assets/face/kakuzu2.png" big_url="assets/face/kakuzu2_b.png" bar_url="assets/face/kakuzu2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kakuzu_final" name="" comic_type="1">
+    <file url="assets/fighter/kakuzu_final.swf" startFrame="1" />
+    <face url="assets/face/kakuzu_final.png" big_url="assets/face/kakuzu_final_b.png" bar_url="assets/face/kakuzu_final_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="konan" name="" comic_type="1">
+    <file url="assets/fighter/konan.swf" startFrame="1" />
+    <face url="assets/face/konan.png" big_url="assets/face/konan_b.png" bar_url="assets/face/konan_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="nagato" name="" comic_type="1">
+    <file url="assets/fighter/nagato.swf" startFrame="1" />
+    <face url="assets/face/nagato.png" big_url="assets/face/nagato_b.png" bar_url="assets/face/nagato_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="nagato2" name="" comic_type="1">
+    <file url="assets/fighter/nagato2.swf" startFrame="1" />
+    <face url="assets/face/nagato2.png" big_url="assets/face/nagato2_b.png" bar_url="assets/face/nagato2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="nagato3" name="" comic_type="1">
+    <file url="assets/fighter/nagato3.swf" startFrame="1" />
+    <face url="assets/face/nagato3.png" big_url="assets/face/nagato3_b.png" bar_url="assets/face/nagato3_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="nagato_edo" name="" comic_type="1">
+    <file url="assets/fighter/nagato_edo.swf" startFrame="1" />
+    <face url="assets/face/edo_nagato.png" big_url="assets/face/edo_nagato_b.png" bar_url="assets/face/edo_nagato_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="pain" name="" comic_type="1">
+    <file url="assets/fighter/pain.swf" startFrame="1" />
+    <face url="assets/face/pain.png" big_url="assets/face/pain_b.png" bar_url="assets/face/pain_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="pain2" name="" comic_type="1">
+    <file url="assets/fighter/pain2.swf" startFrame="1" />
+    <face url="assets/face/pain2.png" big_url="assets/face/pain2_b.png" bar_url="assets/face/pain2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="pain3" name="" comic_type="1">
+    <file url="assets/fighter/pain3.swf" startFrame="1" />
+    <face url="assets/face/pain3.png" big_url="assets/face/pain3_b.png" bar_url="assets/face/pain3_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="pain4" name="" comic_type="1">
+    <file url="assets/fighter/pain4.swf" startFrame="1" />
+    <face url="assets/face/pain4.png" big_url="assets/face/pain4_b.png" bar_url="assets/face/pain4_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="pain5" name="" comic_type="1">
+    <file url="assets/fighter/pain5.swf" startFrame="1" />
+    <face url="assets/face/pain5.png" big_url="assets/face/pain5_b.png" bar_url="assets/face/pain5_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="chikushodo" name="" comic_type="1">
+    <file url="assets/fighter/chikushodo.swf" startFrame="1" />
+    <face url="assets/face/chikushodo.png" big_url="assets/face/chikushodo_b.png" bar_url="assets/face/chikushodo_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="jiraiya" name="" comic_type="1">
+    <file url="assets/fighter/jiraiya.swf" startFrame="1" />
+    <face url="assets/face/jiraiya.png" big_url="assets/face/jiraiya_b.png" bar_url="assets/face/jiraiya_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="jiraiya_h" name="" comic_type="1">
+    <file url="assets/fighter/jiraiya_h.swf" startFrame="1" />
+    <face url="assets/face/jiraiya_h.png" big_url="assets/face/jiraiya_h_b.png" bar_url="assets/face/jiraiya_h_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="jiraiya_xr" name="" comic_type="1">
+    <file url="assets/fighter/jiraiya_xr.swf" startFrame="1" />
+    <face url="assets/face/jiraiya_xr.png" big_url="assets/face/jiraiya_xr_b.png" bar_url="assets/face/jiraiya_xr_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="jiraiyasage" name="" comic_type="1">
+    <file url="assets/fighter/jiraiyasage.swf" startFrame="1" />
+    <face url="assets/face/jiraiyasage.png" big_url="assets/face/jiraiyasage_b.png" bar_url="assets/face/jiraiyasage_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="fukashaku_and_shima" name="" comic_type="1">
+    <file url="assets/fighter/fukashaku_and_shima.swf" startFrame="1" />
+    <face url="assets/face/fas.png" big_url="assets/face/fas_b.png" bar_url="assets/face/fas_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="tsunade" name="" comic_type="1">
+    <file url="assets/fighter/tsunade.swf" startFrame="1" />
+    <face url="assets/face/tsunade.png" big_url="assets/face/tsunade_b.png" bar_url="assets/face/tsunade_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Cosmic Youth.mp3" rate="0" />
+  </fighter>
+  <fighter id="orochimaru_akatsuki" name="" comic_type="1">
+    <file url="assets/fighter/orochimaru_akatsuki.swf" startFrame="1" />
+    <face url="assets/face/orochimaru_akatsuki.png" big_url="assets/face/orochimaru_akatsuki_b.png" bar_url="assets/face/orochimaru_akatsuki_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="orochimaru" name="" comic_type="1">
+    <file url="assets/fighter/orochimaru.swf" startFrame="1" />
+    <face url="assets/face/orochimaru.png" big_url="assets/face/orochimaru_b.png" bar_url="assets/face/orochimaru_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/naruto.mp3" rate="0" />
+  </fighter>
+  <fighter id="orochimaru2" name="" comic_type="1">
+    <file url="assets/fighter/orochimaru2.swf" startFrame="1" />
+    <face url="assets/face/orochimaru2.png" big_url="assets/face/orochimaru2_b.png" bar_url="assets/face/orochimaru2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kimimaro" name="" comic_type="1">
+    <file url="assets/fighter/kimimaro.swf" startFrame="1" />
+    <face url="assets/face/kimimaro.png" big_url="assets/face/kimimaro_b.png" bar_url="assets/face/kimimaro_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kimimaro2" name="" comic_type="1">
+    <file url="assets/fighter/kimimaro2.swf" startFrame="1" />
+    <face url="assets/face/kimimaro2.png" big_url="assets/face/kimimaro2_b.png" bar_url="assets/face/kimimaro2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/bleachboss.mp3" rate="0" />
+  </fighter>
+  <fighter id="jirobo" name="" comic_type="1">
+    <file url="assets/fighter/jirobo.swf" startFrame="1" />
+    <face url="assets/face/jirobo.png" big_url="assets/face/jirobo_b.png" bar_url="assets/face/jirobo_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kabutog" name="" comic_type="1">
+    <file url="assets/fighter/kabutog.swf" startFrame="1" />
+    <face url="assets/face/kabutog.png" big_url="assets/face/kabutog_b.png" bar_url="assets/face/kabutog_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kabutog_x" name="" comic_type="1">
+    <file url="assets/fighter/kabutog.swf" startFrame="2" />
+    <face url="assets/face/kabutog_x.png" big_url="assets/face/kabutog_x_b.png" bar_url="assets/face/kabutog_x_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kabuto2s" name="" comic_type="1">
+    <file url="assets/fighter/kabuto2s.swf" startFrame="1" />
+    <face url="assets/face/kabuto2s.png" big_url="assets/face/kabuto2s_b.png" bar_url="assets/face/kabuto2s_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kabuto3" name="" comic_type="1">
+    <file url="assets/fighter/kabuto3.swf" startFrame="1" />
+    <face url="assets/face/kabuto3.png" big_url="assets/face/kabuto3_b.png" bar_url="assets/face/kabuto3_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kabuto_sc" name="" comic_type="1">
+    <file url="assets/fighter/kabuto_sc.swf" startFrame="1" />
+    <face url="assets/face/kabuto_sc.png" big_url="assets/face/kabuto_sc_b.png" bar_url="assets/face/kabuto_sc_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="kabuto_sage6" name="" comic_type="1">
+    <file url="assets/fighter/kabuto_sage6.swf" startFrame="1" />
+    <face url="assets/face/kabuto_sage6.png" big_url="assets/face/kabuto_sage6_b.png" bar_url="assets/face/kabuto_sage6_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="hashirama" name="" comic_type="1">
+    <file url="assets/fighter/hashirama.swf" startFrame="1" />
+    <face url="assets/face/hashirama.png" big_url="assets/face/hashirama_b.png" bar_url="assets/face/hashirama_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="hashirama_xr" name="" comic_type="1">
+    <file url="assets/fighter/hashirama_xr.swf" startFrame="1" />
+    <face url="assets/face/hashirama_xr.png" big_url="assets/face/hashirama_xr_b.png" bar_url="assets/face/hashirama_xr_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="hashirama_sageh" name="" comic_type="1">
+    <file url="assets/fighter/hashirama_sageh.swf" startFrame="1" />
+    <face url="assets/face/hashirama_sageh.png" big_url="assets/face/hashirama_sageh_b.png" bar_url="assets/face/hashirama_sageh_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="tobirama" name="" comic_type="1">
+    <file url="assets/fighter/tobirama.swf" startFrame="1" />
+    <face url="assets/face/tobirama.png" big_url="assets/face/tobirama_b.png" bar_url="assets/face/tobirama_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="tobirama3" name="" comic_type="1">
+    <file url="assets/fighter/tobirama3.swf" startFrame="1" />
+    <face url="assets/face/tobirama3.png" big_url="assets/face/tobirama3_b.png" bar_url="assets/face/tobirama3_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="tobiramax" name="" comic_type="1">
+    <file url="assets/fighter/tobiramax.swf" startFrame="1" />
+    <face url="assets/face/tobiramax.png" big_url="assets/face/tobiramax_b.png" bar_url="assets/face/tobiramax_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="minato_jonin" name="" comic_type="1">
+    <file url="assets/fighter/minato_jonin.swf" startFrame="1" />
+    <face url="assets/face/minato_jonin.png" big_url="assets/face/minato_jonin_b.png" bar_url="assets/face/minato_jonin_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="minato" name="" comic_type="1">
+    <file url="assets/fighter/minato4.swf" startFrame="1" />
+    <face url="assets/face/minato4.png" big_url="assets/face/minato4_b.png" bar_url="assets/face/minato4_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/bleachboss.mp3" rate="0" />
+  </fighter>
+  <fighter id="minato3" name="" comic_type="1">
+    <file url="assets/fighter/minatox.swf" startFrame="1" />
+    <face url="assets/face/minato3.png" big_url="assets/face/minato3_b.png" bar_url="assets/face/minato3_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="minato6" name="" comic_type="1">
+    <file url="assets/fighter/minato6.swf" startFrame="1" />
+    <face url="assets/face/minato6.png" big_url="assets/face/minato6_b.png" bar_url="assets/face/minato6_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="minato2" name="" comic_type="1">
+    <file url="assets/fighter/shuimen2.swf" startFrame="1" />
+    <face url="assets/face/minato2.png" big_url="assets/face/minato2_b.png" bar_url="assets/face/Minato2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Crossing Field.mp3" rate="0" />
+  </fighter>
+  <fighter id="minatoedo3" name="" comic_type="1">
+    <file url="assets/fighter/minatoedo3.swf" startFrame="1" />
+    <face url="assets/face/minatoedo3.png" big_url="assets/face/minatoedo3_b.png" bar_url="assets/face/minatoedo3_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/bleachboss.mp3" rate="0" />
+  </fighter>
+  <fighter id="minatoxy" name="" comic_type="1">
+    <file url="assets/fighter/minatox.swf" startFrame="2" />
+    <face url="assets/face/minatoxy.png" big_url="assets/face/minatoxy_b.png" bar_url="assets/face/minatoxy_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="minatox" name="" comic_type="1">
+    <file url="assets/fighter/minatoedo3.swf" startFrame="2" />
+    <face url="assets/face/minatox.png" big_url="assets/face/minatox_b.png" bar_url="assets/face/minatox_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="han" name="" comic_type="1">
+    <file url="assets/fighter/han.swf" startFrame="1" />
+    <face url="assets/face/han.png" big_url="assets/face/han_b.png" bar_url="assets/face/han_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="muu" name="" comic_type="0">
+    <file url="assets/fighter/muu2.swf" startFrame="1" />
+    <face url="assets/face/muu2.png" big_url="assets/face/muu2_b.png" bar_url="assets/face/muu2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="tsuchikage" name="" comic_type="1">
+    <file url="assets/fighter/tsuchikage.swf" startFrame="1" />
+    <face url="assets/face/tsuchikage.png" big_url="assets/face/tsuchikage_b.png" bar_url="assets/face/tsuchikage_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="onoki2" name="" comic_type="1">
+    <file url="assets/fighter/onoki2.swf" startFrame="1" />
+    <face url="assets/face/onoki2.png" big_url="assets/face/onoki2_b.png" bar_url="assets/face/onoki2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="mifune" name="" comic_type="1">
+    <file url="assets/fighter/mifune.swf" startFrame="1" />
+    <face url="assets/face/mifune.png" big_url="assets/face/mifune_b.png" bar_url="assets/face/mifune_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="obito_zero" name="" comic_type="1">
+    <file url="assets/fighter/obito_zero.swf" startFrame="1" />
+    <face url="assets/face/obito_zero.png" big_url="assets/face/obito_zero_b.png" bar_url="assets/face/obito_zero_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="obito_zero2" name="" comic_type="1">
+    <file url="assets/fighter/obito_zero2.swf" startFrame="1" />
+    <face url="assets/face/obito_zero2.png" big_url="assets/face/obito_zero2_b.png" bar_url="assets/face/obito_zero2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="obito0" name="" comic_type="1">
+    <file url="assets/fighter/mjn.swf" startFrame="1" />
+    <face url="assets/face/obito_masked.png" big_url="assets/face/obito_masked_b.png" bar_url="assets/face/obito_masked_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="obito_mask" name="" comic_type="1">
+    <file url="assets/fighter/obito_masked.swf" startFrame="1" />
+    <face url="assets/face/mjn.png" big_url="assets/face/mjn_b.png" bar_url="assets/face/mjn_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="obito_revive" name="" comic_type="1">
+    <file url="assets/fighter/obito_revive.swf" startFrame="1" />
+    <face url="assets/face/obito_revive.png" big_url="assets/face/obito_revive_b.png" bar_url="assets/face/obito_revive_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="tobi3" name="" comic_type="1">
+    <file url="assets/fighter/tobi3.swf" startFrame="1" />
+    <face url="assets/face/tobi3.png" big_url="assets/face/tobi3_b.png" bar_url="assets/face/tobi3_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="tobii" name="" comic_type="1">
+    <file url="assets/fighter/tobii.swf" startFrame="1" />
+    <face url="assets/face/tobii.png" big_url="assets/face/tobii_b.png" bar_url="assets/face/tobii_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="obito" name="" comic_type="1">
+    <file url="assets/fighter/obito.swf" startFrame="1" />
+    <face url="assets/face/obito.png" big_url="assets/face/obito_b.png" bar_url="assets/face/obito_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/boss.mp3" rate="100" />
+  </fighter>
+  <fighter id="tsobito" name="" comic_type="1">
+    <file url="assets/fighter/tsobito.swf" startFrame="1" />
+    <face url="assets/face/tsobito.png" big_url="assets/face/tsobito_b.png" bar_url="assets/face/tsobito_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/boss.mp3" rate="100" />
+  </fighter>
+  <fighter id="obito_s2" name="" comic_type="1">
+    <file url="assets/fighter/obito.swf" startFrame="2" />
+    <face url="assets/face/obito_bf.png" big_url="assets/face/obito_bf_b.png" bar_url="assets/face/obito_bf_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/boss.mp3" rate="100" />
+  </fighter>
+  <fighter id="madara1" name="" comic_type="1">
+    <file url="assets/fighter/madara1.swf" startFrame="1" />
+    <face url="assets/face/madara1.png" big_url="assets/face/madara1_b.png" bar_url="assets/face/madara1_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/boss.mp3" rate="100" />
+  </fighter>
+  <fighter id="madara_new" name="" comic_type="1">
+    <file url="assets/fighter/madara_new.swf" startFrame="1" />
+    <face url="assets/face/madara_new.png" big_url="assets/face/madara_new_b.png" bar_url="assets/face/madara_new_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="madarah" name="" comic_type="1">
+    <file url="assets/fighter/madarah.swf" startFrame="1" />
+    <face url="assets/face/madarah.png" big_url="assets/face/madarah_b.png" bar_url="assets/face/madarah_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/boss.mp3" rate="100" />
+  </fighter>
+  <fighter id="ReMadara" name="" comic_type="1">
+    <file url="assets/fighter/ReMadara.swf" startFrame="1" />
+    <face url="assets/face/ReMadara.png" big_url="assets/face/ReMadara_b.png" bar_url="assets/face/ReMadara_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/boss.mp3" rate="100" />
+  </fighter>
+  <fighter id="izuna" name="" comic_type="1">
+    <file url="assets/fighter/izuna.swf" startFrame="1" />
+    <face url="assets/face/izuna.png" big_url="assets/face/izuna_b.png" bar_url="assets/face/izuna_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/bleachboss.mp3" rate="0" />
+  </fighter>
+  <fighter id="indra" name="" comic_type="1">
+    <file url="assets/fighter/indra.swf" startFrame="1" />
+    <face url="assets/face/indra.png" big_url="assets/face/indra_b.png" bar_url="assets/face/indra_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="adult_boruto" name="" comic_type="1">
+    <file url="assets/fighter/adult_boruto.swf" startFrame="1" />
+    <face url="assets/face/adult_boruto.png" big_url="assets/face/adult_boruto_b.png" bar_url="assets/face/adult_boruto_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="mitsuki" name="" comic_type="1">
+    <file url="assets/fighter/mitsuki.swf" startFrame="1" />
+    <face url="assets/face/mitsuki.png" big_url="assets/face/mitsuki_b.png" bar_url="assets/face/mitsuki_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="luffy" name="" comic_type="0">
+    <file url="assets/fighter/luffy.swf" startFrame="1" />
+    <face url="assets/face/luffy.png" big_url="assets/face/luffy_b.png" bar_url="assets/face/luffy_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="luffy_ts" name="" comic_type="0">
+    <file url="assets/fighter/luffy_ts2.swf" startFrame="1" />
+    <face url="assets/face/luffy_ts2.png" big_url="assets/face/luffy_ts2_b.png" bar_url="assets/face/luffy_ts2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="luffy2" name="" comic_type="0">
+    <file url="assets/fighter/luffy2.swf" startFrame="1" />
+    <face url="assets/face/luffy2.png" big_url="assets/face/luffy2_b.png" bar_url="assets/face/luffy2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="luffy4" name="" comic_type="0">
+    <file url="assets/fighter/luffy4.swf" startFrame="1" />
+    <face url="assets/face/luffy4.png" big_url="assets/face/luffy4_b.png" bar_url="assets/face/luffy4_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/Mugen Damashii.mp3" rate="0" />
+  </fighter>
+  <fighter id="zoro" name="" comic_type="0">
+    <file url="assets/fighter/zoro.swf" startFrame="1" />
+    <face url="assets/face/zoro.png" big_url="assets/face/zoro_b.png" bar_url="assets/face/zoro_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="zoro_super" name="" comic_type="0">
+    <file url="assets/fighter/zoro_super.swf" startFrame="1" />
+    <face url="assets/face/zoro_super.png" big_url="assets/face/zoro_super_b.png" bar_url="assets/face/zoro_super_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="zoro2" name="" comic_type="0">
+    <file url="assets/fighter/zoro2.swf" startFrame="1" />
+    <face url="assets/face/zoro2.png" big_url="assets/face/zoro2_b.png" bar_url="assets/face/zoro2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sanji" name="" comic_type="0">
+    <file url="assets/fighter/sanji.swf" startFrame="1" />
+    <face url="assets/face/sanji.png" big_url="assets/face/sanji_b.png" bar_url="assets/face/sanji_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="sanji2" name="" comic_type="0">
+    <file url="assets/fighter/sanji2.swf" startFrame="1" />
+    <face url="assets/face/sanji2.png" big_url="assets/face/sanji2_b.png" bar_url="assets/face/sanji2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="nami" name="" comic_type="0">
+    <file url="assets/fighter/nami.swf" startFrame="1" />
+    <face url="assets/face/nami.png" big_url="assets/face/nami_b.png" bar_url="assets/face/nami_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="nami2" name="" comic_type="0">
+    <file url="assets/fighter/nami2.swf" startFrame="1" />
+    <face url="assets/face/nami2.png" big_url="assets/face/nami2_b.png" bar_url="assets/face/nami2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="robin" name="" comic_type="0">
+    <file url="assets/fighter/robin.swf" startFrame="1" />
+    <face url="assets/face/robin.png" big_url="assets/face/robin_b.png" bar_url="assets/face/robin_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="chopper" name="" comic_type="0">
+    <file url="assets/fighter/chopper.swf" startFrame="1" />
+    <face url="assets/face/chopper.png" big_url="assets/face/chopper_b.png" bar_url="assets/face/chopper_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="hancock" name="" comic_type="0">
+    <file url="assets/fighter/hancock.swf" startFrame="1" />
+    <face url="assets/face/hancock.png" big_url="assets/face/hancock_b.png" bar_url="assets/face/hancock_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="franky" name="" comic_type="0">
+    <file url="assets/fighter/franky.swf" startFrame="1" />
+    <face url="assets/face/franky.png" big_url="assets/face/franky_b.png" bar_url="assets/face/franky_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="buggy" name="" comic_type="0">
+    <file url="assets/fighter/buggy.swf" startFrame="1" />
+    <face url="assets/face/buggy.png" big_url="assets/face/buggy_b.png" bar_url="assets/face/buggy_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="jinbei" name="" comic_type="0">
+    <file url="assets/fighter/jinbei.swf" startFrame="1" />
+    <face url="assets/face/jinbei.png" big_url="assets/face/jinbei_b.png" bar_url="assets/face/jinbei_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="law" name="" comic_type="0">
+    <file url="assets/fighter/law.swf" startFrame="1" />
+    <face url="assets/face/law.png" big_url="assets/face/law_b.png" bar_url="assets/face/law_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="ace" name="" comic_type="0">
+    <file url="assets/fighter/ace.swf" startFrame="1" />
+    <face url="assets/face/ace.png" big_url="assets/face/ace_b.png" bar_url="assets/face/ace_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/sasuke.mp3" rate="0" />
+  </fighter>
+  <fighter id="shanks" name="" comic_type="0">
+    <file url="assets/fighter/shanks.swf" startFrame="1" />
+    <face url="assets/face/shanks.jpg" big_url="assets/face/shanks_b.png" bar_url="assets/face/shanks_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="shanks2" name="" comic_type="0">
+    <file url="assets/fighter/shanks2.swf" startFrame="1" />
+    <face url="assets/face/shanks2.png" big_url="assets/face/shanks2_b.png" bar_url="assets/face/shanks2_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="crocodile" name="" comic_type="0">
+    <file url="assets/fighter/crocodile.swf" startFrame="1" />
+    <face url="assets/face/crocodile.png" big_url="assets/face/crocodile_b.png" bar_url="assets/face/crocodile_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="doflamingo" name="" comic_type="0">
+    <file url="assets/fighter/doflamingo.swf" startFrame="1" />
+    <face url="assets/face/doflamingo.png" big_url="assets/face/doflamingo_b.png" bar_url="assets/face/doflamingo_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="aokiji" name="" comic_type="0">
+    <file url="assets/fighter/aokiji.swf" startFrame="1" />
+    <face url="assets/face/aokiji.png" big_url="assets/face/aokiji_b.png" bar_url="assets/face/aokiji_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="lucci" name="" comic_type="0">
+    <file url="assets/fighter/lucci.swf" startFrame="1" />
+    <face url="assets/face/lucci.png" big_url="assets/face/lucci_b.png" bar_url="assets/face/lucci_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="whiteboard" name="" comic_type="0">
+    <file url="assets/fighter/whiteboard.swf" startFrame="1" />
+    <face url="assets/face/whiteboard.png" big_url="assets/face/whiteboard_b.png" bar_url="assets/face/whiteboard_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="katakuri" name="" comic_type="0">
+    <file url="assets/fighter/katakuri.swf" startFrame="1" />
+    <face url="assets/face/katakuri.png" big_url="assets/face/katakuri_b.png" bar_url="assets/face/katakuri_m.png" win_url="assets/face/bvn_w.png" />
+    <contact>
+      <friend />
+      <enemy />
+    </contact>
+    <says>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+      <say_item>Made by Makoto Itou and Kizuma Gaming</say_item>
+    </says>
+    <bgm url="assets/bgm/ichigo.mp3" rate="0" />
+  </fighter>
+  <fighter id="random" name="" comic_type="-1">
+    <face url="assets/face/random.png" />
+  </fighter>
+</fighter_config>

@@ -22,7 +22,8 @@ export class PeerTransport implements Transport {
     connection.on("open", () => this.setStatus("connected"));
     connection.on("data", (data) => {
       let message = data;
-      if (data instanceof ArrayBuffer) {
+      // PeerJS returns Uint8Array after reassembling a chunked binary message.
+      if (data instanceof ArrayBuffer || data instanceof Uint8Array) {
         try {
           message = JSON.parse(this.decoder.decode(data));
         } catch {

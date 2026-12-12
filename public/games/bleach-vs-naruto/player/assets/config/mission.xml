@@ -1,0 +1,58 @@
+<mession>
+  <design comicType="0" gameMode="0">
+    <stage fighter="luffy,gaara,sasuke" assister="enel" map="muyecun" />
+    <stage fighter="gai,zoro,sanji2" assister="luffy3" map="xianshi2" />
+    <stage fighter="karin,sanji,hinata" assister="sakura" map="louding" />
+    <stage fighter="itachi,law,shanks2" assister="sasuke" map="pubu" />
+    <stage fighter="itachi,ace,zoro2" assister="enel" map="wuyingcun" attackRate="1.2" hpRate="1.2" />
+    <stage fighter="minato,zoro2,neji" assister="hinata" map="yuzhibocun" attackRate="1.5" hpRate="1.5" />
+    <stage fighter="naruto,luffy,gaara" assister="hiruzen" map="wenquan" />
+    <stage fighter="pain2,nami2,sanji2" assister="itachi" map="233" attackRate="1.8" hpRate="1.8" />
+    <stage fighter="kakashi,sanji,aokiji" assister="itachi" map="wenquan" attackRate="2" hpRate="2" />
+    <stage fighter="itachi,law,shanks2" assister="kakashi" map="desert2" attackRate="2.3" hpRate="2.3" />
+    <stage fighter="pain,ace,zoro2" assister="obito" map="sunny" attackRate="2.5" hpRate="2.5" />
+    <stage fighter="minato,shanks,neji" assister="fz" map="chuunin" attackRate="2.8" hpRate="2.8" />
+  </design>
+  <design comicType="0" gameMode="1">
+    <stage fighter="luffy,zoro,sanji" assister="luffy3" map="sunny" />
+    <stage fighter="nami,hancock,robin" assister="hinata" map="seaside" />
+    <stage fighter="buggy,jinbei,law" assister="shikamaru" map="buggy_city" />
+    <stage fighter="shanks,ace,franky" assister="suigetsu" map="desert" />
+    <stage fighter="lucci,chopper,sasori" assister="itachi" map="marine_city" attackRate="1.2" hpRate="1.2" />
+    <stage fighter="sakura,hinata,temari" assister="ino" map="marine_city" attackRate="1.5" hpRate="1.5" />
+    <stage fighter="haku,konan,sasuke" assister="tenten" map="desert" />
+    <stage fighter="zoro,sanji2,kakashi" assister="sai" map="woods" attackRate="1.8" hpRate="1.8" />
+    <stage fighter="doflamingo,whiteboard,itachi" assister="tsunate" map="snow" attackRate="2" hpRate="2" />
+    <stage fighter="law,shanks2,nami2" assister="luffy3" map="barrenhill" attackRate="2.3" hpRate="2.3" />
+    <stage fighter="luffy2,zoro2,sanji2" assister="kai" map="sunny_inside" attackRate="2.5" hpRate="2.5" />
+    <stage fighter="shanks,aokiji,katakuri" assister="fz" map="marine" attackRate="2.8" hpRate="2.8" />
+  </design>
+  <design comicType="1" gameMode="0">
+    <stage fighter="gaara,nami,zoro" assister="sakura" map="xuexiao" />
+    <stage fighter="sanji2,kakashi,sanji" assister="sasuke" map="xianshi" />
+    <stage fighter="hinata,itachi,robin" assister="tsunate" map="liuhunjie" />
+    <stage fighter="neji,pain,chopper" assister="hinata" map="zoulang" />
+    <stage fighter="naruto_lw,luffy4,shanks" assister="kakashi" map="fog" attackRate="1.2" hpRate="1.2" />
+    <stage fighter="neji,naruto,luffy" assister="itachi" map="pubu233" attackRate="1.5" hpRate="1.5" />
+    <stage fighter="gaara,sasuke,zoro" assister="itachi" map="shuangji" />
+    <stage fighter="sanji2,killerbee3,sanji" assister="naruto" map="pubu" attackRate="1.8" hpRate="1.8" />
+    <stage fighter="hinata,itachi,law" assister="luffy3" map="seaside" attackRate="2" hpRate="2" />
+    <stage fighter="shanks2,pain,ace" assister="sasuke" map="sunny_inside" attackRate="2.3" hpRate="2.3" />
+    <stage fighter="zoro2,minato,shanks" assister="sasuke" map="palace" attackRate="2.5" hpRate="2.5" />
+    <stage fighter="neji,naruto,luffy" assister="enel" map="mizhiaaa" attackRate="2.8" hpRate="2.8" />
+  </design>
+  <design comicType="1" gameMode="1">
+    <stage fighter="sasuke,zoro,sanji2" assister="sasuke" map="liuhunjie" />
+    <stage fighter="kakashi,sanji,hinata" assister="enel" map="bridge" />
+    <stage fighter="itachi,law,shanks2" assister="hinata" map="snow" />
+    <stage fighter="pain,ace,zoro2" assister="kakashi" map="marine" />
+    <stage fighter="minato,shanks,neji" assister="itachi" map="bvn" attackRate="1.2" hpRate="1.2" />
+    <stage fighter="naruto,luffy,gaara" assister="itachi" map="xianshi2" attackRate="1.5" hpRate="1.5" />
+    <stage fighter="sasuke,zoro,sanji2" assister="naruto" map="zoulang" />
+    <stage fighter="kakashi,sanji,hinata" assister="sakura" map="muyezhi" attackRate="1.8" hpRate="1.8" />
+    <stage fighter="itachi,law,shanks2" assister="sasuke" map="railways" attackRate="2" hpRate="2" />
+    <stage fighter="pain,ace,zoro2" assister="sasuke" map="bridge" attackRate="2.3" hpRate="2.3" />
+    <stage fighter="minato,shanks,neji" assister="enel" map="gangkou" attackRate="2.5" hpRate="2.5" />
+    <stage fighter="naruto,luffy,gaara" assister="kakashi" map="233" attackRate="2.8" hpRate="2.8" />
+  </design>
+</mession>

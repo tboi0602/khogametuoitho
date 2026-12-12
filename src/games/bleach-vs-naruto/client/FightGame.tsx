@@ -1,0 +1,79 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { GameViewProps } from "@/core/game/client";
+import { createGameRuntime } from "@/core/game/runtime";
+import { fightRules, parsePacket, type Packet } from "../logic/fight-relay";
+
+import { normalizeMatch } from "../logic/match-settings";
+import FightScreen from "./FightScreen";
+
+const playerPage = "/games/bleach-vs-naruto/player/index.html";
+
+export default function FightGame({ mode, players, playerId, sessionId, matchId, transport, rulesConfig, onExit }: GameViewProps<unknown>) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [status, setStatus] = useState("Đang tải game…");
+  useEffect(() => {
+    if (mode === "local") return;
+    const host = mode === "host";
+    let loaded = false;
+    let peerReady = false;
+    let started = false;
+    const post = (packet: Packet) => frame.current?.contentWindow?.postMessage(packet, location.origin);
+    function receive(packet: Packet) {
+      if (packet[0] === "READY") {
+        peerReady = true;
+        if (loaded && !started) {
+          started = true;
+          send(["READY"]);
+          post(["START"]);
+          setStatus(host ? "Bạn là P1. Chọn đấu sĩ, trợ thủ và bản đồ." : "Bạn là P2. Chọn đấu sĩ và trợ thủ. P1 chọn bản đồ.");
+        }
+      } else if (started) post(packet);
+    }
+    const runtime = createGameRuntime({
+      rules: fightRules, mode, players, playerId, sessionId, matchId, transport,
+      settings: players.find(p => p.id !== playerId)?.id ?? "", random: Math.random,
+      onView(view) {
+        if (!host) {
+          const packet = parsePacket(view, true);
+          if (packet) receive(packet);
+        }
+      },
+    });
+    function send(packet: Packet) {
+      if (!runtime.state) return runtime.dispatch(packet);
+      runtime.state.outgoing = packet;
+      runtime.publish();
+      runtime.state.outgoing = null;
+    }
+    function fromGame(event: MessageEvent) {
+      if (event.source !== frame.current?.contentWindow || event.origin !== location.origin) return;
+      const packet = parsePacket(event.data, host);
+      if (!packet) return;
+      if (packet[0] === "READY") {
+        loaded = true;
+        setStatus("Đang chờ người chơi còn lại tải game…");
+        if (peerReady) receive(packet);
+      }
+      send(packet);
+    }
+    window.addEventListener("message", fromGame);
+    const poll = setInterval(() => {
+      if (runtime.state) for (const packet of runtime.state.incoming.splice(0)) receive(packet);
+    }, 10);
+    const retry = setInterval(() => { if (loaded && !started) send(["READY"]); }, 750);
+    return () => {
+      clearInterval(poll);
+      clearInterval(retry);
+      window.removeEventListener("message", fromGame);
+      runtime.dispose();
+    };
+  }, [mode, players, playerId, sessionId, matchId, transport]);
+  const rules = normalizeMatch(rulesConfig);
+  const query = new URLSearchParams({ mode, ...rules });
+  return <FightScreen frame={frame} onExit={onExit} src={playerPage + "?" + query}
+    summary={(rules.duration === "-1" ? "Vô hạn" : rules.duration + " giây") + " · Máu " + rules.health + "%"}
+    hint={mode === "local" ? "Chọn SINGLE PLAY → SINGLE VS PEOPLE. P1 dùng WASD và J/K/L/U/I/O. P2 dùng phím mũi tên và NumPad 1–6 (bật Num Lock)." :
+      status + " Bấm vào game, dùng WASD di chuyển, J chọn hoặc đánh, K nhảy, L lướt, U/I/O dùng kỹ năng."} />;
+}

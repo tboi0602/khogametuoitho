@@ -107,6 +107,9 @@ describe("PeerJS connection lifecycle", () => {
     expect(bytes).toBeInstanceOf(ArrayBuffer);
     expect(bytes.byteLength).toBeGreaterThan(16_300);
     wire.emit("data", bytes);
+    expect(receive).toHaveBeenCalledTimes(1);
+    wire.emit("data", new Uint8Array(bytes));
+    expect(receive).toHaveBeenCalledTimes(2);
     expect(receive).toHaveBeenLastCalledWith(JSON.parse(JSON.stringify(snapshot)));
     transport.close();
   });

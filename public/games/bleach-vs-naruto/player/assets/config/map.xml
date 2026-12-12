@@ -1,0 +1,205 @@
+<map_config>
+  <map id="random" name="Random Stage">
+    <img url="assets/map/jingyanting.png" />
+  </map>
+  <map id="bvn" name="1-Starting point">
+    <file url="assets/map/bvn.swf" />
+    <img url="assets/map/bvn.jpg" />
+    <bgm url="assets/bgm/anime0.mp3" />
+  </map>
+  <map id="yanbi" name="6-Rock Wall">
+    <file url="assets/map/yanbi.swf" />
+    <img url="assets/map/yanbi.png" />
+    <bgm url="assets/bgm/anime2.mp3" />
+  </map>
+  <map id="gangkou" name="7-Port">
+    <file url="assets/map/gangkou.swf" />
+    <img url="assets/map/gangkou.png" />
+    <bgm url="assets/bgm/naruto0.mp3" />
+  </map>
+  <map id="pubu233" name="8-Waterfall">
+    <file url="assets/map/pubu233.swf" />
+    <img url="assets/map/pubu233.png" />
+    <bgm url="assets/bgm/naruto1.mp3" />
+  </map>
+  <map id="dashenlin233" name="9-Large Forest">
+    <file url="assets/map/dasenlin.swf" />
+    <img url="assets/map/dasenlin.png" />
+    <bgm url="assets/bgm/naruto2.mp3" />
+  </map>
+  <map id="mizhiaaa" name="10-Konoha Forest (Night)">
+    <file url="assets/map/mizhisenlin.swf" />
+    <img url="assets/map/mizhisenlin.png" />
+    <bgm url="assets/bgm/naruto0.mp3" />
+  </map>
+  <map id="jiamian" name="17-Mask Base">
+    <file url="assets/map/jiamianjidi.swf" />
+    <img url="assets/map/jiamianjidi.jpg" />
+    <bgm url="assets/bgm/ichigo.mp3" />
+  </map>
+  <map id="xianshi2" name="21-Present">
+    <file url="assets/map/xianshi2.swf" />
+    <img url="assets/map/xianshi2.png" />
+    <bgm url="assets/bgm/ichigo.mp3" />
+  </map>
+  <map id="xuexiao" name="23-Kuzamachi School">
+    <file url="assets/map/xuexiao.swf" />
+    <img url="assets/map/xuexiao.png" />
+    <bgm url="assets/bgm/ichigo.mp3" />
+  </map>
+  <map id="233" name="29-Corpse Roof">
+    <file url="assets/map/shihunjie.swf" />
+    <img url="assets/map/shihunjie.jpg" />
+    <bgm url="assets/bgm/sasuke.mp3" />
+  </map>
+  <map id="shengu" name="38-Kamiya Dojo">
+    <file url="assets/map/24.swf" />
+    <img url="assets/map/24.jpg" />
+    <bgm url="assets/bgm/naruto0.mp3" />
+  </map>
+  <map id="xianshi" name="43-Present">
+    <file url="assets/map/xianshi.swf" />
+    <img url="assets/map/xianshi.jpg" />
+    <bgm url="assets/bgm/ichigo.mp3" />
+  </map>
+  <map id="liuhunjie" name="44-Flowing Street">
+    <file url="assets/map/liuhunjie.swf" />
+    <img url="assets/map/liuhunjie.jpg" />
+    <bgm url="assets/bgm/ichigo.mp3" />
+  </map>
+  <map id="shuangji" name="46-Bipolar">
+    <file url="assets/map/shuangji.swf" />
+    <img url="assets/map/shuangji.jpg" />
+    <bgm url="assets/bgm/ichigo.mp3" />
+  </map>
+  <map id="zoulang" name="49-Thirteen Team">
+    <file url="assets/map/zoulang.swf" />
+    <img url="assets/map/zoulang.jpg" />
+    <bgm url="assets/bgm/ichigo.mp3" />
+  </map>
+  <map id="muyecun" name="50-Muye Village">
+    <file url="assets/map/muyecun.swf" />
+    <img url="assets/map/muyecun.jpg" />
+    <bgm url="assets/bgm/naruto2.mp3" />
+  </map>
+  <map id="wenquan" name="51-Hot Spring">
+    <file url="assets/map/wenquan.swf" />
+    <img url="assets/map/wenquan.jpg" />
+    <bgm url="assets/bgm/naruto0.mp3" />
+  </map>
+  <map id="pubu" name="52-Waterfall (Old)">
+    <file url="assets/map/pubu2.swf" />
+    <img url="assets/map/pubu.jpg" />
+    <bgm url="assets/bgm/naruto1.mp3" />
+  </map>
+  <map id="louding" name="55-Roof">
+    <file url="assets/map/louding.swf" />
+    <img url="assets/map/louding.jpg" />
+    <bgm url="assets/bgm/naruto1.mp3" />
+  </map>
+  <map id="yuzhibocun" name="56-Uchiha Village">
+    <file url="assets/map/yuzhibocun.swf" />
+    <img url="assets/map/yuzhibocun.jpg" />
+    <bgm url="assets/bgm/naruto2.mp3" />
+  </map>
+  <map id="wuyingcun" name="58-Water Shadow Village">
+    <file url="assets/map/wuyingcun.swf" />
+    <img url="assets/map/wuyingcun.jpg" />
+    <bgm url="assets/bgm/naruto1.mp3" />
+  </map>
+  <map id="muyezhi" name="74-Woody Forest">
+    <file url="assets/map/muyezhi.swf" />
+    <img url="assets/map/muyezhi.png" />
+    <bgm url="assets/bgm/anime3.mp3" />
+  </map>
+  <map id="ice" name="104-Ice Mountain">
+    <file url="assets/map/ice.swf" />
+    <img url="assets/map/ice.png" />
+    <bgm url="assets/bgm/ichigo.mp3" />
+  </map>
+  <map id="desert2" name="105-Desert 2">
+    <file url="assets/map/desert2.swf" />
+    <img url="assets/map/desert2.png" />
+    <bgm url="assets/bgm/fairytail1.mp3" />
+  </map>
+  <map id="seaside" name="112-Seaside">
+    <file url="assets/map/seaside.swf" />
+    <img url="assets/map/seaside.jpg" />
+    <bgm url="assets/bgm/one0.mp3" />
+  </map>
+  <map id="desert" name="113-Desert">
+    <file url="assets/map/desert.swf" />
+    <img url="assets/map/desert.jpg" />
+    <bgm url="assets/bgm/one1.mp3" />
+  </map>
+  <map id="snow" name="114-Snow Mountain">
+    <file url="assets/map/snow.swf" />
+    <img url="assets/map/snow.jpg" />
+    <bgm url="assets/bgm/one2.mp3" />
+  </map>
+  <map id="woods" name="116-The Small Town">
+    <file url="assets/map/woods.swf" />
+    <img url="assets/map/woods.jpg" />
+    <bgm url="assets/bgm/one1.mp3" />
+  </map>
+  <map id="barrenhill" name="117-Barren Hill">
+    <file url="assets/map/barrenhill.swf" />
+    <img url="assets/map/barrenhill.jpg" />
+    <bgm url="assets/bgm/one2.mp3" />
+  </map>
+  <map id="buggy_city" name="118-Buggy City">
+    <file url="assets/map/buggy_city.swf" />
+    <img url="assets/map/buggy_city.png" />
+    <bgm url="assets/bgm/one0.mp3" />
+  </map>
+  <map id="sunny" name="120-Sunny">
+    <file url="assets/map/sunny.swf" />
+    <img url="assets/map/sunny.png" />
+    <bgm url="assets/bgm/one2.mp3" />
+  </map>
+  <map id="sunny_inside" name="121-Inside Sunny">
+    <file url="assets/map/sunny_inside.swf" />
+    <img url="assets/map/sunny_inside.png" />
+    <bgm url="assets/bgm/one0.mp3" />
+  </map>
+  <map id="marine_city" name="124-Marine's City">
+    <file url="assets/map/marine_city.swf" />
+    <img url="assets/map/marine_city.png" />
+    <bgm url="assets/bgm/one0.mp3" />
+  </map>
+  <map id="marine" name="125-Marine's House">
+    <file url="assets/map/marine.swf" />
+    <img url="assets/map/marine.png" />
+    <bgm url="assets/bgm/one1.mp3" />
+  </map>
+  <map id="railways" name="129-Railway">
+    <file url="assets/map/railways.swf" />
+    <img url="assets/map/railway.png" />
+    <bgm url="assets/bgm/Dragon Slayer.mp3" />
+  </map>
+  <map id="bridge" name="131-Bridge">
+    <file url="assets/map/bridge.swf" />
+    <img url="assets/map/bridge.png" />
+    <bgm url="assets/bgm/fairytail3.mp3" />
+  </map>
+  <map id="fog" name="154-Fog City">
+    <file url="assets/map/fog.swf" />
+    <img url="assets/map/fog.png" />
+    <bgm url="assets/bgm/Shana.mp3" />
+  </map>
+  <map id="chuunin" name="155-Chuunin Exam Field">
+    <file url="assets/map/chuunin.swf" />
+    <img url="assets/map/chuunin.png" />
+    <bgm url="assets/bgm/naruto1.mp3" />
+  </map>
+  <map id="palace" name="164-Outside a Palace">
+    <file url="assets/map/palace.swf" />
+    <img url="assets/map/palace.png" />
+    <bgm url="assets/bgm/ichigo.mp3" />
+  </map>
+  <map id="konoha_inside" name="170-Konoha Inside">
+    <file url="assets/map/konoha_inside.swf" />
+    <img url="assets/map/konoha_inside.png" />
+    <bgm url="assets/bgm/ichigo.mp3" />
+  </map>
+</map_config>

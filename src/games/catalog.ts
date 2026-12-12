@@ -1,4 +1,4 @@
-export type GameId = "tank-maze" | "block-duel" | "caro" | "tien-len" | "chaos-world";
+export type GameId = "tank-maze" | "block-duel" | "caro" | "tien-len" | "chaos-world" | "bleach-vs-naruto";
 
 export type GameCatalogItem = {
   id: GameId;
@@ -82,6 +82,12 @@ export const games: readonly GameCatalogItem[] = [
     genre: "Đối kháng vật lý",
     status: "available",
     accent: "#ffc16a",
+  },
+  {
+    id: "bleach-vs-naruto", name: "Naruto vs One Piece", shortName: "Naruto vs One Piece",
+    description: "Chọn đấu sĩ và trợ thủ để đối kháng trên cùng máy hoặc trong phòng hai người.",
+    players: "2 người", minPlayers: 2, maxPlayers: 2, localPlayers: [2], online: true,
+    genre: "Đối kháng", status: "available", accent: "#ffa659",
   },
 ] as const;
 
