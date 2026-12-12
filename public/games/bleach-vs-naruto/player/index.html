@@ -1,6 +1,6 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Naruto vs One Piece</title>
 <style>html,body{margin:0;width:100%;height:100%;background:#111}body{display:grid;place-items:center}ruffle-player{width:min(100vw,133.333vh);height:min(75vw,100vh)}#game{display:contents}</style>
-<script src="./split-files.js"></script><script src="./ruffle/ruffle.js"></script></head><body><div id="game"></div>
+<script src="./split-files.js"></script><script src="./startup.js"></script><script src="./ruffle/ruffle.js"></script></head><body><button id="progress" style="position:fixed;bottom:2%;z-index:2;border:0;border-radius:10px;background:#08132eee;color:white;padding:8px 16px;font:14px system-ui">Đang chuẩn bị game…</button><div id="game"></div>
 <script>
 const player=window.RufflePlayer.newest().createPlayer();
 const music=new Audio();
@@ -33,18 +33,37 @@ function audioEvent(message) {
   if(cmd==='resume'){paused=false;if(track)play(music);return;}
   let file=arg, volume=1;
   if(cmd==='effect'){const i=arg.indexOf(' ');volume=Number(arg.slice(0,i));file=arg.slice(i+1);}
-  if(cmd==='music' && !file){music.pause();track='';music.removeAttribute('src');return;}
+  if(cmd==='music' && !file){music.pause();if(music.src.startsWith('blob:'))URL.revokeObjectURL(music.src);track='';music.removeAttribute('src');return;}
   if(!/^assets\/(bgm|sounds)\/[^/\\?#:]+\.mp3$/i.test(file))return;
   if(cmd==='effect'){
     if(!effectsGain)return;
-    const sound=new Audio(file),base=clamp(volume||0);
+    const sound=new Audio(),base=clamp(volume||0);
     activeSounds.set(sound,base);
     sound.volume=base*effectsGain;
-    sound.onended=sound.onerror=()=>activeSounds.delete(sound);
-    sound.play().catch(()=>activeSounds.delete(sound));
+    const release=()=>{
+      if(sound.src.startsWith('blob:'))URL.revokeObjectURL(sound.src);
+      activeSounds.delete(sound);
+    };
+    sound.onended=sound.onerror=release;
+    (window.gameSound ? window.gameSound(file) : Promise.resolve(file)).catch(()=>file).then(url=>{
+      sound.src=url;
+      sound.play().catch(release);
+    });
     return;
   }
-  if(track!==file){track=file;music.src=file;}
+  if(track!==file){
+    track=file;
+    music.pause();
+    if(music.src.startsWith('blob:'))URL.revokeObjectURL(music.src);
+    music.removeAttribute('src');
+    const target=file;
+    (window.gameSound ? window.gameSound(file) : Promise.resolve(file)).catch(()=>file).then(url=>{
+      if(track!==target){if(url.startsWith('blob:'))URL.revokeObjectURL(url);return;}
+      music.src=url;
+      if(!paused)play(music);
+    });
+    return;
+  }
   if(!paused)play(music);
 }
 const query=new URLSearchParams(location.search);
@@ -62,8 +81,6 @@ if (online) window.addEventListener("message", event => {
   else player.ruffle().callExternalInterface("bvnPacket", JSON.stringify(event.data));
 });
 document.querySelector('#game').append(player);
-loadGameFiles().then(()=>player.ruffle().load({url:'./launch.swf',playerRuntime:'air',autoplay:'on',unmuteOverlay:'hidden',allowScriptAccess:online,parameters:{mode,duration,health},openUrlMode:'deny',logLevel:'warn'})).then(()=>{player.ruffle().traceObserver=observe;updateMix();}).catch(()=>{document.body.textContent="Không tải được game. Hãy tải lại trang.";});
+prepareStartup().then(()=>player.ruffle().load({url:'./launch.swf',playerRuntime:'air',autoplay:'on',unmuteOverlay:'hidden',allowScriptAccess:online,parameters:{mode,duration,health},openUrlMode:'deny',logLevel:'warn'})).then(()=>{player.ruffle().traceObserver=observe;updateMix();}).catch(()=>{document.body.textContent="Không tải được game. Hãy tải lại trang.";});
 window.addEventListener('pointerdown',()=>{if(track && !paused && music.paused)play(music);});
 </script></body></html>
-
-

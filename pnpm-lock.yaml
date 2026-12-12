@@ -42,6 +42,9 @@ importers:
       eslint-config-next:
         specifier: ^16.0.7
         version: 16.5.0(@typescript-eslint/parser@8.74.0(eslint@9.39.5)(typescript@5.9.3))(eslint@9.39.5)(typescript@5.9.3)
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@24.19.4)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -5239,7 +5242,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 24.19.4
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:
