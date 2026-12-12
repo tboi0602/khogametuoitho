@@ -1,0 +1,150 @@
+{
+  "status": "not-passed",
+  "scope": "These heldout seeds, fixed piece budget, standalone neural versus search depths 3/4 width8; not universal superiority.",
+  "searchAtInference": false,
+  "modelSha256": "3cc7972d1bac8091a977d2f95ca744b99f5c7f1c08069dd0b508222742c0e246",
+  "seeds": [
+    120001,
+    120002,
+    120003,
+    120004,
+    120005,
+    120006,
+    120007,
+    120008,
+    120009,
+    120010,
+    120011,
+    120012,
+    120013,
+    120014,
+    120015,
+    120016,
+    120017,
+    120018,
+    120019,
+    120020,
+    120021,
+    120022,
+    120023,
+    120024,
+    120025,
+    120026,
+    120027,
+    120028,
+    120029,
+    120030,
+    120031,
+    120032,
+    120033,
+    120034,
+    120035,
+    120036,
+    120037,
+    120038,
+    120039,
+    120040
+  ],
+  "maxPieces": 500,
+  "gates": {
+    "survivedEveryPlannedPiece": false,
+    "moreQuadsThanEveryBaseline": true,
+    "moreOpenWellThanEveryBaseline": false
+  },
+  "summary": [
+    {
+      "label": "V30 frozen standalone",
+      "episodes": 40,
+      "pieces": 19529,
+      "budgetPieces": 20000,
+      "quads": 1278,
+      "openWellPerPlayedPiece": 0.9733729325618311,
+      "openWellPerBudgetPiece": 0.95045,
+      "earlyLosses": [
+        {
+          "seed": 120002,
+          "pieces": 336
+        },
+        {
+          "seed": 120017,
+          "pieces": 234
+        },
+        {
+          "seed": 120022,
+          "pieces": 459
+        }
+      ],
+      "minimumPieces": 234
+    },
+    {
+      "label": "Search depth 3",
+      "episodes": 40,
+      "pieces": 20000,
+      "budgetPieces": 20000,
+      "quads": 769,
+      "openWellPerPlayedPiece": 0.9503,
+      "openWellPerBudgetPiece": 0.9503,
+      "earlyLosses": [],
+      "minimumPieces": 500
+    },
+    {
+      "label": "Search depth 4",
+      "episodes": 40,
+      "pieces": 20000,
+      "budgetPieces": 20000,
+      "quads": 734,
+      "openWellPerPlayedPiece": 0.95205,
+      "openWellPerBudgetPiece": 0.95205,
+      "earlyLosses": [],
+      "minimumPieces": 500
+    }
+  ],
+  "comparisons": [
+    {
+      "baseline": "Search depth 3",
+      "meanQuadDifference": 12.725,
+      "quadDifference95": [
+        10.525,
+        14.525
+      ],
+      "meanWellDifference": 0.00015000000000000153,
+      "wellDifference95": [
+        -0.04594999999999999,
+        0.032750000000000015
+      ],
+      "quadWins": 38,
+      "quadTies": 0,
+      "quadLosses": 2
+    },
+    {
+      "baseline": "Search depth 4",
+      "meanQuadDifference": 13.6,
+      "quadDifference95": [
+        11.55,
+        15.3
+      ],
+      "meanWellDifference": -0.001599999999999998,
+      "wellDifference95": [
+        -0.048749999999999995,
+        0.031100000000000017
+      ],
+      "quadWins": 38,
+      "quadTies": 0,
+      "quadLosses": 2
+    }
+  ],
+  "statistics": {
+    "method": "paired percentile bootstrap of seed-level differences",
+    "resamples": 20000,
+    "randomSeed": 77129,
+    "confidence": 0.95,
+    "intervalScope": "Each difference separately; not a simultaneous family-wise confidence claim.",
+    "wellDenominator": "planned piece budget; early death never increases coverage"
+  },
+  "inputs": {
+    "research-runs/neural-v30-frozen/HOLDOUT_PLAN.json": "1cbff30d5491c144b6f1633646218b6027407e8a2e651e645d85c987243b3a72",
+    "research-runs/neural-v30-frozen/neural.json": "3cc7972d1bac8091a977d2f95ca744b99f5c7f1c08069dd0b508222742c0e246",
+    "research-runs/neural-v30-primary.json": "2adb18d40a2adc861c02049dc5923350745b9cbccdb44a266f8226fba541ebde",
+    "research-runs/neural-v23-primary-blind-baselines.json": "cfa9db67bf3233cf2a37b988519d8a432fce7dd306628fdd5a2867fcf6dcd732"
+  }
+}

@@ -1,0 +1,2 @@
+run_id,hypothesis,config_file,changed_variable,split,mean_lines,median_lines,min_lines,mean_pieces,capped_episodes,validation_agreement,conclusion
+baseline-01,Measure heuristic before training,research/block-duel/experiment.json,none,validation,,,,,,,

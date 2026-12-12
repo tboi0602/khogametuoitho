@@ -18,3 +18,5 @@ test-results/
 canvas/
 .ohmygame/
 ohmygame.json
+.research-cache/
+research-runs/

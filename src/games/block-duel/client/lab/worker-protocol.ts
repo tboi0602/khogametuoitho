@@ -1,0 +1,10 @@
+import type {RefinementOptions} from "../../research/policy-refinement";
+import type {RefinementProgress} from "../../research/refinement-run";
+import type {SearchDataRun} from "../../research/search-data";
+import type {SearchOptions} from "../../research/right-well-search";
+import type {LabModel,LabSample,LabTrainingOptions} from "../../research/lab-data";
+import type {TeacherProgress} from "./teacher-target-cache";
+export type {EvaluationRow as BenchmarkRow} from "../../research/neural-comparison";
+import type {EvaluationRow as BenchmarkRow} from "../../research/neural-comparison";
+export type LabRequest={type:"refine";id:string;model:LabModel;samples:LabSample[];options:RefinementOptions;reservedSeeds:number[]}|{type:"search-data";id:string;run:SearchDataRun}|{type:"generate";id:string;count:number;seedStart:number;reservedSeeds:number[]}|{type:"train";id:string;samples:LabSample[];options:LabTrainingOptions}|{type:"benchmark";id:string;model:LabModel;reservedSeeds:number[];seeds:number[];maxPieces:number;search:SearchOptions|null;baseline?:LabModel|null};
+export type LabResponse={type:"teacher-progress";id:string;progress:TeacherProgress}|{type:"refinement-progress";id:string;progress:RefinementProgress}|{type:"train-recovery";id:string;sample:LabSample;created:number;target:number}|{type:"search-sample";id:string;sample:LabSample;run:SearchDataRun}|{type:"generated";id:string;samples:LabSample[];created:number;quads:number;seed:number}|{type:"epoch";id:string;checkpoint:LabModel}|{type:"benchmark-row";id:string;row:BenchmarkRow}|{type:"done";id:string}|{type:"error";id:string;message:string};

@@ -2,6 +2,8 @@
 
 Chơi đơn tại `/play/?game=block-duel&mode=local`; tạo/vào phòng online từ sảnh `/play/?game=block-duel`. Trang giới thiệu `/games/block-duel/`.
 
+AI Lab nghiên cứu solo tại `/ai-lab/`: chơi mẫu có hold hoặc tạo nhãn từ tìm kiếm, train tuyến tính/neural nhỏ trong Web Worker, chọn checkpoint xem chơi và so sánh trên seed ngoài dữ liệu. Dữ liệu cũ được giữ; neural chỉ dùng mẫu đủ ngữ cảnh công khai. Xem [hướng dẫn theo giai đoạn](block-duel-ai.md). Đây là luồng riêng, không dùng trong phòng online.
+
 ## Chơi đơn
 
 - Luyện tập không giới hạn; Sprint kết thúc khi xóa ít nhất 40 hàng.
@@ -135,8 +137,16 @@ APM = tổng hàng rác gửi thực tế × 60 / tổng giây chơi, không c�
 
 Sảnh Luyện tập có thêm “Z-Spin Double · xoay trái”. Thế luyện dùng khối Z ở hướng 3, hai hàng rỗng so le; ↓ xuống mềm, Z (xoay trái mặc định), rồi Space chốt. SRS 3→2 dùng kick thứ ba (-1,+1 theo tọa độ board) để cài khối. Luật immobility All-Mini+ nhận Mini Z-Spin Double: xóa 2 hàng, +400 điểm clear; điểm xuống mềm cộng riêng. Không thay bảng điểm/rác hoặc giả lập kết quả.
 
-Bản phát hành chỉ gồm bài Z-double và âm lượng mới; AI Lab tiếp tục nằm ngoài bản phát hành. Trình duyệt xác nhận ↓ → Z → Space xóa 2 hàng, báo Mini Z-Spin Double +400, tổng 416 gồm điểm xuống mềm.
+245 test qua, gồm Z-double với sonic/down hữu hạn, bộ giữ phím và nguồn đa ngón. Trình duyệt xác nhận ↓ → Z → Space xóa 2 hàng, báo Mini Z-Spin Double +400, tổng 416 gồm điểm xuống mềm. Lint và production build (gồm TypeScript) qua. Loại thư mục sinh tự động out/.research-cache/research-runs khỏi TypeScript source scan để build lặp không đọc lại asset worker đã xuất. Ở mốc này AI Lab được tạm dừng để ưu tiên Z-double. Phần Z-double và âm lượng đã phát hành riêng ở d991aaa; AI Lab được tiếp tục và kiểm chứng ở mục dưới.
 
 Theo yêu cầu tăng nhẹ âm lượng, master gain đổi từ 0.22 lên 0.28 (khoảng +2,1 dB), áp dụng cả lúc khởi tạo và bật tiếng trở lại; giữ nguyên âm sắc và compressor.
 
 Tăng tiếp master gain thêm 3 dB: 0.28 × 10^(3/20) ≈ 0.39551; giữ nguyên compressor và nút bật/tắt.
+
+### Hoàn thiện AI Lab trên web
+
+Route `/ai-lab/` có ba bước tạo nhãn thủ công, train model tuyến tính trong Worker và xem/benchmark model solo; hướng dẫn bốn giai đoạn tại [block-duel-ai.md](block-duel-ai.md). JSON và IndexedDB giữ mẫu/checkpoint; checkpoint ghi cấu hình train và mã bộ dữ liệu. Mẫu nhận gợi ý bot được ghi assisted. Đánh giá từ chối seed trong dữ liệu/model; xuất lượt chưa đủ ván có trạng thái stopped/error. Không đổi âm thanh, Z-double hoặc luật online.
+
+246 test/43 file, lint và production build (gồm TypeScript) qua. Đã phục vụ trực tiếp thư mục out và dùng trình duyệt kiểm tra tạo/ghi đè mẫu, train 3 epoch bằng Worker, xem checkpoint đặt khối, đối chiếu 3 seed, từ chối seed trùng, dừng benchmark dài, khôi phục IndexedDB qua reload, xuất/nhập lại dữ liệu và dọn/hoàn tác. QA đã dọn về 0 mẫu/0 checkpoint cho người dùng tự bắt đầu. Mobile 390 px không tràn trang. Ảnh: [tạo dữ liệu desktop](../.impeccable/review/ai-lab-collect-desktop.png), [mobile](../.impeccable/review/ai-lab-collect-mobile.png), [train](../.impeccable/review/ai-lab-training-desktop.png), [xem model](../.impeccable/review/ai-lab-play-desktop.png). Model import được kiểm tra parser/round-trip tự động; chưa thực hiện một thí nghiệm đủ lớn hoặc chứng minh model mạnh. AI Lab chưa deploy public.
+
+AI Lab bổ sung sửa cách đặt từ replay: chọn khối N, mở trạng thái trước N, lưu phương án thay thế làm dữ liệu correction rồi train lại. Replay và dữ liệu người dùng tại origin chính được giữ; QA dùng cổng riêng. 250 test, lint và build qua; xem hướng dẫn block-duel-ai.md. Chưa deploy.
