@@ -1,0 +1,2 @@
+# Keep frozen AI artifacts byte-identical on every platform.
+public/games/block-duel/ai/*.json text eol=lf
