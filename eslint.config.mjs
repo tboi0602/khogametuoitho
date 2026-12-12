@@ -5,5 +5,9 @@ import nextTypescript from "eslint-config-next/typescript";
 export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
-  globalIgnores(["out/**", ".next/**", ".wrangler/**", ".cloudflare-build/**", "coverage/**", "next-env.d.ts"]),
+  globalIgnores([
+    "out/**", ".next/**", ".wrangler/**", ".cloudflare-build/**", "coverage/**", "next-env.d.ts",
+    // Upstream PixelFX code uses its own conventions and keeps its upstream license.
+    "src/games/chaos-world/client/rendering/effects/pixelfx/**",
+  ]),
 ]);

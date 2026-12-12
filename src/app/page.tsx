@@ -54,7 +54,7 @@ export default function HomePage() {
           </div>
           <div className="game-grid">
             {games.map((game, index) => {
-              const CoverIcon = game.id === "tank-maze" ? null : coverIcons[game.id];
+              const CoverIcon = game.id === "tank-maze" || game.id === "chaos-world" ? null : coverIcons[game.id];
 
               return (
                 <article
@@ -71,6 +71,8 @@ export default function HomePage() {
                           fill
                           sizes="(max-width: 767px) 100vw, 33vw"
                         />
+                      ) : game.id === "chaos-world" ? (
+                        <Image src="/games/chaos-world/construction.webp" alt="Công trường ban đêm" fill sizes="(max-width: 767px) 100vw, 33vw" />
                       ) : game.id === "block-duel" || game.id === "caro" ? (
                         <Image src={`/games/${game.id}/key-art.png`} alt={`${game.name} avatar`} fill sizes="(max-width: 767px) 100vw, 33vw" />
                       ) : CoverIcon ? (

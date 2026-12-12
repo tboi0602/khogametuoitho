@@ -1,4 +1,4 @@
-export type GameId = "tank-maze" | "block-duel" | "caro" | "tien-len";
+export type GameId = "tank-maze" | "block-duel" | "caro" | "tien-len" | "chaos-world";
 
 export type GameCatalogItem = {
   id: GameId;
@@ -69,6 +69,19 @@ export const games: readonly GameCatalogItem[] = [
     genre: "Game bài",
     status: "available",
     accent: "#d8ff4f",
+  },
+  {
+    id: "chaos-world",
+    name: "STICKMAN",
+    shortName: "Hỗn chiến người que",
+    description: "Túm, ném và hất đối thủ khỏi đấu trường Công trường. Người bị loại vẫn có thể hóa ma.",
+    players: "2–16 người",
+    minPlayers: 2,
+    maxPlayers: 16,
+    localPlayers: [1],
+    genre: "Đối kháng vật lý",
+    status: "available",
+    accent: "#ffc16a",
   },
 ] as const;
 
