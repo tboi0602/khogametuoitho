@@ -843,7 +843,7 @@
     <bgm url="assets/bgm/ichigo.mp3" rate="0" />
   </fighter>
   <fighter id="kakashi_susano'o" name="" comic_type="1">
-    <file url="assets/fighter/kakashi_susanoo.swf" startFrame="1" />
+    <file url="assets/fighter/kakashi_susanoo.swf" startFrame="2" />
     <face url="assets/face/kakashi_susanoo.png" big_url="assets/face/kakashi_susanoo_b.png" bar_url="assets/face/kakashi_susanoo_m.png" win_url="assets/face/bvn_w.png" />
     <contact>
       <friend />

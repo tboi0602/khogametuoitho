@@ -20,5 +20,5 @@ export const rulesSchema: RulesSchema = {
     { type: "choice", key: "health", label: "Máu của cả hai bên",
       choices: healthLevels.map(value => ({ value, label: value + "%" })) },
   ],
-  description: "100% là lượng máu gốc của từng đấu sĩ. Chọn 200% để tăng gấp đôi.",
+  description: "Ở mức 100%, mọi đấu sĩ có 1.000 HP. Chọn 200% để tăng lên 2.000 HP.",
 };
