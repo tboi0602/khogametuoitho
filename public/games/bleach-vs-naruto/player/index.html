@@ -1,6 +1,14 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Naruto vs One Piece</title>
 <style>html,body{margin:0;width:100%;height:100%;background:#111}body{display:grid;place-items:center}ruffle-player{width:min(100vw,133.333vh);height:min(75vw,100vh)}#game{display:contents}</style>
 <script src="./split-files.js"></script><script src="./startup.js"></script><script src="./ruffle/ruffle.js"></script></head><body><button id="progress" style="position:fixed;bottom:2%;z-index:2;border:0;border-radius:10px;background:#08132eee;color:white;padding:8px 16px;font:14px system-ui">Đang chuẩn bị game…</button><div id="game"></div>
+<script type="module">
+import { createMovementRollback } from "./movement-rollback.mjs";
+if (new URLSearchParams(location.search).get("mode") === "guest") {
+  const rollback = createMovementRollback();
+  window.bvnRollback = rollback.replay;
+  window.bvnRollbackReset = rollback.reset;
+}
+</script>
 <script>
 const player=window.RufflePlayer.newest().createPlayer();
 const music=new Audio();
