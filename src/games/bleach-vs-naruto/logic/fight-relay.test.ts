@@ -19,29 +19,33 @@ it("only accepts input from the guest and reserves sync for the host", () => {
   expect(parsePacket(["SYNC", 4], false)).toBeNull();
 });
 
-it("limits the host lead to five frames without changing input bits or other packets", () => {
+it("keeps acknowledgements and key bits intact while adjusting the host window", () => {
   const pace = createFramePacer();
-  const input = ["FRAME", 8, 0, 254, 128, 64];
-  expect(pace(input, 3)).toBe(input);
-  expect(pace(input, 30)).toEqual(["FRAME", 8, 1, 0, 128, 64]);
-  expect(pace(input, 80)).toEqual(["FRAME", 8, 1, 3, 128, 64]);
-  expect(pace(input, 60)).toEqual(["FRAME", 8, 1, 3, 128, 64]);
-  expect(pace(["FRAME", 8, 1, 0, 0, 0], 45)).toEqual(["FRAME", 8, 1, 3, 0, 0]);
-  expect(pace(["FRAME", 8, 1, 4, 0, 0], 45)).toEqual(["FRAME", 8, 1, 6, 0, 0]);
-  for (const packet of [["SYNC", 4], ["SELECT", 2], ["FRAME", 9, 0, 1, 0, 0, 0, 0],
-    ["FRAME", 8, 127, 255, 0, 0]]) expect(pace(packet, 99)).toBe(packet);
-  expect(pace(["FRAME", 8, 0, 0, 0, 0], undefined)).toEqual(["FRAME", 8, 0, 0, 0, 0]);
+  const input = ["FRAME", 8, 0, 254, 1, 32];
+  expect(pace(input, undefined)).toEqual([...input, 4]);
+  expect(pace(input, 30)).toEqual([...input, 3]);
+  expect(pace(input, 80)).toEqual([...input, 5]);
+  expect(pace(input, 60)).toEqual([...input, 5]);
+  expect(pace(input, 200)).toEqual([...input, 8]);
+  expect(pace(input, 800)).toEqual([...input, 12]);
+  expect(pace(input, 0)).toEqual([...input, 2]);
+  for (const packet of [["SYNC", 4], ["SELECT", 2], ["FRAME", 9, 0, 1, 0, 0, 0, 0]]) {
+    expect(pace(packet, 99)).toBe(packet);
+  }
 });
 
-it("keeps the host pacing limit bounded over variable RTT and round resets", () => {
+it("handles frame wrap and round reset without letting guests dictate the window", () => {
   const pace = createFramePacer();
-  for (const rtt of [80, 90, 100, 250, 20]) {
-    let last = 0;
-    for (let frame = 0; frame < 1200; frame += 2) {
-      const packet = pace(["FRAME", 8, frame >> 8, frame & 255, 0, 32], frame % 20 ? rtt : 40);
-      const limit = Number(packet[2]) * 256 + Number(packet[3]);
-      if (limit < last || limit < frame || limit > frame + 5) throw Error("invalid frame limit");
-      last = limit;
-    }
+  for (const frame of [32767, 32768, 65535, 0, 1, 0]) {
+    const packet = ["FRAME", 8, frame >> 8, frame & 255, 2, 0];
+    expect(pace(packet, 100)).toEqual([...packet, 5]);
+    expect(parsePacket([...packet, 12], false)).toBeNull();
   }
+});
+
+it("only accepts complete host state packets with the extended timer and fighter data", () => {
+  const state = ["FRAME", 10, 0, 30, 1, 2, 88, ...Array(32).fill(0)];
+  expect(parsePacket(state, true)).toEqual(state);
+  expect(parsePacket(state.slice(0, -1), true)).toBeNull();
+  expect(parsePacket(state, false)).toBeNull();
 });

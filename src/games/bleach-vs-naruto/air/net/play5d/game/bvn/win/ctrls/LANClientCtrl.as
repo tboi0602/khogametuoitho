@@ -37,6 +37,7 @@ package net.play5d.game.bvn.win.ctrls
       public var active:Boolean;
       private var _selectLogic:SelectFighterClientLogic;
       private var _connGameLogic:LockFrameClientLogic;
+      private var pendingFinish:Array;
       public static function get I():LANClientCtrl {
          if(!singleton) singleton = new LANClientCtrl();
          return singleton;
@@ -72,23 +73,33 @@ package net.play5d.game.bvn.win.ctrls
             _selectLogic.receiveSelect(packet);
             return;
          }
+         if(packet[0]=="SYNC"){
+            // The ordered channel delivers the final inputs before the result.
+            if(packet[1]==7 && _connGameLogic.hasPendingFrame()) pendingFinish=packet;
+            else finish(packet);
+            return;
+         }
          var bytes:ByteArray = new ByteArray();
          for(var i:int=1;i<packet.length;i++) bytes.writeByte(int(packet[i]));
-         if(packet[0]=="SYNC"){
-            _connGameLogic.enabled=false;
-            _connGameLogic.reset();
-            if(packet[1]==7) syncRoundFinish(packet);
-            if(packet[1]==4) syncGameFinish();
-         }else if(packet[1]==9) _connGameLogic.receiveUpdate(bytes);
+         if(packet[1]==9) _connGameLogic.receiveUpdate(bytes);
          else if(packet[1]==10) _connGameLogic.receiveSyncUpdate(bytes);
       }
+      private function finish(packet:Array):void {
+         pendingFinish=null;
+         _connGameLogic.enabled=false;
+         _connGameLogic.reset();
+         if(packet[1]==7) syncRoundFinish(packet);
+         if(packet[1]==4) syncGameFinish();
+      }
       public function renderGame():Boolean {
+         if(pendingFinish && !_connGameLogic.hasPendingFrame()) finish(pendingFinish);
          if(MainGame.stageCtrl.currentStage is GameState) return _connGameLogic.render();
          InputManager.I.socket_input_p2.freeRender();
          return true;
       }
       private function onRoundStart(event:GameEvent):void { _connGameLogic.enabled=true; }
       private function onGameStart(event:GameEvent):void {
+         pendingFinish=null;
          _connGameLogic.reset();
          _connGameLogic.enabled=true;
          trace("BVN_STARTED");
