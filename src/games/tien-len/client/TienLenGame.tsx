@@ -58,6 +58,18 @@ export default function TienLenGame({
       let history = readHistory(historyKey);
       let cardsLeft: number | undefined;
       const randomWord = new Uint32Array(1);
+      let timer: number | undefined;
+      const schedule = () => {
+        window.clearTimeout(timer);
+        if (!runtime.state || tienLenRules.mode !== "turn-based") return;
+        const deadline = tienLenRules.getNextDeadline?.(runtime.state);
+        if (deadline == null) return;
+        timer = window.setTimeout(() => {
+          const now = performance.now();
+          if (now < deadline) schedule();
+          else runtime.step(0, now);
+        }, Math.max(1, Math.ceil(deadline - performance.now())));
+      };
       const runtime = createGameRuntime({
         rules: tienLenRules, mode, players, playerId, sessionId, matchId, transport,
         settings: {
@@ -75,13 +87,14 @@ export default function TienLenGame({
           cardsLeft = remaining;
           const result = view.match.result;
           if (result && history[0]?.number !== result.number) history = [result, ...history];
+          if (mode !== "guest") queueMicrotask(schedule);
           setSnapshot({ view, receivedAt: performance.now(), history });
         },
       });
       dispatch.current = runtime.dispatch;
-      const timer = mode === "guest" ? undefined : window.setInterval(() => runtime.step(0, performance.now()), 150);
+
       dispose = () => {
-        window.clearInterval(timer);
+        window.clearTimeout(timer);
         runtime.dispose();
       };
     }, 0);

@@ -1,0 +1,10 @@
+/games/bleach-vs-naruto/player/portraits-*.bin
+  Cache-Control: public, max-age=31536000, immutable
+/games/bleach-vs-naruto/player/ruffle/*.wasm
+  Cache-Control: public, max-age=31536000, immutable
+/games/bleach-vs-naruto/player/launch.swf.part*
+  Cache-Control: public, max-age=0, must-revalidate
+/games/bleach-vs-naruto/player/assets/*
+  Cache-Control: public, max-age=3600
+/games/tank-maze/assets/*
+  Cache-Control: public, max-age=3600

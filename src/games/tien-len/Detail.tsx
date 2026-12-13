@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CardFace } from "./client/components/CardFace";
 import styles from "./client/table.module.css";
 
-export default function TienLenDetail() {
+export default function TienLenDetail({ roomEntry }: { roomEntry: React.ReactNode }) {
   return <main className="detail-page">
     <header className="compact-header"><Link href="/">← Kho game</Link><span>Tiến Lên</span></header>
     <section className="game-detail-hero">
@@ -10,9 +10,9 @@ export default function TienLenDetail() {
         <p className="kicker">Game bài · 2–4 người</p>
         <h1>Tiến Lên<br />Miền Nam</h1>
         <p>Rủ bạn lên bàn. Chặt heo, giữ sảnh và đánh hết bài để giành hạng nhất.</p>
-        <div className="button-row">
+        {roomEntry}
+          <div className="button-row">
           <Link className="button primary" href="/play/?game=tien-len&mode=create">Tạo phòng</Link>
-          <Link className="button secondary" href="/play/?game=tien-len&mode=join">Nhập mã phòng</Link>
         </div>
       </div>
       <div className={`detail-art reveal delay-1 ${styles.heroArt}`} aria-hidden="true">

@@ -8,7 +8,7 @@ import FightDetail from "./bleach-vs-naruto/Detail";
 import ChaosWorldDetail from "./chaos-world/Detail";
 
 // Landing content per playable game, rendered by /games/[gameId]/.
-export const gameDetails: Partial<Record<GameId, ComponentType>> = {
+export const gameDetails: Partial<Record<GameId, ComponentType<{ roomEntry: React.ReactNode }>>> = {
   "bleach-vs-naruto": FightDetail,
   "chaos-world": ChaosWorldDetail,
   "tank-maze": TankMazeDetail,

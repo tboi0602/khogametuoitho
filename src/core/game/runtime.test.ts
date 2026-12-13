@@ -54,6 +54,62 @@ describe("shared game runtime", () => {
     receive(message({}));
     expect(runtime.state?.count).toBe(0);
   });
+  it("negotiates compact snapshots per guest and falls back for older browsers", () => {
+    const { transport, receive } = channel();
+    const codec = {
+      id: "counter-v1",
+      encode: (view: { count: number; secret: string }) => [view.count, view.secret],
+      decode: (raw: unknown) => Array.isArray(raw) ? {count: raw[0] as number, secret: raw[1] as string} : null,
+    };
+    const host = createGameRuntime({ ...base, rules, transport, codec, mode: "host", playerId: "host", onView: vi.fn() });
+    receive(message({ type: "GAME_SYNC", payload: {codec: codec.id} }));
+    host.publish();
+    const packets = vi.mocked(transport.sendTo!).mock.calls.slice(-2);
+    expect(packets[0][1]).toMatchObject({payload: {codec: codec.id, view: [0,"guest"]}});
+    expect(packets[1][1]).toMatchObject({payload: {view: {count: 0, secret: "other"}}});
+    host.dispose();
+    const onView = vi.fn();
+    const guest = createGameRuntime({ ...base, rules, transport, codec, mode: "guest", playerId: "guest", onView });
+    receive(packets[0][1]);
+    expect(onView).toHaveBeenCalledWith({count: 0, secret: "guest"});
+    guest.dispose();
+  });
+
+  it("requests fresh state after a stall, then clears the warning and timer", () => {
+    vi.useFakeTimers();
+    try {
+      const { transport, receive } = channel();
+      const onStale = vi.fn();
+      const guest = createGameRuntime({ ...base, rules, transport, replaceable: true,
+        mode: "guest", playerId: "guest", onStale, onView: vi.fn() });
+      receive(message({type: "GAME_STATE", payload: {seq: 1, view: {count: 1}}}));
+      vi.advanceTimersByTime(2999);
+      expect(transport.send).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
+      expect(onStale).toHaveBeenLastCalledWith(true);
+      expect(transport.send).toHaveBeenCalledTimes(2);
+      vi.advanceTimersByTime(2500);
+      expect(transport.send).toHaveBeenCalledTimes(2);
+      receive(message({type: "GAME_STATE", payload: {seq: 2, view: {count: 2}}}));
+      expect(onStale).toHaveBeenLastCalledWith(false);
+      guest.dispose();
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("answers a resync only for the requesting guest", () => {
+    const { transport, receive } = channel();
+    const runtime = createGameRuntime({ ...base, rules, transport, mode: "host", playerId: "host", onView: vi.fn() });
+    vi.mocked(transport.sendTo!).mockClear();
+    receive(message({ type: "GAME_SYNC" }));
+    expect(transport.sendTo).toHaveBeenCalledTimes(1);
+    expect(transport.sendTo).toHaveBeenCalledWith("guest", expect.objectContaining({
+      payload: { seq: 2, view: { count: 0, secret: "guest" } },
+    }));
+    runtime.dispose();
+  });
   it("requests an initial snapshot, dispatches actions and ignores stale snapshots", () => {
     const { transport, receive } = channel();
     const onView = vi.fn();

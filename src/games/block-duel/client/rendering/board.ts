@@ -12,10 +12,32 @@ function tile(ctx:CanvasRenderingContext2D,x:number,y:number,kind:Block,outline=
   ctx.fillStyle="rgba(0,0,0,.16)";ctx.fillRect(px+3,py+UNIT-5,UNIT-6,3);
 }
 export type BoardView = Pick<State,"board" | "active" | "status">;
+type LastPaint = BoardView & { showGhost: boolean; dpr: number };
+const lastPaint = new WeakMap<HTMLCanvasElement, LastPaint>();
+
+// Board and active piece mutate in place. Keep our own copies, not references.
+function unchanged(last: LastPaint, next: BoardView) {
+  const a = last.active, b = next.active;
+  if (last.status !== next.status || a.kind !== b.kind || a.x !== b.x || a.y !== b.y || a.rotation !== b.rotation) return false;
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) if (last.board[y][x] !== next.board[y][x]) return false;
+  }
+  return true;
+}
+
 export function drawBoard(canvas:HTMLCanvasElement,s:BoardView,showGhost=true) {
   const ctx=canvas.getContext("2d");if(!ctx) return;
   const dpr=Math.min(window.devicePixelRatio||1,2);
-  if(canvas.width!==WIDTH*UNIT*dpr) {canvas.width=WIDTH*UNIT*dpr;canvas.height=(HEIGHT-HIDDEN)*UNIT*dpr;}
+  const width = Math.round(WIDTH * UNIT * dpr);
+  const height = Math.round((HEIGHT-HIDDEN) * UNIT * dpr);
+  const last = lastPaint.get(canvas);
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  } else if (last && last.showGhost === showGhost && last.dpr === dpr && unchanged(last, s)) return;
+  lastPaint.set(canvas, {
+    dpr, showGhost, status: s.status, active: { ...s.active }, board: s.board.map(row => row.slice()),
+  });
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.fillStyle="#151725";ctx.fillRect(0,0,300,600);
   ctx.strokeStyle="#26293c";ctx.lineWidth=.6;

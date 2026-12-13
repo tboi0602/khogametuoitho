@@ -111,4 +111,5 @@ window.prepareStartup = async function prepareStartup() {
     status.textContent = "Tải game bị gián đoạn. Bấm để thử lại.";
     status.onclick = () => location.reload();
   });
+  await boot;
 };

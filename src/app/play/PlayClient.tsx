@@ -5,12 +5,13 @@ import { playUrl, readPlayIntent } from "@/core/room/play-url";
 import RoomRulesEditor from "@/components/RoomRulesEditor";
 import { RoundQueueList } from "@/components/RoundQueueList";
 import { useSearchParams } from "next/navigation";
+import { NetworkPing } from "@/components/NetworkPing";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Peer } from "peerjs";
 import { ArrowLeft, Check, Copy, GameController, LinkSimple, Users, WifiHigh, X } from "@phosphor-icons/react";
 import type { Player } from "@/core/game/contracts";
 import type { PeerHost } from "@/core/network/peer-adapter";
-import { connectToPeer, createPeerHost } from "@/core/network/peer-adapter";
+import { monitorPerformance } from "@/core/game/performance-monitor";
 import type { Transport } from "@/core/network/transport";
 import { PROTOCOL_VERSION, parseProtocolMessage } from "@/core/protocol/messages";
 import type { GameClientModule } from "@/core/game/client";
@@ -29,6 +30,10 @@ function cleanName(value: string) {
 
 export default function PlayClient() {
   const searchParams = useSearchParams();
+  const [debugPerformance] = useState(() => searchParams.get("perf") === "1");
+  useEffect(() => {
+    if (debugPerformance) return monitorPerformance();
+  }, [debugPerformance]);
   // Old invite links have no ?game=; they were all Tank Maze.
   const gameId = searchParams.get("game") ?? "tank-maze";
   const game = getGame(gameId);
@@ -193,6 +198,7 @@ export default function PlayClient() {
     persistName(playerName);
     const signal = beginConnection();
     try {
+      const { createPeerHost } = await import("@/core/network/peer-adapter");
       let code = createRoomCode();
       let host: PeerHost | null = null;
       for (let attempt = 0; attempt < 3 && !host; attempt += 1) {
@@ -296,6 +302,7 @@ export default function PlayClient() {
     persistName(playerName);
     const signal = beginConnection();
     try {
+      const { connectToPeer } = await import("@/core/network/peer-adapter");
       const { peer, transport: nextTransport } = await connectToPeer(hostPeerId(code), signal);
       if (signal.aborted) { nextTransport.close(); peer.destroy(); return; }
       guestPeerRef.current = peer; transportRef.current = nextTransport; setTransport(nextTransport);
@@ -431,6 +438,12 @@ export default function PlayClient() {
       transportRef.current?.send({ type: "SET_CHARACTER", protocol: PROTOCOL_VERSION, sessionId: room.sessionId, payload: { character } });
     }
   };
+  const peerKey = room?.members.filter(m => m.connected && m.id !== playerId).map(m => m.id).join("|") ?? "";
+  const pingPeers = useMemo(() => peerKey ? peerKey.split("|") : [], [peerKey]);
+  const ping = room && transport && intent !== "local" ? (
+    <NetworkPing transport={transport} sessionId={room.sessionId} matchId="room-ping"
+      host={isHost} peers={pingPeers} />
+  ) : null;
   const inviteUrl = useMemo(() => typeof window === "undefined" || !room ? "" : `${window.location.origin}/play/?game=${room.gameId}&room=${room.code}`, [room]);
   const updateGamePlayers = (nextPlayers: Player[]) => {
     setGameStart((previous) => previous ? { ...previous, players: nextPlayers } : previous);
@@ -471,11 +484,11 @@ export default function PlayClient() {
 
   if (screen === "game" && gameStart && gameModule) {
     const { Game } = gameModule;
-    return <Game key={gameModule.supportsInPlaceRematch ? gameStart.matchId : undefined} mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} sessionId={room?.sessionId ?? "local"} matchId={gameStart.matchId} seed={gameStart.seed} transport={transport} options={options} rulesConfig={room ? room.rulesConfig : rulesConfig} onExit={exitToSetup} getRoundPlayers={isHost && gameModule.supportsRoundQueue ? getRoundPlayers : undefined} getConnectedPlayers={isHost ? getConnectedPlayers : undefined} onMatchEnd={isHost ? onMatchEnd : undefined} onNextRound={isHost && gameModule.supportsInPlaceRematch ? startNextRound : undefined} />;
+    return <>{ping}<Game key={gameModule.supportsInPlaceRematch ? gameStart.matchId : undefined} mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} sessionId={room?.sessionId ?? "local"} matchId={gameStart.matchId} seed={gameStart.seed} transport={transport} options={options} rulesConfig={room ? room.rulesConfig : rulesConfig} onExit={exitToSetup} getRoundPlayers={isHost && gameModule.supportsRoundQueue ? getRoundPlayers : undefined} getConnectedPlayers={isHost ? getConnectedPlayers : undefined} onMatchEnd={isHost ? onMatchEnd : undefined} onNextRound={isHost && gameModule.supportsInPlaceRematch ? startNextRound : undefined} /></>;
   }
   if (screen === "character" && gameStart && gameModule?.PreMatch) {
     const PreMatch = gameModule.PreMatch;
-    return <PreMatch mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} options={options} readyPlayerIds={intent === "local" ? localCharacterReady : (room?.members.filter((member) => member.ready).map((member) => member.id) ?? [])} onPlayersChange={updateGamePlayers} onReady={confirmCharacter} onExit={exitToSetup} />;
+    return <>{ping}<PreMatch mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} options={options} readyPlayerIds={intent === "local" ? localCharacterReady : (room?.members.filter((member) => member.ready).map((member) => member.id) ?? [])} onPlayersChange={updateGamePlayers} onReady={confirmCharacter} onExit={exitToSetup} /></>;
   }
   const GameOptions = gameModule?.Options;
   const rulesSchema = gameModule?.rulesSchema;
@@ -515,6 +528,7 @@ export default function PlayClient() {
 
       {screen === "lobby" && room && (
         <section className="lobby-layout">
+          {ping}
           <div className="lobby-title"><p className="kicker">Phòng · {room.members.filter(member => member.connected).length}/{room.maxPlayers} người · Tối thiểu {room.minPlayers}</p><h1>{room.phase === "playing" ? "Chờ vòng kế tiếp" : room.phase === "finished" ? "Trận đã kết thúc" : <>Chờ đủ đội,<br />rồi vào trận.</>}</h1>{room.phase === "playing" && <p>Bấm sẵn sàng. Bạn sẽ vào ở đầu vòng kế tiếp khi còn ghế; nếu phòng đầy, bạn tiếp tục ở hàng đợi.</p>}{room.phase === "finished" && <p>Trận này không còn vòng mới. Hãy rời phòng để tạo hoặc tìm phòng khác.</p>}</div>
           <div className="room-card">
             {GameOptions && ownMember && <GameOptions online localPlayers={room.members.length} value={options && typeof options === "object" ? { ...options, takenCharacters: room.members.map((member) => member.character).filter(isTankCharacter) } : options} onChange={(next) => {

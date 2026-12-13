@@ -1,7 +1,12 @@
 import type { GameRules } from "@/core/game/contracts";
 
 export type Packet = unknown[];
-export type LinkState = { guest: string; incoming: Packet[]; outgoing: Packet | null };
+export type LinkState = {
+  guest: string;
+  incoming: Packet[];
+  receive?: (packet: Packet) => void;
+  outgoing: Packet | null;
+};
 const byte = (n: unknown) => typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= 255;
 const id = (s: unknown) => s === null || (typeof s === "string" && s.length <= 150);
 
@@ -32,7 +37,8 @@ export const fightRules: GameRules<LinkState, Packet, Packet | null, string> = {
   parseAction: raw => parsePacket(raw, false),
   apply(state, player, action) {
     if (player !== state.guest || state.incoming.length >= 128) return false;
-    state.incoming.push(action);
+    if (state.receive) state.receive(action);
+    else state.incoming.push(action);
     return true;
   },
   step() {},

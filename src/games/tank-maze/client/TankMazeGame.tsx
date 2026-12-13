@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createRenderQuality } from "@/core/game/render-quality";
 import { createGameRuntime } from "@/core/game/runtime";
 import { parseRoomRules } from "../logic/settings";
 import { renderTankMaze } from "./rendering/renderer";
@@ -14,8 +15,8 @@ import { Crosshair, Lightning, Rocket, ListBullets, Gear, ArrowsOut, Bomb, StarF
 import { TankAvatar } from "./rendering/characters/tank/TankAvatar";
 import { preloadSprites } from "./rendering/characters/tank/sprites";
 import { preloadPickupAssets } from "./rendering/assets";
-import { NetworkPing } from "@/components/NetworkPing";
 import { TankAudio } from "./audio";
+import { createMazeCodec } from "./maze-codec";
 import { createSnapshotInterpolator } from "./snapshot-interpolation";
 import { RoundNotice } from "./components/RoundNotice";
 import { controlHelpFor, DEFAULT_KEY_BINDINGS, parseKeyBindings, schemeInput, type ControlScheme, type KeyBindings } from "./controls";
@@ -29,11 +30,13 @@ function loadKeyBindings(): KeyBindings {
   catch { return DEFAULT_KEY_BINDINGS; }
 }
 
+const pixelRatios = new WeakMap<HTMLCanvasElement, number>();
+
 function drawCanvas(canvas: HTMLCanvasElement | null, currentView: TankMazeView | null, animate = false) {
   if (!canvas || !currentView) return;
   const context = canvas.getContext("2d");
   if (!context) return;
-  const dpr = Math.min(Math.max(devicePixelRatio, 2), 3);
+  const dpr = pixelRatios.get(canvas) ?? 1;
   renderTankMaze(context, currentView, canvas.width / dpr, canvas.height / dpr, animate);
 }
 
@@ -49,15 +52,18 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
   // Input loops read new bindings without recreating the match runtime.
   const keyBindingsRef = useRef(keyBindings);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const adjustQuality = useRef<(now: number) => void>(() => {});
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dispatchRef = useRef<((action: TankInput) => void) | null>(null);
   const interpolationRef = useRef(createSnapshotInterpolator());
+  const lastInput = useRef<TankInput | null>(null);
   const sendGuestInputRef = useRef<(() => void) | null>(null);
   const viewRef = useRef<TankMazeView | null>(null);
   const keysRef = useRef(new Set<string>());
   const mouseRef = useRef<{ x: number; y: number } | null>(null);
   const sequenceRef = useRef(0);
   const [view, setView] = useState<TankMazeView | null>(null);
+  const [stale, setStale] = useState(false);
   const [focused, setFocused] = useState(false);
   const activeRef = useRef(false);
   const [started, setStarted] = useState(false);
@@ -110,23 +116,26 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
   }, []);
 
   const publishView = useCallback((next: TankMazeView) => {
-    audioRef.current?.observe(next, activeRef.current && !document.hidden && document.hasFocus());
+    if (mode === "guest") audioRef.current?.observe(next, activeRef.current && !document.hidden && document.hasFocus());
     viewRef.current = next;
-    interpolationRef.current.push(next, performance.now());
-    setView({ ...next, tanks: next.tanks.map((tank) => ({ ...tank })), bullets: next.bullets.map((bullet) => ({ ...bullet })), scores: { ...next.scores } });
-  }, []);
+    if (mode === "guest") interpolationRef.current.push(next, performance.now());
+    setView({ ...next, tanks: next.tanks.map((tank) => ({ ...tank })), scores: { ...next.scores } });
+  }, [mode]);
 
   useEffect(() => {
     interpolationRef.current.reset();
+    lastInput.current = null;
+    if (!assetsReady) return;
     const runtime = createGameRuntime({
-      rules: tankMazeRules, mode, transport, playerId, sessionId, matchId, players,
+      replaceable: true, publicView: true, onStale: setStale, codec: createMazeCodec(), rules: tankMazeRules, mode, transport, playerId, sessionId, matchId, players,
       settings: { ...roomRules, timedRounds: roomRules.roundSeconds > 0, seed }, random: Math.random, onView: publishView,
     });
     dispatchRef.current = runtime.dispatch;
     if (mode === "guest") {
       let frame = 0;
       const draw = (now: number) => {
-        drawCanvas(canvasRef.current, interpolationRef.current.sample(now) ?? viewRef.current, activeRef.current && !document.hidden);
+        adjustQuality.current(now);
+        drawCanvas(canvasRef.current, interpolationRef.current.sample(now, playerId, lastInput.current, roomRules) ?? viewRef.current, activeRef.current && !document.hidden);
         frame = requestAnimationFrame(draw);
       };
       frame = requestAnimationFrame(draw);
@@ -140,21 +149,25 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     let previous = performance.now();
     let accumulator = 0;
     let broadcastAccumulator = 0;
+    const controlled = mode === "local" ? players : players.filter(player => player.id === playerId);
+    let needsRedraw = true;
     let matchEndNotified = false;
     const tick = (now: number) => {
       const elapsed = Math.min(.1, (now - previous) / 1000);
       previous = now;
       // Losing canvas focus releases inputs. Only local matches pause on blur.
-      if (!assetsReady || (mode === "local" && !activeRef.current)) {
+      if (mode === "local" && !activeRef.current) {
         accumulator = 0;
-        drawCanvas(canvasRef.current, viewRef.current);
+        if (needsRedraw) drawCanvas(canvasRef.current, viewRef.current);
+        needsRedraw = false;
         frame = requestAnimationFrame(tick);
         return;
       }
+      adjustQuality.current(now);
+      needsRedraw = true;
       accumulator += elapsed;
       broadcastAccumulator += elapsed;
       while (accumulator >= 1 / 60) {
-        const controlled = mode === "local" ? players : players.filter((player) => player.id === playerId);
         controlled.forEach((player, index) => {
           const tank = state.tanks.find((item) => item.playerId === player.id);
           runtime.dispatch(schemeInput(controls[index] ?? "wasd", keysRef.current, tank, mouseRef.current, ++sequenceRef.current, keyBindingsRef.current), player.id, now);
@@ -193,13 +206,22 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
 
   useEffect(() => {
     if (mode !== "guest" || !transport) return;
+    let sentAt = -Infinity;
     const send = () => {
+      if (!dispatchRef.current) return;
       const tank = viewRef.current?.tanks.find((item) => item.playerId === playerId);
       const input = schemeInput(controls[0] ?? "wasd", keysRef.current, tank, mouseRef.current, ++sequenceRef.current, keyBindingsRef.current);
-      dispatchRef.current?.(input);
+      const previous = lastInput.current;
+      const now = performance.now();
+      if (previous && now - sentAt < 200 && previous.forward === input.forward && previous.backward === input.backward &&
+          previous.turnLeft === input.turnLeft && previous.turnRight === input.turnRight && previous.fire === input.fire &&
+          previous.skill === input.skill && previous.aimAngle === input.aimAngle) return;
+      lastInput.current = input;
+      sentAt = now;
+      dispatchRef.current(input);
     };
     sendGuestInputRef.current = send;
-    const timer = window.setInterval(send, 50);
+    const timer = window.setInterval(send, controls[0] === "mouse" ? 33 : 100);
     return () => { window.clearInterval(timer); sendGuestInputRef.current = null; };
   }, [controls, matchId, mode, playerId, sessionId, transport]);
 
@@ -207,19 +229,32 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     const canvas = canvasRef.current;
     const wrapper = wrapperRef.current;
     if (!canvas || !wrapper) return;
+    const quality = createRenderQuality();
+    let scale = 1;
     const resize = () => {
       const rect = { width: wrapper.clientWidth, height: wrapper.clientHeight };
-      const dpr = Math.min(Math.max(devicePixelRatio, 2), 3);
+      const dpr = scale * Math.min(Math.max(devicePixelRatio, 1), navigator.hardwareConcurrency <= 4 ? 1.5 : 2);
+      pixelRatios.set(canvas, dpr);
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       const context = canvas.getContext("2d");
       context?.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawCanvas(canvas, viewRef.current);
     };
+    adjustQuality.current = now => {
+      const target = quality(now);
+      if (target === scale) return;
+      scale = target;
+      resize();
+    };
     const observer = new ResizeObserver(resize);
     observer.observe(wrapper);
     resize();
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      pixelRatios.delete(canvas);
+      adjustQuality.current = () => {};
+    };
   }, []);
 
   useEffect(() => {
@@ -264,13 +299,12 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
 
   const weaponIcons = { laser: Lightning, shotgun: Crosshair, gatling: ListBullets, homing: Rocket, frag: Bomb, mine: StarFour, deathray: Lightning, teleport: ArrowsOut, ricochet: Crosshair, cloaked: StarFour, nuclear: Bomb };
   const visiblePlayers = view?.tanks.map(({ playerId: id, name, seat }) => ({ id, name, seat })) ?? players;
-  const pingPeerKey = visiblePlayers.filter((player) => player.id !== playerId).map((player) => player.id).join("|");
-  const pingPeers = useMemo(() => pingPeerKey ? pingPeerKey.split("|") : [], [pingPeerKey]);
   const usesMouse = controls.includes("mouse");
   const controlHelp = (mode === "local" ? players : players.filter((player) => player.id === playerId)).map((player, index) => ({ player, scheme: controlHelpFor(controls[index] ?? "wasd", keyBindings) }));
   const winner = visiblePlayers.find((player) => player.id === view?.result?.standings.find((item) => item.rank === 1)?.playerId);
   return (
     <section className="game-stage tank-stage" ref={stageRef}>
+      {stale && <div className="snapshot-warning" role="status">Đang chờ dữ liệu từ chủ phòng…</div>}
       <header className="game-hud classic-scoreboard" aria-label="Tỉ số" aria-live="polite">
         {visiblePlayers.map((player) => {
           const tank = view?.tanks.find((item) => item.playerId === player.id);
@@ -306,7 +340,6 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
       </div>
       </div>
       <nav className="arena-toolbar" aria-label="Điều khiển trận">
-        {mode !== "local" && transport && <NetworkPing transport={transport} sessionId={sessionId} matchId={matchId} host={mode === "host"} peers={pingPeers} />}
         <span>Vòng {view?.round ?? 1}{roomRules.roundSeconds > 0 ? ` · ${Math.ceil(view?.roundTime ?? roomRules.roundSeconds)}s` : ""}{roomRules.winningScore > 0 ? ` · Đích ${roomRules.winningScore} điểm` : ""}</span>
         <button onClick={async () => {
           try {

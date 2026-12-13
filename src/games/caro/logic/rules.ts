@@ -74,7 +74,8 @@ export const caroRules: GameRules<CaroState, CaroAction, CaroView, CaroOptions> 
     return true;
   },
   getPlayerView(state): CaroView {
-    return { ...state, players: state.players.map((player) => ({ ...player })), marks: { ...state.board } };
+    const { board, ...view } = state;
+    return { ...view, scores: { ...state.scores }, players: state.players.map(player => ({ ...player })), marks: { ...board } };
   },
   getResult(state): GameResult | null {
     if (state.phase !== "finished") return null;

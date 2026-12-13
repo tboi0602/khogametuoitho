@@ -27,11 +27,11 @@ export default function HomePage() {
                   style={{ animationDelay: `${index * 90}ms` }}
                   key={game.id}
                 >
-                  <Link href={`/games/${game.id}/`} aria-label={`Mở trang ${game.name}`}>
+                  <Link prefetch={false} href={`/games/${game.id}/`} aria-label={`Mở trang ${game.name}`}>
                     <div className={`game-card-media game-card-media--${game.id}`}>
                       {game.id === "tank-maze" ? (
                         <Image
-                          src="/games/tank-maze/key-art.png"
+                          src="/games/tank-maze/cover-640.webp"
                           alt="Hai xe tăng đối đầu trong mê cung"
                           fill
                           sizes="(max-width: 767px) 100vw, 33vw"
@@ -39,7 +39,7 @@ export default function HomePage() {
                       ) : game.id === "chaos-world" ? (
                         <Image src="/games/chaos-world/construction.webp" alt="Công trường ban đêm" fill sizes="(max-width: 767px) 100vw, 33vw" />
                       ) : game.id === "block-duel" || game.id === "caro" || game.id === "bleach-vs-naruto" ? (
-                        <Image src={`/games/${game.id}/key-art.png`} alt={`${game.name} avatar`} fill sizes="(max-width: 767px) 100vw, 33vw" />
+                        <Image src={`/games/${game.id}/cover-640.webp`} alt={`${game.name} avatar`} fill sizes="(max-width: 767px) 100vw, 33vw" />
                       ) : CoverIcon ? (
                         <CoverIcon size={96} weight="thin" aria-hidden="true" />
                       ) : null}

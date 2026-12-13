@@ -26,7 +26,7 @@ export type CaroState = {
   winLength: number;
 };
 
-export type CaroView = Omit<CaroState, "players"> & {
+export type CaroView = Omit<CaroState, "players" | "board"> & {
   players: Player[];
   marks: Record<string, CaroMark>;
 };

@@ -1,9 +1,8 @@
 "use client";
 import {ArrowLeft,Flag,Gear,ArrowsOut,X} from "@phosphor-icons/react";
-import {useMemo,useState} from "react";
+import {useState} from "react";
 import type {GameViewProps} from "@/core/game/client";
 import GameAvatar from "@/components/GameAvatar";
-import {NetworkPing} from "@/components/NetworkPing";
 import {pendingRows} from "../../logic/versus/garbage";
 import type {Options} from "../options";
 import {keyLabel} from "../options";
@@ -21,7 +20,6 @@ import styles from "../block-duel.module.css";
 
 export default function DuelGame(props:GameViewProps<Options>) {
   const {view,stale,canvas,command,touch}=useDuel(props);
-  const peers=useMemo(()=>props.players.filter(player=>player.id!==props.playerId).map(player=>player.id),[props.players,props.playerId]);
   const phase=view?.phase??"loading";
   const playing=phase==="playing"&&!stale&&!view?.eliminated;
   const pending=pendingRows(view?.pending??[]);
@@ -48,7 +46,7 @@ export default function DuelGame(props:GameViewProps<Options>) {
     </section>{settingsOpen&&<aside className={styles.settingsPanel}><header><h2>Cài đặt</h2><button onClick={()=>setSettingsOpen(false)} aria-label="Đóng"><X size={19}/></button></header><div className={styles.settingsButtons}><button onClick={()=>setFullscreen(value=>!value)}><ArrowsOut size={16}/> {fullscreen?"Thu nhỏ game":"Toàn màn hình"}</button><button onClick={props.onExit}>Rời trận</button></div><div className={styles.settingsSound}><SoundToggle enabled={sound} onToggle={toggleSound}/></div><h3>Hướng dẫn thao tác</h3><KeyboardHelp options={props.options} online/><p className={styles.settingsNote}>Trận online vẫn tiếp tục khi đổi tab.</p></aside>}</div>
     <p className={styles.targetHint}>Rác tự động chia mục tiêu · Hạn chế dồn vào người vừa nhận rác.</p>
     <TouchControls playing={playing} input={{press:(action,source)=>touch.current.press(action,source),release:source=>touch.current.release(source)}}/>
-    <div className={styles.duelFooter}><span>Online không tạm dừng khi đổi tab.</span>{props.transport&&<NetworkPing transport={props.transport} sessionId={props.sessionId} matchId={props.matchId} host={props.mode==="host"} peers={peers}/>}</div>
+    <div className={styles.duelFooter}><span>Online không tạm dừng khi đổi tab.</span></div>
     <MatchStandings view={view} playerId={props.playerId}/>
   </main>;
 }

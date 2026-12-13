@@ -8,6 +8,13 @@ type Config<S, A, V, C> = CreateContext<C> & {
   playerId: string;
   sessionId: string;
   transport?: Transport | null;
+  // Only complete realtime snapshots may replace older queued states.
+  replaceable?: boolean;
+  onStale?(waiting: boolean): void;
+  // Only games with identical, public views can share encoded data between peers.
+  publicView?: boolean;
+  // Optional, negotiated per guest. Sync always sends a complete view.
+  codec?: { id: string; encode(view: V): unknown; decode(raw: unknown): V | null };
   onView(view: V): void;
 };
 
@@ -19,16 +26,34 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
   const state = mode === "guest" ? null : rules.create(config);
   let revision = 0;
   let received = -1;
+  let lastSnapshot = performance.now();
+  let stale = false;
+  let codecConfirmed = false;
+  let syncAttempts = 0;
   let disposed = false;
   const envelope = { protocol: PROTOCOL_VERSION, sessionId, matchId };
+  const compact = new Set<string>();
   const publish = () => {
     if (state === null || disposed) return;
     revision++;
-    config.onView(rules.getPlayerView(state, playerId));
-    if (mode === "host") for (const player of players) {
-      if (player.id !== playerId) transport!.sendTo!(player.id, {
-        ...envelope, type: "GAME_STATE", payload: { seq: revision, view: rules.getPlayerView(state, player.id) },
-      });
+    const local = rules.getPlayerView(state, playerId);
+    config.onView(local);
+    if (mode !== "host") return;
+    const shared = config.publicView ? new Map<string, object>() : undefined;
+    for (const player of players) {
+      if (player.id === playerId) continue;
+      const codec = compact.has(player.id) ? config.codec : undefined;
+      const key = codec?.id ?? "";
+      let packet = shared?.get(key);
+      if (!packet) {
+        const view = shared ? local : rules.getPlayerView(state, player.id);
+        packet = {
+          ...envelope, type: "GAME_STATE", ...(config.replaceable && { replaceable: true }),
+          payload: codec ? { seq: revision, codec: codec.id, view: codec.encode(view) } : { seq: revision, view },
+        };
+        shared?.set(key, packet);
+      }
+      transport!.sendTo!(player.id, packet);
     }
   };
   const apply = (id: string, raw: unknown, now: number) => {
@@ -36,25 +61,60 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
     const action = rules.parseAction(raw);
     if (action !== null && rules.apply(state, id, action, now) && rules.mode === "turn-based") publish();
   };
+  let retry: ReturnType<typeof setInterval> | undefined;
   const unsubscribe = transport?.subscribe((raw) => {
     if (disposed || !raw || typeof raw !== "object") return;
     const message = raw as Record<string, unknown>;
     if (message.protocol !== PROTOCOL_VERSION || message.sessionId !== sessionId || message.matchId !== matchId) return;
     if (mode === "host" && typeof message.senderId === "string" && message.senderId !== playerId && players.some((p) => p.id === message.senderId)) {
       if (message.type === "GAME_ACTION") apply(message.senderId, message.payload, performance.now());
-      if (message.type === "GAME_SYNC") publish();
+      if (message.type === "GAME_SYNC" && state !== null) {
+        const requested = (message.payload as { codec?: unknown } | null)?.codec;
+        if (config.codec && requested === config.codec.id) compact.add(message.senderId);
+        else compact.delete(message.senderId);
+        transport!.sendTo!(message.senderId, {
+          ...envelope, type: "GAME_STATE", ...(config.replaceable && { replaceable: true }),
+          payload: { seq: ++revision, view: rules.getPlayerView(state, message.senderId) },
+        });
+      }
     }
     if (mode === "guest" && message.type === "GAME_STATE" && message.payload && typeof message.payload === "object") {
-      const payload = message.payload as { seq: number; view: V };
+      const payload = message.payload as { seq: number; view: V; codec?: string };
       if (Number.isSafeInteger(payload.seq) && payload.seq > received && "view" in payload) {
+        let view = payload.view;
+        if (payload.codec !== undefined) {
+          if (!config.codec || config.codec.id !== payload.codec) return;
+          const decoded = config.codec.decode(payload.view);
+          if (decoded === null) return;
+          view = decoded;
+          codecConfirmed = true;
+        }
         received = payload.seq;
-        config.onView(payload.view);
+        lastSnapshot = performance.now();
+        if (stale) { stale = false; config.onStale?.(false); }
+        if (!config.replaceable && retry !== undefined) { clearInterval(retry); retry = undefined; }
+        config.onView(view);
       }
     }
   });
   // Retry covers a guest mounting before the host subscribes (especially turn-based games).
-  const sync = () => { if (received < 0) transport?.send({ ...envelope, type: "GAME_SYNC", payload: {} }); };
-  const retry = mode === "guest" ? setInterval(sync, 500) : undefined;
+  let lastSync = -Infinity;
+  const sync = () => {
+    const now = performance.now();
+    const quiet = now - lastSnapshot;
+    if (config.replaceable && quiet >= 3000 && !stale) {
+      stale = true;
+      config.onStale?.(true);
+    }
+    // A guest can mount before its host. A full unsolicited state proves
+    // connectivity, but does not acknowledge the initial codec negotiation.
+    const negotiating = config.codec && !codecConfirmed && syncAttempts < 3;
+    if (stale ? now - lastSync < 3000 : received >= 0 && !negotiating) return;
+    syncAttempts++;
+    lastSync = now;
+    transport?.send({ ...envelope, type: "GAME_SYNC", payload: config.codec ? { codec: config.codec.id } : {} });
+  };
+  if (mode === "guest" && received < 0) retry = setInterval(sync, 500);
   if (mode === "guest") sync();
   else publish();
   return {

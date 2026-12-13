@@ -1,40 +1,43 @@
 import type { WeaponKind } from "../../logic/types";
 
 const paths = {
-  laser: "/games/tank-maze/assets/pickups/pickup-laser.png",
-  shotgun: "/games/tank-maze/assets/pickups/pickup-shotgun.png",
-  gatling: "/games/tank-maze/assets/pickups/pickup-gatling.png",
-  homing: "/games/tank-maze/assets/pickups/pickup-homing.png",
-  frag: "/games/tank-maze/assets/pickups/pickup-frag.png",
-  mine: "/games/tank-maze/assets/pickups/pickup-mine.png",
-  deathray: "/games/tank-maze/assets/pickups/pickup-deathray.png",
-  teleport: "/games/tank-maze/assets/pickups/pickup-teleport.png",
-  ricochet: "/games/tank-maze/assets/pickups/pickup-ricochet.png",
-  cloaked: "/games/tank-maze/assets/pickups/pickup-cloaked.png",
-  nuclear: "/games/tank-maze/assets/pickups/pickup-nuclear.png",
+  laser: "/games/tank-maze/assets/pickups/pickup-laser.webp",
+  shotgun: "/games/tank-maze/assets/pickups/pickup-shotgun.webp",
+  gatling: "/games/tank-maze/assets/pickups/pickup-gatling.webp",
+  homing: "/games/tank-maze/assets/pickups/pickup-homing.webp",
+  frag: "/games/tank-maze/assets/pickups/pickup-frag.webp",
+  mine: "/games/tank-maze/assets/pickups/pickup-mine.webp",
+  deathray: "/games/tank-maze/assets/pickups/pickup-deathray.webp",
+  teleport: "/games/tank-maze/assets/pickups/pickup-teleport.webp",
+  ricochet: "/games/tank-maze/assets/pickups/pickup-ricochet.webp",
+  cloaked: "/games/tank-maze/assets/pickups/pickup-cloaked.webp",
+  nuclear: "/games/tank-maze/assets/pickups/pickup-nuclear.webp",
 } satisfies Record<string, string>;
 const images = new Map<string, HTMLImageElement>();
 const listeners = new Set<() => void>();
 export let assetVersion = 0;
 export function preloadPickupAssets(onProgress?: (loaded: number, total: number) => void) {
-  const entries = Object.entries(paths) as Array<[keyof typeof paths, string]>;
+  const keys = Object.keys(paths) as Array<keyof typeof paths>;
   let loaded = 0;
-  return Promise.all(entries.map(([key, path]) => new Promise<void>((resolve, reject) => {
-    const cached = images.get(key);
-    if (cached?.complete && cached.naturalWidth > 0) { loaded += 1; onProgress?.(loaded, entries.length); resolve(); return; }
-    const image = cached ?? new Image();
-    images.set(key, image);
-    image.onload = () => { loaded += 1; onProgress?.(loaded, entries.length); resolve(); };
-    image.onerror = () => reject(new Error(`Không tải được asset: ${path}`));
-    image.src = path;
-  })));
+  return Promise.all(keys.map(async key => {
+    await requestPickup(key).decode();
+    onProgress?.(++loaded, keys.length);
+  }));
+}
+function requestPickup(key: keyof typeof paths) {
+  const cached = images.get(key);
+  if (cached) return cached;
+  const value = new Image();
+  images.set(key, value);
+  value.onload = () => { assetVersion += 1; listeners.forEach(listener => listener()); };
+  value.onerror = () => images.delete(key);
+  value.src = paths[key];
+  return value;
 }
 function image(key: keyof typeof paths) {
-  let value = images.get(key);
-  if (!value && typeof Image !== "undefined") {
-    value = new Image(); images.set(key, value); value.onload = () => { assetVersion += 1; listeners.forEach((listener) => listener()); }; value.src = paths[key];
-  }
-  return value?.complete && value.naturalWidth > 0 ? value : null;
+  if (typeof Image === "undefined") return null;
+  const value = requestPickup(key);
+  return value.complete && value.naturalWidth > 0 ? value : null;
 }
 export function subscribeArenaAssets(listener: () => void) { listeners.add(listener); return () => listeners.delete(listener); }
 export function drawWallTexture(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {

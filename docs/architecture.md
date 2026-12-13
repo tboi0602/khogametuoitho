@@ -2,6 +2,8 @@
 
 Ứng dụng dùng Next.js App Router với `output: "export"` để tạo tài nguyên tĩnh trong `out/`. Cloudflare Worker phục vụ tài nguyên qua binding ASSETS; `/api/ice-servers/` gọi Cloudflare Realtime TURN để tạo credentials có thời hạn bằng Worker secrets. API trình duyệt chỉ khởi tạo trong Client Component của `/play/`.
 
+Xem [hiệu năng client](performance.md) để đo thời gian khung hình, tạo lại tài nguyên và kiểm tra đồng bộ.
+
 ## Ranh giới
 
 - `src/core/game`: hợp đồng rules (`contracts.ts`) và hợp đồng module client mà sảnh `/play/` dùng (`client.ts`).
@@ -82,3 +84,7 @@ Neural AI Lab: `research/placement-observation.ts` mã hóa ngữ cảnh công k
 AI Lab có thêm `research/right-well-search.ts` tìm kiếm beam có hold, dùng bộ đánh giá giếng phải tách khỏi schema model. `client/lab/search.worker.ts` và `useSearchPlayer.ts` tính từng quyết định ngoài luồng UI, hủy Worker khi đổi ván/dừng/unmount; Worker train/benchmark dùng chung bộ tìm kiếm qua `research/episode.ts`. Tìm kiếm che hàng đợi ẩn/RNG và chỉ xét tối đa 4 khối với 5 khối tiếp theo công khai. Không thay đổi lưu trữ dữ liệu người chơi hoặc đưa AI vào phòng online.
 
 Checkpoint V30 dùng sẵn tải từ public/games/block-duel/ai/, chỉ giữ trong state của trang, không tự nhập vào IndexedDB. Xem docs/block-duel-ai.md để biết giới hạn chất lượng.
+
+## Quy ước cho mọi game online
+
+Trang chi tiết phải đặt `{roomEntry}` trước các nút tạo phòng và chơi local. Mã phòng là chuỗi bốn chữ số, giữ cả số 0 đầu. PlayClient hiển thị NetworkPing trong phòng chờ, chọn nhân vật và trận đấu. Không tạo bộ đo riêng trong từng game. Máy khách đo RTT tới chủ phòng, chủ phòng thấy RTT cao nhất trong các kết nối hiện tại. Chơi local không có ping.

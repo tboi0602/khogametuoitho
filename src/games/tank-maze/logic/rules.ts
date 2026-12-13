@@ -3,7 +3,8 @@ import { getGame } from "@/games/catalog";
 import { circleHitsWall, createMaze, seededRandom } from "./maze";
 import { DEATH_RAY_FLASH_SECONDS, LASER_FLASH_SECONDS } from "./laser";
 import { explode, stepMines } from "./explosives";
-import { endGatlingBurst, fireSpecial, stepGatlingTrigger, tankLocked } from "./special-weapons";
+import { moveTank } from "./movement";
+import { endGatlingBurst, fireSpecial, stepGatlingTrigger } from "./special-weapons";
 import { WEAPON_AMMO, WEAPON_KINDS } from "./weapons";
 import { homingTarget, steerHoming } from "./homing";
 import { stepFragment } from "./fragments";
@@ -15,8 +16,6 @@ import type { Tank, TankInput, TankMazeSettings, TankMazeState, TankMazeView } f
 export const MAX_PLAYERS = getGame("tank-maze")!.maxPlayers;
 const TANK_RADIUS = 10;
 const BULLET_RADIUS = 4;
-const MOVE_SPEED = 105;
-const TURN_SPEED = 4.5;
 const BULLET_SPEED = 155;
 const COOLDOWN = 0.34;
 const BULLET_LIFETIME = 7;
@@ -30,17 +29,12 @@ const SKILL_BULLET_SPEED = 1.65;
 // Match the outer radius of the rendered crescent blade so its visible edge
 // and collision edge stay consistent.
 const CRESCENT_RADIUS = 11;
-const GEAR2_SPEED = 1.55;
 function hasSkill(tank: Tank) {
   return !tank.character || tank.character === "green" || tank.character === "red" || tank.character === "luffy" || tank.character === "zoro" || tank.character === "sanji";
 }
 
 function hasBulletSkill(tank: Tank) {
   return !tank.character || tank.character === "green" || tank.character === "red";
-}
-
-function hasGear2Skill(tank: Tank) {
-  return tank.character === "luffy";
 }
 
 function hasZoroSkill(tank: Tank) {
@@ -185,7 +179,6 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
       const input = state.inputs[tank.playerId] ?? NEUTRAL_INPUT;
       const pressed = input.fire && !tank.triggerHeld;
       tank.triggerHeld = input.fire;
-      const locked = tankLocked(tank);
       if (tank.skillTime > 0) {
         tank.skillTime = Math.max(0, tank.skillTime - dt);
         if (tank.skillTime === 0) tank.skillCooldown = SKILL_COOLDOWN;
@@ -197,23 +190,7 @@ export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMaze
         tank.skillCooldown = 0;
         tank.flameKickUsed = false;
       }
-      const skillActive = tank.skillTime > 0;
-      const movementScale = skillActive && hasGear2Skill(tank) ? GEAR2_SPEED : 1;
-      const nextAngle = input.aimAngle === undefined
-        ? tank.angle + ((input.turnRight ? 1 : 0) - (input.turnLeft ? 1 : 0)) * (state.settings.turnSpeed ?? TURN_SPEED) * movementScale * dt
-        : input.aimAngle;
-      const turnLimit = (state.settings.turnSpeed ?? TURN_SPEED) * movementScale * dt;
-      const aimDelta = input.aimAngle === undefined ? 0 : Math.atan2(Math.sin(input.aimAngle - tank.angle), Math.cos(input.aimAngle - tank.angle));
-      const resolvedAngle = input.aimAngle === undefined ? nextAngle : tank.angle + Math.max(-turnLimit, Math.min(turnLimit, aimDelta));
-      // Turning should follow the hull, not the swept barrel. A nearby wall
-      // may block a shot, but it should never make the tank feel stuck while
-      // the body itself still has room to rotate.
-      if (!locked && hullFits(state.maze, tank.x, tank.y)) tank.angle = resolvedAngle;
-      const direction = locked ? 0 : (input.forward ? 1 : 0) - (input.backward ? 1 : 0);
-      const nextX = tank.x + Math.cos(tank.angle) * (state.settings.moveSpeed ?? MOVE_SPEED) * movementScale * direction * dt;
-      const nextY = tank.y + Math.sin(tank.angle) * (state.settings.moveSpeed ?? MOVE_SPEED) * movementScale * direction * dt;
-      if (hullFits(state.maze, nextX, tank.y)) tank.x = nextX;
-      if (hullFits(state.maze, tank.x, nextY)) tank.y = nextY;
+      moveTank(tank, input, state.maze, state.settings, dt);
       tank.cooldown = Math.max(0, tank.cooldown - dt);
       const busy = tank.charge > 0 || state.bullets.some((bullet) => bullet.ownerId === tank.playerId && bullet.kind === "frag" && !bullet.fragment);
       // A tank can carry one weapon type at a time. Pickups remain on the map

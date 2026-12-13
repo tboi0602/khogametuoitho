@@ -26,7 +26,7 @@ export function useDuel({mode,players,playerId,sessionId,matchId,seed,transport,
     let current:DuelView|null=null;
     let receivedAt=performance.now();
     let stopped=false;
-    const runtime=createGameRuntime({rules:duelRules,mode,players,playerId,sessionId,matchId,transport,settings:{seed},random:()=>0,onView:(next)=>{
+    const runtime=createGameRuntime({replaceable: true, rules:duelRules,mode,players,playerId,sessionId,matchId,transport,settings:{seed},random:()=>0,onView:(next)=>{
       if(stopped) return;
       current=next; receivedAt=performance.now();
       predictor.observe(next);
