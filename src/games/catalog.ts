@@ -1,4 +1,4 @@
-export type GameId = "tank-maze" | "block-duel" | "caro" | "tien-len" | "chaos-world" | "bleach-vs-naruto";
+export type GameId = "tank-maze" | "block-duel" | "caro" | "tien-len" | "chaos-world" | "bleach-vs-naruto" | "sky-cup";
 
 export type GameCatalogItem = {
   id: GameId;
@@ -88,6 +88,12 @@ export const games: readonly GameCatalogItem[] = [
     description: "Chọn đấu sĩ và trợ thủ để đối kháng trên cùng máy hoặc trong phòng hai người.",
     players: "2 người", minPlayers: 2, maxPlayers: 2, localPlayers: [2], online: true,
     genre: "Đối kháng", status: "available", accent: "#ffa659",
+  },
+  {
+    id: "sky-cup", name: "Siêu Cúp Sân Mây", shortName: "Bóng đá đầu to",
+    description: "Nhảy đánh đầu, sút vô lê và tung cú sút sao băng trong trận bóng đá 1 đấu 1.",
+    players: "2 người", minPlayers: 2, maxPlayers: 2, localPlayers: [2], online: true,
+    genre: "Thể thao", status: "available", accent: "#59e8db",
   },
 ] as const;
 

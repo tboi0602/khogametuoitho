@@ -19,7 +19,7 @@ export default function HomePage() {
         <section className="catalog-section" id="games" aria-labelledby="games-title">
           <div className="game-grid">
             {games.map((game, index) => {
-              const CoverIcon = game.id === "tank-maze" || game.id === "chaos-world" || game.id === "bleach-vs-naruto" ? null : coverIcons[game.id];
+              const CoverIcon = game.id === "tien-len" ? coverIcons[game.id] : null;
 
               return (
                 <article
@@ -38,7 +38,7 @@ export default function HomePage() {
                         />
                       ) : game.id === "chaos-world" ? (
                         <Image src="/games/chaos-world/construction.webp" alt="Công trường ban đêm" fill sizes="(max-width: 767px) 100vw, 33vw" />
-                      ) : game.id === "block-duel" || game.id === "caro" || game.id === "bleach-vs-naruto" ? (
+                      ) : game.id !== "tien-len" ? (
                         <Image src={`/games/${game.id}/cover-640.webp`} alt={`${game.name} avatar`} fill sizes="(max-width: 767px) 100vw, 33vw" />
                       ) : CoverIcon ? (
                         <CoverIcon size={96} weight="thin" aria-hidden="true" />
