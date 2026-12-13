@@ -16,7 +16,7 @@
 <script type="module">
 import { createMovementRollback } from "./movement-rollback.mjs";
 if (window.serverMatch || new URLSearchParams(location.search).get("mode") === "guest") {
-  const rollback = createMovementRollback();
+  const rollback = createMovementRollback(window.serverMatch ? 12 : 36);
   window.bvnRollback = rollback.replay;
   window.bvnRollbackReset = rollback.reset;
 }
@@ -92,17 +92,17 @@ const online = mode === "host" || mode === "guest";
 window.serverMatch=online && query.get("server")==="1";
 const markers=online?selectionMarkers(mode==="host"):null;
 const cooldowns=createCooldownHud(document,!online);
+let lastSample = -1;
 function observe(line) {
   if (line.startsWith("fzqi ") || line.startsWith("CDOK ")) { cooldowns.update(line); return; }
   if (line==="GAME_END" || line==="初始化选人") cooldowns.clear();
   audioEvent(line);
   if (!online) return;
   if (window.serverMatch && line.startsWith("FRAME ")) {
-    const fields=line.split(" ");
-    if (fields.length===11) {
-      let hash=2166136261;
-      for(const ch of line) hash=Math.imul(hash^ch.charCodeAt(0),16777619);
-      parent.postMessage(["HASH",Number(fields[1]),hash],location.origin);
+    const [frame,...fields]=line.slice(6).split(" ").map(Number);
+    if (frame!==lastSample && fields.length===10 && fields.every(Number.isFinite)) {
+      lastSample=frame;
+      parent.postMessage(["STATE",frame,fields],location.origin);
     }
     return;
   }
@@ -110,6 +110,7 @@ function observe(line) {
   if (line === "BVN_READY") parent.postMessage(["READY"], location.origin);
   if (line.startsWith("BVN_NET ")) {
     const packet=JSON.parse(line.slice(8));
+    if(packet[0]==="SYNC" || (packet[0]==="FRAME" && packet[2]===0 && packet[3]===0)) lastSample=-1;
     if(packet[0]==="SELECT") markers.packet(packet,true);
     parent.postMessage(packet, location.origin);
   }

@@ -1,6 +1,6 @@
 // Called once per displayed guest tick. Only the confirmed game runs hit
 // scripts. Replay unconfirmed movement from its fresh post-tick checkpoint.
-export function createMovementRollback() {
+export function createMovementRollback(maxOffset = 36) {
   const pending = [];
   const reset = () => { pending.length = 0; };
   function replay(sequence, confirmed, keys, x, y, speed, jump, action, airborne,
@@ -14,7 +14,8 @@ export function createMovementRollback() {
       return [x, y];
     }
     while (pending.length && ((confirmed - pending[0].seq) & 63) < 32) pending.shift();
-    pending.push({ seq: sequence, keys });
+    // EXIT_FRAME can repeat while the input clock waits on the network.
+    if (pending.at(-1)?.seq !== sequence) pending.push({ seq: sequence, keys });
     // Keep the earliest unconfirmed samples during a stall. Sliding the
     // window would move a stopped player backwards before confirmation.
     if (pending.length > 12) pending.pop();
@@ -42,12 +43,12 @@ export function createMovementRollback() {
       }
     }
     // Keep visual corrections small near walls, opponents and platforms.
-    const limit = Math.min(36, Math.max(0, Math.abs(otherX - origin) - 26));
+    const limit = Math.min(maxOffset, Math.max(0, Math.abs(otherX - origin) - 26));
     if ((x - origin) * (otherX - origin) > 0) {
       x = origin + Math.sign(x - origin) * Math.min(limit, Math.abs(x - origin));
     }
-    x = Math.max(left, origin - 36, Math.min(right, origin + 36, x));
-    return [x, Math.max(floor - 36, y)];
+    x = Math.max(left, origin - maxOffset, Math.min(right, origin + maxOffset, x));
+    return [x, Math.max(floor - maxOffset, y)];
   }
   return { replay, reset };
 }

@@ -6,7 +6,14 @@ globalThis.installServerInput = function (bytes, expect, host) {
     expect(offset,from);
     bytes.set(to,offset);
   }
+  const inserts = [];
   if (host) {
+    // The host LAN callback dispatches every binary packet to receiveUpdate.
+    // Offer it to receiveSyncUpdate first. The engine checks opcode and size.
+    expect(395384,[58,0xd0,0x30]);
+    const sync = Uint8Array.from([0xd0,0xd1,0x4f,0xfb,13,1]);
+    bytes[395384] += sync.length;
+    inserts.push([395387,sync]);
     // LANServerCtrl._connGameLogic type, constructor and receiveUpdate(bytes).
     replace(154417,[185,14],[199,13]);
     replace(390748,[93,185,14,74,185,14],[93,199,13,74,199,13]);
@@ -21,25 +28,26 @@ globalThis.installServerInput = function (bytes, expect, host) {
     replace(396640,[102,157,5],[102,160,5]);
   }
 
-  // Before LockFrameClientLogic.render returns, report a checkpoint every
-  // 30 consumed frames. This is before presentation-only prediction.
-  const end = 396328;
-  expect(end,[0xd3,0x20,0xab,0x96,0x48]);
+  // Sample at the input boundary BEFORE advancing or applying a correction.
+  // Even a stalled client reports its state while waiting for this exact tick.
+  const at = 395951;
+  expect(at,[0x60,0xa8,38,0x60,0xa7,38]);
   expect(395846,[0x83,26,5,8,4,5,0xdf,3]);
   const frame = [0x60,0xa7,38];
   const game = [0x60,0x85,1,0x66,21,0x66,0xdc,4];
-  const trace = [0x60,54,0x64,0x2c,0xe7,44,...frame,...game,0x66,0xe0,5];
+  const trace = [0x60,54,0x64,0x2c,0xe7,44,...frame,...game,0x66,0xab,12,...game,0x66,0xe0,5];
   for (const group of [157,160]) {
     for (const field of [[204,5],[216,5],[177,1],[178,1]]) {
       trace.push(...game,0x66,group,5,0x66,176,5,0x66,...field);
     }
   }
-  trace.push(0x41,11,0x29);
-  const sample = [...frame,0x24,30,0xa4,0x11,trace.length,0,0,...trace];
-  const code = Uint8Array.from([0xd3,0x12,sample.length,0,0,...sample]);
-  bytes[395848] = 14;
+  trace.push(0x41,12,0x29);
+  const sample = [...frame,0x24,10,0xa4,0x11,trace.length,0,0,...trace];
+  const code = Uint8Array.from([...frame,0x12,sample.length,0,0,...sample]);
+  bytes[395848] = 16;
   const length = 479 + code.length;
   bytes[395852] = 128 | (length & 127);
   bytes[395853] = length >> 7;
-  return [end,code];
+  inserts.push([at,code]);
+  return inserts;
 };

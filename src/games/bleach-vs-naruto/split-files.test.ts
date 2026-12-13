@@ -93,6 +93,6 @@ it("boots both server seats with the same lockstep client and separate keyboard 
     expect(bytes.subarray(logic,logic+2)).toEqual(Buffer.from([199,13]));
     const sample = Buffer.from([102,mode === "host" ? 129 : 132,1,79,217,28]);
     expect(bytes.indexOf(sample,395660)).toBeGreaterThan(395660);
-    expect(bytes.indexOf(Buffer.from([0x60,54,0x64,0x2c,0xe7,44]),396328)).toBeGreaterThan(396328);
+    expect(bytes.indexOf(Buffer.from([0x60,54,0x64,0x2c,0xe7,44]),395951)).toBeGreaterThan(395951);
   }
 },15000);

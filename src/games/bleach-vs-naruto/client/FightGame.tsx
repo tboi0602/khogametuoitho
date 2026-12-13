@@ -69,7 +69,7 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
     }
     function fromGame(event: MessageEvent) {
       if (event.source !== frame.current?.contentWindow || event.origin !== location.origin) return;
-      if (channel && Array.isArray(event.data) && ["FRAME","SYNC","HASH"].includes(event.data[0])) {
+      if (channel && Array.isArray(event.data) && ["FRAME","SYNC","STATE"].includes(event.data[0])) {
         if (started) channel.send(event.data);
         return;
       }

@@ -56,7 +56,7 @@ export class FightRoom {
     socket.addEventListener("message", event => {
       if (this.sockets.get(side) !== socket) return;
       const raw = event.data;
-      if (typeof raw !== "string" || raw.length > 256 || ++count > 480) return this.stop();
+      if (typeof raw !== "string" || raw.length > 512 || ++count > 480) return this.stop();
       let msg: unknown;
       try { msg = JSON.parse(raw); } catch { return this.stop(); }
       if (!Array.isArray(msg)) return this.stop();
@@ -77,10 +77,12 @@ export class FightRoom {
         this.broadcast(["reset", ++this.epoch, msg.slice(1)]);
         return;
       }
+      if (kind === "state") {
+        this.clock.checkpoints.observe(side, frame, value, this.clock.next);
+        return;
+      }
       if (!Number.isInteger(frame) || frame < 0 || frame > 65535 || !Number.isInteger(value)) return;
-      if (kind === "hash") {
-        if (this.clock.compare(side, frame, value) === false) this.broadcast(["mismatch", frame]);
-      } else if (kind === "input" && value >= 0 && value <= 65535) {
+      if (kind === "input" && value >= 0 && value <= 65535) {
         if (this.clock.input(side, frame, value, now) && !this.timer &&
             this.clock.seats.every(s => s.ack >= 0)) {
           this.lastProgress = this.deadline = now;
@@ -98,9 +100,8 @@ export class FightRoom {
     const pair = this.clock.tick(now);
     if (pair) {
       this.lastProgress = now;
-      for (const [seat, socket] of this.sockets) {
-        socket.send(JSON.stringify(["tick", this.epoch, ...pair, Math.round(this.clock.compensation(seat))]));
-      }
+      // A correction and its input pair share one ordered message.
+      this.broadcast(["tick", this.epoch, pair.frame, pair.one, pair.two, ...pair.state]);
     } else if (now - this.lastProgress > 12000) return this.stop();
     this.deadline = Math.max(now, this.deadline + 1000 / 30);
     this.timer = setTimeout(this.advance, Math.max(1, Math.round(this.deadline - now)));

@@ -51,3 +51,9 @@ it("bounds stalls, dashes, jumps, walls and close opponents", () => {
   tick(5, 3, 0);
   expect(tick(6, 3, 0)).toEqual([100, 185]);
 });
+
+it("does not advance prediction twice for the same unconfirmed sample", () => {
+  const { tick } = player();
+  expect(tick(1,0,64)).toEqual([106,200]);
+  expect(tick(1,0,64)).toEqual([106,200]);
+});

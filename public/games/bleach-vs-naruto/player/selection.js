@@ -99,7 +99,7 @@ globalThis.prepareFightMovie = async function prepareFightMovie(movie, role) {
       ...report
     ])
   ];
-  if (online && globalThis.serverMatch) changes.push(globalThis.installServerInput(prefix,expect,!guest));
+  if (online && globalThis.serverMatch) changes.push(...globalThis.installServerInput(prefix,expect,!guest));
   const extra = changes.reduce((sum,[,code])=>sum+code.length,0);
   view.setUint32(711,view.getUint32(711,true)+extra,true);
   header[0]=70;

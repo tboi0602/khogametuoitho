@@ -1,3 +1,5 @@
+import { Checkpoints } from "./checkpoints";
+
 // One ordered stream per seat. Upper six bits acknowledge movement prediction.
 type Change = { keys: number; due: number };
 class Seat {
@@ -5,10 +7,10 @@ class Seat {
   keys = 0;
   changes: Change[] = [];
   rtt = 0;
-  jitter = 0;
+
 
   sample(ms: number) {
-    if (this.rtt) this.jitter += (Math.abs(ms - this.rtt) - this.jitter) / 4;
+    if (ms > 350) return; // disregard loading stalls when balancing input
     this.rtt = this.rtt ? (3 * this.rtt + ms) / 4 : ms;
   }
 
@@ -40,11 +42,11 @@ class Seat {
 export class FightClock {
   readonly seats = [new Seat(), new Seat()];
   next = 0;
-  private hashes = new Map<number, [number, number]>();
+  checkpoints = new Checkpoints();
 
-  // Balance both legs using RTT/2 estimates. Never trust a client's timestamp.
+  // Balance input once using RTT/2 estimates. Never trust a client's timestamp.
   compensation(side: number) {
-    return Math.min(75, Math.max(0, (this.seats[1-side].rtt - this.seats[side].rtt) / 2));
+    return Math.min(16, Math.max(0, (this.seats[1-side].rtt - this.seats[side].rtt) / 2));
   }
 
   input(side: number, frame: number, keys: number, now: number) {
@@ -61,29 +63,19 @@ export class FightClock {
   }
 
   tick(now: number) {
-    const budget = Math.max(...this.seats.map(s => s.rtt + 2 * s.jitter));
-    const limit = Math.min(12, Math.max(4, Math.ceil(budget * 30 / 1000) + 2));
-    if (this.seats.some(s => s.ack < 0 || ((this.next - s.ack) & 65535) >= limit)) return null;
+    // The engine accepts 12 future updates. Use that as a safety cap only,
+    // not a target delay. A stale RTT estimate must not stop the fight.
+    if (this.seats.some(s => s.ack < 0 || ((this.next - s.ack) & 65535) >= 12)) return null;
+    const state = this.checkpoints.before(this.next, now);
+    if (!state) return null;
     const frame = this.next;
     this.next = (frame + 1) & 65535;
-    return [frame, this.seats[0].take(now), this.seats[1].take(now)];
-  }
-
-  compare(side: number, frame: number, hash: number) {
-    if (((this.next - frame) & 65535) > 12) return;
-    const prior = this.hashes.get(frame);
-    if (!prior) {
-      if (this.hashes.size >= 4) this.hashes.clear();
-      this.hashes.set(frame, [side, hash]);
-    } else if (prior[0] !== side) {
-      this.hashes.delete(frame);
-      return prior[1] === hash;
-    }
+    return { frame, one: this.seats[0].take(now), two: this.seats[1].take(now), state };
   }
 
   reset() {
     this.next = 0;
-    this.hashes.clear();
+    this.checkpoints = new Checkpoints();
     for (const s of this.seats) {
       s.ack = -1;
       s.keys = 0;
