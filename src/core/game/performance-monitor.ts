@@ -30,17 +30,26 @@ export function monitorPerformance() {
   const previous = new WeakMap<RTCPeerConnection, number>();
   const sampleNetwork = async () => {
     let maxRtt = -1, maxChange = 0;
+    let route = "";
     await Promise.all([...peers].map(async peer => {
       const report = await peer.getStats().catch(() => null);
       report?.forEach(stat => {
         if (stat.type !== "candidate-pair" || !stat.nominated || typeof stat.currentRoundTripTime !== "number") return;
         const ms = Math.round(stat.currentRoundTripTime * 1000);
-        maxRtt = Math.max(maxRtt, ms);
+        if (ms > maxRtt) {
+          maxRtt = ms;
+          const local = report?.get(stat.localCandidateId);
+          const remote = report?.get(stat.remoteCandidateId);
+          const relay = [local, remote].find(candidate => candidate?.candidateType === "relay");
+          route = relay ? " · TURN" : local && remote ? " · P2P" : "";
+          const protocol = local?.relayProtocol ?? local?.protocol;
+          if (protocol) route += " " + protocol.toUpperCase();
+        }
         maxChange = Math.max(maxChange, Math.abs(ms - (previous.get(peer) ?? ms)));
         previous.set(peer, ms);
       });
     }));
-    network = maxRtt < 0 ? "" : " · ICE RTT " + maxRtt + " ms · Δ " + maxChange + " ms";
+    network = maxRtt < 0 ? "" : " · ICE RTT " + maxRtt + " ms · Δ " + maxChange + " ms" + route;
   };
   const timer = window.setInterval(sampleNetwork, 2000);
   const tasks = new PerformanceObserver(list => {

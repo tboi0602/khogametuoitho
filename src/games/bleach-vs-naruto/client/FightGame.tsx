@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
-import { fightRules, parsePacket, type Packet } from "../logic/fight-relay";
+import { getRoomRtt } from "@/core/network/ping";
+import { createFramePacer, fightRules, parsePacket, type Packet } from "../logic/fight-relay";
 
 import { normalizeMatch } from "../logic/match-settings";
 import FightScreen from "./FightScreen";
@@ -16,6 +17,7 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
   useEffect(() => {
     if (mode === "local") return;
     const host = mode === "host";
+    const pace = createFramePacer();
     let loaded = false;
     let peerReady = false;
     let started = false;
@@ -30,7 +32,7 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
           post(["START"]);
           setStatus(host ? "Bạn là P1. Chọn đấu sĩ, trợ thủ và bản đồ." : "Bạn là P2. Chọn đấu sĩ và trợ thủ. P1 chọn bản đồ.");
         }
-      } else if (started) post(packet);
+      } else if (started) post(host && transport ? pace(packet, getRoomRtt(transport)) : packet);
     }
     const runtime = createGameRuntime({
       rules: fightRules, mode, players, playerId, sessionId, matchId, transport,

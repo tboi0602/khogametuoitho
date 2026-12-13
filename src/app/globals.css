@@ -428,7 +428,7 @@ kbd { min-width: 34px; height: 34px; padding: 0 9px; display: inline-grid; place
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-.network-ping { white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.network-ping { max-width: calc(100vw - 20px); text-align: right; white-space: normal; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink); }
 .network-ping b { display: inline-block; min-width: 54px; }
 .network-ping[data-quality="fair"] b { color: #805000; }
 .network-ping[data-quality="poor"] b { color: #b3261e; }

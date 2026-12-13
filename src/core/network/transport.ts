@@ -1,6 +1,10 @@
 export type TransportStatus = "idle" | "connecting" | "connected" | "reconnecting" | "closed" | "error";
 
+export const QUEUE_LIMIT = 16 * 1024;
+export type LinkHealth = { route: "P2P" | "TURN" | null; queued: number };
+
 export interface Transport {
+  health?(playerId?: string): Promise<LinkHealth | undefined>;
   readonly status: TransportStatus;
   send(message: unknown): void;
   sendTo?(playerId: string, message: unknown): void;

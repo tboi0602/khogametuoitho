@@ -40,7 +40,7 @@ Khi so sánh các bản, giữ nguyên máy, trình duyệt, cấu hình mạng 
 
 ## Đồng bộ
 
-Mặc định mỗi người nhận view riêng. Chỉ Tank Maze và Chaos World bật publicView vì mọi người nhận cùng dữ liệu. Không dùng cờ này cho Tiến Lên hay Block Duel. Host chỉ nén snapshot đủ lớn nếu phía kết nối quảng bá snapshotDeflate phiên bản 1. Mỗi gói giải mã độc lập. Adapter giữ tối đa một snapshot thay thế khi hàng đợi vượt 64 KiB hoặc PeerJS còn dữ liệu đệm. Thao tác, lượt bài, chọn nhân vật và gói FRAME của game đối kháng không đi qua cơ chế thay thế.
+Mặc định mỗi người nhận view riêng. Chỉ Tank Maze và Chaos World bật publicView vì mọi người nhận cùng dữ liệu. Không dùng cờ này cho Tiến Lên hay Block Duel. Host chỉ nén snapshot đủ lớn nếu phía kết nối quảng bá snapshotDeflate phiên bản 1. Mỗi gói giải mã độc lập. Adapter giữ tối đa một snapshot thay thế khi hàng đợi vượt 16 KiB hoặc PeerJS còn dữ liệu đệm. Thao tác, lượt bài, chọn nhân vật và gói FRAME của game đối kháng không đi qua cơ chế thay thế.
 
 Guest của Tank Maze nhận bản đồ đầy đủ khi đồng bộ, sau đó nhận seed và số điểm sinh nếu hai bên thống nhất phiên bản thuật toán. Khi thay cách tạo bản đồ, đổi mã trong maze-codec.ts và kiểm tra lại seed với nhiều số người. Client chỉ dự đoán di chuyển của xe mình tối đa 80 ms trên bản sao. Host quyết định kết quả.
 
@@ -66,3 +66,9 @@ Trong phòng WebRTC cục bộ, hai trình duyệt dùng dịch vụ báo hiệu
 Để kiểm tra lại trên mạng thật, mở hai máy ở hai mạng khác nhau với `perf=1`, ghi RTT, hàng đợi và thời gian khung hình ở cả hai đầu mỗi 30 giây trong ít nhất 15 phút. Kiểm tra riêng đường truyền trực tiếp và đường truyền qua TURN.
 
 Bảng trên đo trước khi tích hợp bản đóng gói Naruto từ commit d085199. Bản production dùng startup.json do scripts/naruto/pack.mjs tạo khi build. Gói portraits.json phục vụ luồng dự phòng khi chưa có startup.json, ví dụ trên dev server.
+
+## Ping và nhịp trận đấu
+
+Mỗi hai giây, máy khách đo RTT tới chủ phòng. Chủ phòng hiển thị kết nối có RTT cao nhất. Δ là trung bình trượt của chênh lệch tuyệt đối giữa hai lần đo RTT liên tiếp của cùng một người, với trọng số 25% cho chênh lệch mới. Chỉ hiển thị P2P hoặc TURN khi trình duyệt xác định được cặp ICE đang dùng. TURN ở một trong hai đầu là kết nối chuyển tiếp. Khi hàng đợi gửi vượt 16 KiB, bảng đo hiển thị dung lượng đang chờ. Đây là số liệu lấy mẫu, có thể bỏ sót đợt nghẽn ngắn.
+
+Naruto chạy mô phỏng ở 30 Hz. Chủ phòng dùng số khung của khách làm giới hạn tiến triển. Khi RTT từ 75 ms, cho phép thêm tối đa năm khung (ba khung đồng bộ và hai khung lấy mẫu phím) trước khi phải chờ khách. Giảm xuống hai khung khi RTT dưới 50 ms. Khi bắt đầu ở 50–74 ms dùng ba khung, sau đó giữ mức hiện tại trong dải này để tránh dao động. Tắt khi dưới 8 ms hoặc mất mẫu. Chỉ sửa giới hạn nội bộ ở đầu chủ phòng, giữ nguyên hai byte phím và số khung chính thức gửi tới khách. Khách có thể thấy hành động muộn hơn khi chủ phòng tiến trước. Đây là đánh đổi cần kiểm tra cùng nhịp mô phỏng, độ trễ thao tác và đồng bộ cuối vòng. Không bỏ gói FRAME hoặc SYNC.

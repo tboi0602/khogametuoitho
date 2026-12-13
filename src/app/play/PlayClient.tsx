@@ -226,6 +226,7 @@ export default function PlayClient() {
       const hub: Transport = {
         status: "connected",
         send: (message) => guests.forEach((guestTransport) => guestTransport.send(message)),
+        health: async id => id ? guests.get(id)?.health?.() : undefined,
         sendTo: (id, message) => guests.get(id)?.send(message),
         subscribe: (listener) => { hubListeners.add(listener); return () => { hubListeners.delete(listener); }; },
         subscribeStatus: (listener) => { listener("connected"); return () => {}; },

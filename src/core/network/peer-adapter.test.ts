@@ -16,10 +16,27 @@ class FakeConnection extends EventEmitter {
 afterEach(() => vi.useRealTimers());
 
 describe("PeerJS connection lifecycle", () => {
+  it.each([["host", "srflx", "P2P"], ["relay", "host", "TURN"], ["host", "relay", "TURN"]])(
+    "checks the selected ICE path %s to %s and queue", async (local, remote, route) => {
+      const report = new Map(Object.entries({
+        transport: { type: "transport", selectedCandidatePairId: "pair" },
+        pair: { type: "candidate-pair", id: "pair", state: "succeeded", localCandidateId: "a", remoteCandidateId: "b" },
+        a: { candidateType: local }, b: { candidateType: remote },
+        old: { type: "candidate-pair", nominated: true, id: "old", state: "succeeded", localCandidateId: "oldRelay" },
+        oldRelay: { candidateType: "relay" },
+      }));
+      const wire = Object.assign(new FakeConnection(), {
+        open: true, dataChannel: { bufferedAmount: 18000 }, peerConnection: { getStats: async () => report },
+      });
+      const transport = new PeerTransport(wire as unknown as DataConnection, new FakePeer() as unknown as Peer);
+      expect(await transport.health()).toEqual({ route, queued: 18000 });
+      transport.close();
+    });
+
   it("keeps only the latest replaceable state under backpressure without delaying actions", () => {
     vi.useFakeTimers();
     const wire = Object.assign(new FakeConnection(), {
-      open: true, metadata: { snapshotDeflate: 1 }, dataChannel: { bufferedAmount: 90000 },
+      open: true, metadata: { snapshotDeflate: 1 }, dataChannel: { bufferedAmount: 20000 },
     });
     const transport = new PeerTransport(wire as unknown as DataConnection, new FakePeer() as unknown as Peer);
     const receive = vi.fn();
@@ -33,7 +50,7 @@ describe("PeerJS connection lifecycle", () => {
     expect(wire.send).toHaveBeenCalledTimes(1);
     expect(JSON.parse(new TextDecoder().decode(wire.send.mock.calls[0][0] as ArrayBuffer)).type).toBe("GAME_ACTION");
     wire.dataChannel.bufferedAmount = 0;
-    vi.advanceTimersByTime(25);
+    vi.advanceTimersByTime(12);
     const bytes = wire.send.mock.calls[1][0] as ArrayBuffer;
     expect(bytes.byteLength).toBeLessThan(1024);
     wire.emit("data", bytes);

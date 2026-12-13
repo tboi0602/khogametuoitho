@@ -1,7 +1,7 @@
 "use client";
 
 import type { DataConnection, Peer } from "peerjs";
-import type { Transport, TransportStatus } from "./transport";
+import { QUEUE_LIMIT, type LinkHealth, type Transport, type TransportStatus } from "./transport";
 import { recordSnapshot, recordIncoming, trackConnection } from "../game/performance-monitor";
 import { compressSnapshot, readPacket } from "./snapshot-codec";
 import { loadRtcConfiguration } from "./ice-config";
@@ -75,8 +75,8 @@ export class PeerTransport implements Transport {
   private flush = () => {
     this.retry = undefined;
     if (!this.pending || !this.connection.open) return this.clearPending();
-    if (this.connection.dataChannel?.bufferedAmount > 65536 || ("bufferSize" in this.connection && Number(this.connection.bufferSize) > 0)) {
-      this.retry = setTimeout(this.flush, 25);
+    if (this.connection.dataChannel?.bufferedAmount > QUEUE_LIMIT || ("bufferSize" in this.connection && Number(this.connection.bufferSize) > 0)) {
+      this.retry = setTimeout(this.flush, 12);
       return;
     }
     const packet = this.pending;
@@ -84,6 +84,27 @@ export class PeerTransport implements Transport {
     try { this.connection.send(packet); }
     catch (error) { console.warn("[P2P] Snapshot send failed", error); }
   };
+
+  async health(): Promise<LinkHealth> {
+    const channel = this.connection.dataChannel;
+    const report = await this.connection.peerConnection?.getStats().catch(() => undefined);
+    let route: LinkHealth["route"] = null;
+    if (report) {
+      let selected: string | undefined;
+      report.forEach(stat => {
+        if (stat.type === "transport" && stat.selectedCandidatePairId) selected = stat.selectedCandidatePairId;
+      });
+      report.forEach(stat => {
+        if (stat.type !== "candidate-pair" || stat.state !== "succeeded" ||
+            (selected ? stat.id !== selected : !stat.nominated)) return;
+        const local = report.get(stat.localCandidateId)?.candidateType;
+        const remote = report.get(stat.remoteCandidateId)?.candidateType;
+        if (local === "relay" || remote === "relay") route = "TURN";
+        else if (local && remote) route = "P2P";
+      });
+    }
+    return { route, queued: channel?.bufferedAmount ?? 0 };
+  }
 
   send(message: unknown) {
     if (this.status !== "connected" || !this.connection.open) return;

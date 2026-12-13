@@ -31,6 +31,32 @@ export function parsePacket(value: unknown, fromHost: boolean): Packet | null {
   return null;
 }
 
+// Host only. The LAN engine uses the guest frame number as a pacing limit.
+// Keep the original input bytes and authoritative host timeline unchanged.
+// At 30 Hz allow one keyframe (3 ticks) for the round trip plus one
+// guest input interval (2 ticks). Hysteresis avoids oscillation on noisy RTT.
+const maxLead = 5;
+export function createFramePacer() {
+  let lead = 0;
+  let lastLimit = 0;
+  return (packet: Packet, rtt: number | undefined): Packet => {
+    if (packet[0] !== "FRAME" || packet[1] !== 8) return packet;
+    const frame = (packet[2] as number) * 256 + (packet[3] as number);
+    if (frame === 0) lastLimit = 0;
+    if (frame > 32767) return packet;
+    if (rtt === undefined || rtt < 8) lead = 0;
+    else if (rtt >= 75) lead = maxLead;
+    else if (rtt < 50 || !lead) lead = rtt < 50 ? 2 : 3;
+    // Never move the gate backwards on a transition to a faster connection.
+    // A new round starts at zero. Do not carry a prior round's limit across it.
+    if (lastLimit > frame + maxLead) lastLimit = 0;
+    const limit = Math.min(32767, Math.max(lastLimit, frame + lead));
+    lastLimit = limit;
+    if (limit === frame) return packet;
+    return ["FRAME", 8, limit >> 8, limit & 255, packet[4], packet[5]];
+  };
+}
+
 export const fightRules: GameRules<LinkState, Packet, Packet | null, string> = {
   mode: "realtime",
   create: ({ settings }) => ({ guest: settings, incoming: [], outgoing: null }),
