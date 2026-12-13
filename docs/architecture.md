@@ -6,7 +6,7 @@ Xem [hiệu năng client](performance.md) để đo thời gian khung hình, t�
 
 ## Phòng đối kháng Naruto
 
-Khi build với `NEXT_PUBLIC_FIGHT_SERVER=1`, mỗi trận online mở hai WebSocket cùng nguồn tại `/api/fight/<sha256(sessionId/matchId)>/<ghế>`. Workflow Cloudflare bật cờ này. Có thể chạy thử bằng `$env:NEXT_PUBLIC_FIGHT_SERVER="1"` rồi `npm.cmd run preview:cloudflare`. Bỏ cờ và build lại để dùng giao thức cũ. Hai phía phải dùng cùng bản. Chơi local và các game khác giữ nguyên.
+Khi build với `NEXT_PUBLIC_FIGHT_SERVER=1`, mỗi trận online mở hai WebSocket cùng nguồn tại `/api/fight/<sha256(sessionId/matchId)>/<ghế>`. Workflow Cloudflare tắt cờ này vì thử nghiệm qua hai mạng gặp khựng và lệch trạng thái. Bản công khai dùng WebRTC và đồng bộ định kỳ từ 1P. Có thể chạy thử bằng `$env:NEXT_PUBLIC_FIGHT_SERVER="1"` rồi `npm.cmd run preview:cloudflare`. Bỏ cờ và build lại để dùng giao thức cũ. Hai phía phải dùng cùng bản. Chơi local và các game khác giữ nguyên.
 
 - `cloudflare/fight-room.ts` giữ một Durable Object tạm thời cho mỗi trận. Mỗi ghế có tối đa một kết nối. Mã trận ngẫu nhiên là thông tin truy cập dùng chung của hai bên, chưa có xác thực danh tính qua tài khoản. Không lưu lịch sử. WebSocket và thời gian hoạt động của phòng tiêu thụ hạn mức Cloudflare.
 - `logic/server-clock.ts` chốt cặp phím tại 30 Hz. Số khung đi trước tăng theo RTT và dao động mạng, tối đa 12. Nếu một máy ngừng xác nhận, server tạm dừng để hai bên không chạy lệch vô hạn. Độ trễ bù từng chiều dựa trên nửa chênh lệch RTT, giới hạn 75 ms. Độ trễ hai chiều thực tế có thể không đối xứng.
