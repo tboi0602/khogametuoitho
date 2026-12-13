@@ -4,6 +4,15 @@
 
 Xem [hiệu năng client](performance.md) để đo thời gian khung hình, tạo lại tài nguyên và kiểm tra đồng bộ.
 
+## Phòng đối kháng Naruto
+
+Khi build với `NEXT_PUBLIC_FIGHT_SERVER=1`, mỗi trận online mở hai WebSocket cùng nguồn tại `/api/fight/<sha256(sessionId/matchId)>/<ghế>`. Workflow Cloudflare bật cờ này. Có thể chạy thử bằng `$env:NEXT_PUBLIC_FIGHT_SERVER="1"` rồi `npm.cmd run preview:cloudflare`. Bỏ cờ và build lại để dùng giao thức cũ. Hai phía phải dùng cùng bản. Chơi local và các game khác giữ nguyên.
+
+- `cloudflare/fight-room.ts` giữ một Durable Object tạm thời cho mỗi trận. Mỗi ghế có tối đa một kết nối. Mã trận ngẫu nhiên là thông tin truy cập dùng chung của hai bên, chưa có xác thực danh tính qua tài khoản. Không lưu lịch sử. WebSocket và thời gian hoạt động của phòng tiêu thụ hạn mức Cloudflare.
+- `logic/server-clock.ts` chốt cặp phím tại 30 Hz. Số khung đi trước tăng theo RTT và dao động mạng, tối đa 12. Nếu một máy ngừng xác nhận, server tạm dừng để hai bên không chạy lệch vô hạn. Độ trễ bù từng chiều dựa trên nửa chênh lệch RTT, giới hạn 75 ms. Độ trễ hai chiều thực tế có thể không đối xứng.
+- `client/server-channel.ts` chuyển lệnh trực tiếp tới Worker và hiển thị RTT của server. `player/server-input.js` thay đổi bản SWF trong bộ nhớ. Cả hai ghế chạy LockFrameClientLogic, dự đoán vị trí riêng khi hiển thị. Va chạm và sát thương chỉ chạy với cặp phím đã chốt. Hai máy so sánh mã băm thời gian, HP, năng lượng và vị trí mỗi 30 khung. Sai khác chỉ tạo cảnh báo.
+- WebRTC vẫn lo sảnh và chọn nhân vật. 1P chọn bản đồ và engine 1P còn phát sự kiện kết thúc hiệp qua server. Server điều phối lệnh, chưa mô phỏng Flash hay phân xử kết quả độc lập. Mất kết nối cần lập trận mới.
+
 ## Ranh giới
 
 - `src/core/game`: hợp đồng rules (`contracts.ts`) và hợp đồng module client mà sảnh `/play/` dùng (`client.ts`).

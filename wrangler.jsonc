@@ -7,6 +7,8 @@
   "vars": {
     "CLOUDFLARE_ACCOUNT_ID": "b5cab019c32e6a90b99f7dee0984b3d3"
   },
+  "durable_objects": { "bindings": [{ "name": "FIGHT_ROOMS", "class_name": "FightRoom" }] },
+  "migrations": [{ "tag": "fight-v1", "new_sqlite_classes": ["FightRoom"] }],
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",

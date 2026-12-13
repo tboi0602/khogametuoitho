@@ -5,6 +5,12 @@ import { monitorPing } from "@/core/network/ping";
 import { QUEUE_LIMIT, type LinkHealth, type Transport } from "@/core/network/transport";
 
 export function NetworkPing({ transport, sessionId, matchId, host, peers }: { transport: Transport; sessionId: string; matchId: string; host: boolean; peers: readonly string[] }) {
+  const [serverPing, setServerPing] = useState<number | null>(null);
+  useEffect(() => {
+    const update = (event: Event) => setServerPing((event as CustomEvent<number | null>).detail);
+    window.addEventListener("fight-rtt",update);
+    return () => window.removeEventListener("fight-rtt",update);
+  }, []);
   const [ping, setPing] = useState<number | null>(null);
   const [health, setHealth] = useState<(LinkHealth & { jitter: number | null }) | null>(null);
   useEffect(() => {
@@ -35,7 +41,9 @@ export function NetworkPing({ transport, sessionId, matchId, host, peers }: { tr
     document.addEventListener("fullscreenchange", sync);
     return () => document.removeEventListener("fullscreenchange", sync);
   }, []);
-  const badge = <span className="network-ping" data-quality={ping === null ? "unknown" : ping < 100 ? "good" : ping < 200 ? "fair" : "poor"} title={(host ? "Ping cao nhất tới người chơi trong phòng" : "Ping tới chủ phòng") +
+  const badge = serverPing !== null ? <span className="network-ping"
+    data-quality={serverPing < 100 ? "good" : serverPing < 200 ? "fair" : "poor"}
+    title="Độ trễ khứ hồi tới máy chủ trận đấu">Ping server: <b>{serverPing} ms</b></span> : <span className="network-ping" data-quality={ping === null ? "unknown" : ping < 100 ? "good" : ping < 200 ? "fair" : "poor"} title={(host ? "Ping cao nhất tới người chơi trong phòng" : "Ping tới chủ phòng") +
       ". P2P kết nối trực tiếp, TURN qua máy chủ trung gian. Δ là dao động ping gần đây."}>{host ? "Ping khách" : "Ping"}: <b>{ping === null ? "—" : `${ping} ms`}</b>
     {health?.route && <span> · {health.route}</span>}
     {health && health.jitter !== null && <span> · Δ {health.jitter} ms</span>}

@@ -1,10 +1,14 @@
 import { getTurnCredentials, type TurnEnv } from "../src/server/turn-credentials";
 
-export type WorkerEnv = TurnEnv & { ASSETS: { fetch(request: Request): Promise<Response> } };
+import { upgradeFight, type FightNamespace } from "./fight-room";
+export { FightRoom } from "./fight-room";
+
+export type WorkerEnv = TurnEnv & { FIGHT_ROOMS?: FightNamespace; ASSETS: { fetch(request: Request): Promise<Response> } };
 
 const worker = {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const path = new URL(request.url).pathname;
+    if (path.startsWith("/api/fight/")) return upgradeFight(request, env.FIGHT_ROOMS);
     if (path === "/api/ice-servers" || path === "/api/ice-servers/") {
       if (request.method !== "GET") {
         return new Response(null, { status: 405, headers: { Allow: "GET", "Cache-Control": "no-store" } });

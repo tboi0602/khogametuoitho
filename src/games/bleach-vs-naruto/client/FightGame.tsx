@@ -7,6 +7,7 @@ import { getRoomRtt } from "@/core/network/ping";
 import { createFramePacer, fightRules, parsePacket, selectionGuard, type Packet } from "../logic/fight-relay";
 
 import { normalizeMatch } from "../logic/match-settings";
+import { serverChannel, serverEnabled } from "./server-channel";
 import FightScreen from "./FightScreen";
 
 const playerPage = "/games/bleach-vs-naruto/player/index.html";
@@ -31,10 +32,17 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
     let peerReady = false;
     let started = false;
     const post = (packet: Packet) => frame.current?.contentWindow?.postMessage(packet, location.origin);
+    let connected = !serverEnabled;
+    const channel = serverEnabled ? serverChannel(sessionId,matchId,host,post,() => {
+      connected = true;
+      if (loaded) send(["READY"]);
+      if (peerReady) receive(["READY"]);
+    },setStatus) : null;
     function receive(packet: Packet) {
+      if (channel && (packet[0] === "FRAME" || packet[0] === "SYNC")) return;
       if (packet[0] === "READY") {
         peerReady = true;
-        if (loaded && !started) {
+        if (connected && loaded && !started) {
           started = true;
           clearInterval(retry);
           send(["READY"]);
@@ -61,6 +69,10 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
     }
     function fromGame(event: MessageEvent) {
       if (event.source !== frame.current?.contentWindow || event.origin !== location.origin) return;
+      if (channel && Array.isArray(event.data) && ["FRAME","SYNC","HASH"].includes(event.data[0])) {
+        if (started) channel.send(event.data);
+        return;
+      }
       const packet = parsePacket(event.data, host);
       if (!packet || !allowed(packet, host)) return;
       if (packet[0] === "READY") {
@@ -71,12 +83,13 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
       send(packet);
     }
     window.addEventListener("message", fromGame);
-    const retry = setInterval(() => { if (loaded && !started) send(["READY"]); }, 750);
+    const retry = setInterval(() => { if (connected && loaded && !started) send(["READY"]); }, 750);
     if (runtime.state) {
       runtime.state.receive = receive;
       for (const packet of runtime.state.incoming.splice(0)) receive(packet);
     }
     return () => {
+      channel?.close();
       if (runtime.state) delete runtime.state.receive;
       clearInterval(retry);
       window.removeEventListener("message", fromGame);
@@ -85,6 +98,7 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
   }, [mode, players, playerId, sessionId, matchId, transport]);
   const rules = normalizeMatch(rulesConfig);
   const query = new URLSearchParams({ mode, ...rules });
+  if (serverEnabled && mode !== "local") query.set("server","1");
   return <FightScreen frame={frame} onExit={onExit} src={playerPage + "?" + query}
     summary={(rules.duration === "-1" ? "Vô hạn" : rules.duration + " giây") + " · Máu " + rules.health + "%"}
     hint={mode === "local" ? "Chọn SINGLE PLAY → SINGLE VS PEOPLE. P1 dùng WASD và J/K/L/U/I/O. P2 dùng phím mũi tên và NumPad 1–6 (bật Num Lock)." :

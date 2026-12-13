@@ -78,3 +78,21 @@ it("checks the bundled selector layout and applies input restrictions only onlin
     expect(bytes[base + 217559 + added + 592]).toBe(mode === "guest" ? 0x27 : 0x60);
   }
 }, 15000);
+
+it("boots both server seats with the same lockstep client and separate keyboard sources", async () => {
+  const root = "public/games/bleach-vs-naruto/player/";
+  const adapter = readFileSync(root + "server-input.js","utf8");
+  const patch = runInNewContext(adapter + "\n" + selector + "\nprepareFightMovie",
+    { Blob, Response, DecompressionStream, serverMatch: true }) as (source: Blob, mode: string) => Promise<Blob>;
+  const original = new Blob([0,1,2].map(i => readFileSync(root + "launch.swf.part" + i)));
+  for (const mode of ["host","guest"]) {
+    const movie = await patch(original,mode);
+    const bytes = Buffer.from(await movie.slice(0,400000).arrayBuffer());
+    expect(bytes.readUInt32LE(4)).toBe(movie.size);
+    const logic = 8 + (mode === "host" ? 154417 : 154278);
+    expect(bytes.subarray(logic,logic+2)).toEqual(Buffer.from([199,13]));
+    const sample = Buffer.from([102,mode === "host" ? 129 : 132,1,79,217,28]);
+    expect(bytes.indexOf(sample,395660)).toBeGreaterThan(395660);
+    expect(bytes.indexOf(Buffer.from([0x60,54,0x64,0x2c,0xe7,44]),396328)).toBeGreaterThan(396328);
+  }
+},15000);

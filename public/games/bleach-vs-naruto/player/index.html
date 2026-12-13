@@ -12,10 +12,10 @@
 .cooldowns section+section span{border-color:#ff84b4}
 .cooldowns b{color:#ffdc71;margin-left:.4em}
 </style>
-<script src="./cooldowns.js"></script><script src="./selection.js"></script><script src="./split-files.js"></script><script src="./startup.js"></script><script src="./ruffle/ruffle.js"></script></head><body><button id="progress" style="position:fixed;bottom:2%;z-index:2;border:0;border-radius:10px;background:#08132eee;color:white;padding:8px 16px;font:14px system-ui">Đang chuẩn bị game…</button><div id="game"></div>
+<script src="./server-input.js"></script><script src="./cooldowns.js"></script><script src="./selection.js"></script><script src="./split-files.js"></script><script src="./startup.js"></script><script src="./ruffle/ruffle.js"></script></head><body><button id="progress" style="position:fixed;bottom:2%;z-index:2;border:0;border-radius:10px;background:#08132eee;color:white;padding:8px 16px;font:14px system-ui">Đang chuẩn bị game…</button><div id="game"></div>
 <script type="module">
 import { createMovementRollback } from "./movement-rollback.mjs";
-if (new URLSearchParams(location.search).get("mode") === "guest") {
+if (window.serverMatch || new URLSearchParams(location.search).get("mode") === "guest") {
   const rollback = createMovementRollback();
   window.bvnRollback = rollback.replay;
   window.bvnRollbackReset = rollback.reset;
@@ -89,6 +89,7 @@ function audioEvent(message) {
 const query=new URLSearchParams(location.search);
 const mode=query.get("mode"),duration=query.get("duration")||"60",health=query.get("health")||"100";
 const online = mode === "host" || mode === "guest";
+window.serverMatch=online && query.get("server")==="1";
 const markers=online?selectionMarkers(mode==="host"):null;
 const cooldowns=createCooldownHud(document,!online);
 function observe(line) {
@@ -96,6 +97,15 @@ function observe(line) {
   if (line==="GAME_END" || line==="初始化选人") cooldowns.clear();
   audioEvent(line);
   if (!online) return;
+  if (window.serverMatch && line.startsWith("FRAME ")) {
+    const fields=line.split(" ");
+    if (fields.length===11) {
+      let hash=2166136261;
+      for(const ch of line) hash=Math.imul(hash^ch.charCodeAt(0),16777619);
+      parent.postMessage(["HASH",Number(fields[1]),hash],location.origin);
+    }
+    return;
+  }
   markers.observe(line);
   if (line === "BVN_READY") parent.postMessage(["READY"], location.origin);
   if (line.startsWith("BVN_NET ")) {
