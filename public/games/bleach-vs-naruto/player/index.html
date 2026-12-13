@@ -1,6 +1,18 @@
 <!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Naruto vs One Piece</title>
-<style>html,body{margin:0;width:100%;height:100%;background:#111}body{display:grid;place-items:center}ruffle-player{width:min(100vw,133.333vh);height:min(75vw,100vh)}#game{display:contents}</style>
-<script src="./split-files.js"></script><script src="./startup.js"></script><script src="./ruffle/ruffle.js"></script></head><body><button id="progress" style="position:fixed;bottom:2%;z-index:2;border:0;border-radius:10px;background:#08132eee;color:white;padding:8px 16px;font:14px system-ui">Đang chuẩn bị game…</button><div id="game"></div>
+<style>html,body{margin:0;width:100%;height:100%;background:#111}body{display:grid;place-items:center}ruffle-player{width:min(100vw,133.333vh);height:min(75vw,100vh)}#game{display:contents}
+.pick-layer{position:absolute;width:min(100vw,133.333vh);height:min(75vw,100vh);pointer-events:none;overflow:hidden;z-index:1}
+.pick-layer b{position:absolute;font:900 clamp(9px,1.45vw,18px)/1.2 system-ui;color:#fff;background:#0064bd;box-shadow:0 1px 3px #000;border:1px solid #fff;border-radius:4px;padding:0 .15em}
+.pick-layer b+b{background:#b10c53;transform:translateY(105%)}
+.pick-layer b[data-locked]::after{content:"✓"}
+.pick-layer span{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:6px 12px;border-radius:8px;background:#10182dec;color:white;font:700 clamp(11px,2vw,18px) system-ui}
+.cooldowns{position:absolute;width:min(100vw,133.333vh);height:min(75vw,100vh);pointer-events:none;z-index:1;container-type:inline-size}
+.cooldowns section{position:absolute;top:14%;left:3%;display:flex;flex-wrap:wrap;gap:.4cqw;max-width:43%}
+.cooldowns section+section{right:3%;left:auto;justify-content:flex-end}
+.cooldowns span{font:bold clamp(9px,1.48cqw,20px)/1.35 system-ui;font-variant-numeric:tabular-nums;color:white;background:#0b1429e8;border:1px solid #77e9ff;border-radius:5px;padding:.16em .5em;box-shadow:0 1px 3px #0008}
+.cooldowns section+section span{border-color:#ff84b4}
+.cooldowns b{color:#ffdc71;margin-left:.4em}
+</style>
+<script src="./cooldowns.js"></script><script src="./selection.js"></script><script src="./split-files.js"></script><script src="./startup.js"></script><script src="./ruffle/ruffle.js"></script></head><body><button id="progress" style="position:fixed;bottom:2%;z-index:2;border:0;border-radius:10px;background:#08132eee;color:white;padding:8px 16px;font:14px system-ui">Đang chuẩn bị game…</button><div id="game"></div>
 <script type="module">
 import { createMovementRollback } from "./movement-rollback.mjs";
 if (new URLSearchParams(location.search).get("mode") === "guest") {
@@ -77,14 +89,24 @@ function audioEvent(message) {
 const query=new URLSearchParams(location.search);
 const mode=query.get("mode"),duration=query.get("duration")||"60",health=query.get("health")||"100";
 const online = mode === "host" || mode === "guest";
+const markers=online?selectionMarkers(mode==="host"):null;
+const cooldowns=createCooldownHud(document,!online);
 function observe(line) {
+  if (line.startsWith("fzqi ") || line.startsWith("CDOK ")) { cooldowns.update(line); return; }
+  if (line==="GAME_END" || line==="初始化选人") cooldowns.clear();
   audioEvent(line);
   if (!online) return;
+  markers.observe(line);
   if (line === "BVN_READY") parent.postMessage(["READY"], location.origin);
-  if (line.startsWith("BVN_NET ")) parent.postMessage(JSON.parse(line.slice(8)), location.origin);
+  if (line.startsWith("BVN_NET ")) {
+    const packet=JSON.parse(line.slice(8));
+    if(packet[0]==="SELECT") markers.packet(packet,true);
+    parent.postMessage(packet, location.origin);
+  }
 }
 if (online) window.addEventListener("message", event => {
   if (event.origin !== location.origin || event.source !== parent || !Array.isArray(event.data)) return;
+  if (markers.packet(event.data)) return;
   if (event.data[0] === "START") player.ruffle().callExternalInterface("bvnStart");
   else player.ruffle().callExternalInterface("bvnPacket", JSON.stringify(event.data));
 });

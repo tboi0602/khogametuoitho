@@ -42,7 +42,7 @@ window.loadGameFiles = async function loadGameFiles(onProgress) {
     return blob;
   }
   const entry = new URL("launch.swf", base).href;
-  if (parts.has(entry)) prepared.set(entry, await assemble(entry));
+  if (parts.has(entry)) prepared.set(entry, await prepareFightMovie(await assemble(entry), new URL(location.href).searchParams.get("mode")));
   window.fetch = async function(input, init) {
     const request = new Request(input, init);
     if (request.method === "GET" && request.url.startsWith(portraitRoot) && request.url.endsWith(".png")) {

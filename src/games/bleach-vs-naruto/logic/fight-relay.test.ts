@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { createFramePacer, fightRules, parsePacket } from "./fight-relay";
+import { createFramePacer, fightRules, parsePacket, selectionGuard } from "./fight-relay";
 
 it("only accepts input from the guest and reserves sync for the host", () => {
   const state = fightRules.create({ matchId: "test", players: [], settings: "p2", random: Math.random });
@@ -48,4 +48,40 @@ it("only accepts complete host state packets with the extended timer and fighter
   expect(parsePacket(state, true)).toEqual(state);
   expect(parsePacket(state.slice(0, -1), true)).toBeNull();
   expect(parsePacket(state, false)).toBeNull();
+});
+
+it.each([true, false])("requires independent player picks, host first = %s", hostFirst => {
+  const allow = selectionGuard();
+  const next = ["SELECT", 2];
+  const start = ["SELECT", 3, "a", null, null, "c", "b", null, null, "d", "arena"];
+  for (let round = 0; round < 2; round++) {
+    expect(allow(start, true)).toBe(false);
+    for (const stage of [0, 1]) {
+      for (const host of [hostFirst, !hostFirst]) {
+        const pick = ["SELECT", 1, stage ? [host ? "c" : "d"] : [host ? "a" : "b", null, null]];
+        expect(allow(["CURSOR", stage, 0, 0], host)).toBe(true);
+        expect(allow(pick, host)).toBe(true);
+        expect(allow(pick, host)).toBe(false);
+        expect(allow(["CURSOR", stage, 45, 45], host)).toBe(false);
+        if (host === hostFirst) expect(allow(next, true)).toBe(false);
+      }
+      expect(allow(next, false)).toBe(false);
+      expect(allow(next, true)).toBe(true);
+    }
+    expect(allow(start, false)).toBe(false);
+    for (const index of [2, 5, 6, 9]) {
+      const changed = [...start];
+      changed[index] = "substitute";
+      expect(allow(changed, true)).toBe(false);
+    }
+    expect(allow(start, true)).toBe(true);
+  }
+});
+
+it("accepts only bounded cursor coordinates without a player override", () => {
+  expect(parsePacket(["CURSOR", 0, 321, 157], false)).toBeTruthy();
+  for (const packet of [["CURSOR", 0, 321, 157, 1], ["CURSOR", 1, -1, 200], ["CURSOR", 2, 0, 0],
+    ["CURSOR", 0, 500, 601], ["SELECT", 2], ["SELECT", 3, "a", null, null, "c", "b", null, null, "d", "arena"]]) {
+    expect(parsePacket(packet, false)).toBeNull();
+  }
 });

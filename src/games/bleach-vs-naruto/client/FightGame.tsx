@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
 import { getRoomRtt } from "@/core/network/ping";
-import { createFramePacer, fightRules, parsePacket, type Packet } from "../logic/fight-relay";
+import { createFramePacer, fightRules, parsePacket, selectionGuard, type Packet } from "../logic/fight-relay";
 
 import { normalizeMatch } from "../logic/match-settings";
 import FightScreen from "./FightScreen";
@@ -18,6 +18,15 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
     if (mode === "local") return;
     const host = mode === "host";
     const pace = createFramePacer();
+    const acceptSelection = selectionGuard();
+    function allowed(packet: Packet, fromHost: boolean) {
+      if (packet[0] !== "SELECT" && packet[0] !== "CURSOR") return true;
+      if (acceptSelection(packet, fromHost)) return true;
+      if (packet[0] === "SELECT" && packet[1] === 3) {
+        setStatus("Lựa chọn nhân vật không khớp. Hãy rời trận và vào lại phòng.");
+      }
+      return false;
+    }
     let loaded = false;
     let peerReady = false;
     let started = false;
@@ -30,9 +39,9 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
           clearInterval(retry);
           send(["READY"]);
           post(["START"]);
-          setStatus(host ? "Bạn là P1. Chọn đấu sĩ, trợ thủ và bản đồ." : "Bạn là P2. Chọn đấu sĩ và trợ thủ. P1 chọn bản đồ.");
+          setStatus(host ? "Bạn là P1. Chọn đấu sĩ và trợ thủ của 1P, sau đó chọn bản đồ." : "Bạn là P2. Chọn đấu sĩ và trợ thủ của 2P. Chủ phòng chọn bản đồ.");
         }
-      } else if (started) post(host && transport ? pace(packet, getRoomRtt(transport)) : packet);
+      } else if (started && allowed(packet, !host)) post(host && transport ? pace(packet, getRoomRtt(transport)) : packet);
     }
     const runtime = createGameRuntime({
       rules: fightRules, mode, players, playerId, sessionId, matchId, transport,
@@ -53,7 +62,7 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
     function fromGame(event: MessageEvent) {
       if (event.source !== frame.current?.contentWindow || event.origin !== location.origin) return;
       const packet = parsePacket(event.data, host);
-      if (!packet) return;
+      if (!packet || !allowed(packet, host)) return;
       if (packet[0] === "READY") {
         loaded = true;
         setStatus("Đang chờ người chơi còn lại tải game…");

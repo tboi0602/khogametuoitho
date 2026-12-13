@@ -74,7 +74,7 @@ window.prepareStartup = async function prepareStartup() {
     }
     return active.get(name);
   }
-  const boot = Promise.all(launch.map(get)).then(chunks => new Blob(chunks));
+  const boot = Promise.all(launch.map(get)).then(chunks => prepareFightMovie(new Blob(chunks), mode));
   boot.catch(() => {});
   const effect = get("assets/effect.swf");
   effect.catch(() => {});

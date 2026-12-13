@@ -14,6 +14,12 @@ export function parsePacket(value: unknown, fromHost: boolean): Packet | null {
   if (!Array.isArray(value) || !value.length || value.length > 39) return null;
   const [kind, op, data] = value;
   if (kind === "READY" && value.length === 1) return value;
+  if (kind === "CURSOR") {
+    // Derive the player from the sender, never from an index supplied by a peer.
+    return value.length === 4 && (op === 0 || op === 1) &&
+      Number.isInteger(data) && Number(data) >= 0 && Number(data) <= 800 &&
+      Number.isInteger(value[3]) && Number(value[3]) >= 0 && Number(value[3]) <= 600 ? value : null;
+  }
   if (kind === "FRAME") {
     // State includes a 16-bit timer and four float32 values per fighter.
     const size = fromHost ? (op === 9 ? 8 : op === 10 ? 39 : 0) : op === 8 ? 6 : 0;
@@ -37,6 +43,35 @@ export function parsePacket(value: unknown, fromHost: boolean): Packet | null {
         typeof value[4] === "boolean" && value.slice(5).every(Number.isSafeInteger)) return value;
   }
   return null;
+}
+
+// SELECT 1 carries only the sender's pick. Both peers independently
+// verify the roster before accepting the host's map and starting the match.
+export function selectionGuard() {
+  const picks: unknown[][] = [[], []];
+  let step = 0;
+  return (packet: Packet, fromHost: boolean) => {
+    const [kind, op, data] = packet;
+    const side = fromHost ? 0 : 1;
+    if (kind === "CURSOR") return op === step && picks[side].length === step * 3;
+    if (kind !== "SELECT") return true;
+    if (op === 1) {
+      if (step > 1 || !Array.isArray(data) || !data[0] || data.length !== (step ? 1 : 3) ||
+          picks[side].length !== step * 3) return false;
+      picks[side].push(...data);
+      return true;
+    }
+    if (!fromHost || !picks.every(pick => pick.length === (step === 0 ? 3 : 4))) return false;
+    if (op === 2 && step < 2) {
+      step++;
+      return true;
+    }
+    if (op !== 3 || step !== 2 || !packet[10] ||
+        !picks.flat().every((choice, index) => packet[index + 2] === choice)) return false;
+    step = 0;
+    picks[0].length = picks[1].length = 0;
+    return true;
+  };
 }
 
 // Only the local host engine sees the extra byte. Never rewrite the guest's
