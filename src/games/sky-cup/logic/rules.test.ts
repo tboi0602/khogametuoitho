@@ -222,3 +222,34 @@ it.each([true, false])("leaves low and high contact errors in the trajectory (sp
   expect(high.goal).toBe(-1);
   expect(high.peak).toBeLessThan(202);
 });
+
+it.each([0, 1])("reaches a high bounce in front of player %i with one audible strike", (i) => {
+  const s = match();
+  const p = s.players[i];
+  Object.assign(s.ball, { x: p.x + p.side * 134, y: floor - 100, vy: -90 });
+  rules.apply(s, p.id, 8, 0);
+  rules.apply(s, p.id, 0, 1);
+  run(s, 8);
+  expect(s.ball.vx * p.side).toBeGreaterThan(600);
+  expect(s.sounds.filter((sound) => sound === "kick")).toHaveLength(1);
+});
+
+it("keeps an early shot live until the ball bounces into reach", () => {
+  const s = match();
+  Object.assign(s.ball, { x: 425, y: floor - 24, vy: 240, vx: -200 });
+  rules.apply(s, "a", 8, 0);
+  rules.apply(s, "a", 0, 1);
+  run(s, 10);
+  expect(s.sounds).toEqual(["bounce"]);
+  run(s, 7);
+  expect(s.sounds).toEqual(["bounce", "kick"]);
+});
+
+it.each([-90, 160])("misses a ball outside the swing at offset %i", (offset) => {
+  const s = match();
+  Object.assign(s.ball, { x: s.players[0].x + offset, y: floor - 66 });
+  rules.apply(s, "a", 8, 0);
+  rules.apply(s, "a", 0, 1);
+  run(s, 22);
+  expect(s.sounds).not.toContain("kick");
+});

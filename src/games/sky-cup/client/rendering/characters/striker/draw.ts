@@ -1,7 +1,7 @@
 import { pose } from "./pose";
 import { kickAngle } from "../../../../logic/shots";
 import { type Striker } from "../../../../logic/physics";
-import { ink, teams } from "../../arena/pitch";
+import { teams } from "../../arena/pitch";
 
 export function drawStriker(
   c: CanvasRenderingContext2D,
@@ -16,67 +16,38 @@ export function drawStriker(
   c.save();
   c.translate(p.x, p.y);
   c.scale(p.side, 1);
-  c.lineJoin = "round";
-  c.lineCap = "round";
-  const { run, step, bob, lean, wind, snap, air, land, breath, cheer } = pose(p, clock, focus, celebrate);
-  function limb(x: number, y: number, u: number, v: number, size: number, color: string) {
-    c.beginPath();
-    c.moveTo(x, y);
-    c.lineTo(u, v);
-    c.strokeStyle = ink;
-    c.lineWidth = size + 5;
-    c.stroke();
-    c.strokeStyle = color;
-    c.lineWidth = size;
-    c.stroke();
-  }
-  const angle = kickAngle(p);
-  for (const dir of [-1, 1]) {
-    const leg = dir > 0 ? 1 : 0;
-    const x = dir * (8 + run * 22 + air * 9 + land * 4) + leg * (snap * 34 - wind * 36);
-    const y =
-      -7 -
-      Math.max(0, dir * step) * 13 -
-      air * (dir === 1 ? 16 : 7) -
-      leg * (wind * 17 + snap * (8 + angle * 23));
-    const kneeX = (x + dir * 6) / 2 + 4 + land * 7 + air * 9 + leg * (wind * 9 + snap * 5);
-    const kneeY = Math.min(-14, (y - 32 + bob) / 2 - 3 - leg * wind * 5 - air * 4);
-    limb(dir * 6, -34 + bob, kneeX, kneeY, 11, i ? "#ab5130" : "#e7905a");
-    limb(kneeX, kneeY, x, y, 10, "#fff");
+  const { run, step, bob, lean, wind, snap, air, land } = pose(p, clock, focus, celebrate);
+  c.save();
+  c.translate(-5 * snap, -77 + bob);
+  c.rotate(lean);
+  c.scale(1 + land * 0.05, 1 - land * 0.08);
+  if (head.naturalWidth) c.drawImage(head, -44, -48, 88, 96);
+  c.restore();
+
+  const angle = p.hit
+    ? Math.atan2(Math.max(0, p.contactHeight - 18), Math.max(45, p.contactX))
+    : kickAngle(p);
+  const reach = p.hit ? Math.max(24, p.contactX - 43 * Math.cos(angle)) : 70;
+  const lift = p.hit ? Math.max(0, p.contactHeight - 18 - 43 * Math.sin(angle)) : 42 * Math.sin(angle);
+  const x = 3 + run * 9 - wind * 26 + snap * reach;
+  const y = -18 - Math.abs(step) * 8 - air * 6 - wind * 8 - snap * lift;
+  if (snap > 0.08) {
     c.save();
-    c.translate(x, y);
-    c.rotate(leg * (wind * 0.65 - snap * angle * 0.76) + step * dir * 0.26 - air * 0.22 * dir);
-    if (boot.naturalWidth) c.drawImage(boot, -11, -8, 34, 15);
+    c.globalAlpha *= snap * 0.85;
+    c.lineCap = "round";
+    for (const offset of [0, 8, 16]) {
+      c.strokeStyle = offset === 8 ? "#fff" : teams[i];
+      c.lineWidth = offset === 8 ? 4 : 6;
+      c.beginPath();
+      c.moveTo(-24 + offset, -24 + offset);
+      c.quadraticCurveTo(x * 0.66, -18 + offset, x, y - 8 + offset);
+      c.stroke();
+    }
     c.restore();
   }
-  c.translate(0, -3 + bob);
-  c.translate(0, -30);
-  c.rotate(lean);
-  c.translate(0, 30);
-  function arm(d: number) {
-    const swing = d * run;
-    const x = d * (23 + air * 8 + wind * 5 + snap * 5 + cheer * 13);
-    const y = -37 + 12 * swing - air * 10 - cheer * 23 + breath;
-    limb(d * 9, -47, x, y, 9, teams[i]);
-    limb(
-      x,
-      y,
-      x + 7 + d * (air * 5 + cheer * 5) + run * 7,
-      y - 5 - 4 * swing - cheer * 12,
-      9,
-      i ? "#ab5130" : "#ffb777",
-    );
-  }
-  arm(1);
-  limb(-7, -29, 8, -29, 13, ink);
-  limb(0, -50, 0, -36, 28, teams[i]);
-  arm(-1);
-  c.fillStyle = ink;
-  c.font = "900 16px Arial";
-  c.textAlign = "center";
-  c.fillText(i ? "9" : "7", 2, -32);
-  c.translate(0, -83 + breath * 0.45 + land * 2);
-  c.rotate(-lean * 0.52 + 0.04 * run + 0.018 * breath + (0.045 * air * p.vy) / 760);
-  if (head.naturalWidth) c.drawImage(head, -40, -43, 80, 87);
+  c.translate(x, y);
+  c.rotate(0.19 * run + 0.48 * wind - angle * snap - air * 0.17);
+  c.scale(1 + snap * 0.16 + land * 0.1, 1 - land * 0.14);
+  if (boot.naturalWidth) c.drawImage(boot, -39, -17, 78, 34);
   c.restore();
 }

@@ -79,3 +79,27 @@ it("keeps binoculars independent of drawing and preserves the camera direction",
   });
   input.dispose();
 });
+
+it("only zooms through binoculars, clamps 2–8 and resets on release", () => {
+  const { input, canvas, win } = mockBrowser();
+  const wheel = (deltaY: number) =>
+    canvas.dispatchEvent(
+      Object.assign(new Event("wheel", { cancelable: true }), {
+        deltaY,
+        deltaMode: 0,
+      }),
+    );
+  input.read(true, false);
+  expect(wheel(-100)).toBe(true);
+  canvas.dispatchEvent(Object.assign(new Event("pointerdown"), { button: 2 }));
+  expect(input.zoom).toBe(2);
+  expect(wheel(100)).toBe(false);
+  expect(input.zoom).toBe(2);
+  for (let i = 0; i < 9; i++) wheel(-100);
+  expect(input.zoom).toBe(8);
+  wheel(100);
+  expect(input.zoom).toBe(7);
+  win.dispatchEvent(Object.assign(new Event("pointerup"), { button: 2 }));
+  expect(input.zoom).toBe(2);
+  input.dispose();
+});

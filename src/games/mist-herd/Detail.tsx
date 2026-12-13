@@ -46,7 +46,7 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
         {maps.map((m) => (
           <article key={m.value}>
             <Image
-              src={"/games/mist-herd/" + m.value + ".svg"}
+              src={"/games/mist-herd/" + m.value + "-vista.webp"}
               width={400}
               height={200}
               alt=""
@@ -71,8 +71,9 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
           <strong>Thợ săn</strong> mặc định có thể đi quanh nhà gỗ trong 10 giây
           đầu. Khi hết giờ, đến gần cửa và nhấn E để mở. Sau đó bạn có 90 giây
           để tìm hươu giả dạng bằng cung phép. Giữ chuột phải để dùng ống nhòm
-          4×, thả ra để nhìn bình thường. Giữ chuột trái hoặc F để kéo cung, thả
-          để bắn. Mỗi lần bắn nhầm hươu rừng mất một điểm tỉnh táo.
+          2×. Lăn chuột để phóng tới 8× hoặc thu nhỏ, thả chuột phải để nhìn
+          bình thường. Giữ chuột trái hoặc F để kéo cung, thả để bắn. Mỗi lần
+          bắn nhầm hươu rừng mất một điểm tỉnh táo.
         </p>
         <p>
           <strong>Hươu</strong> có thể giữ E để cúi ăn, tới gần bụi quả đỏ trong

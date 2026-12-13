@@ -1,3 +1,4 @@
+import type { MapId } from "../../../../logic/maps";
 import { eyeY } from "../../../../logic/wendigo";
 import * as T from "three";
 import { shapes } from "../../shapes";
@@ -62,10 +63,11 @@ export function demonView(
   pitch: number,
   gait: number,
   phase: number,
+  map: MapId = "oak",
 ) {
   camera.position.set(
     me.x,
-    eyeY(me, me.jump) + 0.019 * gait * Math.sin(phase * 2),
+    eyeY(me, me.jump, map) + 0.019 * gait * Math.sin(phase * 2),
     me.z,
   );
   camera.rotation.set(pitch, -yaw, 0, "YXZ");

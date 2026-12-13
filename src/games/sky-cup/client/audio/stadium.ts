@@ -1,6 +1,6 @@
 import { pitchSounds } from "./pitch-sounds";
 
-const clips = ["stands", "roar", "call", "victory", "focus", "ice", "fire", "bolt"] as const;
+const clips = ["stands", "roar", "call", "victory", "focus", "ice", "fire", "bolt", "bounce", "kick"] as const;
 type Clip = (typeof clips)[number];
 
 export function stadium() {
@@ -23,17 +23,19 @@ export function stadium() {
   const active = new Set<AudioBufferSourceNode>();
   let muted = false,
     ended = false;
+  let lastBounce = -Infinity;
   let pendingGoal = -Infinity;
 
   function unlock() {
     if (!muted && ctx.state === "suspended") void ctx.resume();
   }
-  function sample(name: Clip, volume: number, delay = 0) {
+  function sample(name: Clip, volume: number, delay = 0, rate = 1) {
     const buffer = cache.get(name);
     if (!buffer || muted || ctx.state === "closed") return;
     const source = ctx.createBufferSource(),
       gain = ctx.createGain();
     source.buffer = buffer;
+    source.playbackRate.value = rate;
     source.loop = name === "stands";
     gain.gain.value = volume;
     source.connect(gain).connect(source.loop ? crowd : output);
@@ -82,6 +84,15 @@ export function stadium() {
         if (sound === "victory") ended = true;
         if (muted || ctx.state !== "running") continue;
         switch (sound) {
+          case "bounce":
+          case "kick":
+            if (sound === "bounce") {
+              if (ctx.currentTime - lastBounce < 0.08) break;
+              lastBounce = ctx.currentTime;
+            }
+            if (cache.has(sound)) sample(sound, sound === "kick" ? 0.93 : 0.52, 0, 0.96 + Math.random() * 0.08);
+            else pitch(sound);
+            break;
           case "focus":
             atmosphere(0.045, 0.5);
             sample("focus", 0.39);

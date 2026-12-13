@@ -1,5 +1,6 @@
 import { flightVisibility } from "./flight-visibility";
 import { hunterMarker } from "./hunter-marker";
+import { escapeHands } from "./characters/hunter/escape-hands";
 import { claws } from "./characters/demon/claws";
 import type { MapId } from "../../logic/maps";
 import { weather } from "./atmosphere/weather";
@@ -36,6 +37,7 @@ export function renderer(
   label: HTMLElement,
 ) {
   const marker = hunterMarker(label),
+    escape = escapeHands(),
     paws = claws();
   let width = 1,
     height = 1;
@@ -97,6 +99,7 @@ export function renderer(
   const rim = new T.DirectionalLight(0xffe2c1, 2);
   rim.position.set(-1, 2, 1);
   hands.add(
+    escape.group,
     paws.group,
     arms,
     new T.HemisphereLight(0xffefdd, 0xc4aaba, 1.75),
@@ -122,10 +125,12 @@ export function renderer(
     phase = 0,
     rise = 0,
     lightBlend = 0;
-  // Compile without blocking the simulation. A missing parallel compiler
-  // falls back to Three's normal first render.
-  void gl.compileAsync(scene, camera).catch(() => {});
-  void gl.compileAsync(hands, lens).catch(() => {});
+  // Start shader compilation without compileAsync's readiness timers, which
+  // can outlive the materials after a Strict Mode remount or a quick exit.
+  const warmup = requestAnimationFrame(() => {
+    gl.compile(scene, camera);
+    gl.compile(hands, lens);
+  });
   return {
     select: quality.select,
     draw(
@@ -134,6 +139,7 @@ export function renderer(
       pitch: number,
       t: number,
       observer?: { x: number; y: number; z: number },
+      zoom = 2,
     ) {
       const me = v.actors[v.me];
       if (!me) return;
@@ -162,6 +168,7 @@ export function renderer(
         dt,
         age,
         observer,
+        zoom,
       );
       const flying = !!v.change?.spot && !observer;
       visibility(camera.position, age, flying);
@@ -220,18 +227,18 @@ export function renderer(
         actor.rotation.y +=
           Math.atan2(Math.sin(angle), Math.cos(angle)) * (local ? 1 : blend);
         if (form) {
-          const body = animateChange(herd[i], form, p, age, t + i, dt);
+          const body = animateChange(herd[i], form, p, age, t + i, dt, map);
           if (local) ownModel = body;
         } else {
           animate(t + i, p);
-          root.position.y += elevation(p);
+          root.position.y += elevation(p, map);
         }
       });
       scouts.forEach((scout, i) => {
         const h = v.actors[i];
         scout.root.visible = i < v.hunters && h.alive && i !== v.me;
         if (!scout.root.visible) return;
-        scout.root.position.set(h.x, elevation(h), h.z);
+        scout.root.position.set(h.x, elevation(h, map), h.z);
         scout.animate(v, t, dt, i);
       });
       legs.position.y = Math.sin(t * 2.44) * 0.009 - standing * 1.1;
@@ -258,14 +265,34 @@ export function renderer(
           recoil: v.flight ? Math.max(0, 0.16 - v.flight.age) : 0,
         });
       }
-      if (arms.visible || paws.group.visible) {
+      escape.group.visible =
+        !observer && v.hunter && me.alive && (waiting || v.night) && !v.change;
+      if (escape.group.visible)
+        escape.animate(
+          dt,
+          t,
+          phase,
+          gait,
+          me.running,
+          camera.aspect,
+          waiting ? 1 - standing : 0,
+        );
+      if (arms.visible || paws.group.visible || escape.group.visible) {
         gl.clearDepth();
         gl.render(hands, lens);
       }
       post.finish();
       metrics.end(t, tier, scale);
+      const matrix = camera.matrixWorld.elements;
+      return {
+        x: camera.position.x,
+        y: camera.position.y,
+        z: camera.position.z,
+        yaw: Math.atan2(-matrix[8], matrix[10]),
+      };
     },
     dispose() {
+      cancelAnimationFrame(warmup);
       resizeObserver.disconnect();
       metrics.dispose();
       post.dispose();

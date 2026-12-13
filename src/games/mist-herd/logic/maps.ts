@@ -1,13 +1,27 @@
 import type { RulesSchema } from "@/core/game/rules-schema";
 export const maps = [
   { value: "oak", label: "Rừng Sồi", caption: "Đường mòn giữa rừng thu" },
-  { value: "snow", label: "Đồi Tuyết", caption: "Rặng thông và đá băng" },
+  { value: "snow", label: "Đồi Tuyết", caption: "Hồ băng giữa các đồi thông" },
   {
     value: "bloom",
     label: "Thung Lũng Anh Đào",
-    caption: "Vườn hoa vòng cung",
+    caption: "Đường vòng hồ giữa hai sườn đồi",
   },
-  { value: "glow", label: "Rừng Đom Đóm", caption: "Nấm sáng giữa sương lam" },
+  {
+    value: "glow",
+    label: "Rừng Đom Đóm",
+    caption: "Đầm lầy và lối mòn giao nhau",
+  },
+  {
+    value: "canyon",
+    label: "Hẻm Đá Đỏ",
+    caption: "Đường chữ S giữa hai vách sa thạch",
+  },
+  {
+    value: "cove",
+    label: "Vịnh Dừa",
+    caption: "Sống đồi chia đôi hai vịnh cạn",
+  },
 ] as const;
 export type MapId = (typeof maps)[number]["value"];
 export function selectedMap(raw: unknown): MapId {
@@ -24,7 +38,7 @@ export const schema: RulesSchema = {
       label: "Chọn bản đồ",
       choices: maps.map((m) => ({
         ...m,
-        preview: "/games/mist-herd/" + m.value + ".svg",
+        preview: "/games/mist-herd/" + m.value + "-vista.webp",
       })),
     },
   ],

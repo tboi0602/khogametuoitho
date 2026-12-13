@@ -2,6 +2,7 @@ export function controls(
   canvas: HTMLCanvasElement,
   keys: Set<string>,
   onFree: (free: boolean, menu?: boolean) => void,
+  onZoom?: (zoom: number) => void,
 ) {
   let yaw = 0,
     pitch = -0.045,
@@ -14,11 +15,43 @@ export function controls(
   const fine = window.matchMedia("(pointer:fine)").matches;
   const taps = new Set<string>();
   let lastF = false;
+  let zoom = 2,
+    scroll = 0,
+    canZoom = false;
+  function setZoom(next: number) {
+    if (zoom === next) return;
+    zoom = next;
+    onZoom?.(zoom);
+  }
+  function scope(value: boolean) {
+    if (value === scoping) return;
+    scoping = value;
+    scroll = 0;
+    setZoom(2);
+  }
+  function wheel(e: WheelEvent) {
+    if (
+      !active ||
+      free ||
+      cinematic ||
+      !scoping ||
+      !canZoom ||
+      e.ctrlKey ||
+      !e.deltaY
+    )
+      return;
+    e.preventDefault();
+    scroll -= e.deltaMode === 0 ? e.deltaY : Math.sign(e.deltaY) * 100;
+    if (Math.abs(scroll) < 50) return;
+    setZoom(Math.max(2, Math.min(8, zoom + Math.sign(scroll))));
+    scroll = 0;
+  }
   function reset() {
     lastF = false;
     keys.clear();
     taps.clear();
-    holding = scoping = released = false;
+    holding = released = false;
+    scope(false);
   }
   function sync() {
     if (!active) {
@@ -82,20 +115,20 @@ export function controls(
     }
     if (fine && document.pointerLockElement !== canvas) lock();
     if (e.button === 0) holding = true;
-    if (e.button === 2) scoping = true;
+    if (e.button === 2) scope(true);
   }
   function up(e: PointerEvent) {
     if (e.button === 0 && holding) {
       released = true;
       holding = false;
     }
-    if (e.button === 2) scoping = false;
+    if (e.button === 2) scope(false);
   }
   // Pointer events report only the first press and last release in a mouse chord.
   function chord(e: MouseEvent) {
     if (!active || free) return;
     if (e.button === 2) {
-      scoping = e.type === "mousedown";
+      scope(e.type === "mousedown");
       if (scoping) holding = released = false;
     }
     if (e.button === 0 && e.type === "mouseup" && holding) {
@@ -112,7 +145,8 @@ export function controls(
       (touch && !canvas.hasPointerCapture(e.pointerId))
     )
       return;
-    const sensitivity = scoping ? 0.0008 : touch ? 0.006 : 0.003;
+    const sensitivity =
+      scoping && canZoom ? 0.003 / zoom : touch ? 0.006 : 0.003;
     yaw += e.movementX * sensitivity;
     pitch = Math.max(
       -1.14,
@@ -130,6 +164,7 @@ export function controls(
   window.addEventListener("keyup", key, opts);
   window.addEventListener("blur", reset, opts);
   window.addEventListener("pointerup", up, opts);
+  canvas.addEventListener("wheel", wheel, { ...opts, passive: false });
   canvas.addEventListener("mousedown", chord, opts);
   window.addEventListener("mouseup", chord, opts);
   canvas.addEventListener("pointerdown", down, opts);
@@ -148,6 +183,9 @@ export function controls(
   const tapped = (key: string) => taps.has(key) || keys.delete("tap:" + key);
 
   return {
+    get zoom() {
+      return zoom;
+    },
     lock,
     unlock,
     release,
@@ -162,6 +200,7 @@ export function controls(
       return look(hunter);
     },
     read(hunter: boolean, night: boolean) {
+      canZoom = hunter && !night;
       const f = !!held("KeyF"),
         tapF = tapped("KeyF"),
         interact = tapped("KeyE");

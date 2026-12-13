@@ -12,6 +12,8 @@ export const striker = (id: string, side: number) => ({
   vy: 0,
   cooldown: 0,
   swing: 0,
+  contactX: 0,
+  contactHeight: 0,
   landing: 0,
   power: false,
   charge: 0,
@@ -126,7 +128,7 @@ export function advance(b: Ball, players: Striker[], dt: number) {
     }
     if (rebound(b, p.x, p.y - 27, 25, p.vx, p.vy)) {
       if (b.y > floor - 30) b.vy = Math.min(-225, b.vy);
-      sound = "kick";
+      sound = "touch";
     }
   }
   // Round front of the crossbar and flat roof of each net.
@@ -147,6 +149,7 @@ export function advance(b: Ball, players: Striker[], dt: number) {
     }
     if ((b.x - x) * side < 0 && b.y > ledge - radius && b.y < ledge) {
       b.y = ledge - radius;
+      if (b.vy > 180) sound = "bounce";
       b.vy = -Math.max(295, Math.abs(b.vy) * 0.8);
       b.element = -1;
     }

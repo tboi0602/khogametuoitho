@@ -1,3 +1,4 @@
+import { relief } from "../../../../logic/landforms";
 import * as T from "three";
 import { obstacles, border } from "../../../../logic/forest";
 import type { MapId } from "../../../../logic/maps";
@@ -5,6 +6,7 @@ import { tiers, type Tier } from "../../quality/tiers";
 import { chunks, type Volume } from "../chunks";
 import { rock } from "./rocks";
 import { oak } from "./trees/oak";
+import { palm, cactus } from "./trees/coastal";
 import { pine } from "./trees/pine";
 export function placements(map: MapId) {
   return [...obstacles[map], ...border].map((p, i) => ({
@@ -12,15 +14,19 @@ export function placements(map: MapId) {
     variant: i % 3,
     kind: p.rock
       ? "rock"
-      : map === "snow"
-        ? "pine"
-        : i % 4 === 2
-          ? "birch"
-          : "oak",
+      : map === "cove"
+        ? "palm"
+        : map === "canyon"
+          ? "cactus"
+          : map === "snow"
+            ? "pine"
+            : i % 4 === 2
+              ? "birch"
+              : "oak",
     matrix: new T.Matrix4()
       .makeRotationY(i * 2.4)
       .scale(new T.Vector3().setScalar(p.rock ? p.radius : 1))
-      .setPosition(p.x, 0, p.z),
+      .setPosition(p.x, relief(p, map), p.z),
   }));
 }
 export function forest(map: MapId) {
@@ -36,9 +42,13 @@ export function forest(map: MapId) {
     if (!mesh) {
       const source = p.rock
         ? rock(map, k, far)
-        : p.kind === "pine"
-          ? pine(k, far)
-          : oak(map, k, far, p.kind === "birch");
+        : p.kind === "palm"
+          ? palm(k, far)
+          : p.kind === "cactus"
+            ? cactus(k)
+            : p.kind === "pine"
+              ? pine(k, far)
+              : oak(map, k, far, p.kind === "birch");
       mesh = new T.InstancedMesh(
         source.geometry,
         source.material,

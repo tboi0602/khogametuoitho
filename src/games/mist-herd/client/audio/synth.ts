@@ -1,92 +1,109 @@
+import type { Cue } from "./cues/cue";
+import { streamBed } from "./stream-bed";
+// Short, reusable mono buffers. No per-note oscillator or timer survives playback.
 export function synth(ctx: AudioContext) {
-  const master = ctx.createGain();
-  master.gain.value = 0.46;
-  const limiter = ctx.createDynamicsCompressor();
-  limiter.threshold.value = -17;
-  limiter.ratio.value = 3;
-  master.connect(limiter);
-  limiter.connect(ctx.destination);
-  const room = ctx.createConvolver(),
-    impulse = ctx.createBuffer(
-      2,
-      Math.floor(ctx.sampleRate * 0.68),
-      ctx.sampleRate,
-    );
-  for (let ch = 0; ch < 2; ch++) {
-    const a = impulse.getChannelData(ch);
-    for (let i = 0; i < a.length; i++)
-      a[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / a.length, 4);
+  const buffers = new Map<string, AudioBuffer>();
+  // Prepare continuous textures once before the first game frame.
+  buffers.set("stream", streamBed(ctx));
+  for (const kind of ["wind", "hearth"]) {
+    const buffer = ctx.createBuffer(1, 16_000 * 4, 16_000);
+    const data = buffer.getChannelData(0);
+    let low = 0,
+      slow = 0;
+    for (let i = 0; i < data.length; i++) {
+      low += (Math.random() * 2 - 1 - low) * 0.2;
+      slow += (low - slow) * 0.056;
+      const value = kind === "wind" ? (low - slow) * 0.55 : slow * 1.57;
+      data[i] = value * Math.min(1, i / 64, (data.length - i - 1) / 64);
+    }
+    buffers.set(kind, buffer);
   }
-  room.buffer = impulse;
-  const echo = ctx.createGain();
-  echo.gain.value = 0.13;
-  room.connect(echo);
-  echo.connect(master);
-  const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  function envelope(
-    source: AudioNode,
-    time: number,
-    length: number,
-    volume: number,
-    attack = 0.008,
-  ) {
-    const gain = ctx.createGain();
-    source.connect(gain);
-    gain.connect(master);
-    gain.connect(room);
-    gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.linearRampToValueAtTime(
-      volume,
-      time + Math.min(attack, length * 0.35),
-    );
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + length);
-  }
-  function note(
-    from: number,
-    to: number,
-    len: number,
-    vol: number,
-    type: OscillatorType = "sine",
-    delay = 0,
-    attack = 0.01,
-  ) {
-    const osc = ctx.createOscillator(),
-      now = ctx.currentTime + delay;
-    osc.type = type;
-    osc.frequency.setValueAtTime(from, now);
-    osc.frequency.exponentialRampToValueAtTime(to, now + len);
-    envelope(osc, now, len, vol, attack);
-    osc.start(now);
-    osc.stop(now + len);
-  }
-  function noise(
-    hz: number,
-    len: number,
-    vol: number,
-    delay = 0,
-    attack = 0.008,
-  ) {
-    const src = ctx.createBufferSource(),
-      filter = ctx.createBiquadFilter(),
-      now = ctx.currentTime + delay;
-    src.buffer = buffer;
-    src.loop = true;
-    filter.type = "bandpass";
-    filter.frequency.value = hz;
-    filter.Q.value = 0.8;
-    src.connect(filter);
-    envelope(filter, now, len, vol, attack);
-    src.start(now, Math.random());
-    src.stop(now + len);
-  }
-  return {
-    master,
-    note,
-    noise,
-    mute(value: boolean) {
-      master.gain.setTargetAtTime(value ? 0 : 0.46, ctx.currentTime, 0.03);
-    },
+  return (kind: Cue["kind"]) => {
+    const cached = buffers.get(kind);
+    if (cached) return cached;
+    const end = kind === "win" || kind === "lose";
+    const shift = kind === "morph" || kind === "night" || kind === "blend";
+    const rhythm = kind === "heartbeat";
+    const duration = end
+      ? 1.7
+      : shift
+        ? 1.32
+        : rhythm
+          ? 0.37
+          : kind === "dash"
+            ? 0.42
+            : kind === "draw"
+              ? 0.45
+              : kind === "bee"
+                ? 1.2
+                : 0.29;
+    const sr = 24000,
+      b = ctx.createBuffer(1, Math.floor(sr * duration), sr),
+      data = b.getChannelData(0);
+    let low = 0,
+      slow = 0,
+      phase = 0;
+    const melody = kind === "win" ? [392, 494, 587, 784] : [330, 294, 247, 165];
+    for (let i = 0; i < data.length; i++) {
+      const t = i / sr,
+        u = t / duration,
+        noise = Math.random() * 2 - 1;
+      low += (noise - low) * (kind === "stream" ? 0.41 : 0.14);
+      slow += (low - slow) * 0.038;
+      const env = Math.min(t * 120, 1) * (1 - u) ** 2;
+      let val =
+        (low * 0.85 +
+          noise * 0.075 +
+          Math.sin(6.283 * t * (108 - 30 * u)) * 0.18) *
+        env;
+      if (end) {
+        val = 0;
+        for (let j = 0; j < 4; j++) {
+          const age = t - j * (kind === "win" ? 0.145 : 0.207);
+          if (age < 0) break;
+          const a = age * melody[j] * Math.PI * 2;
+          val +=
+            (Math.sin(a) +
+              0.34 * Math.sin(a * 2.002) +
+              0.26 * Math.sin(a * 0.5)) *
+            0.22 *
+            Math.min(age * 72, 1) *
+            Math.exp(-4.6 * age);
+        }
+      } else if (shift) {
+        const x = kind === "blend" ? 1 - u : u;
+        val =
+          (slow * 2 +
+            low * 0.28 +
+            Math.sin(6.283 * t * (118 - x * 38)) * 0.32) *
+          Math.sin(Math.PI * u);
+      } else if (rhythm || kind === "sanity") {
+        const age = t < 0.155 ? t : t - 0.155;
+        val =
+          0.58 * Math.sin(age * (t < 0.155 ? 411 : 325)) * Math.exp(-age * 22);
+      } else if (kind === "dash") {
+        phase += (6.283 * (112 - 56 * u + 18 * Math.sin(t * 108))) / sr;
+        val =
+          (Math.tanh(Math.sin(phase) * 2) * 0.38 + low * 0.47) *
+          Math.sin(Math.PI * u);
+      } else if (kind === "bee" || kind === "chime" || kind === "tick") {
+        phase +=
+          (6.283 *
+            (kind === "bee"
+              ? 198 + 14 * Math.sin(t * 21)
+              : kind === "tick"
+                ? 720
+                : 1296)) /
+          sr;
+        val =
+          (Math.sin(phase) + 0.32 * Math.sin(phase * 2.01)) *
+          0.29 *
+          (kind === "bee" ? Math.sin(Math.PI * u) : env);
+      } else if (kind === "flight" || kind === "draw")
+        val = low * Math.sin(Math.PI * u);
+      data[i] = val;
+    }
+    buffers.set(kind, b);
+    return b;
   };
 }

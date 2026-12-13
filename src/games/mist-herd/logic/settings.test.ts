@@ -5,6 +5,7 @@ import { rules } from "./rules";
 import { herdCodec } from "./herd-codec";
 import { fruit, obstacles, free, limit } from "./forest";
 import { wading, stream } from "./water";
+import { forage } from "./forest";
 import { maps } from "./maps";
 function start(n: number, raw: unknown = {}) {
   const players = Array.from({ length: n }, (_, seat) => ({
@@ -89,7 +90,8 @@ it("allows river crossings, food and the outer forest on all maps", () => {
   expect(wading({ x: 0, z: stream(0) })).toBe(false);
   expect(wading({ x: 8, z: stream(8) })).toBe(true);
   for (const { value } of maps) {
-    expect(fruit.every((p) => free(p, false, value))).toBe(true);
+    expect(forage[value]).toHaveLength(fruit.length);
+    expect(forage[value].every((p) => free(p, false, value))).toBe(true);
     expect(obstacles[value].some((p) => Math.abs(p.x) > 30)).toBe(true);
   }
 });

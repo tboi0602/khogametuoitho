@@ -24,6 +24,7 @@ it("shows the claw reticle only in active play, including recovery", () => {
   const render = () =>
     renderToStaticMarkup(
       createElement(Hud, {
+        zoom: 2,
         v: rules.getPlayerView(s, "1"),
         keys: new Set<string>(),
       }),
@@ -44,4 +45,22 @@ it("shows the claw reticle only in active play, including recovery", () => {
   s.winner = null;
   s.actors[1].alive = false;
   expect(render()).not.toContain("data-cooling");
+});
+
+it("shows the selected binocular magnification", () => {
+  const s = rules.create({
+    matchId: "zoom",
+    players: ["0", "1"].map((id, seat) => ({ id, seat, name: id })),
+    random: () => 0,
+    settings: { soloDeer: false },
+  });
+  s.hide = 0;
+  s.actors[0].input.aim = true;
+  const v = rules.getPlayerView(s, "0");
+  for (const zoom of [2, 5, 8]) {
+    const html = renderToStaticMarkup(
+      createElement(Hud, { v, zoom, keys: new Set<string>() }),
+    );
+    expect(html).toContain(zoom + "×");
+  }
 });

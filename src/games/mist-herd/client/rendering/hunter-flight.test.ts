@@ -59,9 +59,11 @@ it.each(maps)(
         if (age >= warningEnd && age <= morphEnd) {
           expect(inside(camera.position)).toBe(false);
           expect(clearPath(camera.position, d, false, value)).toBe(true);
-          const target = new T.Vector3(d.x, elevation(d) + 1.65, d.z).sub(
-            camera.position,
-          );
+          const target = new T.Vector3(
+            d.x,
+            elevation(d, value) + 1.65,
+            d.z,
+          ).sub(camera.position);
           closest = Math.min(closest, target.length());
           expect(
             camera.getWorldDirection(direction).dot(target.normalize()),

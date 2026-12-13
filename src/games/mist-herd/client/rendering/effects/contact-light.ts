@@ -37,7 +37,7 @@ export function contactLight(root: T.Group) {
     for (let i = v.hunters; i < v.actors.length; i++) {
       const a = v.actors[i];
       if (lastHit >= 0 && lastHit !== v.hit && alive[i] && !a.alive)
-        flash(a.x, elevation(a) + 1.15, a.z, t);
+        flash(a.x, elevation(a, v.map) + 1.15, a.z, t);
       alive[i] = Number(a.alive);
     }
     lastHit = v.hit;

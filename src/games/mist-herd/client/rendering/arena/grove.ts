@@ -1,5 +1,6 @@
+import { elevation } from "../../../logic/water";
 import * as T from "three";
-import { fruit } from "../../../logic/forest";
+import { forage } from "../../../logic/forest";
 import type { MapId } from "../../../logic/maps";
 import { shapes } from "../shapes";
 import { forest } from "./vegetation/forest";
@@ -10,6 +11,7 @@ import type { Wind } from "../materials/wind";
 import type { Volume } from "./chunks";
 import type { Tier } from "../quality/tiers";
 export function grove(map: MapId, wind: Wind) {
+  const fruit = forage[map];
   const trees = forest(map),
     land = trees.group,
     lawn = grass(map, wind),
@@ -51,7 +53,9 @@ export function grove(map: MapId, wind: Wind) {
     berries = new T.InstancedMesh(red.geometry, red.material, fruit.length);
   const matrices = fruit.map(({ x, z, nutrition }, i) => {
     const k = nutrition === 15 ? 0.62 : nutrition === 30 ? 0.9 : 1.25;
-    const matrix = new T.Matrix4().makeScale(k, k, k).setPosition(x, 0, z);
+    const matrix = new T.Matrix4()
+      .makeScale(k, k, k)
+      .setPosition(x, elevation({ x, z }, map), z);
     bushes.setMatrixAt(i, matrix);
     return matrix;
   });

@@ -15,7 +15,14 @@ export function weather(map: MapId) {
     glow: { value: map === "glow" ? 1 : 0 },
     color: {
       value: new T.Color(
-        { oak: 0xffe994, bloom: 0xff97b4, snow: 0xf3fcff, glow: 0xb6ff78 }[map],
+        {
+          canyon: 0xffb266,
+          cove: 0xffefaa,
+          oak: 0xffe994,
+          bloom: 0xff97b4,
+          snow: 0xf3fcff,
+          glow: 0xb6ff78,
+        }[map],
       ),
     },
   };

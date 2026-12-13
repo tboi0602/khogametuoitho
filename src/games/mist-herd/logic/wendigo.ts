@@ -4,13 +4,17 @@ import type { State } from "./rules";
 type Actor = State["actors"][number];
 export const recovery = 0.8;
 export const eyeHeight = 2.35;
-export function eyeY(a: { x: number; z: number }, jump: number) {
-  return elevation(a) + eyeHeight + 4 * jump * (1 - jump);
+export function eyeY(
+  a: { x: number; z: number },
+  jump: number,
+  map: State["map"] = "oak",
+) {
+  return elevation(a, map) + eyeHeight + 4 * jump * (1 - jump);
 }
 // Test the view direction against each living hunter's vertical silhouette.
 export function inReach(s: State, a: Actor) {
   const { yaw, pitch = 0 } = a.input;
-  const eye = eyeY(a, Math.max(0, (a.leap - 0.25) / 0.7));
+  const eye = eyeY(a, Math.max(0, (a.leap - 0.25) / 0.7), s.map);
   let hit: Actor | undefined,
     best = Infinity;
   for (let i = 0; i < s.hunters; i++) {
@@ -27,11 +31,11 @@ export function inReach(s: State, a: Actor) {
       Math.abs(x * Math.cos(yaw) + z * Math.sin(yaw)) > 0.48 + 0.18 * d
     )
       continue;
-    const y = eye + forward * Math.tan(pitch) - elevation(h);
+    const y = eye + forward * Math.tan(pitch) - elevation(h, s.map);
     if (
       y < -0.22 ||
       y > 2.42 ||
-      crossesRail(a, h) ||
+      crossesRail(a, h, s.map) ||
       !clearPath(h, a, s.open, s.map)
     )
       continue;

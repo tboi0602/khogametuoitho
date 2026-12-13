@@ -1,3 +1,4 @@
+import type { Levels } from "../audio/engine/settings";
 import { modes, tiers, type Mode } from "../rendering/quality/tiers";
 import {
   List,
@@ -34,6 +35,7 @@ function Shortcuts({ v }: { v: View }) {
               ? []
               : [
                   ["Chuột phải", "Ống nhòm"],
+                  ["Lăn chuột", "Thu phóng 2×–8×"],
                   ["Giữ trái", "Kéo cung"],
                 ]
             : v.night
@@ -61,6 +63,8 @@ function Shortcuts({ v }: { v: View }) {
   );
 }
 export function GameMenu({
+  levels,
+  changeLevels,
   quality = "auto",
   selectQuality,
   open,
@@ -71,6 +75,8 @@ export function GameMenu({
   vote,
   view,
 }: {
+  levels?: Levels;
+  changeLevels?: (l: Levels) => void;
   quality?: Mode;
   selectQuality?: (value: Mode) => void;
   open: boolean;
@@ -115,6 +121,34 @@ export function GameMenu({
             {muted ? "Bật âm" : "Tắt âm"}
             <kbd>M</kbd>
           </button>
+          {levels && changeLevels && (
+            <>
+              {(["music", "effects"] as const).map((key) => (
+                <label key={key} className={styles.quality}>
+                  {key === "music" ? "Nhạc" : "Hiệu ứng"} · {levels[key]}%
+                  <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    value={levels[key]}
+                    onChange={(e) =>
+                      changeLevels({ ...levels, [key]: e.target.valueAsNumber })
+                    }
+                  />
+                </label>
+              ))}
+              <label className={styles.otherSteps}>
+                <input
+                  type="checkbox"
+                  checked={levels.others}
+                  onChange={(e) =>
+                    changeLevels({ ...levels, others: e.target.checked })
+                  }
+                />
+                Bước chân xung quanh
+              </label>
+            </>
+          )}
           <label className={styles.quality}>
             Chất lượng đồ họa
             <select

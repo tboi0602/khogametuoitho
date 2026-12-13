@@ -35,7 +35,7 @@ export function wakes() {
         Math.abs(a.z - v.actors[v.me].z) > 32
       )
         return;
-      if (elevation(a) > -0.05 || 4 * a.jump * (1 - a.jump) > 0.35) {
+      if (elevation(a, v.map) > -0.05 || 4 * a.jump * (1 - a.jump) > 0.35) {
         last.delete(i);
         return;
       }

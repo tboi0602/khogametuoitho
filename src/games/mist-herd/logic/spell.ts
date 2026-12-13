@@ -18,7 +18,7 @@ export function advanceSpell(s: State, dt: number, h: State["actors"][number]) {
     h.casting = 0.35;
     h.flight = {
       x: h.x,
-      y: 1.53 + elevation(h),
+      y: 1.53 + elevation(h, s.map),
       z: h.z,
       yaw: h.input.yaw,
       pitch: h.input.pitch ?? -0.045,

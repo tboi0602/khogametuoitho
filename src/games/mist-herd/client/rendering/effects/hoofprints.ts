@@ -38,7 +38,7 @@ export function hoofprints() {
         const a = v.actors[i];
         if (!a.alive) continue;
         const d = Math.hypot(camera.position.x - a.x, camera.position.z - a.z);
-        if (d > 45 || elevation(a) !== 0) continue;
+        if (d > 45 || elevation(a, v.map) !== 0) continue;
         if (d > 17)
           shade.setMatrixAt(
             shade.count++,

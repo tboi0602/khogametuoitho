@@ -12,7 +12,7 @@ import {
 import {
   bearing,
   distance,
-  fruit,
+  forage,
   nearDoor,
   doorway,
   inside,
@@ -20,7 +20,15 @@ import {
 import type { View } from "../../logic/rules";
 import styles from "../game.module.css";
 
-export function Hud({ v, keys }: { v: View; keys: Set<string> }) {
+export function Hud({
+  v,
+  keys,
+  zoom,
+}: {
+  zoom: number;
+  v: View;
+  keys: Set<string>;
+}) {
   const me = v.actors[v.me],
     hunter = v.hunter;
   if (!me) return null;
@@ -29,7 +37,7 @@ export function Hud({ v, keys }: { v: View; keys: Set<string> }) {
     ? doorway
     : v.night
       ? undefined
-      : fruit
+      : forage[v.map]
           .filter((_, i) => v.berries[i])
           .sort((a, b) => distance(a, me) - distance(b, me))[0];
   const waiting = hunter && !!v.hide;
@@ -88,7 +96,7 @@ export function Hud({ v, keys }: { v: View; keys: Set<string> }) {
         <>
           {hunter && v.aim && (
             <div className={styles.binoculars}>
-              <span>4×</span>
+              <span>{zoom}×</span>
             </div>
           )}
           <div className={styles.stats}>

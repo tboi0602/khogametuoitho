@@ -1,0 +1,46 @@
+import type { View } from "../../../logic/rules";
+import { doorway } from "../../../logic/forest";
+import { wonRound } from "../../outcome";
+import type { Cue } from "./cue";
+import { hearing } from "./hearing";
+import { bowCues } from "./bow";
+import { creatures } from "./creatures";
+export function detectCues(prev: View | undefined, v: View): Cue[] {
+  const out: Cue[] = [];
+  if (!prev || v.tick < prev.tick) return out;
+  if (v.open !== prev.open) {
+    out.push(
+      {
+        kind: v.open ? "open" : "close",
+        group: "action",
+        at: doorway,
+        range: hearing.door,
+      },
+      {
+        kind: "creak",
+        group: "action",
+        at: doorway,
+        range: hearing.door,
+        speed: v.open ? 1 : 0.7,
+        volume: 0.46,
+      },
+    );
+  }
+  if (!prev.winner) {
+    bowCues(prev, v, out);
+    if (!(v.hide && v.hunter)) creatures(prev, v, out);
+    if (v.winner) out.push({ kind: wonRound(v) ? "win" : "lose", group: "ui" });
+    if (v.night && !prev.night) out.push({ kind: "night", group: "ui" });
+    const phase = v.change?.phase;
+    if (
+      (phase === "morph" || phase === "blend") &&
+      phase !== prev.change?.phase
+    )
+      out.push({ kind: phase, group: "ui" });
+    if (v.sanity < prev.sanity && v.hunter)
+      out.push({ kind: "sanity", group: "ui" });
+    if (v.hide && v.hide <= 3 && v.hide !== prev.hide)
+      out.push({ kind: "tick", group: "ui" });
+  }
+  return out;
+}

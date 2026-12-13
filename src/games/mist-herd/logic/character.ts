@@ -1,4 +1,5 @@
 import type { State } from "./rules";
+import { icy } from "./landforms";
 import { travel } from "./forest";
 
 // Every role, including bots, uses the same terrain and obstacle checks.
@@ -27,13 +28,27 @@ export function moveCharacter(
         : 2.1;
   a.moving = !!(u.forward || u.side);
   if (a.hunter && a.moving) s.seated = false;
-  if (a.gas > s.timers.dash - 0.32 && !s.night)
+  const ice = icy(a, s.map);
+  const heading = u.yaw + Math.atan2(u.side, u.forward);
+  const target = speed * Math.min(1, Math.hypot(u.side, u.forward));
+  const blend = ice ? 1 - Math.exp(-dt * (a.moving ? 6 : 4)) : 1;
+  a.glideX += (Math.sin(heading) * target - a.glideX) * blend;
+  a.glideZ += (-Math.cos(heading) * target - a.glideZ) * blend;
+  if (a.gas > s.timers.dash - 0.32 && !s.night) {
     travel(a, a.boostYaw, dt * 15, false, s.map);
-  else if (a.moving)
+    if (ice) {
+      a.glideX = 6 * Math.sin(a.boostYaw);
+      a.glideZ = -6 * Math.cos(a.boostYaw);
+    }
+  } else if (ice) {
+    const pace = Math.hypot(a.glideX, a.glideZ);
+    if (pace > 0.09)
+      travel(a, Math.atan2(a.glideX, -a.glideZ), pace * dt, false, s.map);
+  } else if (a.moving)
     travel(
       a,
-      u.yaw + Math.atan2(u.side, u.forward),
-      speed * dt * Math.min(1, Math.hypot(u.side, u.forward)),
+      heading,
+      target * dt,
       !hiding && s.open && (a.hunter || (a.target && s.night)),
       s.map,
     );

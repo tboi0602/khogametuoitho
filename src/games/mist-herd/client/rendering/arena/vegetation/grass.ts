@@ -3,20 +3,32 @@ import { water } from "../../../../logic/water";
 import { inside } from "../../../../logic/forest";
 import type { MapId } from "../../../../logic/maps";
 import { chunks, seeded, type Volume } from "../chunks";
-import { pathDistance } from "../terrain/path";
+import { pathDistance, icy, relief } from "../../../../logic/landforms";
 import { tiers, type Tier } from "../../quality/tiers";
 import { type Wind, sway } from "../../materials/wind";
 
 export function grass(map: MapId, wind: Wind) {
   const random = seeded(241),
     points = [];
-  for (let i = 0; i < (map === "snow" ? 9000 : 54000); i++) {
+  for (
+    let i = 0;
+    i <
+    (map === "snow"
+      ? 9000
+      : map === "canyon"
+        ? 4900
+        : map === "cove"
+          ? 15500
+          : 54000);
+    i++
+  ) {
     const x = random() * 80 - 40,
       z = random() * 80 - 40;
     if (
-      water({ x, z }) ||
+      water({ x, z }, map) ||
+      icy({ x, z }, map) ||
       inside({ x, z }, 0.3) ||
-      pathDistance(x, z) < random() * 0.28 - 0.14
+      pathDistance(x, z, map) < random() * 0.28 - 0.14
     )
       continue;
     points.push({
@@ -24,6 +36,7 @@ export function grass(map: MapId, wind: Wind) {
       z,
       h: 0.18 + random() * 0.19 + 0.063 * Math.sin(x * 0.88 + z),
       seed: random(),
+      y: relief({ x, z }, map),
     });
   }
   const cells = chunks(points),
@@ -59,19 +72,28 @@ export function grass(map: MapId, wind: Wind) {
     1,
   ).setUsage(T.DynamicDrawUsage);
   geo.setAttribute("sampleOrder", order);
+  const heights = new T.InstancedBufferAttribute(
+    new Float32Array(points.length),
+    1,
+  ).setUsage(T.DynamicDrawUsage);
+  geo.setAttribute("baseY", heights);
   const range = { value: 30 };
   const material = new T.MeshLambertMaterial({
     side: T.DoubleSide,
     vertexColors: false,
   });
   const palette =
-    map === "snow"
-      ? [0x7192a8, 0xf4faff]
-      : map === "glow"
-        ? [0x145e65, 0x5cddc2]
-        : map === "bloom"
-          ? [0x44702b, 0xe5ed72]
-          : [0x206428, 0xb4e851];
+    map === "canyon"
+      ? [0xbb692b, 0xffd682]
+      : map === "cove"
+        ? [0x498043, 0xc8d956]
+        : map === "snow"
+          ? [0x7192a8, 0xf4faff]
+          : map === "glow"
+            ? [0x145e65, 0x5cddc2]
+            : map === "bloom"
+              ? [0x44702b, 0xe5ed72]
+              : [0x206428, 0xb4e851];
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uWind: wind,
@@ -80,7 +102,7 @@ export function grass(map: MapId, wind: Wind) {
       tipTint: { value: new T.Color(palette[1]) },
     });
     shader.vertexShader =
-      "attribute vec4 tuft;attribute float sampleOrder;uniform float uWind,uRange;uniform vec3 rootTint,tipTint;varying vec3 blade;\n" +
+      "attribute float baseY;attribute vec4 tuft;attribute float sampleOrder;uniform float uWind,uRange;uniform vec3 rootTint,tipTint;varying vec3 blade;\n" +
       shader.vertexShader
         .replace(
           "#include <beginnormal_vertex>",
@@ -89,7 +111,7 @@ export function grass(map: MapId, wind: Wind) {
         .replace(
           "#include <begin_vertex>",
           `
- vec3 p=vec3(tuft.x,0.,tuft.y);
+ vec3 p=vec3(tuft.x,baseY,tuft.y);
  float h=position.y;
  float a=tuft.w*6.283;
  vec2 offset=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xz;
@@ -154,11 +176,15 @@ export function grass(map: MapId, wind: Wind) {
         );
         for (let i = 0; i < count; i++) {
           const p = cell.items[i];
+          heights.setX(n, p.y);
           order.setX(n, i / (cell.items.length * cfg.density));
           patches.setXYZW(n++, p.x, p.z, p.h, p.seed);
         }
       }
       geo.instanceCount = n;
+      heights.clearUpdateRanges();
+      if (n) heights.addUpdateRange(0, n);
+      heights.needsUpdate = true;
       order.clearUpdateRanges();
       if (n) order.addUpdateRange(0, n);
       order.needsUpdate = true;

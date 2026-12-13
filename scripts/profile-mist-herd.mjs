@@ -62,7 +62,8 @@ function measure(root) {
   return [Math.round(n), c];
 }
 console.log("deer", measure(deer().root));
-for (const map of ["oak", "snow", "bloom", "glow"]) {
+const maps = ["oak", "snow", "bloom", "glow", "canyon", "cove"];
+for (const map of maps) {
   const scene = grove(map, { value: 0 }),
     terrain = valley(map),
     view = viewVolume(),
@@ -164,7 +165,7 @@ function run(frames, map) {
 run(54000, "bloom");
 let heap = [];
 for (let i = 0; i < 20; i++) {
-  run(1, ["oak", "snow", "glow", "bloom"][i % 4]);
+  run(1, maps[i % maps.length]);
   global.gc();
   if (i % 4 === 3)
     heap.push((process.memoryUsage().heapUsed / 1048576).toFixed(2));

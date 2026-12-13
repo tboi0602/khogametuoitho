@@ -15,7 +15,7 @@ import {
   bearing,
   distance,
   free,
-  fruit,
+  forage,
   nearDoor,
   doorway,
   hunterSeat,
@@ -111,6 +111,8 @@ function create({
       leap: 0,
       gas: 0,
       boostYaw: 0,
+      glideX: 0,
+      glideZ: 0,
       input: { ...idle, yaw: hunter ? Math.PI : random() * 6.28 },
       moving: false,
       eating: false,
@@ -150,7 +152,7 @@ function create({
     winner: null as Winner,
     flash: 0,
     feedback: "",
-    berries: fruit.map(() => 0),
+    berries: forage[map].map(() => 0),
   };
 }
 export type State = ReturnType<typeof create>;
@@ -225,7 +227,7 @@ function automate(s: State, a: Actor, dt: number) {
     u.run = true;
     a.think = 0.35;
   } else if (a.target && a.food < 65) {
-    const bush = fruit
+    const bush = forage[s.map]
       .filter((_, i) => !s.berries[i])
       .sort((b, c) => distance(a, b) - distance(a, c))[0];
     if (bush) {
@@ -465,6 +467,7 @@ export const rules: RealtimeGameRules<State, Input, View, Settings> = {
       if (hiding || s.winner) continue;
       a.food = Math.max(0, a.food - dt * (u.run && a.moving ? 3 : 1.65));
       if (a.eating) {
+        const fruit = forage[s.map];
         const i = fruit.findIndex(
           (p, i) => !s.berries[i] && distance(p, a) < 2,
         );

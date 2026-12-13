@@ -66,6 +66,7 @@ export const rules: RealtimeGameRules<Match, number, Match, Settings> = {
       if (!s.focus) {
         const p = s.players[s.caster];
         launch(p, s.ball, p.side === 1 ? width - line : line, s.settings.recharge);
+        play(s, "kick");
         s.flash = 0.38;
         s.originX = s.ball.x;
         s.originY = s.ball.y;

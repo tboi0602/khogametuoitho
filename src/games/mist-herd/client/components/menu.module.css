@@ -96,3 +96,20 @@
 .quality select:focus-visible {
   outline: 2px solid var(--gold);
 }
+
+.otherSteps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.panel input {
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+.quality input {
+  width: 100%;
+  min-height: 24px;
+  touch-action: pan-y;
+}

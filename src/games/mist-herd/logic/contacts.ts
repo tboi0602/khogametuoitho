@@ -1,3 +1,4 @@
+import { relief } from "./landforms";
 import { elevation } from "./water";
 import { doorway, lodge, obstacles, border } from "./forest";
 import type { State } from "./rules";
@@ -54,7 +55,7 @@ export function firstContact(s: State, f: Flight, step: number) {
   for (const a of s.actors) {
     if (a.hunter || !a.alive || a.gas > s.timers.dash - 0.32) continue;
     const jump = Math.max(0, (a.leap - 0.25) / 0.7);
-    const lift = elevation(a) + 4.2 * jump * (1 - jump);
+    const lift = elevation(a, s.map) + 4.2 * jump * (1 - jump);
     const upright =
       jump > 0 || (a.moving && a.input.run) || a.call > s.timers.call - 2;
     cylinder(a.x, a.z, 0.76, lift + 0.05, lift + (upright ? 2.95 : 2.2), a);
@@ -70,7 +71,11 @@ export function firstContact(s: State, f: Flight, step: number) {
       );
     }
   }
-  if (dy < 0) take(-f.y / dy, "ground");
+  const ground = relief(f, s.map);
+  const nextGround = relief({ x: f.x + dx * step, z: f.z + dz * step }, s.map);
+  if (f.y <= ground) take(0, "ground");
+  else if (f.y + dy * step <= nextGround)
+    take((step * (f.y - ground)) / (nextGround - ground - dy * step), "ground");
   for (const set of [obstacles[s.map], border]) {
     for (const [i, t] of set.entries()) {
       const r = t.radius;
@@ -79,10 +84,25 @@ export function firstContact(s: State, f: Flight, step: number) {
         Math.abs(t.z - f.z) > nearest + r * 1.3
       )
         continue;
+      const base = relief(t, s.map);
       if (t.rock) {
-        const height = f.y / r;
-        cylinder(t.x, t.z, r * (height > 1.46 ? 0.76 : 1), 0, r * 1.91, "rock");
-        cylinder(t.x - 0.61 * r, t.z + 0.39 * r, r * 0.51, 0, r * 0.98, "rock");
+        const height = (f.y - base) / r;
+        cylinder(
+          t.x,
+          t.z,
+          r * (height > 1.46 ? 0.76 : 1),
+          base,
+          base + r * 1.91,
+          "rock",
+        );
+        cylinder(
+          t.x - 0.61 * r,
+          t.z + 0.39 * r,
+          r * 0.51,
+          base,
+          base + r * 0.98,
+          "rock",
+        );
       } else {
         const plain = s.map === "oak" || s.map === "bloom";
         const radius = plain
@@ -96,8 +116,8 @@ export function firstContact(s: State, f: Flight, step: number) {
           t.x + (plain ? 0.02 * f.y : 0),
           t.z,
           Math.max(0.26, radius - 0.052 * f.y),
-          0,
-          5.6,
+          base,
+          base + 5.6,
           "wood",
         );
       }

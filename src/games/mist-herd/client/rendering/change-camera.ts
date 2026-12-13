@@ -41,10 +41,16 @@ export function changeCamera(map: MapId) {
     dt: number,
     age: number,
     observer?: { x: number; y: number; z: number },
+    zoom = 2,
   ) {
     const me = v.actors[v.me],
-      ground = elevation(me);
-    let fov = !observer && v.aim && v.hunter ? 18.1 : 65;
+      ground = elevation(me, map);
+    let fov =
+      !observer && v.aim && v.hunter && !v.night
+        ? T.MathUtils.radToDeg(
+            2 * Math.atan(Math.tan(T.MathUtils.degToRad(65 / 2)) / zoom),
+          )
+        : 65;
     let hide = false;
     if (observer) {
       camera.position.set(observer.x, observer.y, observer.z);
@@ -70,7 +76,7 @@ export function changeCamera(map: MapId) {
         camera.position.set(
           me.x - Math.sin(yaw) * back,
           Math.min(
-            inside(me) ? 3.13 : 3.76,
+            inside(me) ? 3.13 : 3.76 + Math.max(0, ground),
             focus + 0.44 + back * Math.tan(elev),
           ),
           me.z + Math.cos(yaw) * back,
@@ -84,7 +90,7 @@ export function changeCamera(map: MapId) {
         hide = back * (1 - mix) < 1.1;
       }
       if (me.spirit) {
-        demonView(first, me, yaw, pitch, gait, phase);
+        demonView(first, me, yaw, pitch, gait, phase, map);
         if (mix === 1) {
           camera.position.copy(first.position);
           camera.quaternion.copy(first.quaternion);

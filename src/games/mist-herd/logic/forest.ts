@@ -1,3 +1,4 @@
+import { icy, pathDistance } from "./landforms";
 import { water, elevation, bridgeBlocked, decks } from "./water";
 import type { MapId } from "./maps";
 export type Point = { x: number; z: number };
@@ -35,6 +36,36 @@ export const fruit = [
   [-23, -20],
   [24, 8],
 ].map(([x, z], i) => ({ x, z, nutrition: [15, 30, 50][i % 3] }));
+// Move food off ice and floodplains without changing the berry index on the wire.
+function placeFruit(map: MapId) {
+  const placed: typeof fruit = [];
+  for (const f of fruit) {
+    for (let i = 0; i < 600; i++) {
+      const r = 0.86 * Math.sqrt(i),
+        a = i * 2.39996;
+      const p = { ...f, x: f.x + Math.cos(a) * r, z: f.z + Math.sin(a) * r };
+      if (
+        Math.max(Math.abs(p.x), Math.abs(p.z)) > 38 ||
+        inside(p, 2) ||
+        water(p, map) ||
+        icy(p, map) ||
+        placed.some((q) => distance(p, q) < 3)
+      )
+        continue;
+      placed.push(p);
+      break;
+    }
+  }
+  return placed;
+}
+export const forage = {
+  oak: fruit,
+  snow: placeFruit("snow"),
+  bloom: placeFruit("bloom"),
+  glow: placeFruit("glow"),
+  canyon: placeFruit("canyon"),
+  cove: placeFruit("cove"),
+};
 function layout(id: MapId, count: number) {
   return Array.from({ length: count }, (_, i) => {
     const angle = i * 2.39996,
@@ -61,7 +92,7 @@ function layout(id: MapId, count: number) {
       fruit.every((f) => distance(f, t) > t.radius + 1.05),
   );
 }
-function expanded(core: typeof oakCore, phase: number) {
+function expanded(core: typeof oakCore, phase: number, map: MapId = "oak") {
   const more = Array.from({ length: 100 }, (_, i) => {
     const a = i * 2.39996 + phase,
       d =
@@ -77,26 +108,59 @@ function expanded(core: typeof oakCore, phase: number) {
   });
   return [...core, ...more].filter(
     (t) =>
-      !water(t) &&
-      !decks.some(
-        (d) =>
-          Math.abs(t.x - d.x) < d.halfWidth + t.radius + 0.6 &&
-          Math.abs(t.z - d.z) < d.halfLength + 1.3 + t.radius,
-      ) &&
+      !water(t, map) &&
+      !icy(t, map) &&
+      (map === "oak" || pathDistance(t.x, t.z, map) > t.radius - 0.15) &&
+      (map !== "oak" ||
+        !decks.some(
+          (d) =>
+            Math.abs(t.x - d.x) < d.halfWidth + t.radius + 0.6 &&
+            Math.abs(t.z - d.z) < d.halfLength + 1.3 + t.radius,
+        )) &&
       !(
         Math.abs(t.x - lodge.x) < 7 + t.radius &&
         t.z > lodge.z - 8 - t.radius &&
         t.z < lodge.z + 12 + t.radius
       ) &&
-      fruit.every((f) => distance(f, t) > t.radius + 1.05),
+      forage[map].every((f) => distance(f, t) > t.radius + 1.05),
   );
 }
 export const trees = expanded(oakCore, 0);
 export const obstacles = {
   oak: trees,
-  snow: expanded(layout("snow", 48), 0.31),
-  bloom: expanded(layout("bloom", 45), 0.61),
-  glow: expanded(layout("glow", 56), 0.97),
+  snow: expanded(layout("snow", 48), 0.31, "snow"),
+  bloom: expanded(layout("bloom", 45), 0.61, "bloom"),
+  glow: expanded(layout("glow", 56), 0.97, "glow"),
+  canyon: expanded(
+    [
+      ...layout("canyon", 34),
+      ...Array.from({ length: 44 }, (_, i) => {
+        const z = -37 + Math.floor(i / 2) * 3.45;
+        return {
+          x: 5 * Math.sin((z - 12) * 0.195) + (i % 2 ? 1 : -1) * 6.9,
+          z,
+          radius: 1.86 + 0.28 * Math.cos(i),
+          rock: true,
+        };
+      }).filter((_, i) => Math.floor(i / 2) % 5 !== 2),
+    ],
+    0.42,
+    "canyon",
+  ),
+  cove: expanded(
+    Array.from({ length: 70 }, (_, i) => {
+      const a = i * 2.4,
+        side = i % 2 ? 1 : -1;
+      return {
+        x: side * (13 + 5 * Math.cos(a)),
+        z: 3 + 23 * Math.sin(a),
+        radius: i % 7 === 0 ? 1.32 : 0.54,
+        rock: i % 7 === 0,
+      };
+    }),
+    1.46,
+    "cove",
+  ),
 };
 export const border = Array.from({ length: 108 }, (_, i) => {
   const angle = (i * Math.PI * 2) / 108,
@@ -124,7 +188,7 @@ export function nearDoor(p: Point) {
 }
 export function free(p: Point, open = false, map: MapId = "oak") {
   if (Math.max(Math.abs(p.x), Math.abs(p.z)) > limit) return false;
-  if (bridgeBlocked(p)) return false;
+  if (bridgeBlocked(p, 0.42, map)) return false;
   if (inside(p, 0.45)) {
     const x = Math.abs(p.x);
     if (Math.abs(p.z - doorway.z) < 0.49) return open && x < 0.82;
@@ -178,7 +242,8 @@ export function travel(
     dz = (-Math.cos(yaw) * amount) / steps;
   // Resolve axes separately so a diagonal push slides along a rail.
   for (let i = 0; i < steps; i++) {
-    const speed = 1 - 0.52 * Math.min(1, Math.max(0, -elevation(p)) / 0.85);
+    const speed =
+      1 - 0.52 * Math.min(1, Math.max(0, -elevation(p, map)) / 0.85);
     const x = p.x + dx * speed,
       z = p.z + dz * speed;
     if (free({ x, z: p.z }, open, map)) p.x = x;

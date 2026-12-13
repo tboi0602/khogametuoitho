@@ -1,33 +1,55 @@
 import { compactGround } from "./terrain/ground";
 import * as T from "three";
-import { pathDistance } from "./terrain/path";
+import { pathDistance, relief } from "../../../logic/landforms";
+import type { MapId } from "../../../logic/maps";
 import { depth } from "../../../logic/water";
 
 // Shared shoreline samples keep the transparent surface separate from the solid bed.
-export function basin(ground: number, tint: number, sand: number) {
+export function basin(
+  ground: number,
+  tint: number,
+  sand: number,
+  map: MapId = "oak",
+) {
   const bed = new T.PlaneGeometry(110, 110, 220, 220).rotateX(-Math.PI / 2);
   const position = bed.getAttribute("position");
   const colors = [],
     waterColors = [],
     indices: number[] = [],
-    levels: number[] = [];
+    levels: number[] = [],
+    detail: number[] = [];
   const green = new T.Color(ground),
     bank = new T.Color(sand),
     deep = new T.Color(tint).multiplyScalar(0.48);
   const c = new T.Color(),
     foam = new T.Color(0xd1fff5),
-    trail = new T.Color(0xb78252);
+    trail = new T.Color(
+      map === "snow"
+        ? 0xa5c6da
+        : map === "glow"
+          ? 0x75698e
+          : map === "canyon"
+            ? 0xb76137
+            : map === "cove"
+              ? 0xf8dd97
+              : 0xb78252,
+    );
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i),
       z = position.getZ(i),
-      d = depth({ x, z });
+      d = depth({ x, z }, map),
+      y = relief({ x, z }, map),
+      path = pathDistance(x, z, map);
+    detail.push(
+      d || y || Number(map === "oak" ? Math.abs(x) <= 6 : Math.abs(path) < 0.6),
+    );
     levels.push(d);
-    position.setY(i, -d);
+    position.setY(i, y - d);
     c.copy(green)
       .lerp(bank, Math.min(1, d * 60))
       .multiplyScalar(1 - 0.52 * d);
     if (!d) {
-      const w = 1 - T.MathUtils.smoothstep(pathDistance(x, z), -0.32, 0.31);
+      const w = 1 - T.MathUtils.smoothstep(path, -0.32, 0.31);
       c.lerp(trail, w).multiplyScalar(
         0.98 +
           0.103 * Math.sin(x * 0.83 + z * 0.49) +
@@ -58,7 +80,7 @@ export function basin(ground: number, tint: number, sand: number) {
   }
   surface.setAttribute("position", flat);
   surface.setAttribute("color", new T.Float32BufferAttribute(waterColors, 4));
-  compactGround(bed, levels);
+  compactGround(bed, detail);
   surface.setIndex(indices);
   surface.computeVertexNormals();
   const clock = { value: 0 };

@@ -1,0 +1,82 @@
+Hươu Giữa Sương • CC0 1.0 • https://creativecommons.org/publicdomain/zero/1.0/
+Excerpts, mono, trim, fades, gain normalization, MP3. Freesound source names refer to the sound ID.
+Original scores for Hươu Giữa Sương, synthesized without external samples: woodland.pack — Hươu nhảy chân sáo (120 BPM); midnight.pack — Đuổi bắt dưới trăng (144 BPM). Separate from the CC0 effects.
+
+grass-0.mp3 | Yuval | https://freesound.org/people/Yuval/sounds/206030/ | 206030.mp3 | 0.2s | 0.44s
+grass-1.mp3 | Yuval | https://freesound.org/people/Yuval/sounds/206030/ | 206030.mp3 | 1s | 0.44s
+grass-2.mp3 | Yuval | https://freesound.org/people/Yuval/sounds/206030/ | 206030.mp3 | 1.69s | 0.44s
+grass-3.mp3 | Yuval | https://freesound.org/people/Yuval/sounds/206030/ | 206030.mp3 | 2.4s | 0.44s
+soil-0.mp3 | Fantozzi | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Fantozzi-SandL1.flac | 0s | 0.38s
+snow-0.mp3 | qubodup | https://opengameart.org/content/4-dry-snow-steps | snow_step_dry-01.flac | 0s | 0.46s
+floor-0.mp3 | mikeask | https://opengameart.org/content/steps-in-wood-floor | steps%20in%20wood%20floor.wav | 0.075s | 0.38s
+bridge-0.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | wood_hit_01.ogg | 0s | 0.3s
+water-0.mp3 | Peludo | https://opengameart.org/content/water-splash-and-sand-footsteps | splash2_0.wav | 0s | 0.46s
+soil-1.mp3 | Fantozzi | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Fantozzi-SandL2.flac | 0s | 0.38s
+snow-1.mp3 | qubodup | https://opengameart.org/content/4-dry-snow-steps | snow_step_dry-02.flac | 0s | 0.46s
+floor-1.mp3 | mikeask | https://opengameart.org/content/steps-in-wood-floor | steps%20in%20wood%20floor.wav | 0.56s | 0.38s
+bridge-1.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | wood_hit_02.ogg | 0s | 0.3s
+water-1.mp3 | Peludo | https://opengameart.org/content/water-splash-and-sand-footsteps | splash1_0.wav | 0s | 0.46s
+soil-2.mp3 | Fantozzi | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Fantozzi-SandL3.flac | 0s | 0.38s
+snow-2.mp3 | qubodup | https://opengameart.org/content/4-dry-snow-steps | snow_step_dry-03.flac | 0s | 0.46s
+floor-2.mp3 | mikeask | https://opengameart.org/content/steps-in-wood-floor | steps%20in%20wood%20floor.wav | 1.1s | 0.38s
+bridge-2.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | wood_hit_03.ogg | 0s | 0.3s
+water-2.mp3 | Peludo | https://opengameart.org/content/water-splash-and-sand-footsteps | splash2_0.wav | 0.14s | 0.46s
+soil-3.mp3 | Fantozzi | https://opengameart.org/content/fantozzis-footsteps-grasssand-stone | Fantozzi-SandR1.flac | 0s | 0.38s
+snow-3.mp3 | qubodup | https://opengameart.org/content/4-dry-snow-steps | snow_step_dry-04.flac | 0s | 0.46s
+floor-3.mp3 | mikeask | https://opengameart.org/content/steps-in-wood-floor | steps%20in%20wood%20floor.wav | 1.61s | 0.38s
+bridge-3.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | wood_hit_04.ogg | 0s | 0.3s
+water-3.mp3 | Peludo | https://opengameart.org/content/water-splash-and-sand-footsteps | splash1_0.wav | 0.14s | 0.46s
+draw-0.mp3 | Paveroux | https://freesound.org/people/Paveroux/sounds/490556/ | 490556.mp3 | 0s | 0.48s
+release-0.mp3 | saturdaysoundguy | https://freesound.org/people/saturdaysoundguy/sounds/394178/ | 394178.mp3 | 0s | 0.48s
+release-1.mp3 | saturdaysoundguy | https://freesound.org/people/saturdaysoundguy/sounds/394179/ | 394179.mp3 | 0s | 0.29s
+wood-0.mp3 | Mythmazter | https://freesound.org/people/Mythmazter/sounds/708223/ | 708223.mp3 | 0.32s | 0.57s
+flight-0.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | tube-plastic-whoosh-01.wav | 0s | 0.49s
+wood-1.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | wood_hit_06.ogg | 0s | 0.42s
+rock-0.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | metal_hit_01.ogg | 0s | 0.35s
+creak-0.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | wood_squeak_01.ogg | 0s | 0.72s
+close-0.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | wood_slam_01.ogg | 0s | 0.53s
+twigs-0.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | wood-twigs-break-01.wav | 0s | 0.42s
+drop-0.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | water-drop-01.wav | 0s | 0.49s
+look-0.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | quiver-leather-squeeze-01.wav | 0s | 0.28s
+hit-0.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | mud-steps-01.wav | 0s | 0.34s
+flight-1.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | tube-plastic-whoosh-02.wav | 0s | 0.49s
+wood-2.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | wood_hit_07.ogg | 0s | 0.42s
+rock-1.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | metal_hit_02.ogg | 0s | 0.35s
+creak-1.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | wood_squeak_02.ogg | 0s | 0.72s
+close-1.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | wood_slam_02.ogg | 0s | 0.53s
+twigs-1.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | wood-twigs-break-02.wav | 0s | 0.42s
+drop-1.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | water-drop-02.wav | 0s | 0.49s
+look-1.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | quiver-leather-squeeze-02.wav | 0s | 0.28s
+hit-1.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | mud-steps-02.wav | 0s | 0.34s
+open-0.mp3 | rubberduck | https://opengameart.org/content/100-cc0-metal-and-wood-sfx | door_open_01.ogg | 0s | 0.85s
+land-0.mp3 | Vehicle | https://opengameart.org/content/fantasy-sound-effects-tinysized-sfx | boots-leather-jump-01.wav | 0s | 0.42s
+eat-0.mp3 | Framefive | https://freesound.org/people/Framefive/sounds/143117/ | 143117.mp3 | 1.5s | 0.38s
+eat-1.mp3 | Framefive | https://freesound.org/people/Framefive/sounds/143117/ | 143117.mp3 | 2.5s | 0.38s
+eat-2.mp3 | Framefive | https://freesound.org/people/Framefive/sounds/143117/ | 143117.mp3 | 3.12s | 0.38s
+call-0.mp3 | IchBinChrist | https://freesound.org/people/IchBinChrist/sounds/407631/ | 407631.mp3 | 0.6s | 0.78s
+call-1.mp3 | IchBinChrist | https://freesound.org/people/IchBinChrist/sounds/407631/ | 407631.mp3 | 1.42s | 0.78s
+call-2.mp3 | IchBinChrist | https://freesound.org/people/IchBinChrist/sounds/407631/ | 407631.mp3 | 2.95s | 0.78s
+roar-0.mp3 | Darsycho | https://opengameart.org/content/monster-snarls | monster-snarls_0.ogg | 0.15s | 1.02s
+roar-1.mp3 | Darsycho | https://opengameart.org/content/monster-snarls | monster-snarls_0.ogg | 1.47s | 1.02s
+roar-2.mp3 | Darsycho | https://opengameart.org/content/monster-snarls | monster-snarls_0.ogg | 2.56s | 1.02s
+strike-0.mp3 | Darsycho | https://opengameart.org/content/monster-snarls | monster-snarls-2_0.ogg | 0.41s | 0.55s
+strike-1.mp3 | Darsycho | https://opengameart.org/content/monster-snarls | monster-snarls-2_0.ogg | 1.89s | 0.55s
+strike-2.mp3 | Darsycho | https://opengameart.org/content/monster-snarls | monster-snarls-2_0.ogg | 2.84s | 0.55s
+fire-0.mp3 | AntumDeluge | https://opengameart.org/content/fire-crackling | fire-1.wav | 0s | 0.88s
+fire-1.mp3 | AntumDeluge | https://opengameart.org/content/fire-crackling | fire-1.wav | 0.94s | 0.88s
+fire-2.mp3 | AntumDeluge | https://opengameart.org/content/fire-crackling | fire-1.wav | 1.84s | 0.88s
+bird-0.mp3 | pauliuw | https://opengameart.org/content/forest-bird-sounds | Forest Birds 1.wav | 0s | 1.1s
+bird-1.mp3 | pauliuw | https://opengameart.org/content/forest-bird-sounds | Forest Birds 2.wav | 0s | 1.1s
+bird-2.mp3 | pauliuw | https://opengameart.org/content/forest-bird-sounds | Forest Birds 3.wav | 0s | 1.1s
+bird-3.mp3 | pauliuw | https://opengameart.org/content/forest-bird-sounds | Forest Birds 4.wav | 0s | 1.1s
+bird-4.mp3 | pauliuw | https://opengameart.org/content/forest-bird-sounds | Forest Birds 5.wav | 0s | 1.1s
+bird-5.mp3 | pauliuw | https://opengameart.org/content/forest-bird-sounds | Forest Birds 6.wav | 0s | 1.1s
+bird-6.mp3 | pauliuw | https://opengameart.org/content/forest-bird-sounds | Forest Birds 7.wav | 0s | 1.1s
+bird-7.mp3 | pauliuw | https://opengameart.org/content/forest-bird-sounds | Forest Birds 8.wav | 0s | 1.1s
+owl-0.mp3 | Elanor1995 | https://freesound.org/people/Elanor1995/sounds/688869/ | 688869.mp3 | 2.4s | 1.49s
+owl-1.mp3 | Elanor1995 | https://freesound.org/people/Elanor1995/sounds/688869/ | 688869.mp3 | 7.52s | 1.49s
+owl-2.mp3 | Patrick_Corra | https://freesound.org/people/Patrick_Corra/sounds/745208/ | 745208.mp3 | 5.5s | 1.81s
+cricket-0.mp3 | yellowdogcc | https://freesound.org/people/yellowdogcc/sounds/883298/ | 883298.mp3 | 0.26s | 1.66s
+cricket-1.mp3 | yellowdogcc | https://freesound.org/people/yellowdogcc/sounds/883298/ | 883298.mp3 | 3.7s | 1.66s
+leaves-0.mp3 | Yuval | https://freesound.org/people/Yuval/sounds/206030/ | 206030.mp3 | 5.33s | 0.86s
+leaves-1.mp3 | Yuval | https://freesound.org/people/Yuval/sounds/206030/ | 206030.mp3 | 8.3s | 0.86s

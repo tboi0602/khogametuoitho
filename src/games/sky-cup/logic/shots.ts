@@ -43,11 +43,18 @@ export function inRange(p: Striker, b: Ball) {
     height = p.y - b.y;
   return (
     !p.hit &&
-    p.swing > 0.16 &&
-    (p.power || p.swing <= 0.27) &&
-    ahead >= -5 &&
-    Math.hypot(ahead - 34, height - 36) < 57
+    p.swing > 0.035 &&
+    (p.power || p.swing <= 0.32) &&
+    ahead >= -12 &&
+    height >= -12 &&
+    Math.hypot(Math.max(0, ahead - 100), Math.max(0, height - 80)) <= 50
   );
+}
+function contact(p: Striker, b: Ball) {
+  p.contactX = (b.x - p.x) * p.side;
+  p.contactHeight = p.y - b.y;
+  p.hit = true;
+  p.swing = 0.21;
 }
 // A waist-high contact while standing on the pitch is the neutral aim.
 // Leave height and timing errors intact instead of homing after launch.
@@ -70,8 +77,7 @@ export function strike(p: Striker, b: Ball) {
   b.vy = lift * 0.78 - Math.sin(angle) * speed * 0.22 + 0.18 * p.vy + 0.105 * b.vy;
   b.spin = p.side * spin;
   b.element = -1;
-  p.hit = true;
-  p.swing = 0.21;
+  contact(p, b);
 }
 export function launch(p: Striker, b: Ball, goalX: number, recharge: number) {
   b.escape = 0;
@@ -84,6 +90,5 @@ export function launch(p: Striker, b: Ball, goalX: number, recharge: number) {
   b.spin = 0;
   p.skill = (p.skill + 1) % skills.length;
   p.cooldown = recharge;
-  p.swing = 0.21;
-  p.hit = true;
+  contact(p, b);
 }

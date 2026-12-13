@@ -25,6 +25,8 @@ it("keeps one menu button and reveals only the actions available this round", ()
   const render = (open: boolean) =>
     renderToStaticMarkup(
       createElement(GameMenu, {
+        levels: { music: 42, effects: 87, others: true },
+        changeLevels: vi.fn(),
         view,
         open,
         muted: false,
@@ -36,6 +38,9 @@ it("keeps one menu button and reveals only the actions available this round", ()
     );
   expect(render(false).match(/<button/g)).toHaveLength(1);
   expect(render(true)).toContain("Rời trận");
+  expect(render(true)).toContain("Nhạc · 42%");
+  expect(render(true)).toContain("Hiệu ứng · 87%");
+  expect(render(true)).toContain("Bước chân xung quanh");
   expect(render(true)).toContain("Chất lượng đồ họa");
   expect(render(true).match(/<option/g)).toHaveLength(4);
   expect(render(true)).toContain("Xì hơi");

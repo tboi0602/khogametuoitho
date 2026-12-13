@@ -8,7 +8,14 @@ export function sky(map: MapId) {
     time: { value: 0 },
   };
   const top = new T.Color(
-      { oak: 0x218ee5, bloom: 0x7c84de, snow: 0x508dc9, glow: 0x201449 }[map],
+      {
+        canyon: 0x4f9fca,
+        cove: 0x018ddd,
+        oak: 0x218ee5,
+        bloom: 0x7c84de,
+        snow: 0x508dc9,
+        glow: 0x201449,
+      }[map],
     ),
     night = new T.Color(0x101231);
   const material = new T.ShaderMaterial({

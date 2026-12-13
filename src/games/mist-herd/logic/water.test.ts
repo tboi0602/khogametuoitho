@@ -19,7 +19,7 @@ it("slopes from dry ground into the river and lake and slows wading", () => {
   expect(start - river.z).toBeGreaterThan(0.12);
   expect(start - river.z).toBeLessThan(0.21);
 });
-it.each(maps)(
+it.each(maps.filter((m) => m.value === "oak"))(
   "blocks lateral dash but permits crossing every deck in $value",
   ({ value }) => {
     for (const d of decks) {

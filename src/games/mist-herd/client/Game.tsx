@@ -13,6 +13,7 @@ import { rules, type View } from "../logic/rules";
 import { tickSeconds, publishEvery, motionBuffer } from "./rendering/motion";
 import { renderer } from "./rendering/renderer";
 import { controls } from "./controls/input";
+import { readLevels, saveLevels } from "./audio/engine/settings";
 import { forestAudio } from "./audio/forest-audio";
 import { Rematch } from "./components/Rematch";
 import { spectatorCamera } from "./controls/spectator";
@@ -40,11 +41,13 @@ export default function Game(props: GameViewProps<unknown>) {
   const marker = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [keys] = useState(() => new Set<string>());
+  const [zoom, setZoom] = useState(2);
   const [menu, setMenu] = useState(false);
   const controller = useRef<ReturnType<typeof controls>>(undefined);
   const [free, setFree] = useState(false);
   const [modeSetting, setModeSetting] = useState<Mode>(preference);
   const graphics = useRef<ReturnType<typeof renderer>>(undefined);
+  const [levels, setLevels] = useState(readLevels);
   const [muted, setMuted] = useState(false);
   const sound = useRef<ReturnType<typeof forestAudio>>(undefined);
   const configKey = JSON.stringify(settings(props.rulesConfig));
@@ -59,10 +62,15 @@ export default function Game(props: GameViewProps<unknown>) {
       return () => cancelAnimationFrame(warning);
     }
     const scene = renderer(el, map, marker.current!),
-      input = controls(el, keys, (value, show) => {
-        setFree(value);
-        if (!value || show) setMenu(!!show);
-      }),
+      input = controls(
+        el,
+        keys,
+        (value, show) => {
+          setFree(value);
+          if (!value || show) setMenu(!!show);
+        },
+        setZoom,
+      ),
       audio = forestAudio();
     graphics.current = scene;
     sound.current = audio;
@@ -185,13 +193,15 @@ export default function Game(props: GameViewProps<unknown>) {
           pitch,
           dt,
         );
-        scene.draw(
+        const listener = scene.draw(
           motion.sample(latest, runtime.state, acc, dt),
           yaw,
           pitch,
           now / 1000,
           observer,
+          input.zoom,
         );
+        if (listener) audio?.listen(listener, latest.open);
         if (mode === "host" && latest.rematch.unanimous && !launching) {
           launching = next();
         }
@@ -225,6 +235,7 @@ export default function Game(props: GameViewProps<unknown>) {
     map,
     keys,
   ]);
+  useEffect(() => sound.current?.levels(levels), [levels, round]);
   useEffect(() => sound.current?.mute(muted), [muted, round]);
   return (
     <main className={styles.game} data-night={!!view?.night}>
@@ -236,7 +247,7 @@ export default function Game(props: GameViewProps<unknown>) {
       <div className={styles.hunterMarker} ref={marker} hidden>
         Thợ săn
       </div>
-      {view && <Hud v={view} keys={keys} />}
+      {view && <Hud zoom={zoom} v={view} keys={keys} />}
       {view?.winner && <Rematch view={view} local={mode === "local"} />}
       {(!view || error) && (
         <div className={styles.result}>
@@ -252,6 +263,11 @@ export default function Game(props: GameViewProps<unknown>) {
         </div>
       )}
       <GameMenu
+        levels={levels}
+        changeLevels={(v) => {
+          setLevels(v);
+          saveLevels(v);
+        }}
         quality={modeSetting}
         selectQuality={(value) => {
           setModeSetting(value);

@@ -1,11 +1,10 @@
+import type { MapId } from "./maps";
+import { lakes, relief } from "./landforms";
 import type { Point } from "./forest";
 export const bridges = [-24, 0, 21];
 export const stream = (x: number) =>
   -10 + Math.sin(x * 0.17) * 2.6 + Math.sin(x * 0.33) * 0.8;
-export const pools = [
-  { x: 30, z: -13, rx: 7, rz: 6.7 },
-  { x: -26, z: 17, rx: 5.2, rz: 4.4 },
-];
+export const pools = lakes.oak;
 export const decks = bridges.map((x) => ({
   x,
   z: stream(x),
@@ -29,9 +28,10 @@ const smooth = (n: number) => {
 };
 
 // Positive depth is the vertical distance below the shoreline, independent of the deck.
-export function depth(p: Point) {
-  let value = 0.69 * smooth(1 - Math.abs(p.z - stream(p.x)) / 1.72);
-  for (const l of pools) {
+export function depth(p: Point, map: MapId = "oak") {
+  let value =
+    map === "oak" ? 0.69 * smooth(1 - Math.abs(p.z - stream(p.x)) / 1.72) : 0;
+  for (const l of lakes[map]) {
     const dx = (p.x - l.x) / l.rx,
       dz = (p.z - l.z) / l.rz;
     value = Math.max(
@@ -41,8 +41,9 @@ export function depth(p: Point) {
   }
   return value;
 }
-export const water = (p: Point) => depth(p) > 0;
-export function elevation(p: Point) {
+export const water = (p: Point, map: MapId = "oak") => depth(p, map) > 0;
+export function deckHeight(p: Point, map: MapId = "oak") {
+  if (map !== "oak") return 0;
   for (const d of decks) {
     const end = d.halfLength - Math.abs(p.z - d.z);
     if (Math.abs(p.x - d.x) <= d.halfWidth && end >= -0.65)
@@ -52,10 +53,14 @@ export function elevation(p: Point) {
         smooth((d.halfWidth + 0.01 - Math.abs(p.x - d.x)) / 0.42)
       );
   }
-  return -depth(p);
+  return 0;
 }
-export const wading = (p: Point) => elevation(p) < 0;
-export function bridgeBlocked(p: Point, r = 0.42) {
+export function elevation(p: Point, map: MapId = "oak") {
+  return deckHeight(p, map) || relief(p, map) - depth(p, map);
+}
+export const wading = (p: Point, map: MapId = "oak") => elevation(p, map) < 0;
+export function bridgeBlocked(p: Point, r = 0.42, map: MapId = "oak") {
+  if (map !== "oak") return false;
   for (const rail of rails) {
     const dx = Math.abs(p.x - rail.x),
       dz = Math.abs(p.z - rail.z);
@@ -76,7 +81,8 @@ export function bridgeBlocked(p: Point, r = 0.42) {
   }
   return false;
 }
-export function crossesRail(a: Point, b: Point) {
+export function crossesRail(a: Point, b: Point, map: MapId = "oak") {
+  if (map !== "oak") return false;
   for (const rail of rails) {
     const dx = b.x - a.x;
     if (Math.abs(dx) < 1e-8) continue;

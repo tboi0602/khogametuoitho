@@ -24,6 +24,7 @@ it("plays a single crowd loop, separates skills and layers the final goal before
     decodeAudioData = (url: string) => url;
     createBufferSource = () => ({
       buffer: "",
+      playbackRate: param(),
       connect: (next: unknown) => next,
       start(time: number) {
         starts.push([this.buffer, time]);
@@ -42,14 +43,17 @@ it("plays a single crowd loop, separates skills and layers the final goal before
   sound.play(["focus", "star"]);
   sound.mute(true);
   expect(stop).toHaveBeenCalledTimes(2);
-  sound.play(["goal"]);
+  sound.play(["goal", "kick"]);
   sound.mute(false);
+  sound.play(["bounce", "bounce", "kick"]);
   sound.play(["ice", "bolt", "goal", "victory"]);
   sound.play(["victory"]);
   expect(starts.map(([name]) => name)).toEqual([
     "stands.mp3",
     "focus.mp3",
     "fire.mp3",
+    "bounce.mp3",
+    "kick.mp3",
     "ice.mp3",
     "bolt.mp3",
     "call.mp3",

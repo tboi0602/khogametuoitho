@@ -6,7 +6,7 @@ export function compactGround(bed: T.PlaneGeometry, depth: number[]) {
   for (let row = 0; row < stride - 1; row += 4)
     for (let col = 0; col < stride - 1; col += 4) {
       const base = row * stride + col;
-      let detail = Math.abs(col - (stride - 1) / 2) <= 12;
+      let detail = false;
       for (let z = 0; !detail && z <= 4; z++)
         for (let x = 0; x <= 4; x++)
           if (depth[base + z * stride + x]) detail = true;

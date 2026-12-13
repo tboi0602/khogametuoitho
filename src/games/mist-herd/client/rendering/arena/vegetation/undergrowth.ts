@@ -1,10 +1,10 @@
 import * as T from "three";
 import { inside, obstacles } from "../../../../logic/forest";
-import { water, pools } from "../../../../logic/water";
+import { water } from "../../../../logic/water";
 import type { MapId } from "../../../../logic/maps";
 import { shapes } from "../../shapes";
 import { seeded, chunks, type Volume } from "../chunks";
-import { pathDistance } from "../terrain/path";
+import { pathDistance, icy, relief, lakes } from "../../../../logic/landforms";
 import type { Tier } from "../../quality/tiers";
 
 function bloom(kind: number, map: MapId) {
@@ -95,17 +95,28 @@ export function undergrowth(map: MapId) {
     return b;
   });
   function plant(x: number, z: number, k: number) {
-    if (inside({ x, z }, 0.55) || water({ x, z }) || pathDistance(x, z) < 0)
+    if (
+      inside({ x, z }, 0.55) ||
+      water({ x, z }, map) ||
+      icy({ x, z }, map) ||
+      pathDistance(x, z, map) < 0
+    )
       return;
     const size = 0.67 + 0.58 * random();
     sites.push({
       x,
       z,
       k,
-      matrix: new T.Matrix4().makeScale(size, size, size).setPosition(x, 0, z),
+      matrix: new T.Matrix4()
+        .makeScale(size, size, size)
+        .setPosition(x, relief({ x, z }, map), z),
     });
   }
-  for (let i = 0; i < 880; i++)
+  for (
+    let i = 0;
+    i < (map === "canyon" ? 140 : map === "snow" ? 220 : 880);
+    i++
+  )
     plant(
       random() * 80 - 40,
       random() * 80 - 40,
@@ -114,7 +125,7 @@ export function undergrowth(map: MapId) {
   obstacles[map].forEach((p, i) => {
     if (i % 3 === 0) plant(p.x + 1.08, p.z - 0.39, 3);
   });
-  for (const p of pools)
+  for (const p of lakes[map])
     for (let i = 0; i < 13; i++)
       plant(
         p.x + (p.rx + 0.52) * Math.cos(i * 2.4),

@@ -62,7 +62,7 @@ export function vantage(v: View, spot: Point, aspect: number) {
     score -= i * 0.12;
     if (score > best) {
       best = score;
-      end.set(pos.x, Math.max(1.72, elevation(spot) + 2.14), pos.z);
+      end.set(pos.x, Math.max(1.72, elevation(spot, v.map) + 2.14), pos.z);
     }
     if (score === 0) break;
   }
@@ -100,7 +100,7 @@ export function hunterFlight() {
     const height = lift * 4 * u * (1 - u);
     camera.position.y += height;
     const morph = ease(age, warningEnd, morphEnd);
-    const focus = elevation(spot) + mix(1.34, 1.82, morph);
+    const focus = elevation(spot, v.map) + mix(1.34, 1.82, morph);
     const range = Math.hypot(end.x - spot.x, end.z - spot.z);
     // Keep the horizon stable even when the destination is behind the hunter.
     camera.quaternion.copy(start).slerp(aim.quaternion, u);

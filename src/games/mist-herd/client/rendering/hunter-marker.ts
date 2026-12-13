@@ -39,7 +39,7 @@ export function hunterMarker(label: HTMLElement) {
               : "Thợ săn";
     if (label.textContent !== text) label.textContent = text;
     point
-      .set(hunter.x, elevation(hunter) + 2.24, hunter.z)
+      .set(hunter.x, elevation(hunter, v.map) + 2.24, hunter.z)
       .applyMatrix4(camera.matrixWorldInverse);
     const behind = point.z >= 0;
     if (behind) {
