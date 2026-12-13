@@ -48,7 +48,7 @@ export const games: readonly GameCatalogItem[] = [
     id: "caro",
     name: "Caro",
     shortName: "Năm quân liên tiếp",
-    description: "Bàn cờ vô hạn cho hai người. Đặt năm quân liên tiếp để thắng.",
+    description: "Bàn cờ vô hạn cho hai người. Nối năm quân liên tiếp và để trống ít nhất một đầu để thắng.",
     players: "2 người",
     minPlayers: 2,
     maxPlayers: 2,

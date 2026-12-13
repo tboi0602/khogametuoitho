@@ -4,13 +4,15 @@ import { cellKey, parseCellKey } from "./types";
 
 const DIRECTIONS = [[1, 0], [0, 1], [1, 1], [1, -1]] as const;
 
-function lineLength(state: CaroState, x: number, y: number, dx: number, dy: number, mark: "x" | "o") {
+function isWinningLine(state: CaroState, x: number, y: number, dx: number, dy: number, mark: "x" | "o") {
   let count = 1;
+  let openEnd = false;
   for (const sign of [-1, 1]) {
     let step = 1;
     while (state.board[cellKey(x + dx * step * sign, y + dy * step * sign)] === mark) { count++; step++; }
+    if (!state.board[cellKey(x + dx * step * sign, y + dy * step * sign)]) openEnd = true;
   }
-  return count;
+  return count >= state.winLength && openEnd;
 }
 
 function lineCells(state: CaroState, x: number, y: number, dx: number, dy: number, mark: "x" | "o") {
@@ -86,7 +88,7 @@ export const caroRules: GameRules<CaroState, CaroAction, CaroView, CaroOptions> 
     state.board[key] = mark;
     state.lastMove = key;
     state.moveCount += 1;
-    const winningDirection = DIRECTIONS.find(([dx, dy]) => lineLength(state, action.x, action.y, dx, dy, mark) >= state.winLength);
+    const winningDirection = DIRECTIONS.find(([dx, dy]) => isWinningLine(state, action.x, action.y, dx, dy, mark));
     if (winningDirection) {
       finishRound(state, playerId);
       state.winningLine = lineCells(state, action.x, action.y, winningDirection[0], winningDirection[1], mark).slice(0, state.winLength).map(({ x, y }) => cellKey(x, y));

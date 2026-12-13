@@ -6,6 +6,31 @@ const create = () => caroRules.create({ matchId: "m", players, settings: { winLe
 const place = (x: number, y: number) => ({ type: "place" as const, x, y });
 
 describe("caro rules", () => {
+  it.each([[1, 0], [0, 1], [1, 1], [1, -1]])("continues when both ends are blocked along (%i, %i)", (dx, dy) => {
+    const state = create();
+    for (const n of [-2, -1, 1, 2]) state.board[`${n * dx},${n * dy}`] = "x";
+    for (const n of [-3, 3]) state.board[`${n * dx},${n * dy}`] = "o";
+    expect(caroRules.apply(state, "a", place(0, 0), 0)).toBe(true);
+    expect(state).toMatchObject({ phase: "playing", winnerId: null, winningLine: [], currentPlayerId: "b", scores: { a: 0, b: 0 } });
+  });
+  it.each([-3, 3])("allows O to win with only one end blocked at %i", x => {
+    const state = create();
+    state.currentPlayerId = "b";
+    for (const n of [-2, -1, 1, 2]) state.board[`${n},0`] = "o";
+    state.board[`${x},0`] = "x";
+    caroRules.apply(state, "b", place(0, 0), 0);
+    expect(state.winnerId).toBe("b");
+  });
+  it("checks the other directions when a longer line is blocked at both ends", () => {
+    const state = create();
+    for (const n of [-2, -1, 1, 2, 3]) state.board[`${n},0`] = "x";
+    state.board["-3,0"] = state.board["4,0"] = "o";
+    for (const n of [-2, -1, 1, 2]) state.board[`0,${n}`] = "x";
+    caroRules.apply(state, "a", place(0, 0), 0);
+    expect(state.winnerId).toBe("a");
+    expect(state.winningLine).toHaveLength(5);
+    expect(state.winningLine.every(key => key.startsWith("0,"))).toBe(true);
+  });
   it("wins with five contiguous marks on an unbounded board", () => {
     const state = create();
     for (let x = 0; x < 4; x++) { expect(caroRules.apply(state, "a", place(x, 0), 0)).toBe(true); expect(caroRules.apply(state, "b", place(x, 1), 0)).toBe(true); }
