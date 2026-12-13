@@ -1,0 +1,98 @@
+.menu {
+  position: absolute;
+  top: var(--gap);
+  right: var(--gap);
+  z-index: 5;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  pointer-events: none;
+}
+.menu button,
+.panel {
+  pointer-events: auto;
+}
+.menu > button {
+  padding: 9px 12px;
+  color: var(--gold);
+}
+.panel {
+  width: min(256px, 82vw);
+  max-height: calc(100dvh - 2 * var(--gap) - 58px);
+  overflow-y: auto;
+  touch-action: pan-y;
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  background: var(--surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid #ffefbd40;
+  border-radius: 18px;
+  box-shadow: 0 14px 36px #101b2155;
+  animation: expand 0.16s ease-out;
+  transform-origin: top right;
+}
+.panel button {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  border-radius: 11px;
+}
+.panel .replay {
+  background: #ffdc8529;
+  color: var(--gold);
+}
+.panel kbd {
+  margin-left: auto;
+}
+.shortcuts {
+  display: grid;
+  gap: 6px;
+  border-block: 1px solid #ffffff26;
+  padding: 12px;
+  margin: 3px;
+  color: #eeeade;
+  font-size: 13px;
+}
+.shortcuts span {
+  display: flex;
+  align-items: center;
+}
+@keyframes expand {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .menu kbd,
+  .shortcuts {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+.quality {
+  display: grid;
+  gap: 7px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--gold);
+}
+.quality select {
+  appearance: auto;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #102826;
+  color: #fff9e8;
+  border: 1px solid #efd99868;
+  font: inherit;
+  width: 100%;
+  cursor: pointer;
+}
+.quality select:focus-visible {
+  outline: 2px solid var(--gold);
+}

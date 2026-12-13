@@ -1,3 +1,5 @@
+let graphics = "";
+export function graphicsStats(line: string) { graphics = line; }
 type Counters = { raw: number; encoded: number; buffered: number; replaced: number; received: number };
 let counters: Counters | undefined;
 const peers = new Set<RTCPeerConnection>();
@@ -73,6 +75,7 @@ export function monitorPerformance() {
         "Snapshot "+Math.round(raw/elapsed)+"→"+Math.round(encoded/elapsed)+" kB/s · RX "+Math.round(received/elapsed)+" kB/s",
         "Queue "+buffered+" B · skipped "+replaced+(heap ? " · heap "+Math.round(heap.usedJSHeapSize/1048576)+" MiB" : ""),
         "Long tasks "+Math.round(longTaskMs)+" ms"+network,
+        ...(graphics ? [graphics] : []),
       ].join("\n");
       start = now;
       frames.length = delay = longTaskMs = 0;

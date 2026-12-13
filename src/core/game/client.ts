@@ -55,4 +55,6 @@ export type GameClientModule<O = unknown> = {
   Game: ComponentType<GameViewProps<O>>;
   defaultRulesConfig?: unknown;
   rulesSchema?: RulesSchema;
+  RulesEditor?: ComponentType<{schema: RulesSchema; value: unknown; onChange: (value: unknown) => void; readOnly?: boolean; online: boolean; occupied?: number}>;
+  roomCapacity?: (value: unknown) => number;
 };

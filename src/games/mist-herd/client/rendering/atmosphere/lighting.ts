@@ -1,0 +1,56 @@
+import * as T from "three";
+import type { MapId } from "../../../logic/maps";
+import { seasons } from "../arena/seasons";
+export function lighting(gl: T.WebGLRenderer, scene: T.Scene, map: MapId) {
+  const sun = new T.DirectionalLight(),
+    light = new T.HemisphereLight(0xfff7e1, 0xd4b494, 1.64);
+  const fog = new T.Fog(seasons[map].sky, 12, 65);
+  scene.fog = fog;
+  scene.background = fog.color;
+  scene.add(sun, light, sun.target);
+  gl.toneMapping = T.NeutralToneMapping;
+  gl.shadowMap.enabled = true;
+  gl.shadowMap.autoUpdate = false;
+  sun.castShadow = true;
+  sun.shadow.normalBias = 0.029;
+  sun.shadow.bias = -0.00018;
+  Object.assign(sun.shadow.camera, {
+    left: -32,
+    right: 32,
+    top: 32,
+    bottom: -32,
+    near: 0.3,
+    far: 125,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  const nightSky = new T.Color(0x42365f),
+    nightLight = new T.Color(0x939aff),
+    nightSun = new T.Color(0x9eb6ff),
+    fire = new T.Color(0xffab62);
+  let last = -1;
+  return {
+    sun,
+    fog,
+    update(camera: T.Camera, t: number, night: number, indoor: number) {
+      const season = seasons[map];
+      fog.color.setHex(season.sky).lerp(nightSky, night);
+      fog.far = 65 - night * 28;
+      light.color.setHex(0xfff5dc).lerp(fire, indoor).lerp(nightLight, night);
+      light.intensity = T.MathUtils.lerp(1.57 - 0.33 * night, 0.6, indoor);
+      sun.color.setHex(season.sun).lerp(nightSun, night);
+      sun.intensity =
+        (1 - indoor) * (map === "glow" ? 1.16 : 2.42 - 1.61 * night);
+      gl.toneMappingExposure =
+        (map === "glow" ? 1.16 : map === "snow" ? 0.94 : 1.06) + night * 0.14;
+      if (indoor < 1 && t - last >= 1 / 30 - 0.001) {
+        const grid = 64 / sun.shadow.mapSize.width;
+        const x = Math.round(camera.position.x / grid) * grid,
+          z = Math.round(camera.position.z / grid) * grid;
+        sun.target.position.set(x, 0, z);
+        sun.position.set(x - 28, 48, z - 18);
+        gl.shadowMap.needsUpdate = true;
+        last = t;
+      }
+    },
+  };
+}

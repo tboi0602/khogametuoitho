@@ -1,0 +1,64 @@
+import { contactLight } from "./contact-light";
+import { gasTrails } from "./gas";
+import * as T from "three";
+import type { View } from "../../../logic/rules";
+import { shapes } from "../shapes";
+import { embeddedArrows } from "./embedded-arrows";
+export function forestEffects(land: T.Object3D, walls: T.Mesh, panel: T.Mesh) {
+  const root = new T.Group(),
+    b = shapes();
+  b.rod(0xffc662, [0, 0, 0], [0, 0, 1.18], 0.029);
+  b.rod(0xbaffff, [0, 0, 0.13], [0, 0, -0.18], 0.1, 0.004);
+  for (const s of [-1, 1])
+    b.gem(0xfa3846, s * 0.062, 0, 1.07, 0.15, 0.052, 0.32, 0, 0.25 * s);
+  const arrow = b.mesh();
+  arrow.material.emissive.setHex(0xc87025);
+  const sparks = contactLight(root);
+  const marks = embeddedArrows(arrow, root, land, walls, panel);
+  const trail = new T.Mesh(
+    new T.ConeGeometry(0.061, 2.3, 6),
+    new T.MeshBasicMaterial({
+      color: 0xffdc79,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      opacity: 0.35,
+      depthWrite: false,
+    }),
+  );
+  trail.material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying float tailFade;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n tailFade=clamp(.5-position.y/2.3,0.,1.);",
+      );
+    shader.fragmentShader =
+      "varying float tailFade;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        "diffuseColor.a*=tailFade;\n#include <opaque_fragment>",
+      );
+  };
+  trail.rotation.x = Math.PI / 2;
+  trail.position.z = 1.72;
+  arrow.add(trail);
+  const arrows = Array.from({ length: 9 }, () => arrow.clone());
+  root.add(...arrows);
+  return {
+    gas: gasTrails(root),
+    root,
+    update(v: View, t: number) {
+      sparks(v, t);
+      marks(v.marks);
+      arrows.forEach((arrow, i) => {
+        const f = v.flights[i];
+        arrow.visible = !!f;
+        if (!f) return;
+        const offset = Math.max(0, 1 - f.age * 3);
+        arrow.rotation.set(f.pitch, -f.yaw, 0, "YXZ");
+        arrow.position.set(f.x, f.y - 0.13 * offset, f.z);
+        arrow.translateX(-0.2 * offset);
+      });
+    },
+  };
+}

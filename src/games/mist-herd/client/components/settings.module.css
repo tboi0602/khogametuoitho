@@ -1,0 +1,103 @@
+.settings {
+  margin: 12px 0 18px;
+  border: 1px solid #ffffff36;
+  border-radius: 14px;
+  background: #121729;
+  color: #fff9ea;
+  font-size: 14px;
+}
+.settings summary {
+  cursor: pointer;
+  padding: 14px;
+  font-weight: 800;
+}
+.settings summary span {
+  float: right;
+  color: #f1cf70;
+  font-size: 12px;
+}
+.settings fieldset {
+  padding: 0 14px 14px;
+  border: none;
+  min-width: 0;
+}
+.settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 600;
+}
+.settings p {
+  font-size: 13px;
+  color: #cdd2e0;
+  line-height: 1.5;
+  margin: 9px 0;
+}
+.settings table {
+  width: 100%;
+  text-align: center;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.settings td,
+.settings th {
+  padding: 4px 0;
+  border-bottom: 1px solid #ffffff14;
+  text-align: center;
+}
+.settings th {
+  color: #eed590;
+  font-size: 13px;
+}
+.settings tr[data-active="true"] {
+  background: #224440;
+  color: #ceffd9;
+}
+.settings input,
+.settings select {
+  color: inherit;
+  border-radius: 8px;
+  background: #242944;
+  border: 1px solid #ffffff38;
+  padding: 6px 5px;
+  font: inherit;
+  text-align: center;
+  height: auto;
+  min-height: 32px;
+}
+.settings input {
+  width: 64px;
+  max-width: 100%;
+}
+.settings select {
+  width: 112px;
+}
+.settings input:focus,
+.settings select:focus {
+  outline: 2px solid #ffd36c;
+}
+.settings h3 {
+  margin: 18px 0 12px;
+  font-size: 16px;
+}
+.times {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 18px;
+  margin-bottom: 10px;
+}
+@media (max-width: 540px) {
+  .times {
+    grid-template-columns: 1fr;
+  }
+  .settings summary span {
+    display: none;
+  }
+  .settings fieldset {
+    padding: 0 7px 9px;
+  }
+  .settings th {
+    font-size: 11px;
+  }
+}

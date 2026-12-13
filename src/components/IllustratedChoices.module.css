@@ -1,0 +1,81 @@
+.picker {
+  min-width: 0;
+  margin: 16px 0;
+  padding: 0;
+  border: 0;
+}
+.picker legend {
+  font-weight: 800;
+  font-size: 0.9rem;
+  margin-bottom: 9px;
+}
+.picker > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+.picker button {
+  position: relative;
+  text-align: left;
+  isolation: isolate;
+  border-radius: 13px;
+  padding: 44px 11px 10px;
+  overflow: hidden;
+  color: #fffdf4;
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition:
+    transform 0.22s,
+    border-color 0.22s;
+  min-width: 0;
+  line-height: 1.24;
+}
+.picker button:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 20%, #0c201eba 72%, #091911f0);
+}
+.picker strong,
+.picker span {
+  display: block;
+}
+.picker strong {
+  font-size: 14px;
+}
+.picker span {
+  font-size: 11px;
+  opacity: 0.86;
+  margin-top: 4px;
+}
+.picker button[aria-pressed="true"] {
+  border-color: #dcfa79;
+}
+.picker button[aria-pressed="true"]:after {
+  content: "✓";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  background: #dcfa79;
+  color: #1b301c;
+  border-radius: 50%;
+  width: 21px;
+  line-height: 21px;
+  text-align: center;
+  font-weight: 900;
+}
+.picker button:enabled:hover {
+  transform: translateY(-2px);
+}
+.picker button:focus-visible {
+  outline: 3px solid #edb573;
+}
+.picker button:disabled {
+  cursor: default;
+}
+.picker button:disabled[aria-pressed="false"] {
+  opacity: 0.55;
+}

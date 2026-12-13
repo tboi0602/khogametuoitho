@@ -31,6 +31,35 @@ Chạy `npm run dev -- --hostname 127.0.0.1 --port 3012` và mở [Tank Maze v�
 
 Khi so sánh các bản, giữ nguyên máy, trình duyệt, cấu hình mạng và loại build. Đo lượt đầu bằng profile sạch và đo lượt quay lại trên cùng profile. Ghi riêng thời điểm mở trang, thời điểm sảnh dùng được và thời điểm bắt đầu điều khiển. Cộng encodedBodySize trong từng frame, kiểm tra số mục Resource Timing trước khi kết luận. Chế độ xuất tĩnh cần phục vụ qua HTTP.
 
+## Hươu Giữa Sương
+
+Mở [trận thử với bảng đo](http://127.0.0.1:3012/play/?game=mist-herd&mode=local&perf=1). Nhấn Ctrl, chọn **Chất lượng đồ họa**. Tự động ưu tiên mức Thấp cho thiết bị cảm ứng hoặc ít tài nguyên. Khi khung hình chậm kéo dài, game giảm độ phân giải trước khi hạ mức, rồi phục hồi chậm hơn. Chọn thủ công sẽ giữ nguyên mức. Bảng ghi mức đang dùng, hệ số phân giải, DPR thực, số đối tượng hình học, texture và chương trình shader. Mỗi nửa giây lấy đỉnh số lệnh vẽ và tam giác, gồm cả lượt bóng, cảnh chính, tay và hậu kỳ.
+
+| Mức | DPR tối đa | Bóng | Cỏ tới | Cây chi tiết tới | Hiệu ứng |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Thấp | 1 | 1024² | 21 m | 18 m | Bóng đơn giản |
+| Vừa | 1,25 | 2048² | 30 m | 28 m | PCF và sương thấp |
+| Cao | 1,5 | 2048² | 39 m | 35 m | Thêm tia sáng và một lượt hậu kỳ |
+
+### Đo hình học và CPU
+
+Chạy `node --expose-gc scripts/profile-mist-herd.mjs` với Node 24 từ thư mục gốc. Camera ở (0, 1.53, 10), FOV 65°, khung 16:9, xoay 16 hướng cách nhau 22,5°. Bảng dưới tính số tam giác cây, cỏ, đá và thảm thực vật trước lượt bóng. Cột cũ cộng hai mesh land và grass luôn được gửi toàn bộ. Cột mới lấy đỉnh sau lọc theo camera, gồm cả quả. Không gồm nhà, mặt đất, nhân vật hay hậu kỳ.
+
+| Bản đồ | Cũ | Thấp | Vừa | Cao | Số lượt vẽ thực vật tối đa |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sồi | 478.004 | 70.298 | 125.460 | 167.858 | 21 |
+| Tuyết | 186.772 | 42.006 | 74.097 | 96.328 | 15 |
+| Anh đào | 481.220 | 77.339 | 132.531 | 176.064 | 19 |
+| Đom đóm | 349.912 | 72.436 | 128.933 | 176.472 | 21 |
+
+Địa hình, đường, cầu và nước giảm từ 116.823 còn 46.781 tam giác. Mô hình hươu giảm từ 6.560 còn 2.040 tam giác, giữ 12 phần chuyển động. Tệp JavaScript chứa trò chơi trong bản build tĩnh tăng từ 167.668 lên 176.898 byte gzip, đo bằng Node zlib với thiết lập mặc định. Không thêm ảnh hoặc texture tải qua mạng.
+
+Trong lần chạy Node 24 trên Windows, 54.000 bước mô phỏng cập nhật cảnh Anh đào với 109 hươu, đổi mức mỗi 30 giây mô phỏng, cho P95/P99 CPU khoảng 0,71/1,19 ms. Phạm vi chỉ gồm cập nhật camera, thực vật, địa hình và tư thế hươu. Giữ 36 geometry và 36 material, heap sau thu gom 36,75–36,88 MiB. Khi dựng và giải phóng 20 cảnh lần lượt trên bốn bản đồ, heap sau mỗi bốn cảnh lần lượt 27,09 / 27,17 / 27,20 / 27,23 / 27,23 MiB.
+
+### Phần cần đo trên thiết bị
+
+Đoạn chạy Node không tạo WebGL, không tính mô phỏng luật, thời gian GPU, FPS hoặc bộ nhớ GPU. Chưa có số đo phần cứng cho điện thoại, iGPU và GPU rời. Với mỗi thiết bị, chụp cùng vị trí ban ngày và đêm ở bốn bản đồ, ghi FPS, P95/P99 và đỉnh lượt vẽ ở mỗi mức. Kiểm tra thay đổi DPR, xoay màn hình, tab nền, 15 phút chơi thật, 20 lần vào lại và phòng online hai người. Mục tiêu là 30 FPS mức Thấp và 60 FPS mức Vừa trên máy phù hợp.
+
 ## Tài nguyên
 
 - Chạy `node scripts/encode-game-assets.mjs` khi thay PNG gốc của bìa hoặc Tank Maze. Script dùng Sharp từ bộ phụ thuộc của Next và tạo bìa 640/1280 px, sprite tối đa 320 px, pickup tối đa 128 px. Giữ PNG gốc để tái tạo. Các thân xe và tháp cơ bản có sẵn khi vào trận, tháp khác tải theo nhu cầu.
