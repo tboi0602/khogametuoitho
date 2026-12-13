@@ -36,5 +36,17 @@ export default async function GamePage({ params }: { params: Promise<{ gameId: s
 
   const Detail = gameDetails[game.id];
   if (!Detail) notFound();
-  return <Detail />;
+  const roomEntry = game.online === false ? null : (
+    <form className="detail-join" action="/play/" method="get">
+      <input type="hidden" name="game" value={game.id} />
+      <input type="hidden" name="mode" value="join" />
+      <label htmlFor="room-id">ID phòng</label>
+      <div>
+        <input id="room-id" name="room" type="text" inputMode="numeric" pattern="[0-9]{4}"
+          maxLength={4} autoComplete="off" required placeholder="4 số, ví dụ 0427" />
+        <button className="button primary" type="submit">Vào phòng</button>
+      </div>
+    </form>
+  );
+  return <Detail roomEntry={roomEntry} />;
 }

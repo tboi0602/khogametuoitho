@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
-export default function ChaosWorldDetail() {
+export default function ChaosWorldDetail({ roomEntry }: { roomEntry: React.ReactNode }) {
   return (
     <main className="detail-page">
       <header className="compact-header">
@@ -12,10 +12,10 @@ export default function ChaosWorldDetail() {
         <div className="detail-copy">
           <h1>STICKMAN: CHAOS WORLD</h1>
           <p>Hất đối thủ khỏi Công trường, kéo người bằng móc xích hoặc mở cổng ngay giữa cuộc ẩu đả.</p>
+          {roomEntry}
           <div className="button-row">
             <Link className="button primary" href="/play/?game=chaos-world&mode=local">Chơi đơn</Link>
             <Link className="button secondary" href="/play/?game=chaos-world&mode=create">Tạo phòng</Link>
-            <Link className="button secondary" href="/play/?game=chaos-world&mode=join">Vào phòng bằng mã</Link>
           </div>
         </div>
         <div className="detail-art">

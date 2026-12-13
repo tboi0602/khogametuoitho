@@ -18,6 +18,25 @@ describe("online interpolation", () => {
     expect(b.tanks[0].x).toBe(120);
     expect(buffer.sample(500)?.tanks[0].x).toBe(120);
   });
+  it("predicts only the guest movement, caps the horizon and corrects on authority", () => {
+    const buffer = createSnapshotInterpolator();
+    const a = view();
+    const input = {seq: 1, forward: true, backward: false, turnLeft: false, turnRight: false, fire: false};
+    Object.assign(a.tanks[0], {x: 40, y: 40, angle: 0});
+    buffer.push(a, 0);
+    buffer.push(structuredClone(a), 50);
+    const sample = (now: number) => buffer.sample(now, "p0", input, { moveSpeed: 100 })!;
+    expect(sample(75).tanks[0].x).toBeCloseTo(42.5);
+    expect(sample(500).tanks[0].x).toBeCloseTo(48);
+    expect(sample(500).tanks[1]).toEqual(a.tanks[1]);
+    expect(a.tanks[0].x).toBe(40);
+    const b = structuredClone(a);
+    b.tanks[0].x = 30;
+    buffer.push(b, 510);
+    expect(sample(520).tanks[0].x).toBeCloseTo(31);
+    b.tanks[0].alive = false;
+    expect(sample(540).tanks[0].x).toBe(30);
+  });
   it("snaps teleports, deaths and new rounds instead of animating through walls", () => {
     const buffer = createSnapshotInterpolator();
     const a = view(), b = structuredClone(a);

@@ -452,3 +452,28 @@ kbd { min-width: 34px; height: 34px; padding: 0 9px; display: inline-grid; place
 /* Preserve original key-art proportions on the detail pages. */
 .game-detail-hero .detail-art { min-height: 0; height: auto; display: block; }
 .game-detail-hero .detail-art img { position: static !important; display: block; width: 100% !important; height: auto !important; max-height: none; object-fit: contain !important; }
+
+.snapshot-warning {
+  position: fixed;
+  z-index: 100;
+  inset: 16% auto auto 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  padding: .5rem .9rem;
+  background: var(--surface);
+  color: var(--ink);
+  pointer-events: none;
+}
+
+.detail-join { margin: 20px 0; max-width: 400px; text-align: left; }
+.detail-join label { display: block; font-weight: 700; margin-bottom: 6px; }
+.detail-join > div { display: flex; gap: 8px; flex-wrap: wrap; }
+.detail-join input { min-width: 0; flex: 1 1 130px; font: inherit; font-size: 16px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: white; color: var(--ink); }
+.detail-join .button { width: auto; white-space: nowrap; }
+.network-ping { position: fixed; z-index: 9999; right: max(8px, env(safe-area-inset-right)); bottom: max(6px, env(safe-area-inset-bottom)); padding: 3px 8px; border-radius: 8px; pointer-events: none; background: #101821e6; color: #fff; font-size: 12px; line-height: 1.5; }
+.network-ping[data-quality="good"] b { color: #89f7bc; }
+.network-ping[data-quality="fair"] b { color: #ffdc85; }
+.network-ping[data-quality="poor"] b { color: #ff9696; }

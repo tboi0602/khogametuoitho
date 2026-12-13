@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight, Crosshair, Keyboard, ShareNetwork } from "@phosphor-icons/react/dist/ssr";
 
 // Server-rendered landing content for /games/tank-maze/.
-export default function TankMazeDetail() {
+export default function TankMazeDetail({ roomEntry }: { roomEntry: React.ReactNode }) {
   return (
     <main className="detail-page">
       <header className="compact-header">
@@ -15,13 +15,14 @@ export default function TankMazeDetail() {
           <p className="kicker">Đối kháng realtime cho 2–10 người</p>
           <h1>Đạn nảy tường.<br />Bạn nảy số.</h1>
           <p>Lái xe tăng qua mê cung, tính góc phản xạ và đạt 5 điểm trước đối thủ.</p>
+          {roomEntry}
           <div className="button-row">
             <Link className="button primary" href="/play/?game=tank-maze&mode=create">Tạo phòng <ArrowRight size={19} /></Link>
             <Link className="button secondary" href="/play/?game=tank-maze&mode=local">Chơi local</Link>
           </div>
         </div>
         <div className="detail-art reveal delay-1">
-          <Image src="/games/tank-maze/key-art.png" alt="Xe tăng bắn đạn nảy tường trong mê cung" fill priority sizes="(max-width: 767px) 100vw, 50vw" />
+          <Image src="/games/tank-maze/cover-1280.webp" alt="Xe tăng bắn đạn nảy tường trong mê cung" fill priority sizes="(max-width: 767px) 100vw, 50vw" />
         </div>
       </section>
 

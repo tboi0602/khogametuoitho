@@ -16,6 +16,34 @@ class FakeConnection extends EventEmitter {
 afterEach(() => vi.useRealTimers());
 
 describe("PeerJS connection lifecycle", () => {
+  it("keeps only the latest replaceable state under backpressure without delaying actions", () => {
+    vi.useFakeTimers();
+    const wire = Object.assign(new FakeConnection(), {
+      open: true, metadata: { snapshotDeflate: 1 }, dataChannel: { bufferedAmount: 90000 },
+    });
+    const transport = new PeerTransport(wire as unknown as DataConnection, new FakePeer() as unknown as Peer);
+    const receive = vi.fn();
+    transport.subscribe(receive);
+    const send = (seq: number) => transport.send({
+      type: "GAME_STATE", replaceable: true, payload: { seq, view: "test".repeat(800) },
+    });
+    send(1);
+    send(2);
+    transport.send({ type: "GAME_ACTION", payload: 1 });
+    expect(wire.send).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(new TextDecoder().decode(wire.send.mock.calls[0][0] as ArrayBuffer)).type).toBe("GAME_ACTION");
+    wire.dataChannel.bufferedAmount = 0;
+    vi.advanceTimersByTime(25);
+    const bytes = wire.send.mock.calls[1][0] as ArrayBuffer;
+    expect(bytes.byteLength).toBeLessThan(1024);
+    wire.emit("data", bytes);
+    expect(receive.mock.calls[0][0].payload.seq).toBe(2);
+    wire.dataChannel.bufferedAmount = 90000;
+    send(3);
+    transport.close();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("bounds signaling waits and destroys a peer that never opens", async () => {
     vi.useFakeTimers();
     const peer = new FakePeer();

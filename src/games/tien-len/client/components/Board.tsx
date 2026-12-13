@@ -9,9 +9,16 @@ function TurnClock({ remainingMs, receivedAt }: { remainingMs: number; receivedA
   const getTime = () => Math.max(0, Math.ceil((remainingMs - (performance.now() - receivedAt)) / 1000));
   const [time, setTime] = useState(getTime);
   useEffect(() => {
-    const update = () => setTime(Math.max(0, Math.ceil((remainingMs - (performance.now() - receivedAt)) / 1000)));
-    const timer = window.setInterval(update, 150);
-    return () => clearInterval(timer);
+    let timer: number | undefined;
+    const update = () => {
+      const ms = Math.max(0, receivedAt + remainingMs - performance.now());
+      const seconds = Math.ceil(ms / 1000);
+      setTime(seconds);
+      if (seconds) timer = window.setTimeout(update, Math.ceil(ms - (seconds - 1) * 1000));
+    };
+    const left = Math.max(0, remainingMs + receivedAt - performance.now());
+    timer = window.setTimeout(update, Math.ceil(left % 1000 || (left > 0 ? 1000 : 0)));
+    return () => window.clearTimeout(timer);
   }, [remainingMs, receivedAt]);
   return <time className={styles.clock} data-urgent={time <= 5} aria-label={`Còn ${time} giây`}>{time}s</time>;
 }

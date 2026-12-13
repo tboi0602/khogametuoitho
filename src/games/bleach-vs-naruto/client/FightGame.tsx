@@ -25,6 +25,7 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
         peerReady = true;
         if (loaded && !started) {
           started = true;
+          clearInterval(retry);
           send(["READY"]);
           post(["START"]);
           setStatus(host ? "Bạn là P1. Chọn đấu sĩ, trợ thủ và bản đồ." : "Bạn là P2. Chọn đấu sĩ và trợ thủ. P1 chọn bản đồ.");
@@ -59,12 +60,13 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
       send(packet);
     }
     window.addEventListener("message", fromGame);
-    const poll = setInterval(() => {
-      if (runtime.state) for (const packet of runtime.state.incoming.splice(0)) receive(packet);
-    }, 10);
     const retry = setInterval(() => { if (loaded && !started) send(["READY"]); }, 750);
+    if (runtime.state) {
+      runtime.state.receive = receive;
+      for (const packet of runtime.state.incoming.splice(0)) receive(packet);
+    }
     return () => {
-      clearInterval(poll);
+      if (runtime.state) delete runtime.state.receive;
       clearInterval(retry);
       window.removeEventListener("message", fromGame);
       runtime.dispose();

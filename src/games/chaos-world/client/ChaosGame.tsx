@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
+import { createRenderQuality } from "@/core/game/render-quality";
 import { createGameRuntime } from "@/core/game/runtime";
 import { height, viewHeight, viewWidth, weaponNames, width } from "../logic/arena";
 import { getArena } from "../logic/arenas";
@@ -30,6 +31,7 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
   const controller = useRef<ReturnType<typeof connectInput> | null>(null);
   const nextRound = useRef(onNextRound);
   const [world, setWorld] = useState<World | null>(null);
+  const [stale, setStale] = useState(false);
   const [help, setHelp] = useState(false);
   useEffect(() => { nextRound.current = onNextRound; }, [onNextRound]);
 
@@ -56,7 +58,7 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
       return randomState / 4294967296;
     };
     const runtime = createGameRuntime({
-      mode, players, playerId, sessionId, matchId, transport, rules, settings, random,
+      replaceable: true, publicView: true, onStale: setStale, mode, players, playerId, sessionId, matchId, transport, rules, settings, random,
       onView(view) {
         latest = view;
         audio.update(view.flashes);
@@ -68,9 +70,22 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
         }
       },
     });
+    let lastSent: ReturnType<typeof input.read> | undefined;
+    let sentAt = -Infinity;
     dispatch = () => {
       const mine = latest?.fighters.find(fighter => fighter.player.id === playerId);
-      runtime.dispatch(input.read(mine?.x ?? width / 2, mine?.y ?? height / 2));
+      const next = input.read(mine?.x ?? width / 2, mine?.y ?? height / 2);
+      if (mode === "guest") {
+        const now = performance.now();
+        // Keep held controls fresh well inside the 650 ms authority timeout.
+        if (lastSent && now - sentAt < 200 && lastSent.move === next.move && lastSent.aimX === next.aimX &&
+            lastSent.aimY === next.aimY && lastSent.jump === next.jump && lastSent.brace === next.brace &&
+            lastSent.attack === next.attack && lastSent.special === next.special &&
+            lastSent.use === next.use && lastSent.toss === next.toss) return;
+        lastSent = next;
+        sentAt = now;
+      }
+      runtime.dispatch(next);
     };
     const bridge = window as Window & { __OHMYGAME_PLAYTEST__?: { snapshot(): unknown; step?(ms: number): void } };
     const playtest = process.env.NODE_ENV !== "production";
@@ -118,18 +133,22 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
     const tick = () => {
       if (manual) return;
       const now = performance.now();
+      if (mode === "guest") {
+        dispatch();
+        return;
+      }
       const elapsed = Math.min((now - last) / 1000, 0.08);
       lag += elapsed;
       last = now;
       if (now >= inputAt) {
-        inputAt = now + (mode === "guest" ? 33 : 16);
+        inputAt = now + 16;
         dispatch();
       }
       while (lag >= 1 / 60) {
         runtime.step(1 / 60, now);
         lag -= 1 / 60;
       }
-      if (mode !== "guest" && now >= publishAt) {
+      if (now >= publishAt) {
         publishAt = now + (mode === "host" ? 50 : 60);
         runtime.publish();
       }
@@ -147,12 +166,21 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
         advanceRound();
       } }),
     };
+    const quality = createRenderQuality();
+    let scale = 0;
     let lastPaint = last;
     const paint = (now: number) => {
       const scene = runtime.state ?? latest;
       const elapsed = Math.min((now - lastPaint) / 1000, 0.08);
       lastPaint = now;
       if (scene) {
+        const target = quality(now);
+        if (target !== scale) {
+          scale = target;
+          surface.width = Math.round(viewWidth * scale);
+          surface.height = Math.round(viewHeight * scale);
+          surface.getContext("2d")?.setTransform(surface.width / viewWidth, 0, 0, surface.height / viewHeight, 0, 0);
+        }
         const view = mode === "guest" ? smoothView(scene, elapsed) : scene;
         moveCamera(camera, view, playerId, elapsed);
         surface.style.backgroundPosition = `${50 + (camera.x / width - 0.5) * 44}% center`;
@@ -160,7 +188,7 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
       }
       frame = requestAnimationFrame(paint);
     };
-    const timer = window.setInterval(tick, 1000 / 60);
+    const timer = window.setInterval(tick, mode === "guest" ? 33 : 1000 / 60);
     frame = requestAnimationFrame(paint);
     return () => {
       window.clearInterval(timer);
@@ -188,6 +216,7 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
   const countdown = Math.ceil(world?.rematchIn ?? 0);
 
   return <section className={styles.shell} aria-label="STICKMAN: CHAOS WORLD">
+    {stale && <div className="snapshot-warning" role="status">Đang chờ dữ liệu từ chủ phòng…</div>}
     <header className={styles.header}>
       <div className={styles.title}><b>STICKMAN<span> / </span>CHAOS WORLD</b>
         <small>{world ? getArena(world.arenaId).name.toLocaleUpperCase("vi") : "ĐẤU TRƯỜNG"}</small>

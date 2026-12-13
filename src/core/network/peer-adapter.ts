@@ -2,6 +2,8 @@
 
 import type { DataConnection, Peer } from "peerjs";
 import type { Transport, TransportStatus } from "./transport";
+import { recordSnapshot, recordIncoming, trackConnection } from "../game/performance-monitor";
+import { compressSnapshot, readPacket } from "./snapshot-codec";
 import { loadRtcConfiguration } from "./ice-config";
 
 export type PeerHost = {
@@ -10,14 +12,21 @@ export type PeerHost = {
   close(): void;
 };
 
+// Each publish creates a fresh envelope. Only reuse bytes during its synchronous fan-out.
+const encodedStates = new WeakMap<object, { raw: Uint8Array<ArrayBuffer>; compressed?: Uint8Array<ArrayBuffer> }>();
+
 export class PeerTransport implements Transport {
   status: TransportStatus;
   private messageListeners = new Set<(message: unknown) => void>();
   private statusListeners = new Set<(status: TransportStatus) => void>();
+  private pending?: ArrayBuffer;
+  private retry?: ReturnType<typeof setTimeout>;
+  private untrack: () => void;
   private encoder = new TextEncoder();
   private decoder = new TextDecoder();
 
   constructor(private connection: DataConnection, private peer: Peer) {
+    this.untrack = trackConnection(connection.peerConnection);
     this.status = connection.open ? "connected" : "connecting";
     connection.on("open", () => this.setStatus("connected"));
     connection.on("data", (data) => {
@@ -25,7 +34,8 @@ export class PeerTransport implements Transport {
       // PeerJS returns Uint8Array after reassembling a chunked binary message.
       if (data instanceof ArrayBuffer || data instanceof Uint8Array) {
         try {
-          message = JSON.parse(this.decoder.decode(data));
+          recordIncoming(data.byteLength);
+          message = JSON.parse(this.decoder.decode(readPacket(data)));
         } catch {
           console.warn("[P2P] Invalid JSON payload", { bytes: data.byteLength });
           return;
@@ -51,9 +61,29 @@ export class PeerTransport implements Transport {
   };
 
   private setStatus(status: TransportStatus) {
+    if (status !== "connected") { this.clearPending(); this.untrack(); }
     this.status = status;
     this.statusListeners.forEach((listener) => listener(status));
   }
+
+  private clearPending() {
+    clearTimeout(this.retry);
+    this.retry = undefined;
+    this.pending = undefined;
+  }
+
+  private flush = () => {
+    this.retry = undefined;
+    if (!this.pending || !this.connection.open) return this.clearPending();
+    if (this.connection.dataChannel?.bufferedAmount > 65536 || ("bufferSize" in this.connection && Number(this.connection.bufferSize) > 0)) {
+      this.retry = setTimeout(this.flush, 25);
+      return;
+    }
+    const packet = this.pending;
+    this.pending = undefined;
+    try { this.connection.send(packet); }
+    catch (error) { console.warn("[P2P] Snapshot send failed", error); }
+  };
 
   send(message: unknown) {
     if (this.status !== "connected" || !this.connection.open) return;
@@ -62,7 +92,28 @@ export class PeerTransport implements Transport {
     try {
       if (this.connection.serialization === "binary") {
         // Keep JSON semantics and Unicode while PeerJS splits the binary payload.
-        bytes = this.encoder.encode(JSON.stringify(message)).buffer;
+        const reusable = isSnapshot && "replaceable" in message && message.replaceable === true;
+        let packet = reusable ? encodedStates.get(message) : undefined;
+        if (!packet) {
+          packet = { raw: this.encoder.encode(JSON.stringify(message)) };
+          if (reusable) {
+            encodedStates.set(message, packet);
+            queueMicrotask(() => encodedStates.delete(message));
+          }
+        }
+        if (isSnapshot && this.connection.metadata?.snapshotDeflate === 1) {
+          packet.compressed ??= compressSnapshot(packet.raw);
+          bytes = packet.compressed.buffer;
+        } else bytes = packet.raw.buffer;
+        if (isSnapshot) recordSnapshot(packet.raw.length, bytes.byteLength, this.connection.dataChannel?.bufferedAmount ?? 0, !!this.pending);
+      }
+      if (isSnapshot) {
+        if (bytes && "replaceable" in message && message.replaceable === true) {
+          this.pending = bytes;
+          if (this.retry === undefined) this.flush();
+          return;
+        }
+        this.clearPending();
       }
       this.connection.send(bytes ?? message);
     } catch (error) {
@@ -135,7 +186,7 @@ export async function connectToPeer(id: string, signal?: AbortSignal): Promise<{
   const { default: Peer } = await import("peerjs");
   const peer = new Peer({ debug: 1, config });
   await waitForPeer(peer, signal);
-  const connection = peer.connect(id, { reliable: true, serialization: "binary" });
+  const connection = peer.connect(id, { reliable: true, serialization: "binary", metadata: { snapshotDeflate: 1 } });
   const transport = new PeerTransport(connection, peer);
   return { peer, transport };
 }

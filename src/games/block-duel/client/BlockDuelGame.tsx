@@ -32,8 +32,10 @@ export default function BlockDuelGame({options,seed,players,playerId,sessionId,m
   useEffect(()=>{
     let current:State;
     let saved=false;
+    let publishedStatus:State["status"]|undefined;
     const runtime=createGameRuntime({rules:blockRules,mode:"local",players,playerId,sessionId,matchId,settings:{mode:options.mode,seed,drill:options.drill},random:()=>0,onView:(state)=>{
       current=state;
+      publishedStatus=state.status;
       if(canvas.current) drawBoard(canvas.current,state);
       if(state.status==="won" && !saved) {
         saved=true;
@@ -55,8 +57,8 @@ export default function BlockDuelGame({options,seed,players,playerId,sessionId,m
       accumulator+=Math.min((now-last)/1000,.1);last=now;
       controls.update(now);
       while(accumulator>=1/60) {runtime.step(1/60,now);accumulator-=1/60;}
-      if(canvas.current && current) drawBoard(canvas.current,current);
-      if(now-lastPublish>=50) {runtime.publish();lastPublish=now;}
+      if(publishedStatus!==current.status || (current.status==="playing" && now-lastPublish>=50)) {runtime.publish();lastPublish=now;}
+      else if(canvas.current && current.status==="playing") drawBoard(canvas.current,current);
       raf=requestAnimationFrame(frame);
     };
     raf=requestAnimationFrame(frame);
