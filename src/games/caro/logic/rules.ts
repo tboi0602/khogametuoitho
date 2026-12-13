@@ -25,18 +25,34 @@ function lineCells(state: CaroState, x: number, y: number, dx: number, dy: numbe
   return cells;
 }
 
+export function starterIndex(round: number) {
+  return (round - 1) % 2;
+}
+
+function finishRound(state: CaroState, winnerId: string, surrenderedBy: string | null = null) {
+  state.phase = "finished";
+  state.winnerId = winnerId;
+  state.surrenderedBy = surrenderedBy;
+  state.scores[winnerId] = (state.scores[winnerId] ?? 0) + 1;
+}
+
 export const caroRules: GameRules<CaroState, CaroAction, CaroView, CaroOptions> = {
   mode: "turn-based",
   create({ matchId, players, settings }) {
     const selected = players.slice(0, 2);
     const scores: Record<string, number> = {};
     selected.forEach((player) => { scores[player.id] = 0; });
-    return { matchId, players: selected, board: {}, currentPlayerId: selected[0]?.id ?? "", scores, phase: "playing", winnerId: null, winningLine: [], lastMove: null, moveCount: 0, round: 1, winLength: Math.max(3, Math.min(10, Math.floor(settings.winLength || 5))) };
+    return { matchId, players: selected, board: {}, currentPlayerId: selected[0]?.id ?? "", scores, phase: "playing", winnerId: null, surrenderedBy: null, winningLine: [], lastMove: null, moveCount: 0, round: 1, winLength: Math.max(3, Math.min(10, Math.floor(settings.winLength || 5))) };
   },
   parseAction(raw) {
     if (!raw || typeof raw !== "object") return null;
     const value = raw as Record<string, unknown>;
     if (value.type === "rematch") return { type: "rematch" };
+    if (value.type === "surrender") {
+      const round = value.round;
+      return typeof round === "number" && Number.isSafeInteger(round) && round > 0
+        ? { type: "surrender", round } : null;
+    }
     if (value.type !== "place" || !Number.isSafeInteger(value.x) || !Number.isSafeInteger(value.y)) return null;
     if (Math.abs(value.x as number) > 1_000_000 || Math.abs(value.y as number) > 1_000_000) return null;
     return { type: "place", x: value.x as number, y: value.y as number };
@@ -48,11 +64,19 @@ export const caroRules: GameRules<CaroState, CaroAction, CaroView, CaroOptions> 
       state.board = {};
       state.phase = "playing";
       state.winnerId = null;
+      state.surrenderedBy = null;
       state.winningLine = [];
       state.lastMove = null;
       state.moveCount = 0;
       state.round += 1;
-      state.currentPlayerId = state.players[0]?.id ?? playerId;
+      state.currentPlayerId = state.players[starterIndex(state.round)]?.id ?? playerId;
+      return true;
+    }
+    if (action.type === "surrender") {
+      if (state.phase !== "playing" || action.round !== state.round) return false;
+      const opponent = state.players.find(player => player.id !== playerId);
+      if (!opponent) return false;
+      finishRound(state, opponent.id, playerId);
       return true;
     }
     if (state.phase !== "playing" || playerId !== state.currentPlayerId) return false;
@@ -64,10 +88,8 @@ export const caroRules: GameRules<CaroState, CaroAction, CaroView, CaroOptions> 
     state.moveCount += 1;
     const winningDirection = DIRECTIONS.find(([dx, dy]) => lineLength(state, action.x, action.y, dx, dy, mark) >= state.winLength);
     if (winningDirection) {
-      state.phase = "finished";
-      state.winnerId = playerId;
+      finishRound(state, playerId);
       state.winningLine = lineCells(state, action.x, action.y, winningDirection[0], winningDirection[1], mark).slice(0, state.winLength).map(({ x, y }) => cellKey(x, y));
-      state.scores[playerId] = (state.scores[playerId] ?? 0) + 1;
     } else {
       state.currentPlayerId = state.players.find((player) => player.id !== playerId)?.id ?? playerId;
     }

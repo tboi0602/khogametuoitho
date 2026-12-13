@@ -16,6 +16,47 @@ describe("caro rules", () => {
     expect(state.lastMove).toBe("4,0");
     expect(caroRules.apply(state, "a", { type: "rematch" }, 0)).toBe(true);
     expect(state.lastMove).toBeNull();
+    expect(state.currentPlayerId).toBe("b");
+    expect(caroRules.apply(state, "a", place(0, 0), 0)).toBe(false);
+    expect(caroRules.apply(state, "b", place(0, 0), 0)).toBe(true);
+    expect(state.board["0,0"]).toBe("o");
+  });
+  it("alternates the opener regardless of winner, turn or rematch requester", () => {
+    const state = create();
+    for (const [round, starter] of [[1, "a"], [2, "b"], [3, "a"], [4, "b"]] as const) {
+      expect(state.currentPlayerId).toBe(starter);
+      expect(caroRules.apply(state, "b", { type: "surrender", round }, 0)).toBe(true);
+      expect(state.scores).toEqual({ a: round, b: 0 });
+      expect(caroRules.apply(state, "b", { type: "rematch" }, 0)).toBe(true);
+      expect(state.surrenderedBy).toBeNull();
+      expect(state.winnerId).toBeNull();
+    }
+  });
+  it("keeps the board and awards a single point for surrender, even out of turn", () => {
+    const state = create();
+    caroRules.apply(state, "a", place(1, 2), 0);
+    const action = { type: "surrender", round: 1 } as const;
+    expect(caroRules.parseAction({ ...action, playerId: "b" })).toEqual(action);
+    expect(caroRules.apply(state, "outsider", action, 0)).toBe(false);
+    expect(caroRules.apply(state, "a", action, 0)).toBe(true);
+    expect(caroRules.getPlayerView(state, "b")).toMatchObject({
+      phase: "finished", winnerId: "b", surrenderedBy: "a", scores: { a: 0, b: 1 },
+      marks: { "1,2": "x" }, lastMove: "1,2", moveCount: 1, winningLine: [],
+    });
+    expect(caroRules.getResult(state)?.standings[1].rank).toBe(1);
+    expect(caroRules.apply(state, "a", action, 0)).toBe(false);
+    expect(caroRules.apply(state, "b", action, 0)).toBe(false);
+    expect(caroRules.apply(state, "b", place(0, 1), 0)).toBe(false);
+    expect(caroRules.apply(state, "a", { type: "rematch" }, 0)).toBe(true);
+    expect(caroRules.apply(state, "a", action, 0)).toBe(false);
+    expect(state.scores.b).toBe(1);
+    expect(state.board).toEqual({});
+    expect(state.phase).toBe("playing");
+  });
+  it("rejects invalid surrender rounds", () => {
+    for (const round of [undefined, "1", 0, -1, 1.5, Infinity]) {
+      expect(caroRules.parseAction({ type: "surrender", round })).toBeNull();
+    }
   });
   it("rejects occupied cells and out-of-turn actions", () => {
     const state = create();

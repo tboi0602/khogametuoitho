@@ -10,6 +10,6 @@ export default function CaroDetail({ roomEntry }: { roomEntry: React.ReactNode }
           <div className="button-row"><Link className="button primary" href="/play/?game=caro&mode=create">Tạo phòng <ArrowRight size={19}/></Link><Link className="button secondary" href="/play/?game=caro&mode=local">Chơi local</Link></div></div>
       <div className="detail-art reveal delay-1"><Image src="/games/caro/cover-1280.webp" alt="Avatar Caro" fill priority sizes="(max-width: 767px) 100vw, 50vw"/></div>
     </section>
-    <section className="game-instructions"><h2>Cách chơi</h2><p>Mỗi lượt đặt một quân vào ô trống. Ai tạo được năm quân liên tiếp theo hàng ngang, dọc hoặc chéo sẽ thắng. Giữ Space rồi kéo để di chuyển bàn cờ vô hạn.</p></section>
+    <section className="game-instructions"><h2>Cách chơi</h2><p>Mỗi lượt đặt một quân vào ô trống. Ai tạo được năm quân liên tiếp theo hàng ngang, dọc hoặc chéo sẽ thắng. Hai người luân phiên đi trước sau mỗi ván và giữ nguyên quân X, O. Nếu một người đầu hàng, đối thủ được cộng một điểm. Giữ Space rồi kéo để di chuyển bàn cờ vô hạn.</p></section>
   </main>;
 }

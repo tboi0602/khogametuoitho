@@ -8,6 +8,7 @@ import { createGameRuntime } from "@/core/game/runtime";
 import { caroRules } from "../logic/rules";
 import type { CaroOptions, CaroView } from "../logic/types";
 import { drawBoard, type Camera } from "./rendering/draw-board";
+import { RoundResult, SurrenderButton } from "./RoundControls";
 import styles from "./caro.module.css";
 
 export default function CaroGame({ mode, players, playerId, sessionId, matchId, seed, options, transport, onExit }: GameViewProps<CaroOptions>) {
@@ -32,6 +33,10 @@ export default function CaroGame({ mode, players, playerId, sessionId, matchId, 
     const runtime = createGameRuntime({
       rules: caroRules, mode, players, playerId, sessionId, matchId, transport, settings: options, random: () => 0,
       onView(next) {
+        if (viewRef.current?.round !== next.round) {
+          camera.current = { x: 0, y: 0, zoom: 1 };
+          hoverRef.current = null;
+        }
         viewRef.current = next;
         setView(next);
         redraw();
@@ -59,14 +64,25 @@ export default function CaroGame({ mode, players, playerId, sessionId, matchId, 
   const onWheel = (event: WheelEvent<HTMLCanvasElement>) => { event.preventDefault(); camera.current.zoom = Math.max(.45, Math.min(2.4, camera.current.zoom * (event.deltaY > 0 ? .9 : 1.1))); invalidate.current(); };
   const currentPlayer = view?.players.find((player) => player.id === view.currentPlayerId);
   const winner = view?.players.find((player) => player.id === view.winnerId);
-  const scoreCard = (player: CaroView["players"][number] | undefined) => player && <div className={`${styles.player} ${view?.currentPlayerId === player.id && view.phase === "playing" ? styles.active : ""}`} key={player.id}><span className={`${styles.dot} ${view?.players[0]?.id === player.id ? styles.xDot : styles.oDot}`}>{view?.players[0]?.id === player.id ? "X" : "O"}</span><div><strong>{player.name}</strong><small>{player.id === view?.currentPlayerId ? "Đang đi" : "Chờ lượt"}</small></div><span className={styles.wins}>{view?.scores[player.id] ?? 0}</span></div>;
-  const rematch = () => runtimeRef.current?.dispatch({ type: "rematch" }, playerId);
+  const scoreCard = (player: CaroView["players"][number] | undefined) => player && <div className={`${styles.player} ${view?.currentPlayerId === player.id && view.phase === "playing" ? styles.active : ""}`} key={player.id}><span className={`${styles.dot} ${view?.players[0]?.id === player.id ? styles.xDot : styles.oDot}`}>{view?.players[0]?.id === player.id ? "X" : "O"}</span><div><strong>{player.name}</strong><small>{view?.phase === "finished" ? (player.id === view.winnerId ? "Thắng" : "Thua") : player.id === view?.currentPlayerId ? "Đang đi" : "Chờ lượt"}</small></div><span className={styles.wins}>{view?.scores[player.id] ?? 0}</span></div>;
+  const actor = mode === "local" ? view?.currentPlayerId : playerId;
+  const rematch = () => runtimeRef.current?.dispatch({ type: "rematch" }, actor);
   return <main className={`${styles.game} ${fullscreen ? styles.fullscreen : ""}`}>
     <header className={styles.header}><button onClick={onExit}><ArrowLeft size={19}/> Rời sảnh</button><h1><GameAvatar game="caro"/> Caro <span>năm quân liên tiếp</span></h1></header>
-    <section className={styles.score}>{scoreCard(view?.players[0])}<div className={styles.turn}>{view?.phase === "finished" ? `Thắng: ${winner?.name ?? ""}` : `Lượt: ${currentPlayer?.name ?? ""}`}</div>{scoreCard(view?.players[1])}</section>
+    <section className={styles.score}>
+      {scoreCard(view?.players[0])}
+      <div className={styles.turn} aria-live="polite">
+        {view && <>Ván {view.round} · {view.phase === "finished" ? `${winner?.name} thắng`
+          : view.moveCount === 0 ? `${currentPlayer?.name} đi trước` : `Lượt của ${currentPlayer?.name}`}</>}
+      </div>
+      {scoreCard(view?.players[1])}
+    </section>
     <div className={styles.boardLayout}>
-      <div className={styles.arena}><canvas ref={canvas} className={`${styles.canvas} ${isPanning ? styles.panActive : spaceMode ? styles.panReady : ""}`} onPointerMove={onPointerMove} onPointerLeave={() => { hoverRef.current = null; invalidate.current(); }} onPointerUp={onPointerUp} onPointerDown={onPointerDown} onContextMenu={(event) => event.preventDefault()} onWheel={onWheel} aria-label="Bàn cờ Caro vô hạn"/>{view?.phase === "finished" && <div className={styles.overlay}><div className={styles.winNotice}><h2>{winner?.name} thắng!</h2><p>Ván {view.round} · {view.moveCount} nước</p><button onClick={rematch}>Chơi ván mới</button></div></div>}</div>
-      <aside className={styles.settings}><header><h2>Cài đặt</h2></header><div className={styles.settingsActions}><button onClick={() => { camera.current = { x: 0, y: 0, zoom: 1 }; invalidate.current(); }}>Đặt lại bản đồ</button><button onClick={() => setFullscreen((value) => !value)}><ArrowsOut size={16}/> {fullscreen ? "Thu nhỏ map" : "Toàn màn hình"}</button><button className={styles.leaveButton} onClick={onExit}>Rời trận</button></div><label>Nhạc nền <output>{Math.round(musicVolume * 100)}%</output><input type="range" min="0" max="1" step=".05" value={musicVolume} onChange={(event) => { ensureAudio(); updateMusicVolume(Number(event.target.value)); }}/></label><label>Âm thanh đặt quân <output>{Math.round(sfxVolume * 100)}%</output><input type="range" min="0" max="1" step=".05" value={sfxVolume} onChange={(event) => setSfxVolume(Number(event.target.value))}/></label><p className={styles.settingsHelp}>Bấm vào ô để đặt quân. Giữ Space rồi kéo để di chuyển bàn cờ vô hạn.</p></aside>
+      <div className={styles.arena}><canvas ref={canvas} className={`${styles.canvas} ${isPanning ? styles.panActive : spaceMode ? styles.panReady : ""}`} onPointerMove={onPointerMove} onPointerLeave={() => { hoverRef.current = null; invalidate.current(); }} onPointerUp={onPointerUp} onPointerDown={onPointerDown} onContextMenu={(event) => event.preventDefault()} onWheel={onWheel} aria-label="Bàn cờ Caro vô hạn"/>{view?.phase === "finished" && <RoundResult view={view} rematch={rematch} />}</div>
+      <aside className={styles.settings}><header><h2>Cài đặt</h2></header><div className={styles.settingsActions}><button onClick={() => { camera.current = { x: 0, y: 0, zoom: 1 }; invalidate.current(); }}>Đặt lại bản đồ</button><button onClick={() => setFullscreen((value) => !value)}><ArrowsOut size={16}/> {fullscreen ? "Thu nhỏ map" : "Toàn màn hình"}</button>
+        {view?.phase === "playing" && actor && <SurrenderButton key={view.round} view={view} actor={actor}
+          onConfirm={() => runtimeRef.current?.dispatch({ type: "surrender", round: view.round }, actor)} />}
+        <button className={styles.leaveButton} onClick={onExit}>Rời trận</button></div><label>Nhạc nền <output>{Math.round(musicVolume * 100)}%</output><input type="range" min="0" max="1" step=".05" value={musicVolume} onChange={(event) => { ensureAudio(); updateMusicVolume(Number(event.target.value)); }}/></label><label>Âm thanh đặt quân <output>{Math.round(sfxVolume * 100)}%</output><input type="range" min="0" max="1" step=".05" value={sfxVolume} onChange={(event) => setSfxVolume(Number(event.target.value))}/></label><p className={styles.settingsHelp}>Bấm vào ô để đặt quân. Giữ Space rồi kéo để di chuyển bàn cờ vô hạn.</p></aside>
     </div>
     <p className={styles.hint}>Giữ <kbd>Space</kbd> rồi kéo chuột để trượt bản đồ · Bấm trực tiếp để đặt quân · Lăn chuột để thu/phóng</p>
   </main>;

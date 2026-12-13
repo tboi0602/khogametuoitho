@@ -9,6 +9,7 @@ export type CaroOptions = {
 
 export type CaroAction =
   | { type: "place"; x: number; y: number }
+  | { type: "surrender"; round: number }
   | { type: "rematch" };
 
 export type CaroState = {
@@ -19,6 +20,7 @@ export type CaroState = {
   scores: Record<string, number>;
   phase: CaroPhase;
   winnerId: string | null;
+  surrenderedBy: string | null;
   winningLine: string[];
   lastMove: string | null;
   moveCount: number;
