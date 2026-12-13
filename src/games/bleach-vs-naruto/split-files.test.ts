@@ -91,6 +91,11 @@ it("boots both server seats with the same lockstep client and separate keyboard 
     expect(bytes.readUInt32LE(4)).toBe(movie.size);
     const logic = 8 + (mode === "host" ? 154417 : 154278);
     expect(bytes.subarray(logic,logic+2)).toEqual(Buffer.from([199,13]));
+    // The server adapter must bypass the local display override on both seats.
+    const jump = bytes.indexOf(Buffer.from([0x4f,0xb9,38,1,0x10]),395951) + 4;
+    expect(jump).toBeGreaterThan(396152);
+    const target = jump + 4 + bytes.readIntLE(jump + 1,3);
+    expect(bytes.subarray(target,target+5)).toEqual(Buffer.from([0xd3,0x20,0xab,0x96,0x48]));
     const sample = Buffer.from([102,mode === "host" ? 129 : 132,1,79,217,28]);
     expect(bytes.indexOf(sample,395660)).toBeGreaterThan(395660);
     expect(bytes.indexOf(Buffer.from([0x60,54,0x64,0x2c,0xe7,44]),395951)).toBeGreaterThan(395951);

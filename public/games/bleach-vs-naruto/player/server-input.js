@@ -1,5 +1,5 @@
 // AVM2 adapter for the bundled movie. All offsets precede the HUD insertions.
-// Reuse the existing LockFrameClientLogic simulation and movement prediction on
+// Reuse the existing LockFrameClientLogic simulation on
 // BOTH seats. LANServerCtrl remains responsible for selection and round events.
 globalThis.installServerInput = function (bytes, expect, host) {
   function replace(offset, from, to) {
@@ -23,10 +23,17 @@ globalThis.installServerInput = function (bytes, expect, host) {
       replace(at,[102,132,1],[102,129,1]);
     }
     replace(395818,[96,146,1],[96,144,1]);
-    // Project the local fighter, keeping collision simulation unchanged.
-    for (const at of [396160,396540]) replace(at,[102,160,5],[102,157,5]);
-    replace(396640,[102,157,5],[102,160,5]);
   }
+
+  // Both players must render the same confirmed fighter coordinates as the
+  // camera and player markers. Skip only the block that attaches ENTER_FRAME
+  // restoreView and EXIT_FRAME predictView to the local fighter's MovieClip.
+  // Input sampling, pair application and catch-up all precede this block.
+  const attachView = 396152;
+  const returnPair = 396328;
+  expect(attachView - 4,[0x4f,0xb9,38,1,0x60,0x85,1,0x66,21,0x66,0xdc,4,0x66,160,5]);
+  expect(returnPair,[0xd3,0x20,0xab,0x96,0x48]);
+  bytes.set([0x10,returnPair - attachView - 4,0,0],attachView);
 
   // Sample at the input boundary BEFORE advancing or applying a correction.
   // Even a stalled client reports its state while waiting for this exact tick.
