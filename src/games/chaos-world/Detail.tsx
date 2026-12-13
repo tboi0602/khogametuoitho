@@ -19,7 +19,7 @@ export default function ChaosWorldDetail({ roomEntry }: { roomEntry: React.React
           </div>
         </div>
         <div className="detail-art">
-          <Image src="/games/chaos-world/construction.webp" alt="Đấu trường Công trường về đêm" fill sizes="(max-width: 767px) 100vw, 50vw" />
+          <Image src="/games/chaos-world/cover-1280.webp" alt="Hai người que đỏ và xanh đấu trên dầm thép ở công trường" fill sizes="(max-width: 767px) 100vw, 50vw" />
         </div>
       </section>
       <section className="game-instructions">

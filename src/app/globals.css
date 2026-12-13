@@ -100,8 +100,6 @@ h1, h2, h3 { font-family: var(--font-display), sans-serif; font-weight: 400; let
 .game-card-meta svg { grid-column: 2; grid-row: 1 / 3; color: var(--ink); transition: transform .25s ease; }
 .game-card a:hover .game-card-media img { transform: scale(1.04); }
 .game-card a:hover .game-card-meta svg { transform: translate(3px, -3px); }
-.site-footer { max-width: 1256px; margin: 0 auto; padding: 30px 0 46px; border-top: 2px solid var(--line); display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 14px; }
-.site-footer div { display: flex; align-items: center; gap: 10px; color: var(--ink); }
 
 /* Game detail */
 .compact-header { max-width: 1320px; height: 76px; margin: 0 auto; padding: 0 32px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--line); font-size: 14px; font-weight: 700; }
@@ -370,7 +368,6 @@ kbd { min-width: 34px; height: 34px; padding: 0 9px; display: inline-grid; place
   .game-card-copy { gap: 14px; }
   .game-card-meta span:last-of-type { display: none; }
   .detail-art { min-height: 76vw; }
-  .site-footer { margin: 0 18px; align-items: flex-start; gap: 20px; flex-direction: column; }
   .compact-header { padding: 0 18px; }
   .game-instructions { padding: 72px 18px 60px; }
   .rules-grid article { padding: 24px; }
@@ -435,10 +432,6 @@ kbd { min-width: 34px; height: 34px; padding: 0 9px; display: inline-grid; place
 
 /* Block Duel extends the existing arcade palette. */
 .game-card-media--block-duel { background:#c599f5; color:#1f1d2b; }
-.game-card-media--tank-maze { aspect-ratio: auto; height: auto; }
-.game-card-media--tank-maze img { position: static !important; display: block; width: 100% !important; height: auto !important; object-fit: contain; }
-.game-card-media--block-duel,.game-card-media--caro { aspect-ratio: auto; height: auto; }
-.game-card-media--block-duel img,.game-card-media--caro img { position: static !important; display: block; width: 100% !important; height: auto !important; object-fit: contain; background: transparent; }
 .block-duel-detail { padding:40px; background:#151725; color:#fffaf0; border:3px solid var(--line); border-radius:14px; }
 .block-duel-detail h2 { font-size:clamp(28px,4vw,52px); color:#c599f5; }
 .block-duel-detail > img,.caro-detail > img { display:block; width:120px; height:120px; object-fit:contain; margin:0 0 18px; border-radius:12px; }
