@@ -5,9 +5,9 @@ import { reconnectingSocket } from "./reconnecting-socket";
 
 export function usesPairServer(game:string,count:number) {
   if(process.env.NEXT_PUBLIC_GROUP_SERVER==="1" && count>=2 && count<=4 &&
-     ["tien-len","chaos-world","tank-maze","block-duel"].includes(game))return true;
+     ["tien-len","tank-maze"].includes(game))return true;
   return process.env.NEXT_PUBLIC_PAIR_SERVER==="1" && count===2 &&
-    (game==="caro" || game==="block-duel");
+    game==="caro";
 }
 
 export function createPairRuntime<V>(

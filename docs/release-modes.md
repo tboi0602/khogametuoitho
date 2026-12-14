@@ -9,8 +9,6 @@ Kho mới chưa có kết quả kiểm định. Worker mặc định khóa toàn
 | Caro | local-2 | online-2 | Chưa có |
 | Naruto | local-2 | online-2 | Chưa có |
 | Tank Maze | local-2, local-3 | online-2 đến online-10 | Chưa có |
-| Block Duel | local-1 (luyện tập), sprint | online-2 đến online-10 | Chưa có |
-| Chaos World | local-1 | online-2 đến online-16 | Chưa có |
 | Tiến Lên | Không hỗ trợ | online-2 đến online-4 | Chưa có |
 
 Mỗi khóa online-N cấp đúng N ghế. Ví dụ mở online-4 vẫn cho phép chờ đủ bốn người, không cho bắt đầu ở hai hoặc ba ghế nếu các mức này chưa mở. Kiểm thử mô phỏng chỉ hỗ trợ tìm lỗi.

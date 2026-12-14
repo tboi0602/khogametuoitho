@@ -37,18 +37,11 @@ async function run(game,lost){
   await wait(()=>views[0]&&views[1],"paired",20000);
   const intruder=open(1,true,randomUUID());
   assert.equal(await new Promise(resolve=>intruder.once("close",resolve)),4003);
-  if(game==="block-duel"){
-    for(const i of [0,1])act(i,"ready");
-    await wait(()=>views.every(v=>v.phase==="playing"),"countdown");
-    for(const i of [0,1]) act(i,"input",{seq:1,input:"drop"});
-    await wait(()=>views.every(v=>v.own.pieces===1),"both inputs");
-  }else{
     act(1,"place",{x:4,y:9});
     await wait(()=>acks[1]===1,"reject wrong seat");
     assert.equal(views[0].moveCount,0);
     act(0,"place",{x:0,y:0});
     await wait(()=>views.every(v=>v.moveCount===1),"legal move");
-  }
   if(lost==="cancel"){
     sockets.forEach(s=>s.close());
     await sleep(21500);
@@ -62,11 +55,9 @@ async function run(game,lost){
     assert.equal(JSON.stringify(views[peer]),before);
     sockets[lost]=open(lost,true);
     await wait(()=>status[peer]?.[lost]===null,"resumed");
-    if(game==="caro"){
       act(1,"place",{x:0,y:1});
       await wait(()=>views.every(v=>v.moveCount===2),"continued");
       assert.deepEqual(views[0],views[1]);
-    }else await wait(()=>views.every(v=>v.clock>JSON.parse(before).clock+.4),"continued");
     sockets[lost].close();
     await wait(()=>status[peer]?.[lost]>0,"second pause");
     assert.ok(status[peer][lost]<17000);
@@ -78,4 +69,4 @@ async function run(game,lost){
   console.log("PASS",game,lost);
   sockets.forEach(s=>s.close());
 }
-await Promise.all(["caro","block-duel"].flatMap(game=>[0,1,"cancel"].map(lost=>run(game,lost))));
+await Promise.all([0,1,"cancel"].map(lost=>run("caro",lost)));

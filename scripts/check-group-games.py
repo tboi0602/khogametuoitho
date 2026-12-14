@@ -91,6 +91,6 @@ def run(game, browser, count):
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel="msedge",headless=True,args=["--disable-background-timer-throttling","--disable-renderer-backgrounding"])
-    for game in os.getenv("GAMES","tien-len chaos-world tank-maze").split():
+    for game in os.getenv("GAMES","tien-len tank-maze").split():
         run(game,browser,int(os.getenv("SEATS","2")))
     browser.close()

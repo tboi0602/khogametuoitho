@@ -12,7 +12,6 @@ describe("mode gates", () => {
       for (const n of game.localPlayers) expect(supported(game.id)).toContain(localKey(n));
     }
     expect(canPlay({"tien-len":["local-2"]},"tien-len","local-2")).toBe(false);
-    expect(canPlay({"block-duel":["local-1"]},"block-duel",localKey(1,{mode:"sprint"}))).toBe(false);
     expect(canPlay({"tank-maze":["local-2"]},"tank-maze","local-3")).toBe(false);
   });
   it("allows a waiting room to fill without authorizing smaller or larger matches", () => {

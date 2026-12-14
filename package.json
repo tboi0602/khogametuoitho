@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ai": "node scripts/block-ai.mjs",
     "dev": "next dev",
     "build": "next build && node scripts/flatten-route-segments.mjs && node scripts/naruto/pack.mjs",
     "start": "next start",

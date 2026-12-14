@@ -8,8 +8,6 @@ type Service = {fetch(request:Request):Promise<Response>};
 type Env = WorkerEnv & { GROUP_TEST?:string; HUB:Service; NARUTO:Service; PAIRS:FightNamespace };
 const modes={
   caro:["local-2","online-2"],
-  "block-duel":["local-1","sprint","online-2"],
-  "chaos-world":["local-1"],
   "tank-maze":["local-2","local-3"],
   "bleach-vs-naruto":["local-2"]
 };
@@ -17,8 +15,6 @@ const online=["online-2","online-3","online-4"];
 const groupModes={
   ...modes,
   "tien-len":online,
-  "block-duel":["local-1","sprint",...online],
-  "chaos-world":[...modes["chaos-world"],...online],
   "tank-maze":[...modes["tank-maze"],...online]
 };
 const preview={

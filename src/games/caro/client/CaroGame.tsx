@@ -92,7 +92,7 @@ export default function CaroGame({ mode, players, playerId, sessionId, matchId, 
       runtime?.dispatch({ type: "rematch" }, actor);
   };
   return <main className={`${styles.game} ${fullscreen ? styles.fullscreen : ""}`}>
-    <header className={styles.header}><button onClick={onExit}><ArrowLeft size={19}/> Rời sảnh</button><h1><GameAvatar game="caro"/> Caro <span>năm quân liên tiếp</span></h1></header>
+    <header className={styles.header}><button onClick={onExit}><ArrowLeft size={19}/> Rời sảnh</button><h1><GameAvatar/> Caro <span>năm quân liên tiếp</span></h1></header>
     <section className={styles.score}>
       {scoreCard(view?.players[0])}
       <div className={styles.turn} aria-live="polite">

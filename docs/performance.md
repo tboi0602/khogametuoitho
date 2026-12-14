@@ -69,11 +69,11 @@ Trong lần chạy Node 24 trên Windows, 54.000 bước mô phỏng cập nhậ
 
 ## Đồng bộ
 
-Mặc định mỗi người nhận view riêng. Chỉ Tank Maze và Chaos World bật publicView vì mọi người nhận cùng dữ liệu. Không dùng cờ này cho Tiến Lên hay Block Duel. Host chỉ nén snapshot đủ lớn nếu phía kết nối quảng bá snapshotDeflate phiên bản 1. Mỗi gói giải mã độc lập. Adapter giữ tối đa một snapshot thay thế khi hàng đợi vượt 16 KiB hoặc PeerJS còn dữ liệu đệm. Thao tác, lượt bài, chọn nhân vật và gói FRAME của game đối kháng không đi qua cơ chế thay thế.
+Mặc định mỗi người nhận view riêng. Chỉ Tank Maze bật publicView vì mọi người nhận cùng dữ liệu. Không dùng cờ này cho Tiến Lên. Host chỉ nén snapshot đủ lớn nếu phía kết nối quảng bá snapshotDeflate phiên bản 1. Mỗi gói giải mã độc lập. Adapter giữ tối đa một snapshot thay thế khi hàng đợi vượt 16 KiB hoặc PeerJS còn dữ liệu đệm. Thao tác, lượt bài, chọn nhân vật và gói FRAME của game đối kháng không đi qua cơ chế thay thế.
 
 Guest của Tank Maze nhận bản đồ đầy đủ khi đồng bộ, sau đó nhận seed và số điểm sinh nếu hai bên thống nhất phiên bản thuật toán. Khi thay cách tạo bản đồ, đổi mã trong maze-codec.ts và kiểm tra lại seed với nhiều số người. Client chỉ dự đoán di chuyển của xe mình tối đa 80 ms trên bản sao. Host quyết định kết quả.
 
-Game gửi snapshot liên tục yêu cầu đồng bộ lại sau ba giây im lặng. Kênh đã đứt hoàn toàn vẫn cần kết nối lại. Trận theo lượt không gửi heartbeat bằng snapshot. Tank Maze và Chaos World có thể giảm độ phân giải vẽ khi khung hình chậm kéo dài, giữ nguyên tọa độ và tốc độ mô phỏng.
+Game gửi snapshot liên tục yêu cầu đồng bộ lại sau ba giây im lặng. Kênh đã đứt hoàn toàn vẫn cần kết nối lại. Trận theo lượt không gửi heartbeat bằng snapshot. Tank Maze có thể giảm độ phân giải vẽ khi khung hình chậm kéo dài, giữ nguyên tọa độ và tốc độ mô phỏng.
 
 ## Kiểm thử
 
@@ -90,7 +90,6 @@ Chạy `npm run typecheck`, `npm test`, `npm run lint`, `npm run build`. Test tr
 | Iframe Naruto vs One Piece trên máy chủ tĩnh cục bộ | 125,58 MB | 101,67 MB |
 | Số yêu cầu tài nguyên trong iframe | 754 | 61 |
 
-Trong phòng WebRTC cục bộ, hai trình duyệt dùng dịch vụ báo hiệu giả lập. Đã thử phòng hai người cho cả sáu game và phòng bốn người cho Tank Maze, Chaos World, Block Duel, Tiến Lên. Khi chủ động ngắt snapshot rồi cho gửi lại, Tank Maze và Chaos World hiện và gỡ cảnh báo. Một lượt Chaos World bị đứng ở máy khách sau khoảng ba phút khi chạy nhiều bài đo cùng lúc. Lượt sau chạy hơn 15 phút không tái hiện. Chưa xác định được nguyên nhân của lần đứng đầu tiên.
 
 Để kiểm tra lại trên mạng thật, mở hai máy ở hai mạng khác nhau với `perf=1`, ghi RTT, hàng đợi và thời gian khung hình ở cả hai đầu mỗi 30 giây trong ít nhất 15 phút. Kiểm tra riêng đường truyền trực tiếp và đường truyền qua TURN.
 

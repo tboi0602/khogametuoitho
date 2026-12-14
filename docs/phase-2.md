@@ -94,9 +94,7 @@ Trên Worker test Naruto phiên bản 85424967-53a0-4f65-a6c2-cd3137843e95, hai 
 Chạy Next dev cổng 3042 hoặc đặt GAME_HUB_URL, sau đó chạy `python scripts/check-local-games.py`.
 
 - Caro hai người đã thử cuộn, đặt lại bàn, thắng năm quân, đấu lại và đầu hàng.
-- Block Duel luyện tập và Sprint đã thử mất lượt, đặt lại và điều khiển sau khi đóng cài đặt. Chưa xác nhận thắng Sprint 40 dòng.
 - Tank Maze hai và ba người đã thử điều khiển đồng thời và tạm dừng. Cần chơi hết trận.
-- Chaos World một người đã thử mất tiêu điểm, tạm dừng và chuyển vòng có hỗ trợ công cụ dev.
 - Naruto Local đã thử Single VS People, chọn nhân vật, di chuyển và đánh trên Edge với Num Lock bật mô phỏng. Chạy `python scripts/check-naruto-local.py` và xem ảnh .wrangler/dl*.png. Cần kiểm tra bàn phím vật lý và chơi hết trận. Tiến Lên chỉ có online.
 
 ## Báo lỗi

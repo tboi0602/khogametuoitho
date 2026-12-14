@@ -57,9 +57,6 @@ def run(game, browser):
                 p.context.set_offline(False)
             for q in pages:
                 expect(q.locator('aside[role=alert]')).to_have_count(0,timeout=18000)
-            if game=="block-duel":
-                p.keyboard.press("Space")
-                p.wait_for_function("snapshot.own.pieces>=1")
             print("resumed",i)
         if game=="caro":
             for move in range(9):
@@ -81,28 +78,6 @@ def run(game, browser):
             click(a,"Xác nhận đầu hàng")
             for p in pages:
                 expect(p.get_by_role("heading",name="Beta thắng!")).to_be_visible()
-        else:
-            for number in range(1,4):
-                a.wait_for_function("n=>snapshot.round===n && snapshot.phase==='playing'",arg=number)
-                for _ in range(18):
-                    a.keyboard.press("Space")
-                for q in pages:
-                    q.wait_for_function("n=>snapshot.round===n && ['round-end','finished'].includes(snapshot.phase)",arg=number)
-                assert b.evaluate("snapshot.wins")==number
-                print("Round",number,"awarded to Beta")
-            for p in pages:
-                click(p,"Tái đấu")
-            for p in pages:
-                p.wait_for_function("snapshot.series===2&&snapshot.phase==='playing'")
-            click(a,"Bỏ cuộc")
-            for p in pages:
-                p.wait_for_function("snapshot.phase==='finished'")
-            assert a.evaluate("snapshot.winner")==b.evaluate("snapshot.player.id")
-            click(b,"Tái đấu")
-            b.wait_for_function("snapshot.rematch")
-            click(a,"Tái đấu")
-            for p in pages:
-                p.wait_for_function("snapshot.series===3&&snapshot.phase==='playing'")
         assert not errors, errors
         print("PASS",game)
     finally:
@@ -114,6 +89,5 @@ def run(game, browser):
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel="msedge",headless=True,args=["--disable-background-timer-throttling","--disable-renderer-backgrounding"])
-    for game in ["block-duel"] if os.getenv("ONLY_BLOCK") else ["caro","block-duel"]:
-        run(game,browser)
+    run("caro",browser)
     browser.close()

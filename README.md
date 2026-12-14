@@ -18,12 +18,9 @@ Chơi ngay trên trình duyệt với giao diện tiếng Việt. Bạn có th�
 | --- | --- | --- | --- |
 | Hươu Giữa Sương | 1 | 2–10 | Trà trộn vào đàn hươu, đổi vai khi trời tối trên 6 bản đồ. |
 | Tank Maze | 2–3 | 2–10 | Đấu xe tăng trong mê cung ngẫu nhiên. |
-| Block Duel | 1 | 2–10 | Xếp khối, luyện Sprint 40 hàng hoặc thi đấu với bạn. |
 | Caro | 2 | 2 | Nối năm quân trên bàn cờ vô hạn. |
 | Tiến Lên | — | 2–4 | Chơi bài theo luật miền Nam. |
-| STICKMAN | 1 | 2–16 | Hất đối thủ khỏi đấu trường Công trường. |
 | Naruto vs One Piece | 2 | 2 | Chọn đấu sĩ và trợ thủ cho trận đối kháng. |
-| Siêu Cúp Sân Mây | 2 | 2 | Thi đấu bóng đá đầu to một chọi một. |
 
 Để chơi online, một người chọn **Tạo phòng** rồi gửi liên kết mời hoặc mã phòng bốn chữ số. Những người còn lại vào phòng và bấm **Tôi đã sẵn sàng**. Chủ phòng bắt đầu trận và giữ tab mở trong suốt ván chơi.
 
@@ -32,14 +29,13 @@ Chơi ngay trên trình duyệt với giao diện tiếng Việt. Bạn có th�
 | Trò chơi | Nguồn và luật chơi |
 | --- | --- |
 | Hươu Giữa Sương | Lấy cảm hứng từ [Oh Deer](https://store.steampowered.com/app/2708450/Oh_Deer/) của Cozy Cabin Studios. |
-| Block Duel | Tham khảo [TETR.IO](https://tetr.io/) về tính điểm và chọn đối thủ. Xem [luật áp dụng trong Block Duel](docs/block-duel.md). |
 | Caro | Luật cờ ca rô Việt Nam. Một hàng từ năm quân trở lên cần còn trống ít nhất một đầu. |
 | Tiến Lên | [Luật miền Nam trong dự án](docs/games/tien-len.md) và [các biến thể trên Pagat](https://www.pagat.com/climbing/thirteen.html). |
 | Naruto vs One Piece | Bản mod Anime M.U.G.E.N của Kizuma Gaming và Makoto Itou. |
 
-Bạn có thể đối chiếu lối chơi của ba trò còn lại với các game cùng thể loại. Tank Maze có mê cung xe tăng như [TankTrouble](https://tanktrouble.com/), STICKMAN có các pha đối kháng vật lý như [Gang Beasts](https://store.steampowered.com/app/285900/Gang_Beasts/), còn Siêu Cúp Sân Mây thuộc dòng bóng đá đầu to như [Head Ball 2](https://www.headball2.com/).
+Tank Maze có lối chơi xe tăng mê cung tương tự [TankTrouble](https://tanktrouble.com/).
 
-Các tệp ghi công âm thanh của [Hươu Giữa Sương](public/games/mist-herd/audio/credits.txt) và [Siêu Cúp Sân Mây](public/games/sky-cup/audio/credits.txt) liệt kê tác giả, nguồn và giấy phép của từng mẫu.
+[Ghi công âm thanh Hươu Giữa Sương](public/games/mist-herd/audio/credits.txt) liệt kê tác giả, nguồn và giấy phép của từng mẫu.
 
 ## Chạy trên máy
 

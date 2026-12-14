@@ -200,7 +200,7 @@ export default function PlayClient() {
   };
 
   const beginLocal = async () => {
-    if (!canPlay(await refreshPolicy(), gameId, localKey(localPlayers, options))) return;
+    if (!canPlay(await refreshPolicy(), gameId, localKey(localPlayers))) return;
     const playerName = cleanName(name) || "Người chơi 1";
     persistName(playerName);
     const players: Player[] = Array.from({ length: localPlayers }, (_, seat) => ({ id: `local-${seat + 1}`, name: seat === 0 ? playerName : `Người chơi ${seat + 1}`, seat }));
@@ -536,7 +536,7 @@ export default function PlayClient() {
   const locked = intent === "local" ? !modes.local : intent === "choose" ? false : !roomOpen;
   const seatsOpen = room && modes.online.includes(room.members.length);
   if (screen !== "game" && (locked || (screen === "character" && gameStart &&
-    !canPlay(policy, gameId, intent === "local" ? localKey(localPlayers, options) : "online-" + gameStart.players.length)))) {
+    !canPlay(policy, gameId, intent === "local" ? localKey(localPlayers) : "online-" + gameStart.players.length)))) {
     return <main className="play-page"><section className="connecting-state">
       <h1>{lockedText}</h1><p>Chế độ này chưa mở. Bạn có thể chọn cách chơi khác.</p>
       <Link className="button secondary" href={`/games/${gameId}/`}>Quay lại {game.name}</Link>
@@ -546,7 +546,7 @@ export default function PlayClient() {
 
   if (screen === "game" && gameStart && gameModule) {
     const { Game } = gameModule;
-    const playingKey = intent === "local" ? localKey(localPlayers, options) : "online-" + gameStart.players.length;
+    const playingKey = intent === "local" ? localKey(localPlayers) : "online-" + gameStart.players.length;
     return <><span hidden data-active-match />{ping}
       {intent !== "local" && usesPairServer(gameId,gameStart.players.length) &&
         <PairStatus key={"pair-"+gameStart.matchId} match={gameStart.matchId} exit={exitToSetup} />}
@@ -588,7 +588,7 @@ export default function PlayClient() {
 
             {intent === "choose" && <div className="mode-grid"><button disabled={!roomOpen} onClick={() => setIntent("create")}><WifiHigh size={27} /><strong>Tạo phòng online</strong><span>{roomOpen ? modes.online.join(", ") + " người" : lockedText}</span></button>{game.localPlayers.length > 0 && <button disabled={!modes.local} onClick={() => setIntent("local")}><Users size={27} /><strong>{game.localPlayers.length===1 && game.localPlayers[0]===1 ? "Chơi đơn" : "Chơi local"}</strong><span>{!modes.local ? lockedText : game.localPlayers.length===1 && game.localPlayers[0]===1 ? "Luyện tập trên máy của bạn" : "Nhiều người dùng chung một máy"}</span></button>}</div>}
             {intent === "choose" && <form className="join-room-form" onSubmit={(event) => { event.preventDefault(); setIntent("join"); void beginJoin(); }}><label className="field"><span>Đã có ID phòng?</span><input className="room-input" disabled={!roomOpen} aria-label="ID phòng 4 số" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="Nhập ID 4 số, ví dụ 0427" required /></label><button className="button primary full" disabled={!gameModule || !roomOpen} type="submit">Vào phòng</button></form>}
-            {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>{localPlayers === 1 ? "Một mình, theo nhịp của bạn" : "Chơi local"}</strong><span>{localPlayers === 1 ? "Chọn chế độ rồi bắt đầu chơi." : "Mọi người dùng chung một máy"}</span></div></div>{game.localPlayers.length > 1 && <div className="local-player-options" role="group" aria-label="Số người chơi">{game.localPlayers.map((count) => <button key={count} disabled={!modes.keys.includes(localKey(count))} className="button secondary" aria-pressed={localPlayers === count} onClick={() => setLocalPlayers(count)}>{count} người chơi</button>)}</div>}{optionsPanel(false)}<button className="button primary full" disabled={!gameModule || !modes.keys.includes(localKey(localPlayers, options))} onClick={beginLocal}>{localPlayers === 1 ? "Vào chơi" : "Bắt đầu trận local"}</button></>}
+            {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>{localPlayers === 1 ? "Một mình, theo nhịp của bạn" : "Chơi local"}</strong><span>{localPlayers === 1 ? "Chọn chế độ rồi bắt đầu chơi." : "Mọi người dùng chung một máy"}</span></div></div>{game.localPlayers.length > 1 && <div className="local-player-options" role="group" aria-label="Số người chơi">{game.localPlayers.map((count) => <button key={count} disabled={!modes.keys.includes(localKey(count))} className="button secondary" aria-pressed={localPlayers === count} onClick={() => setLocalPlayers(count)}>{count} người chơi</button>)}</div>}{optionsPanel(false)}<button className="button primary full" disabled={!gameModule || !modes.keys.includes(localKey(localPlayers))} onClick={beginLocal}>{localPlayers === 1 ? "Vào chơi" : "Bắt đầu trận local"}</button></>}
             {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {modes.online.filter(n=>n<=(gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)).join(", ")} người, kết nối trực tiếp qua WebRTC.</span></div></div>{optionsPanel(true)}<button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
             {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="0427" /></label>{optionsPanel(true)}<button className="button primary full" disabled={!gameModule} onClick={beginJoin}>Vào phòng</button></>}
             {intent !== "choose" && game.online !== false && <button className="text-button" onClick={() => { setIntent("choose"); setError(""); setScreen("setup"); }}>Chọn cách khác</button>}

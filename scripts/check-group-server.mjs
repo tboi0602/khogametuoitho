@@ -20,7 +20,7 @@ async function run(game,n){
   const keys=players.map(()=>randomUUID()), views=players.map(()=>null), status=[], removed=[], sockets=[];
   const open=(i,resume=false)=>{
     const ws=new WS(url+i+(resume?"?resume=1":""),{origin});
-    ws.on("open",()=>ws.send(JSON.stringify(["hello",keys[i],0,game==="block-duel"?players:{players,settings:{white:'off'}}])));
+    ws.on("open",()=>ws.send(JSON.stringify(["hello",keys[i],0,{players,settings:{white:'off'}}])));
     ws.on("message",raw=>{
       const [kind,arg]=JSON.parse(String(raw));
       if(kind==="ping")ws.send(JSON.stringify(["pong",arg]));
@@ -34,12 +34,11 @@ async function run(game,n){
     for(let i=n-1;i>=0;i--) sockets[i]=open(i);
     await wait(()=>views.every(Boolean),game+" join "+n);
     const send=(i,data)=>sockets[i].send(JSON.stringify(["action",1,views[i].round,data]));
-    if(game==="chaos-world" || game==="tank-maze"){
-      const positions=v=>game==="tank-maze"?v.view.tanks.map(t=>t.angle):v.view.fighters.map(f=>f.x);
+    if(game==="tank-maze"){
+      const positions=v=>v.view.tanks.map(t=>t.angle);
       const before=positions(views[0]);
-      for(let i=0;i<n;i++)send(i,game==="tank-maze"?
-        {seq:1,forward:false,backward:false,turnLeft:true,turnRight:false,fire:false}:
-        {move:before[i]<600?1:-1,aimX:1,aimY:0});
+      for(let i=0;i<n;i++)send(i,
+        {seq:1,forward:false,backward:false,turnLeft:true,turnRight:false,fire:false});
       await wait(()=>views.every(v=>v.ack===1 && positions(v).every((x,i)=>Number.isFinite(x) && x!==before[i])),game+" controls "+n);
     }
     if(game==="tien-len"){
@@ -50,10 +49,6 @@ async function run(game,n){
       assert.equal(result,null);
       send(i,{type:"play",number,revision,cards:[required??hand[0]]});
       await wait(()=>views.every(v=>v.view.match.revision>revision),game+" move");
-    }
-    if(game==="block-duel"){
-      views.forEach(({view:{round,series}},i)=>send(i,{type:"ready",round,series}));
-      await wait(()=>views.every(v=>v.view.phase==="playing"),game+" ready");
     }
     sockets[0].close();
     if(n===2){
@@ -74,11 +69,9 @@ async function run(game,n){
       await wait(()=>removed[0],game+" removal");
       const v=views[1].view;
       if(game==="tien-len")assert.equal(v.match.players[0].place,4);
-      if(game==="chaos-world")assert.equal(v.fighters[0].hp,0);
       if(game==="tank-maze")assert.equal(v.tanks[0].alive,false);
-      if(game==="block-duel")assert.equal(v.opponents[0].withdrawn,true);
     }
     console.log("PASS",game,n);
   }finally{sockets.forEach(s=>s.close());}
 }
-await Promise.all(["tien-len","tank-maze","chaos-world","block-duel"].flatMap(game=>[2,3,4].map(n=>run(game,n))));
+await Promise.all(["tien-len","tank-maze"].flatMap(game=>[2,3,4].map(n=>run(game,n))));

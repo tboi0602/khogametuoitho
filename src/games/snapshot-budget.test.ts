@@ -2,9 +2,6 @@ import { expect, it } from "vitest";
 import { compressSnapshot, readPacket } from "@/core/network/snapshot-codec";
 import { tankMazeRules } from "./tank-maze/logic/rules";
 import { createMazeCodec } from "./tank-maze/client/maze-codec";
-import { duelRules } from "./block-duel/logic/versus/rules";
-import { rules as chaosRules } from "./chaos-world/logic/rules";
-import { defaults } from "./chaos-world/logic/settings";
 
 function room(count: number) {
   return {
@@ -33,24 +30,4 @@ it("round trips a 10-player Tank Maze snapshot and regenerates the board", () =>
   const codec = createMazeCodec();
   const result = check(view, codec.encode(view));
   expect(codec.decode(result)).toEqual(JSON.parse(JSON.stringify(view)));
-});
-
-it("round trips an active 16-player Chaos World snapshot", () => {
-  const context = room(16);
-  const world = chaosRules.create({ ...context, settings: defaults });
-  for (let i=0; i<60; i++) chaosRules.step(world, 1/60, i*1000/60);
-  expect(world.fighters).toHaveLength(16);
-  check(chaosRules.getPlayerView(world, context.players[1].id));
-});
-
-it("preserves every individual Block Duel view at 10 players", () => {
-  const context = room(10);
-  const state = duelRules.create({ ...context, settings: { seed: 789 } });
-  for (const player of context.players) duelRules.apply(state, player.id, {type:"ready",series:1,round:1}, 0);
-  for (let i=0; i<190; i++) duelRules.step(state, 1/60, i*1000/60);
-  for (const player of context.players) {
-    const view = check(duelRules.getPlayerView(state, player.id));
-    expect(view.player.id).toBe(player.id);
-    expect(view.opponents).toHaveLength(9);
-  }
 });

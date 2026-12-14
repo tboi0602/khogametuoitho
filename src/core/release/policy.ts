@@ -2,16 +2,14 @@ import { games, getGame } from "../../games/catalog";
 
 export type Policy = Record<string, string[]>;
 export const lockedText = "Đang hoàn thiện";
-export function localKey(count: number, options?: unknown) {
-  return options && typeof options === "object" && "mode" in options && options.mode === "sprint" && count === 1
-    ? "sprint" : "local-" + count;
+export function localKey(count: number) {
+  return "local-" + count;
 }
 
 export function supported(id: string) {
   const game = getGame(id);
   if (!game || game.status !== "available") return [];
   const keys = game.localPlayers.map(n => localKey(n));
-  if (id === "block-duel") keys.push("sprint");
   if (game.online !== false) {
     for (let n = game.minPlayers; n <= game.maxPlayers; n++) keys.push("online-" + n);
   }

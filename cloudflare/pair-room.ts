@@ -10,7 +10,7 @@ declare const WebSocketPair:new()=>{0:WebSocket;1:Socket};
 
 export function upgradePair(request:Request, rooms:FightNamespace, groups=false) {
   const url=new URL(request.url);
-  const match=groups ? /^\/api\/pair\/(caro|block-duel|tien-len|tank-maze|chaos-world)\/([a-f0-9]{64})\/[0-3]$/.exec(url.pathname) : /^\/api\/pair\/(caro|block-duel)\/([a-f0-9]{64})\/[01]$/.exec(url.pathname);
+  const match=groups ? /^\/api\/pair\/(caro|tien-len|tank-maze)\/([a-f0-9]{64})\/[0-3]$/.exec(url.pathname) : /^\/api\/pair\/(caro)\/([a-f0-9]{64})\/[01]$/.exec(url.pathname);
   if(!match || request.headers.get("Origin")!==url.origin ||
       request.headers.get("Upgrade")?.toLowerCase()!=="websocket") return new Response(null,{status:403});
   const room=rooms.get(rooms.idFromName(match[1]+"/"+match[2]));
@@ -38,7 +38,7 @@ export class PairRoom {
     const [,,,game,id,index]=url.pathname.split("/");
     const side=Number(index);
     const max=url.searchParams.get("seats")==="4"?4:2;
-    const grouped=game!=="caro" && game!=="block-duel";
+    const grouped=game!=="caro";
     let seat=this.seats[side];
     const {0:client,1:socket}=new WebSocketPair();
     socket.accept();
@@ -98,7 +98,7 @@ export class PairRoom {
         this.send(side,["hello",0]);
         if(!this.beat) this.beat=setInterval(()=>this.heartbeat(),500);
         if(!this.match && this.seats.every(s=>s.socket)){
-          this.match=grouped ? new GroupMatch(game as GroupGame,players,id,settings,this.previous) : new PairMatch(game as PairGame,players,id,crypto.getRandomValues(new Uint32Array(1))[0]);
+          this.match=grouped ? new GroupMatch(game as GroupGame,players,id,settings,this.previous) : new PairMatch(game as PairGame,players,id);
           this.last=now;
           for(const s of this.budget.seats) s.last=now;
           if(game!=="caro") this.loop=setInterval(()=>this.step(),game==="tien-len"?250:50);
@@ -121,7 +121,7 @@ export class PairRoom {
         return;
       }
       if(msg[0]==="refresh" && this.match instanceof PairMatch && this.seats.length===2 && !this.budget.paused){
-        this.publish(true);
+        this.publish();
         return;
       }
       const [,seq,round,action]=msg;
@@ -138,7 +138,7 @@ export class PairRoom {
           this.check(now,true);
         }
       }
-      if(game==="caro" || game==="tien-len" || (game==="block-duel" && (this.match.finished || action?.type!=="input"))) this.publish();
+      if(game==="caro" || game==="tien-len") this.publish();
     });
     return new Response(null,{status:101,webSocket:client} as ResponseInit);
   }
@@ -196,15 +196,14 @@ export class PairRoom {
     const elapsed=now-this.last;
     this.last=now;
     if(!this.match || this.match.finished || this.budget.paused || this.ended!==undefined) return;
-    this.match.step(elapsed,now);
+    if(this.match instanceof GroupMatch) this.match.step(elapsed);
     this.publish();
   }
-  private publish(forceCheck=false){
+  private publish(){
     if(!this.match || this.ended!==undefined) return;
     this.revision++;
 
-    const check=this.match instanceof PairMatch && this.seats.length===2 &&
-      (forceCheck || this.match.game==="caro" || this.revision%10===0) ? pairCheck(this.match.view(0)) : undefined;
+    const check=this.match instanceof PairMatch && this.seats.length===2 ? pairCheck(this.match.view(0)) : undefined;
     for(const i of this.seats.keys()) if(this.seats[i].socket) this.send(i,["snapshot",{round:this.match.round,
       revision:this.revision,ack:this.seats[i].ack,check,view:this.match.view(i)
     }]);

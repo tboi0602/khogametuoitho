@@ -9,7 +9,7 @@ afterEach(()=>{vi.unstubAllGlobals();vi.clearAllMocks();});
 
 it("requests fresh state on mismatches even with unchecked snapshots between checks",async()=>{
   const players=["a","b"].map((id,seat)=>({id,name:id,seat}));
-  const match=new PairMatch("block-duel",players,"m",1);
+  const match=new PairMatch("caro",players,"m");
   const view=match.view(0);
   const check=pairCheck(view);
   const link={close:vi.fn(),control:vi.fn(),send:vi.fn()};
@@ -17,7 +17,7 @@ it("requests fresh state on mismatches even with unchecked snapshots between che
   vi.stubGlobal("window",new EventTarget());
   vi.stubGlobal("location",{origin:"https://example.org"});
   const draw=vi.fn();
-  const runtime=createPairRuntime("block-duel","s","m",players,"a",draw);
+  const runtime=createPairRuntime("caro","s","m",players,"a",draw);
   await vi.waitFor(()=>expect(reconnectingSocket).toHaveBeenCalled());
   const receive=vi.mocked(reconnectingSocket).mock.calls[0][2];
   let revision=0;
