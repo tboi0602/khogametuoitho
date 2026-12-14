@@ -1,0 +1,122 @@
+.lab {
+  min-height: 100dvh;
+  color: #f9f5db;
+  background:
+    radial-gradient(ellipse at 80% 0, #20544b, transparent 60%), #081d1c;
+  padding: clamp(16px, 5vw, 78px);
+  font:
+    500 16px/1.5 var(--font-body),
+    sans-serif;
+}
+.lab header,
+.grid {
+  max-width: 1080px;
+  margin: auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: center;
+}
+.lab header {
+  margin-bottom: 28px;
+}
+.lab h1,
+.lab h2,
+.lab h3 {
+  font-family: inherit;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.lab h1 {
+  font-size: clamp(28px, 4vw, 50px);
+}
+.lab h2 {
+  margin: 20px 0 8px;
+  font-size: 32px;
+}
+.lab h3 {
+  margin: 10px 0;
+  font-size: 20px;
+}
+.lab a,
+.lab small {
+  color: #a8debf;
+  font-weight: 600;
+}
+.lab p {
+  color: #f8ca83;
+  margin: 14px 0;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  align-items: stretch;
+}
+.grid section {
+  background: #102e29ed;
+  border: 1px solid #cbeec333;
+  border-radius: 24px;
+  padding: clamp(14px, 2vw, 32px);
+}
+.lab button {
+  font: inherit;
+  background: #25483f;
+  color: inherit;
+  border: 1px solid #e8fed622;
+  border-radius: 10px;
+  margin: 3px;
+  padding: 9px 13px;
+  cursor: pointer;
+}
+.lab button[aria-pressed="true"],
+.lab button:hover {
+  color: #112e2a;
+  background: #ade4c2;
+}
+.lab .play {
+  background: #ffcf7f;
+  color: #102e29;
+  font-weight: 800;
+  margin-top: 24px;
+}
+.lab input {
+  width: 100%;
+  display: block;
+  accent-color: #a6e8bf;
+  margin: 8px 0 14px;
+}
+.field {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: repeating-radial-gradient(
+    circle,
+    #72b79516 0 24%,
+    #9ceec34a 24% 25%
+  );
+  width: 165px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: 20px auto;
+  border: 1px solid #87cda4;
+}
+.field i {
+  position: absolute;
+  translate: -50% -50%;
+  background: #ffca76;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: 0 0 15px #ffca76;
+}
+@media (max-width: 780px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .lab button {
+    padding: 7px 10px;
+  }
+  .lab header {
+    flex-wrap: wrap;
+  }
+}

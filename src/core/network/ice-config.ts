@@ -15,11 +15,18 @@ export function parseIceServers(raw: unknown): RTCIceServer[] | null {
   return hasTurn ? servers : null;
 }
 
-export async function loadRtcConfiguration(signal?: AbortSignal): Promise<RTCConfiguration> {
+export async function loadRtcConfiguration(signal?: AbortSignal): Promise<RTCConfiguration & { directOnly?: boolean }> {
   const response = await fetch("/api/ice-servers/", {
     cache: "no-store",
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(8_000)]) : AbortSignal.timeout(8_000),
   });
+  // Static previews have no Worker route. Never mask production or budget errors.
+  if (response.status === 404 && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) {
+    if (new URLSearchParams(window.location.search).get("relay") === "1") {
+      throw new Error("Bản chạy trên máy thiếu API TURN. Cần chạy Cloudflare Worker để thử chế độ relay.");
+    }
+    return { directOnly: true, iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }], iceTransportPolicy: "all" };
+  }
   if (response.status === 503) {
     const failure = await response.clone().json().catch(() => null) as { error?: string } | null;
     if (failure?.error === "TURN_BUDGET_EXCEEDED") {

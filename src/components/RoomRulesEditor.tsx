@@ -1,4 +1,5 @@
 "use client";
+import styles from "./IllustratedChoices.module.css";
 import { useId } from "react";
 import type { RulesSchema } from "@/core/game/rules-schema";
 
@@ -8,6 +9,14 @@ export default function RoomRulesEditor({ schema, value, onChange, readOnly = fa
   const id = useId();
   const rules = schema.normalize(value);
   const update = (key: string, next: unknown) => onChange(schema.normalize({ ...rules, [key]: next }));
+  const field=schema.fields.length===1?schema.fields[0]:null;
+  if(field?.type==="choice"&&!field.enabledWhen&&field.choices.every(c=>c.preview)){
+    return <fieldset className={styles.picker} disabled={readOnly}><legend>{field.label}</legend>
+      <div>{field.choices.map(c=><button type="button" key={c.value} aria-pressed={rules[field.key]===c.value}
+        onClick={()=>update(field.key,c.value)} style={{backgroundImage:`url(${c.preview})`}}>
+        <strong>{c.label}</strong><span>{c.caption}</span>
+      </button>)}</div>{schema.description&&<p>{schema.description}</p>}</fieldset>;
+  }
   return <details className="rules-disclosure"><summary>Luật trận đấu <span>{readOnly ? "Xem cấu hình" : "Tùy chỉnh"}</span></summary><fieldset className="room-rules" disabled={readOnly}>
     <legend>Luật trận đấu{readOnly ? " · Chủ phòng đã chọn" : ""}</legend>
     {schema.fields.map((field) => {

@@ -81,6 +81,7 @@ export default function PlayClient() {
   const [localCharacterReady, setLocalCharacterReady] = useState<string[]>([]);
   const activeMatchRef = useRef<GameStart | null>(null);
   const ownPlayerIdRef = useRef("");
+  const [directOnly, setDirectOnly] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -230,11 +231,12 @@ export default function PlayClient() {
       }
       if (!host) throw new Error("Không tạo được địa chỉ phòng.");
       if (signal.aborted) { host.close(); return; }
+      setDirectOnly(host.directOnly);
       hostRef.current = host;
       const hostId = randomId("player");
       setPlayerId(hostId); setRoomCode(code);
       const initialRoomState: RoomState = {
-        code, sessionId: randomId("session"), gameId, phase: "waiting", minPlayers: allowed.online[0], maxPlayers: allowed.max,
+        code, sessionId: randomId("session"), gameId, phase: "waiting", minPlayers: allowed.online[0], maxPlayers: Math.min(allowed.max, gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers),
         members: [{ id: hostId, name: playerName, seat: 0, ready: false, host: true, connected: true }],
         rulesConfig,
       };
@@ -328,8 +330,9 @@ export default function PlayClient() {
     const signal = beginConnection();
     try {
       const { connectToPeer } = await import("@/core/network/peer-adapter");
-      const { peer, transport: nextTransport } = await connectToPeer(hostPeerId(code), signal);
+      const { peer, transport: nextTransport, directOnly: guestDirectOnly } = await connectToPeer(hostPeerId(code), signal);
       if (signal.aborted) { nextTransport.close(); peer.destroy(); return; }
+      setDirectOnly(guestDirectOnly);
       guestPeerRef.current = peer; transportRef.current = nextTransport; setTransport(nextTransport);
       const stopMessages = nextTransport.subscribe((raw) => {
         const message = parseProtocolMessage(raw);
@@ -544,7 +547,7 @@ export default function PlayClient() {
   if (screen === "game" && gameStart && gameModule) {
     const { Game } = gameModule;
     const playingKey = intent === "local" ? localKey(localPlayers, options) : "online-" + gameStart.players.length;
-    return <>{ping}
+    return <><span hidden data-active-match />{ping}
       {intent !== "local" && usesPairServer(gameId,gameStart.players.length) &&
         <PairStatus key={"pair-"+gameStart.matchId} match={gameStart.matchId} exit={exitToSetup} />}
       <ReportProblem key={"report-" + gameStart.matchId} game={gameId} mode={playingKey}
@@ -559,9 +562,10 @@ export default function PlayClient() {
   }
   const GameOptions = gameModule?.Options;
   const rulesSchema = gameModule?.rulesSchema;
+  const RulesEditor = gameModule?.RulesEditor ?? RoomRulesEditor;
   const optionsPanel = (online: boolean) => <>
     {GameOptions && <GameOptions online={online} localPlayers={localPlayers} value={options} onChange={setOptions} />}
-    {rulesSchema && intent !== "join" && <RoomRulesEditor schema={rulesSchema} value={rulesConfig} onChange={(value) => { setRulesConfig(value); persistRules(value); }} />}
+    {rulesSchema && intent !== "join" && <RulesEditor online={online} schema={rulesSchema} value={rulesConfig} onChange={(value) => { setRulesConfig(value); persistRules(value); }} />}
   </>;
 
   return (
@@ -585,7 +589,7 @@ export default function PlayClient() {
             {intent === "choose" && <div className="mode-grid"><button disabled={!roomOpen} onClick={() => setIntent("create")}><WifiHigh size={27} /><strong>Tạo phòng online</strong><span>{roomOpen ? modes.online.join(", ") + " người" : lockedText}</span></button>{game.localPlayers.length > 0 && <button disabled={!modes.local} onClick={() => setIntent("local")}><Users size={27} /><strong>{game.localPlayers.length===1 && game.localPlayers[0]===1 ? "Chơi đơn" : "Chơi local"}</strong><span>{!modes.local ? lockedText : game.localPlayers.length===1 && game.localPlayers[0]===1 ? "Luyện tập trên máy của bạn" : "Nhiều người dùng chung một máy"}</span></button>}</div>}
             {intent === "choose" && <form className="join-room-form" onSubmit={(event) => { event.preventDefault(); setIntent("join"); void beginJoin(); }}><label className="field"><span>Đã có ID phòng?</span><input className="room-input" disabled={!roomOpen} aria-label="ID phòng 4 số" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="Nhập ID 4 số, ví dụ 0427" required /></label><button className="button primary full" disabled={!gameModule || !roomOpen} type="submit">Vào phòng</button></form>}
             {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>{localPlayers === 1 ? "Một mình, theo nhịp của bạn" : "Chơi local"}</strong><span>{localPlayers === 1 ? "Chọn chế độ rồi bắt đầu chơi." : "Mọi người dùng chung một máy"}</span></div></div>{game.localPlayers.length > 1 && <div className="local-player-options" role="group" aria-label="Số người chơi">{game.localPlayers.map((count) => <button key={count} disabled={!modes.keys.includes(localKey(count))} className="button secondary" aria-pressed={localPlayers === count} onClick={() => setLocalPlayers(count)}>{count} người chơi</button>)}</div>}{optionsPanel(false)}<button className="button primary full" disabled={!gameModule || !modes.keys.includes(localKey(localPlayers, options))} onClick={beginLocal}>{localPlayers === 1 ? "Vào chơi" : "Bắt đầu trận local"}</button></>}
-            {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {modes.online.join(", ")} người, kết nối trực tiếp qua WebRTC.</span></div></div>{optionsPanel(true)}<button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
+            {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {modes.online.filter(n=>n<=(gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)).join(", ")} người, kết nối trực tiếp qua WebRTC.</span></div></div>{optionsPanel(true)}<button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
             {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="0427" /></label>{optionsPanel(true)}<button className="button primary full" disabled={!gameModule} onClick={beginJoin}>Vào phòng</button></>}
             {intent !== "choose" && game.online !== false && <button className="text-button" onClick={() => { setIntent("choose"); setError(""); setScreen("setup"); }}>Chọn cách khác</button>}
             {error && screen === "setup" && <p className="inline-error">{error}</p>}
@@ -596,16 +600,16 @@ export default function PlayClient() {
       {screen === "lobby" && room && (
         <section className="lobby-layout">
           {ping}
-          <div className="lobby-title"><p className="kicker">Phòng · {room.members.filter(member => member.connected).length}/{room.maxPlayers} người · Tối thiểu {room.minPlayers}</p><h1>{room.phase === "playing" ? "Chờ vòng kế tiếp" : room.phase === "finished" ? "Trận đã kết thúc" : <>Chờ đủ đội,<br />rồi vào trận.</>}</h1>{room.phase === "playing" && <p>Bấm sẵn sàng. Bạn sẽ vào ở đầu vòng kế tiếp khi còn ghế; nếu phòng đầy, bạn tiếp tục ở hàng đợi.</p>}{room.phase === "finished" && <p>Trận này không còn vòng mới. Hãy rời phòng để tạo hoặc tìm phòng khác.</p>}</div>
+          <div className="lobby-title">{directOnly && <p role="status">Bản thử chỉ kết nối trực tiếp. Nếu không vào được phòng, hãy thử dùng chung Wi-Fi.</p>}<p className="kicker">Phòng · {room.members.filter(member => member.connected).length}/{room.maxPlayers} người · Tối thiểu {room.minPlayers}</p><h1>{room.phase === "playing" ? "Chờ vòng kế tiếp" : room.phase === "finished" ? "Trận đã kết thúc" : <>Chờ đủ đội,<br />rồi vào trận.</>}</h1>{room.phase === "playing" && <p>Bấm sẵn sàng. Bạn sẽ vào ở đầu vòng kế tiếp khi còn ghế; nếu phòng đầy, bạn tiếp tục ở hàng đợi.</p>}{room.phase === "finished" && <p>Trận này không còn vòng mới. Hãy rời phòng để tạo hoặc tìm phòng khác.</p>}</div>
           <div className="room-card">
             {GameOptions && ownMember && <GameOptions online localPlayers={room.members.length} value={options && typeof options === "object" ? { ...options, takenCharacters: room.members.map((member) => member.character).filter(isTankCharacter) } : options} onChange={(next) => {
               setOptions(next);
               if (gameId === "tank-maze" && next && typeof next === "object" && "character" in next && isTankCharacter(next.character)) changeCharacter(next.character);
             }} />}
-            {rulesSchema && <RoomRulesEditor schema={rulesSchema} value={room.rulesConfig} readOnly={!isHost || room.phase !== "waiting"} onChange={(value) => {
+            {rulesSchema && <RulesEditor online occupied={room.members.length} schema={rulesSchema} value={room.rulesConfig} readOnly={!isHost || room.phase !== "waiting"} onChange={(value) => {
               const current = roomRef.current;
               if (!isHost || !current || current.phase !== "waiting") return;
-              const updated = { ...current, rulesConfig: value, members: current.members.map((member) => ({ ...member, ready: false })) };
+              const updated = { ...current, maxPlayers: Math.max(current.members.length,Math.min(modes.max,gameModule?.roomCapacity?.(value) ?? current.maxPlayers)), rulesConfig: value, members: current.members.map((member) => ({ ...member, ready: false })) };
               persistRules(value);
               setRoomBoth(updated);
               transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: updated });

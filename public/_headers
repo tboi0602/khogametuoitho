@@ -8,3 +8,5 @@
   Cache-Control: public, max-age=3600
 /games/tank-maze/assets/*
   Cache-Control: public, max-age=3600
+/games/mist-herd/audio/*
+  Cache-Control: public, max-age=3600, must-revalidate

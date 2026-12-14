@@ -7,6 +7,7 @@ import { compressSnapshot, readPacket } from "./snapshot-codec";
 import { loadRtcConfiguration } from "./ice-config";
 
 export type PeerHost = {
+  directOnly: boolean;
   peer: Peer;
   onConnection(listener: (transport: Transport, connection: DataConnection) => void): () => void;
   close(): void;
@@ -186,7 +187,7 @@ export function waitForPeer(peer: Peer, signal?: AbortSignal): Promise<void> {
 }
 
 export async function createPeerHost(id: string, signal?: AbortSignal): Promise<PeerHost> {
-  const config = await loadRtcConfiguration(signal);
+  const { directOnly = false, ...config } = await loadRtcConfiguration(signal);
   const { default: Peer } = await import("peerjs");
   const peer = new Peer(id, { debug: 1, config });
   await waitForPeer(peer, signal);
@@ -196,18 +197,18 @@ export async function createPeerHost(id: string, signal?: AbortSignal): Promise<
     handlers.forEach((handler) => handler(transport, connection));
   });
   return {
-    peer,
+    peer, directOnly,
     onConnection(listener) { handlers.add(listener); return () => handlers.delete(listener); },
     close() { handlers.clear(); peer.destroy(); },
   };
 }
 
-export async function connectToPeer(id: string, signal?: AbortSignal): Promise<{ peer: Peer; transport: Transport }> {
-  const config = await loadRtcConfiguration(signal);
+export async function connectToPeer(id: string, signal?: AbortSignal): Promise<{ peer: Peer; transport: Transport; directOnly: boolean }> {
+  const { directOnly = false, ...config } = await loadRtcConfiguration(signal);
   const { default: Peer } = await import("peerjs");
   const peer = new Peer({ debug: 1, config });
   await waitForPeer(peer, signal);
   const connection = peer.connect(id, { reliable: true, serialization: "binary", metadata: { snapshotDeflate: 1 } });
   const transport = new PeerTransport(connection, peer);
-  return { peer, transport };
+  return { peer, transport, directOnly };
 }

@@ -45,6 +45,25 @@ describe("TURN configuration", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "TURN_BUDGET_UNAVAILABLE" }, { status: 503 })));
     await expect(loadRtcConfiguration()).rejects.toThrow("chưa kiểm tra được hạn mức");
   });
+  it.each(["localhost", "127.0.0.1", "[::1]"])("supports a static preview at %s only when the route is absent", async (hostname) => {
+    vi.stubGlobal("window", { location: { hostname, search: "" } });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+    await expect(loadRtcConfiguration()).resolves.toMatchObject({
+      directOnly: true, iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }],
+    });
+    window.location.search = "?relay=1";
+    await expect(loadRtcConfiguration()).rejects.toThrow("relay");
+    window.location.search = "";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: "TURN_BUDGET_EXCEEDED" }, { status: 503 })));
+    await expect(loadRtcConfiguration()).rejects.toThrow("giới hạn dung lượng");
+  });
+
+  it("keeps TURN mandatory on public sites even on 404", async () => {
+    vi.stubGlobal("window", { location: { hostname: "game.example", search: "" } });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+    await expect(loadRtcConfiguration()).rejects.toThrow("chưa sẵn sàng");
+  });
+
   it("passes cancellation into the credential request", async () => {
     const controller = new AbortController();
     controller.abort();

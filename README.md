@@ -1,142 +1,69 @@
 <p align="center">
-  <img src="docs/images/logo.svg" alt="Kho Game Tuổi Thơ" width="600">
+  <img src="docs/images/logo.svg" alt="Kho Game Tuổi Thơ" width="540">
 </p>
 
-<p align="center"><b>MỘT GÓC TUỔI THƠ · MỘT CUỘC HẸN VỚI BẠN BÈ</b></p>
+# Kho Game Tuổi Thơ
 
-<h1 align="center">Game tuổi thơ,<br>chơi lại cùng bạn.</h1>
+Chơi ngay trên trình duyệt với giao diện tiếng Việt. Bạn có thể tập một mình, chia bàn phím với bạn bên cạnh hoặc gửi mã phòng cho cả nhóm. Không cần cài game hay đăng ký tài khoản.
 
-<p align="center">
-  Những trò chơi quen thuộc, giờ mở ngay trên trình duyệt.<br>
-  Ngồi chung một chiếc máy hoặc gửi nhau đường link để cả nhóm vào chơi.
-</p>
+**Trang web chỉ phục vụ mục đích giải trí, không nhằm mục đích thương mại.**
 
-<p align="center">
-  <a href="https://khogametuoitho.vinh-vo28022005.workers.dev"><b>▶ CHƠI NGAY</b></a>
-  &nbsp; · &nbsp;
-  <a href="#hai-cách-chơi-một-cuộc-vui">Cách chơi cùng bạn</a>
-  &nbsp; · &nbsp;
-  <a href="#cùng-làm-kho-game-lớn-hơn">Góp ý & đóng góp</a>
-</p>
+[Chơi ngay](https://khogametuoitho.vinh-vo28022005.workers.dev/) · [Nguồn game tham khảo](#nguồn-game-tham-khảo) · [Chạy trên máy](#chạy-trên-máy) · [Báo lỗi](https://github.com/tboi0602/khogametuoitho/issues)
 
-<p align="center"><sub>Không cần cài đặt &nbsp; / &nbsp; Không cần tài khoản &nbsp; / &nbsp; Giao diện tiếng Việt</sub></p>
+![Trang chủ Kho Game Tuổi Thơ](docs/images/home.png)
 
-<p align="center">
-  <a href="https://khogametuoitho.vinh-vo28022005.workers.dev">
-    <img src="docs/images/home.png" alt="Không gian Kho Game Tuổi Thơ với nền giấy ô li, biển hiệu và màn hình CRT" width="960">
-  </a>
-</p>
+## Chọn trò theo số người
 
----
+| Trò chơi | Cùng máy | Phòng online | Cách chơi |
+| --- | --- | --- | --- |
+| Hươu Giữa Sương | 1 | 2–10 | Trà trộn vào đàn hươu, đổi vai khi trời tối trên 6 bản đồ. |
+| Tank Maze | 2–3 | 2–10 | Đấu xe tăng trong mê cung ngẫu nhiên. |
+| Block Duel | 1 | 2–10 | Xếp khối, luyện Sprint 40 hàng hoặc thi đấu với bạn. |
+| Caro | 2 | 2 | Nối năm quân trên bàn cờ vô hạn. |
+| Tiến Lên | — | 2–4 | Chơi bài theo luật miền Nam. |
+| STICKMAN | 1 | 2–16 | Hất đối thủ khỏi đấu trường Công trường. |
+| Naruto vs One Piece | 2 | 2 | Chọn đấu sĩ và trợ thủ cho trận đối kháng. |
+| Siêu Cúp Sân Mây | 2 | 2 | Thi đấu bóng đá đầu to một chọi một. |
 
-<h2 align="center">Nhớ những buổi “thêm một ván nữa”?</h2>
+Để chơi online, một người chọn **Tạo phòng** rồi gửi liên kết mời hoặc mã phòng bốn chữ số. Những người còn lại vào phòng và bấm **Tôi đã sẵn sàng**. Chủ phòng bắt đầu trận và giữ tab mở trong suốt ván chơi.
 
-<p align="center">
-  Một bàn phím chia đôi, vài người bạn ngồi cạnh, tiếng cười mỗi khi có pha bất ngờ.<br>
-  Kho Game Tuổi Thơ bắt đầu từ mong muốn mang cảm giác ấy trở lại —<br>
-  một nơi dễ mở, dễ rủ nhau và có thể quay lại bất cứ lúc nào rảnh.
-</p>
+## Nguồn game tham khảo
 
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <h3>Mở lên là chơi</h3>
-      <p>Chọn trò chơi đang có sẵn và bắt đầu ngay trên trình duyệt. Không tải bộ cài, không đăng ký tài khoản.</p>
-    </td>
-    <td align="center" width="33%">
-      <h3>Rủ bạn thật dễ</h3>
-      <p>Ngồi cạnh nhau hoặc chia sẻ link mời, mã phòng. Một cuộc hẹn chơi game bắt đầu từ vài thao tác.</p>
-    </td>
-    <td align="center" width="33%">
-      <h3>Quen mà vẫn mới</h3>
-      <p>Không khí hoài niệm đi cùng giao diện tiếng Việt, hướng dẫn rõ ràng và trải nghiệm trên trình duyệt hiện nay.</p>
-    </td>
-  </tr>
-</table>
+| Trò chơi | Nguồn và luật chơi |
+| --- | --- |
+| Hươu Giữa Sương | Lấy cảm hứng từ [Oh Deer](https://store.steampowered.com/app/2708450/Oh_Deer/) của Cozy Cabin Studios. |
+| Block Duel | Tham khảo [TETR.IO](https://tetr.io/) về tính điểm và chọn đối thủ. Xem [luật áp dụng trong Block Duel](docs/block-duel.md). |
+| Caro | Luật cờ ca rô Việt Nam. Một hàng từ năm quân trở lên cần còn trống ít nhất một đầu. |
+| Tiến Lên | [Luật miền Nam trong dự án](docs/games/tien-len.md) và [các biến thể trên Pagat](https://www.pagat.com/climbing/thirteen.html). |
+| Naruto vs One Piece | Bản mod Anime M.U.G.E.N của Kizuma Gaming và Makoto Itou. |
 
-## Hai cách chơi, một cuộc vui
+Bạn có thể đối chiếu lối chơi của ba trò còn lại với các game cùng thể loại. Tank Maze có mê cung xe tăng như [TankTrouble](https://tanktrouble.com/), STICKMAN có các pha đối kháng vật lý như [Gang Beasts](https://store.steampowered.com/app/285900/Gang_Beasts/), còn Siêu Cúp Sân Mây thuộc dòng bóng đá đầu to như [Head Ball 2](https://www.headball2.com/).
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>Chung một màn hình</h3>
-      <p>Dành cho những buổi tụ tập, khi cả nhóm ở cạnh nhau và muốn vào chơi ngay trên một chiếc máy.</p>
-      <p>Chọn chế độ <b>local</b>, chọn số người và kiểu điều khiển phù hợp rồi bắt đầu. Bàn phím và chuột trở thành nơi cả nhóm chia nhau cuộc vui.</p>
-      <p><sub>Có ở những trò chơi hỗ trợ chơi chung một máy.</sub></p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>Mỗi người một nơi</h3>
-      <p>Không ngồi cùng nhau vẫn có thể vào chung một phòng. Chủ phòng tạo trận và gửi link mời hoặc mã phòng cho bạn bè.</p>
-      <p>Nhập tên, vào phòng và bấm <b>sẵn sàng</b>. Mã phòng bốn chữ số giúp mọi người dễ đọc, dễ nhập và tìm đúng nhóm đang chờ.</p>
-      <p><sub>Số người và lựa chọn trong phòng phụ thuộc vào trò chơi.</sub></p>
-    </td>
-  </tr>
-</table>
+Các tệp ghi công âm thanh của [Hươu Giữa Sương](public/games/mist-herd/audio/credits.txt) và [Siêu Cúp Sân Mây](public/games/sky-cup/audio/credits.txt) liệt kê tác giả, nguồn và giấy phép của từng mẫu.
 
-<p align="center"><b>Ở gần hay ở xa, vẫn có một chỗ để cả nhóm cùng chơi.</b></p>
+## Chạy trên máy
 
----
+Dùng Node.js 22 và pnpm 10.33.2 để khớp với cấu hình của dự án. Tại thư mục gốc, chạy lần lượt các lệnh sau.
 
-## Một kho game để quay lại
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
 
-Danh mục tập hợp những trò chơi gợi nhớ các buổi giải trí cùng bạn bè. Bạn có thể xem giới thiệu, nhận biết trò nào đang mở và chọn cách vào chơi từ cùng một nơi.
+Mở [localhost:3000](http://localhost:3000/) và chọn một trò hỗ trợ chơi trên cùng máy. Để thử kết nối online qua các mạng khác nhau, xem [hướng dẫn cấu hình Cloudflare TURN](docs/turn-setup.md).
 
-<p align="center">
-  <img src="docs/images/home-catalog.png" alt="Danh mục trò chơi trên website Kho Game Tuổi Thơ" width="960">
-</p>
+## Kiểm tra và đóng góp
 
-Kho game đang được bổ sung từng bước. Những trò chơi chưa hoàn thiện được đánh dấu riêng trên website; những trò đã sẵn sàng có thể mở vào chơi ngay. Hướng dẫn và lựa chọn cụ thể nằm tại trang của từng trò chơi, để bạn tìm thấy đúng lúc cần.
+| Lệnh | Công dụng |
+| --- | --- |
+| `pnpm typecheck` | Kiểm tra kiểu TypeScript. |
+| `pnpm lint` | Kiểm tra mã nguồn bằng ESLint. |
+| `pnpm test` | Chạy bộ kiểm thử Vitest. |
+| `pnpm build` | Xuất trang tĩnh vào `out/` và đóng gói tài nguyên trò chơi. |
+| `pnpm preview:cloudflare` | Chạy thử bản đã build với Cloudflare Worker trên máy. |
 
-## Một chút tiệm điện tử, một chút trang vở cũ
+Website dùng Next.js, React và TypeScript. Phòng online dùng WebRTC qua PeerJS. Cloudflare Worker phục vụ trang tĩnh và cấp thông tin kết nối TURN khi cần.
 
-Nền giấy kem kẻ ô, nét viền đậm, chữ biển hiệu và những bảng hiển thị gợi nhớ màn hình LCD tạo nên diện mạo của Kho Game Tuổi Thơ. Đó là cảm hứng từ các tiệm điện tử, màn hình CRT và máy chơi game cầm tay ngày trước.
+Đọc [kiến trúc dự án](docs/architecture.md) và [hướng dẫn thêm game](docs/add-game.md) trước khi đóng góp. Khi thêm trò mới, cập nhật [danh mục](src/games/catalog.ts), [nguồn ở chân trang](src/components/SiteFooter.tsx) và bảng trong README.
 
-Hình ảnh, nhạc nền và hiệu ứng âm thanh mang thêm không khí vào cuộc chơi. Tiếng Việt được dùng xuyên suốt từ trang chủ đến sảnh chờ, để việc tìm game, rủ bạn và vào trận luôn gần gũi.
-
-## Hẹn nhau một ván, bắt đầu thế nào?
-
-| 01 · Chọn game | 02 · Gọi bạn | 03 · Vào chơi |
-|:---|:---|:---|
-| Mở website và chọn một trò chơi đang có sẵn. | Chọn local hoặc tạo/vào phòng online theo các lựa chọn được hỗ trợ. | Xem điều khiển, chọn sẵn sàng và cùng bắt đầu. |
-
-<p align="center">
-  <a href="https://khogametuoitho.vinh-vo28022005.workers.dev"><b>▶ MỞ KHO GAME — RỦ BẠN VÀO CHƠI</b></a>
-</p>
-
-<p align="center"><sub>Chơi online? Hãy giữ tab của chủ phòng mở trong suốt trận.</sub></p>
-
----
-
-## Cùng làm kho game lớn hơn
-
-Dự án tiếp tục được hoàn thiện từ những lần chơi thực tế: thêm trò chơi, cải thiện phòng online, làm điều khiển dễ làm quen hơn và chăm chút hình ảnh, âm thanh.
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>Bạn thích chơi thử?</h3>
-      <p>Rủ nhóm bạn vào chơi rồi kể lại điều bạn thích, chỗ khiến bạn khó thao tác hoặc trò chơi bạn muốn thấy tiếp theo.</p>
-      <p><a href="https://github.com/tboi0602/khogametuoitho/issues"><b>Gửi ý tưởng →</b></a></p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>Bạn muốn cùng xây dựng?</h3>
-      <p>Đóng góp giao diện, hình ảnh, âm thanh, sửa lỗi hoặc phát triển thêm trò chơi qua pull request.</p>
-      <p><a href="docs/architecture.md">Kiến trúc dự án</a> &nbsp; · &nbsp; <a href="docs/add-game.md">Hướng dẫn thêm trò chơi</a></p>
-    </td>
-  </tr>
-</table>
-
-Khi gặp lỗi, dùng nút **Báo lỗi** trong trận nếu có. Ghi trình duyệt và các bước để gặp lại lỗi. Tránh đưa thông tin cá nhân, mã phòng hoặc ảnh chứa thông tin riêng tư lên GitHub công khai.
-
-<details>
-  <summary><b>Công nghệ phía sau cuộc vui</b></summary>
-  <p>Website được xây dựng với <b>Next.js, React và TypeScript</b>, triển khai trên <b>Cloudflare Workers</b>. Phần chơi online dùng <b>WebRTC qua PeerJS</b>, kết hợp <b>Cloudflare TURN</b> khi cần chuyển tiếp kết nối.</p>
-  <p>Mỗi trò chơi được tổ chức thành module riêng, dùng chung danh mục và hệ thống phòng để giữ trải nghiệm vào chơi nhất quán khi kho game mở rộng.</p>
-</details>
-
----
-
-<h3 align="center">Máy đã mở. Còn thiếu hội bạn thôi.</h3>
-<p align="center">
-  <a href="https://khogametuoitho.vinh-vo28022005.workers.dev"><b>Chơi ngay tại Kho Game Tuổi Thơ →</b></a>
-</p>
+Khi gặp lỗi, hãy dùng nút **Báo lỗi** trong trận và ghi các bước để gặp lại lỗi. [Gửi ý tưởng trên GitHub](https://github.com/tboi0602/khogametuoitho/issues).
