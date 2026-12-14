@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createRenderQuality } from "@/core/game/render-quality";
+import { usesPairServer } from "@/core/network/pair-runtime";
 import { createGameRuntime } from "@/core/game/runtime";
 import { parseRoomRules } from "../logic/settings";
 import { renderTankMaze } from "./rendering/renderer";
@@ -19,7 +20,7 @@ import { TankAudio } from "./audio";
 import { createMazeCodec } from "./maze-codec";
 import { createSnapshotInterpolator } from "./snapshot-interpolation";
 import { RoundNotice } from "./components/RoundNotice";
-import { controlHelpFor, DEFAULT_KEY_BINDINGS, parseKeyBindings, schemeInput, type ControlScheme, type KeyBindings } from "./controls";
+import { controlHelpFor, DEFAULT_KEY_BINDINGS, parseKeyBindings, schemeInput, updateMouseButtons, type ControlScheme, type KeyBindings } from "./controls";
 import { KeyBindingsEditor } from "./components/KeyBindingsEditor";
 import type { TankInput, TankMazeView } from "../logic/types";
 
@@ -40,7 +41,9 @@ function drawCanvas(canvas: HTMLCanvasElement | null, currentView: TankMazeView 
   renderTankMaze(context, currentView, canvas.width / dpr, canvas.height / dpr, animate);
 }
 
-export default function TankMazeGame({ mode, players, playerId, sessionId, matchId, seed, transport, options, rulesConfig, getRoundPlayers, onMatchEnd, onExit }: GameViewProps<TankMazeOptions>) {
+export default function TankMazeGame({ mode: originalMode, players, playerId, sessionId, matchId, seed, transport, options, rulesConfig, getRoundPlayers, onMatchEnd, onExit }: GameViewProps<TankMazeOptions>) {
+  const server = originalMode!=="local" && usesPairServer("tank-maze",players.length);
+  const mode = server ? "guest" : originalMode;
   const roomRules = useMemo(() => parseRoomRules(rulesConfig), [rulesConfig]);
   const roundPlayersRef = useRef(getRoundPlayers);
   useEffect(() => { roundPlayersRef.current = getRoundPlayers; }, [getRoundPlayers]);
@@ -115,6 +118,10 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     sendGuestInputRef.current?.();
   }, []);
 
+  useEffect(() => {
+    if (server && originalMode === "host" && view?.phase === "finished") matchEndRef.current?.();
+  }, [server, originalMode, view?.phase]);
+
   const publishView = useCallback((next: TankMazeView) => {
     if (mode === "guest") audioRef.current?.observe(next, activeRef.current && !document.hidden && document.hasFocus());
     viewRef.current = next;
@@ -127,6 +134,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     lastInput.current = null;
     if (!assetsReady) return;
     const runtime = createGameRuntime({
+      group:{game:"tank-maze",settings:roomRules},
       replaceable: true, publicView: true, onStale: setStale, codec: createMazeCodec(), rules: tankMazeRules, mode, transport, playerId, sessionId, matchId, players,
       settings: { ...roomRules, timedRounds: roomRules.roundSeconds > 0, seed }, random: Math.random, onView: publishView,
     });
@@ -273,7 +281,7 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
       sendGuestInputRef.current?.();
     };
     const up = (event: KeyboardEvent) => { if (keysRef.current.delete(event.code)) sendGuestInputRef.current?.(); };
-    const pointerUp = () => { if (keysRef.current.delete("Mouse0") || keysRef.current.delete("Mouse2")) sendGuestInputRef.current?.(); };
+    const pointerUp = () => { if (updateMouseButtons(keysRef.current, 0)) sendGuestInputRef.current?.(); };
     const release = () => {
       keysRef.current.clear();
       mouseRef.current = null;
@@ -285,9 +293,10 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("pointerup", pointerUp);
+    window.addEventListener("pointercancel", pointerUp);
     window.addEventListener("blur", release);
     document.addEventListener("visibilitychange", visibility);
-    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("pointerup", pointerUp); window.removeEventListener("blur", release); document.removeEventListener("visibilitychange", visibility); };
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("pointerup", pointerUp); window.removeEventListener("pointercancel", pointerUp); window.removeEventListener("blur", release); document.removeEventListener("visibilitychange", visibility); };
   }, [controls, focused, mode, releaseControls]);
 
   const updateKeyBindings = (next: KeyBindings) => {
@@ -320,11 +329,12 @@ export default function TankMazeGame({ mode, players, playerId, sessionId, match
         <canvas ref={canvasRef} tabIndex={0} aria-label="Khu vực chơi Tank Maze"  onFocus={() => { if (!assetsReady) { canvasRef.current?.blur(); return; } audioRef.current?.unlock(); activeRef.current = true; setFocused(true); setStarted(true); }} onBlur={releaseControls} onPointerMove={(event) => {
           const maze = viewRef.current?.maze;
           if (!maze || !usesMouse) return;
+          if (updateMouseButtons(keysRef.current, event.buttons)) sendGuestInputRef.current?.();
           const rect = event.currentTarget.getBoundingClientRect();
           const scale = Math.min(rect.width / maze.width, rect.height / maze.height);
           mouseRef.current = { x: (event.clientX - rect.left - (rect.width - maze.width * scale) / 2) / scale, y: (event.clientY - rect.top - (rect.height - maze.height * scale) / 2) / scale };
 
-        }} onContextMenu={(event) => event.preventDefault()} onPointerDown={(event) => { if (event.button === 0 && usesMouse) keysRef.current.add("Mouse0"); if (event.button === 2 && usesMouse) keysRef.current.add("Mouse2"); sendGuestInputRef.current?.(); }} onPointerLeave={() => { mouseRef.current = null; keysRef.current.delete("Mouse0"); keysRef.current.delete("Mouse2"); sendGuestInputRef.current?.(); }} />
+        }} onContextMenu={(event) => event.preventDefault()} onPointerDown={(event) => { if (usesMouse && updateMouseButtons(keysRef.current, event.buttons)) sendGuestInputRef.current?.(); }} onPointerLeave={() => { mouseRef.current = null; keysRef.current.delete("Mouse0"); keysRef.current.delete("Mouse2"); sendGuestInputRef.current?.(); }} />
         {(!assetsReady || (!focused && !view?.result)) && <div className="focus-overlay"><div className="game-prompt">{!assetsReady ? <><h1>{assetError ? "Không tải được tài nguyên" : "Đang tải tài nguyên…"}</h1><p>{assetError || "Chuẩn bị tank và vật phẩm."}</p>{!assetError && <><progress max="100" value={assetProgress} aria-label="Tiến độ tải tài nguyên" /><strong>{assetProgress}%</strong></>}</> : <><h1>{mode === "local" ? started ? "Đã tạm dừng" : "Sẵn sàng chưa?" : "Vào trận Tank Maze"}</h1><p>{mode === "local" ? "Chung bàn phím và chuột. Thắng mỗi vòng được 1 điểm, chơi bao lâu tùy bạn." : "Trận online vẫn tiếp tục khi bạn rời điều khiển."}</p><button className="button primary" onClick={() => canvasRef.current?.focus()}>{started ? "Tiếp tục chơi" : "Sẵn sàng, vào trận"}</button><span>{mode === "local" ? "Esc để tạm dừng" : `${controlHelp[0]?.scheme.move} để di chuyển · ${controlHelp[0]?.scheme.fire} để bắn`}</span></>}</div></div>}
         {view?.phase === "round-end" && !view.lasers?.length && (focused || mode !== "local") && <div className="round-overlay" role="status">Chuẩn bị vòng tiếp theo</div>}
 

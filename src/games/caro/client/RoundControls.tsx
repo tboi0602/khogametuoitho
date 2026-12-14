@@ -32,7 +32,7 @@ export function SurrenderButton({ view, actor, onConfirm }: {
   </>;
 }
 
-export function RoundResult({ view, rematch }: { view: CaroView; rematch: () => void }) {
+export function RoundResult({ view, rematch }: { view: CaroView; rematch?: () => void }) {
   const winner = view.players.find(p => p.id === view.winnerId);
   const loser = view.players.find(p => p.id === view.surrenderedBy);
   const next = view.players[starterIndex(view.round + 1)];
@@ -42,7 +42,7 @@ export function RoundResult({ view, rematch }: { view: CaroView; rematch: () => 
       {loser && <p>{loser.name} đã đầu hàng.</p>}
       <p>Ván {view.round} · {view.moveCount} nước</p>
       <p>Ván sau <strong>{next?.name}</strong> đi trước.</p>
-      <button onClick={rematch}>Chơi ván mới</button>
+      <button disabled={!rematch} onClick={rematch}>{rematch ? "Chơi ván mới" : "Tạm khóa ván mới"}</button>
     </div>
   </div>;
 }

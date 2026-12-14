@@ -36,8 +36,18 @@ function flush() {
   buffers = [];
   size = 0;
 }
-for (const name of readdirSync(root + "assets", { recursive: true }).sort()) {
+// Only preload map thumbnails that can appear in the selector.
+const mapFiles = new Set(Array.from(read("assets/config/map.xml").toString().matchAll(/url="(assets\/map\/[^"]+)"/g), m => m[1]));
+// Ruffle reads images serially. Keep the measured order as a hint only.
+// Additional images stay reachable and sort after the known assets.
+const order = new Map(readFileSync(new URL("./image-order.txt", import.meta.url), "utf8")
+  .trim().split(/\r?\n/).map((path,i)=>[path,i]));
+const rank = name => order.get("assets/"+name.replaceAll("\\","/")) ?? order.size;
+const entries = readdirSync(root + "assets", { recursive: true }).sort();
+const identical = new Map();
+for (const name of entries.sort((a,b)=>rank(a)-rank(b))) {
   const path = "assets/" + name.replaceAll("\\", "/");
+  if (path.startsWith("assets/map/") && !mapFiles.has(path)) continue;
   if (/^assets\/(face|map)\/.*\.(png|jpg)$/i.test(path)) {
     const original = read(path);
     let bytes = original;
@@ -50,8 +60,14 @@ for (const name of readdirSync(root + "assets", { recursive: true }).sort()) {
         : image.jpeg({ quality: 84 })).toBuffer();
       if (encoded.length < bytes.length) bytes = encoded;
     } catch { console.warn("Using original", path); }
+    const digest = hash(bytes);
+    if (identical.has(digest)) {
+      images[path] = identical.get(digest);
+      continue;
+    }
     if (size + bytes.length > step) flush();
     images[path] = ["packs/images-" + index + ".part", size, bytes.length, bytes[0] === 255 ? "image/jpeg" : "image/png"];
+    identical.set(digest,images[path]);
     buffers.push(bytes);
     size += bytes.length;
   } else if (/\.(swf|xml|mp3|png)$/i.test(path)) add(path, read(path));

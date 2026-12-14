@@ -1,4 +1,7 @@
 "use client";
+import { policyNow, refreshPolicy } from "@/core/release/client";
+import { canPlay } from "@/core/release/policy";
+
 import {useEffect,useRef,useState} from "react";
 import {ArrowLeft,ArrowClockwise,Pause,Play,ArrowsOut,Gear,X} from "@phosphor-icons/react";
 import type {GameViewProps} from "@/core/game/client";
@@ -33,7 +36,7 @@ export default function BlockDuelGame({options,seed,players,playerId,sessionId,m
     let current:State;
     let saved=false;
     let publishedStatus:State["status"]|undefined;
-    const runtime=createGameRuntime({rules:blockRules,mode:"local",players,playerId,sessionId,matchId,settings:{mode:options.mode,seed,drill:options.drill},random:()=>0,onView:(state)=>{
+    const runtime=createGameRuntime({allowAction: action => action !== "restart" || canPlay(policyNow(), "block-duel", options.mode === "sprint" ? "sprint" : "local-1"),rules:blockRules,mode:"local",players,playerId,sessionId,matchId,settings:{mode:options.mode,seed,drill:options.drill},random:()=>0,onView:(state)=>{
       current=state;
       publishedStatus=state.status;
       if(canvas.current) drawBoard(canvas.current,state);
@@ -46,7 +49,8 @@ export default function BlockDuelGame({options,seed,players,playerId,sessionId,m
     }});
     const controls=bindControls(options,action=>runtime.dispatch(action),()=>current?.status==="playing",()=>options.sdf==="infinity" ? 1 : gravityInterval(current)*1000/options.sdf);
     touch.current={press:controls.press,release:controls.release};
-    dispatch.current=action=>{
+    dispatch.current=async action=>{
+      if (action === "restart" && !canPlay(await refreshPolicy(), "block-duel", options.mode === "sprint" ? "sprint" : "local-1")) return;
       controls.clear();
       if(action==="restart") saved=false;
       if((action==="start" || action==="restart") && document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -74,7 +78,11 @@ export default function BlockDuelGame({options,seed,players,playerId,sessionId,m
   const playing=status==="playing";
   const ended=status==="won"||status==="lost";
   const drill=options.mode==="practice" && options.drill!=="none" ? DRILLS[options.drill] : null;
-  return <main className={`${styles.game} ${fullscreen ? styles.fullscreen : ""}`}>
+  return <main className={`${styles.game} ${fullscreen ? styles.fullscreen : ""}`} onClick={event => {
+    // Pointer clicks leave a focused button swallowing the next gameplay keys.
+    // Keep keyboard navigation focus for Enter/Space and assistive technology.
+    if (event.detail && event.target instanceof Element) event.target.closest("button")?.blur();
+  }}>
     <header className={styles.header}><button onClick={onExit}><ArrowLeft size={19}/> Về sảnh</button><h1><GameAvatar game="block-duel"/> Block Duel <span>{options.mode==="sprint" ? "Sprint 40" : "Luyện tập"}</span></h1><div><button disabled={ended} onClick={()=>dispatch.current(playing ? "pause" : "start")} aria-label={playing ? "Tạm dừng" : "Tiếp tục"}>{playing ? <Pause size={21}/> : <Play size={21}/>}</button><button onClick={()=>dispatch.current("restart")} aria-label="Chơi lại"><ArrowClockwise size={21}/></button><button onClick={()=>setSettingsOpen((value)=>!value)} aria-label="Cài đặt"><Gear size={21}/></button></div></header>
     <div className={`${styles.gameLayout} ${settingsOpen ? styles.withSettings : ""}`}><section className={styles.arena} aria-label="Màn chơi xếp khối">
       <aside className={styles.left}><div className={styles.preview}><h2>Giữ khối <kbd>{keyLabel(options.keys.hold)}</kbd></h2><PiecePreview kind={view?.held??null} dim={view?.heldUsed}/></div>

@@ -20,9 +20,10 @@ type Props = {
   onExit: () => void;
   summary: string;
   hint: string;
+  disconnected: string;
 };
 
-export default function FightScreen({ frame, src, onExit, summary, hint }: Props) {
+export default function FightScreen({ frame, src, onExit, summary, hint, disconnected }: Props) {
   const screen = useRef<HTMLElement>(null);
   const [mix, setMix] = useState(readMix);
   const [open, setOpen] = useState(false);
@@ -77,7 +78,10 @@ export default function FightScreen({ frame, src, onExit, summary, hint }: Props
         <button className="button" onClick={() => { setOpen(false); focusGame(); }}>Xong</button>
       </section>}
     </div>
-    {!fullscreen && <p>{hint}</p>}
+    {disconnected ? <div className={styles.disconnected} role="alert">
+      <strong>{disconnected}</strong>
+      <button className="button secondary" onClick={onExit}>Rời trận</button>
+    </div> : !fullscreen && <p>{hint}</p>}
     <iframe key="fight" ref={frame} className={styles.game} title="Naruto vs One Piece" src={src}
       allow="autoplay" onLoad={() => sendMix(mix)} />
   </main>;

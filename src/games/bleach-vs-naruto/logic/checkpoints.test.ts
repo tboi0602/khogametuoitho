@@ -42,3 +42,11 @@ it("bounds a missing checkpoint across frame wrap and rejects invalid state", ()
   expect(c.before(10,100)).toBeNull();
   expect(c.before(10,450)).toEqual([]);
 });
+
+it("does not pair orphaned reports from different counter cycles", () => {
+  const c = new Checkpoints();
+  c.observe(0,10,baseline,12);
+  c.before(0,100);
+  c.observe(1,10,drift,12);
+  expect(c.before(20,200)).toEqual([]);
+});

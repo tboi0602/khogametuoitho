@@ -10,6 +10,7 @@ export type Result = {
 };
 export type Match = {
   number: number; players: Seat[]; hands: Card[][]; turn: number; required: Card | null;
+  forfeits?: number[];
   passed: number[]; places: number[]; table: { seat: number; combo: Combo } | null;
   deadline: number; revision: number; chops: number[]; result: Result | null;
 };
@@ -24,7 +25,7 @@ function finish(match: Match, settings: Settings, white: White | null = null) {
   const last = places[places.length - 1];
   const rot = white ? [] : leftovers(hands[last], settings);
   const rotPoints = rot.reduce((sum, penalty) => sum + penalty.points, 0);
-  const shutouts = white || settings.cong === "off" ? [] : hands.flatMap((hand, seat) => hand.length === 13 ? [seat] : []);
+  const shutouts = white || settings.cong === "off" ? [] : hands.flatMap((hand, seat) => seat !== winner && hand.length === 13 ? [seat] : []);
   const count = players.length as 2 | 3 | 4;
   const rows = players.map((player, seat) => {
     const place = (places.indexOf(seat) + 1) as 1 | 2 | 3 | 4;
@@ -72,7 +73,7 @@ function nextSeat(match: Match, from: number, eligible: (seat: number) => boolea
 }
 
 export function checkMove(match: Match, seat: number, move: Move, settings: Settings): Combo | string | null {
-  if (match.result || !match.hands[seat]?.length) return "Bạn không còn lượt đánh trong ván này.";
+  if (match.result || match.forfeits?.includes(seat) || !match.hands[seat]?.length) return "Bạn không còn lượt đánh trong ván này.";
   const inTurn = seat === match.turn && !match.passed.includes(seat);
   if (move.type === "pass") {
     if (!inTurn) return "Chưa đến lượt bạn.";
@@ -108,22 +109,53 @@ export function applyMove(match: Match, seat: number, move: Move, settings: Sett
     match.passed.push(seat);
   }
   match.revision++;
-  if (match.places.length === match.players.length - 1) {
-    match.places.push(match.hands.findIndex((hand) => hand.length));
-    finish(match, settings);
-    return null;
+  advance(match,settings,now,seat);
+  return null;
+}
+
+function active(match: Match, seat: number) {
+  return match.hands[seat].length > 0 && !match.forfeits?.includes(seat);
+}
+
+// Keep the hand intact for thối, cóng and any accumulated chop points.
+// The first player to forfeit takes last place. Finished seats keep their rank.
+export function forfeitSeat(match: Match, seat: number, settings: Settings, now: number) {
+  if (match.result || !match.players[seat] || !active(match,seat)) return;
+  (match.forfeits ??= []).unshift(seat);
+  match.revision++;
+  const opening = match.required !== null && match.turn === seat;
+  const previousTurn = match.turn;
+  const previousDeadline = match.deadline;
+  advance(match,settings,now,seat);
+  if (match.result) return;
+  if (opening) {
+    const lowest = Math.min(...match.hands.flatMap((hand,i)=>active(match,i)?hand:[]));
+    match.required = lowest;
+    match.turn = match.hands.findIndex(hand=>hand.includes(lowest));
+  } else if (previousTurn !== seat) {
+    match.turn = previousTurn;
+    match.deadline = previousDeadline;
   }
-  const leader = match.table!.seat;
-  const next = nextSeat(match, seat, (player) => player !== leader && match.hands[player].length > 0 && !match.passed.includes(player));
+}
+
+function advance(match: Match, settings: Settings, now: number, seat: number) {
+  const forfeits = match.forfeits ?? [];
+  if (match.places.length + forfeits.length === match.players.length - 1) {
+    match.places.push(match.players.findIndex((_,i)=>active(match,i)), ...forfeits);
+    finish(match, settings);
+    return;
+  }
+  if (seat !== match.turn && forfeits.includes(seat)) return;
+  const leader = match.table?.seat ?? seat;
+  const next = nextSeat(match, seat, player => player !== leader && active(match,player) && !match.passed.includes(player));
   if (next < 0) {
     match.table = null;
     match.passed = [];
-    match.turn = match.hands[leader].length ? leader : nextSeat(match, leader, (player) => match.hands[player].length > 0);
+    match.turn = active(match,leader) ? leader : nextSeat(match, leader, player=>active(match,player));
   } else {
     match.turn = next;
   }
   match.deadline = now + settings.seconds * 1000;
-  return null;
 }
 
 export function expire(match: Match, settings: Settings, now: number, connected: boolean) {

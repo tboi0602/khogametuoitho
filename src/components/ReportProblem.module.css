@@ -1,0 +1,7 @@
+.trigger{position:fixed;z-index:9000;bottom:8px;left:8px;font:600 12px system-ui;color:#fff;background:#171a22cf;border:1px solid #ffffff55;border-radius:8px;padding:5px 9px;cursor:pointer}
+.box{margin:auto;width:min(92vw,420px);border:2px solid #191a1c;border-radius:16px;background:#fffaf0;color:#171a22;padding:20px;font:15px/1.5 system-ui}
+.box::backdrop{background:#0008}
+.box form,.box label{display:grid;gap:8px}
+.box h2,.box p{margin:6px 0;overflow-wrap:anywhere}
+.box select,.box textarea{font:inherit;background:white;color:#171a22;width:100%;border:1px solid #757575;border-radius:6px;padding:6px}
+.box textarea{min-height:70px}

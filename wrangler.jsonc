@@ -7,13 +7,53 @@
   "vars": {
     "CLOUDFLARE_ACCOUNT_ID": "b5cab019c32e6a90b99f7dee0984b3d3"
   },
-  "durable_objects": { "bindings": [{ "name": "FIGHT_ROOMS", "class_name": "FightRoom" }] },
-  "migrations": [{ "tag": "fight-v1", "new_sqlite_classes": ["FightRoom"] }],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "FIGHT_ROOMS",
+        "class_name": "FightRoom"
+      },
+      {
+        "name": "RELEASES",
+        "class_name": "ReleaseRegistry"
+      },
+      {
+        "name": "REPORTS",
+        "class_name": "ReportInbox"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "fight-v1",
+      "new_sqlite_classes": [
+        "FightRoom"
+      ]
+    },
+    {
+      "tag": "release-v1",
+      "new_sqlite_classes": [
+        "ReleaseRegistry"
+      ]
+    },
+    {
+      "tag": "reports-v1",
+      "new_sqlite_classes": [
+        "ReportInbox"
+      ]
+    }
+  ],
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*"
+    ]
   },
-  "build": { "command": "npm run build" },
-  "observability": { "enabled": false }
+  "build": {
+    "command": "npm run build"
+  },
+  "observability": {
+    "enabled": false
+  }
 }

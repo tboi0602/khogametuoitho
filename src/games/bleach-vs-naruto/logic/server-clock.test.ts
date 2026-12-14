@@ -53,3 +53,43 @@ it("handles wraparound and a fresh round", () => {
   expect(room.tick(1)).toBeNull();
   expect(room.input(0,65535,1,1)).toBe(false);
 });
+
+it("keeps the original deadline when a second key joins a chord", () => {
+  const room = new FightClock();
+  room.seats[0].sample(40);
+  room.seats[1].sample(100);
+  room.input(0,0,0,0);
+  room.input(1,0,0,0);
+  room.tick(0);
+  room.input(0,1,64,10);
+  room.input(0,1,96,23);
+  expect(room.tick(33)?.one).toBe(96);
+});
+
+it.each([0,1])("borrows at most 22 ms on a new press from seat %i and respects both deadlines",side=>{
+  const clock=new FightClock();
+  for(const i of [0,1]) clock.input(i,0,0,0);
+  clock.tick(0);
+  expect(clock.wakeAt(33,0)).toBe(33);
+  clock.input(side,1,32,6);
+  expect(clock.wakeAt(33,0)).toBe(11);
+  expect(clock.wakeAt(33,10)).toBe(21);
+  clock.seats[side].sample(100);
+  clock.seats[1-side].sample(60);
+  clock.input(1-side,1,4,12);
+  expect(clock.wakeAt(33,0)).toBe(28);
+  const pair=clock.tick(28)!;
+  expect([pair.one,pair.two].sort()).toEqual([32,4]);
+  clock.input(side,2,32,30);
+  expect(clock.wakeAt(66,28)).toBe(66);
+  clock.input(side,2,0,35);
+  expect(clock.wakeAt(66,28)).toBe(66);
+});
+
+it("does not add a compensation timer for nearly equal seats",()=>{
+  const clock=new FightClock();
+  clock.seats[0].sample(91);
+  clock.seats[1].sample(97);
+  expect(clock.compensation(0)).toBe(0);
+  expect(clock.compensation(1)).toBe(0);
+});

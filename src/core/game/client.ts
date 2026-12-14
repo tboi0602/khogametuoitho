@@ -21,8 +21,8 @@ export type GameViewProps<O> = {
   /** Authority-only roster observation, without subscribing to lobby protocol. */
   getConnectedPlayers?: () => Player[];
   onMatchEnd?: () => void;
-  /** Host only. Returns false when there are too few connected players. */
-  onNextRound?: () => boolean;
+  /** Host only. Checks current release rules and connected seats before starting another match. */
+  onNextRound?: () => Promise<boolean>;
 };
 
 // Game-specific pre-match settings shown in the shared lobby (controls, difficulty...).

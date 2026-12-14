@@ -1,8 +1,12 @@
 "use client";
+import { refreshPolicy } from "@/core/release/client";
+import { canPlay } from "@/core/release/policy";
+
 
 import { useEffect, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
 import { createRenderQuality } from "@/core/game/render-quality";
+import { usesPairServer } from "@/core/network/pair-runtime";
 import { createGameRuntime } from "@/core/game/runtime";
 import { height, viewHeight, viewWidth, weaponNames, width } from "../logic/arena";
 import { getArena } from "../logic/arenas";
@@ -25,14 +29,34 @@ const controls: [Control, string, string][] = [
   ["use", "Nhặt", "Tương tác"], ["toss", "Ném", "Ném vũ khí"],
 ];
 
-export default function ChaosGame({ mode, players, playerId, sessionId, matchId, seed, transport,
+export default function ChaosGame({ mode: originalMode, players, playerId, sessionId, matchId, seed, transport,
   rulesConfig, onExit, onNextRound }: GameViewProps<null>) {
+  const server = originalMode!=="local" && usesPairServer("chaos-world",players.length);
+  const mode = server ? "guest" : originalMode;
   const canvas = useRef<HTMLCanvasElement>(null);
   const controller = useRef<ReturnType<typeof connectInput> | null>(null);
   const nextRound = useRef(onNextRound);
   const [world, setWorld] = useState<World | null>(null);
   const [stale, setStale] = useState(false);
   const [help, setHelp] = useState(false);
+  const paused = useRef(false);
+  const [pausedLocal, setPausedLocal] = useState(false);
+  function pauseLocal(value: boolean) {
+    controller.current?.clear();
+    paused.current = value;
+    setPausedLocal(value);
+  }
+  useEffect(() => {
+    if (mode !== "local") return;
+    const pause = () => pauseLocal(true);
+    const hide = () => { if (document.hidden) pause(); };
+    window.addEventListener("blur", pause);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("blur", pause);
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, [mode]);
   useEffect(() => { nextRound.current = onNextRound; }, [onNextRound]);
 
   useEffect(() => {
@@ -48,7 +72,8 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
     controller.current = input;
     let latest: World | undefined;
     let showedResult = false;
-    let onlineRematchRequested = false;
+    let rematchPending = false;
+    let stopped = false;
     let localRound = 1;
     let hudAt = 0;
     const settings = normalize(rulesConfig);
@@ -58,6 +83,7 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
       return randomState / 4294967296;
     };
     const runtime = createGameRuntime({
+      group:{game:"chaos-world",settings:rulesConfig},
       replaceable: true, publicView: true, onStale: setStale, mode, players, playerId, sessionId, matchId, transport, rules, settings, random,
       onView(view) {
         latest = view;
@@ -73,6 +99,7 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
     let lastSent: ReturnType<typeof input.read> | undefined;
     let sentAt = -Infinity;
     dispatch = () => {
+      if (paused.current) return;
       const mine = latest?.fighters.find(fighter => fighter.player.id === playerId);
       const next = input.read(mine?.x ?? width / 2, mine?.y ?? height / 2);
       if (mode === "guest") {
@@ -110,20 +137,27 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
     let publishAt = last;
     let frame: number;
     const smoothView = createSmoothedView();
-    const advanceRound = () => {
+    const advanceRound = async () => {
       const current = runtime.state;
-      if (!current?.ended || current.rematchIn > 0) return;
+      if (!current?.ended || current.rematchIn > 0 || rematchPending || current.rematchBlocked) return;
+      rematchPending = true;
       if (mode === "local") {
+        const latestPolicy = await refreshPolicy();
+        if (stopped) return;
+        if (!canPlay(latestPolicy, "chaos-world", "local-1")) {
+          current.rematchBlocked = true;
+          return;
+        }
         const next = rules.create({ matchId: `${matchId}:${++localRound}`, players, settings, random });
         // The local renderer and audio stay mounted, so effect IDs must stay unique.
         next.nextEffect = current.nextEffect;
         Object.assign(current, next);
+        rematchPending = false;
         hudAt = 0;
         runtime.publish();
-      } else if (mode === "host" && !onlineRematchRequested) {
-        onlineRematchRequested = true;
+      } else if (mode === "host") {
         // Keep the room in "playing" so the shared in-place rematch can launch.
-        if (!nextRound.current?.()) {
+        if (!await nextRound.current?.() && !stopped) {
           current.rematchBlocked = true;
           hudAt = 0;
           runtime.publish();
@@ -132,6 +166,10 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
     };
     const tick = () => {
       if (manual) return;
+      if (paused.current) {
+        last = performance.now();
+        return;
+      }
       const now = performance.now();
       if (mode === "guest") {
         dispatch();
@@ -191,6 +229,7 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
     const timer = window.setInterval(tick, mode === "guest" ? 33 : 1000 / 60);
     frame = requestAnimationFrame(paint);
     return () => {
+      stopped = true;
       window.clearInterval(timer);
       cancelAnimationFrame(frame);
       runtime.dispose();
@@ -213,6 +252,11 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
   const skill = mine?.skillCooldown ?? 0;
   const balance = mine ? balancePercent(mine) : 100;
   const hint = mine && world ? interactionHint(world, mine) : null;
+  useEffect(()=>{
+    if(!server || originalMode!=="host" || !world?.ended)return;
+    const timer=window.setTimeout(()=>{void nextRound.current?.();},5000);
+    return ()=>window.clearTimeout(timer);
+  },[server,originalMode,world?.ended,matchId]);
   const countdown = Math.ceil(world?.rematchIn ?? 0);
 
   return <section className={styles.shell} aria-label="STICKMAN: CHAOS WORLD">
@@ -224,17 +268,19 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
       <div className={styles.clock}><strong>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</strong><small>{alive} còn trụ</small></div>
       <div className={styles.actions}>
         <button type="button" aria-expanded={help} onClick={() => {
-          controller.current?.clear();
-          setHelp(value => !value);
-        }}>Điều khiển</button>
+          if (mode === "local") pauseLocal(!pausedLocal);
+          else controller.current?.clear();
+          setHelp(!pausedLocal && !help);
+        }}>{pausedLocal ? "Tiếp tục" : "Điều khiển"}</button>
         <button type="button" onClick={onExit}>Thoát</button>
       </div>
     </header>
     <div className={styles.arena}>
       <canvas ref={canvas} width={viewWidth} height={viewHeight} aria-label="Đấu trường Công trường" />
       {hint && <div className={styles.prompt}><kbd className={styles.mouseHint}>Cuộn lên</kbd> {hint}</div>}
+      {pausedLocal && !help && <div className={styles.roundNotice}><strong role="status">Đã tạm dừng</strong></div>}
       {help && <aside className={styles.help}>
-        <strong>Điều khiển</strong>
+        <strong>{pausedLocal ? "Đã tạm dừng · Điều khiển" : "Điều khiển"}</strong>
         <p>Rê con trỏ sang hai bên để chạy và ngắm. Càng xa nhân vật, lực chạy càng mạnh.</p>
         <p>Đưa con trỏ lên cao để nhảy, hạ xuống rồi đưa lên lần nữa để nhảy tiếp. Chĩa xuống sát dưới chân để ghìm trụ.</p>
         <p>Cận chiến và tay không: vung chuột để chạm trúng. Vung nhanh hoặc trúng đầu gây đau hơn. Tầm xa: bấm trái để bắn, đạn cần thời gian bay và rơi theo trọng lực.</p>
@@ -243,7 +289,7 @@ export default function ChaosGame({ mode, players, playerId, sessionId, matchId,
       </aside>}
       {world?.ended && <div className={styles.roundNotice}>
         <strong role="status">{winner ? (winner.player.id === playerId ? "Bạn thắng!" : winner.player.name + " thắng!") : "Hòa!"}</strong>
-        <small>{world.rematchBlocked ? "Phòng chưa đủ người cho ván mới" : countdown > 0 ? `Ván mới sau ${countdown}s` : "Đang vào ván mới…"}</small>
+        <small>{server ? "Chờ chủ phòng mở ván tiếp theo" : world.rematchBlocked ? "Chưa thể mở ván mới" : countdown > 0 ? `Ván mới sau ${countdown}s` : "Đang vào ván mới…"}</small>
       </div>}
       {!world && <div className={styles.loading} role="status">Đang đồng bộ đấu trường…</div>}
     </div>

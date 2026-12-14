@@ -25,6 +25,26 @@ describe("room rules", () => {
     expect(state.pickupTimer).toBeCloseTo(9.9);
     expect(state.pickups).toHaveLength(0);
   });
+  it.each([2,3])("plays through three local rounds with %i seats and freezes final standings",count=>{
+    const roster=Array.from({length:count},(_,seat)=>({id:"p"+seat,name:"P"+seat,seat}));
+    const state=tankMazeRules.create({matchId:"local",players:roster,settings:{seed:42,winningScore:3,roundSeconds:30},random:Math.random});
+    for(let round=1;round<=3;round++){
+      expect(state.tanks).toHaveLength(count);
+      for(const tank of state.tanks) tank.alive=tank.playerId==="p0";
+      tankMazeRules.step(state,1/60,round*3000);
+      expect(state.scores.p0).toBe(round);
+      if(round<3){
+        expect(state.phase).toBe("round-end");
+        tankMazeRules.step(state,2,round*3000+2000);
+        expect(state.phase).toBe("playing");
+        expect(state.tanks.every(t=>t.alive)).toBe(true);
+      }
+    }
+    expect(state.phase).toBe("finished");
+    expect(state.result?.standings.find(p=>p.rank===1)?.playerId).toBe("p0");
+    tankMazeRules.step(state,5,15000);
+    expect(state.scores.p0).toBe(3);
+  });
   it("finishes at the configured target score", () => {
     const state = create({ winningScore: 3 });
     state.scores.a = 2;

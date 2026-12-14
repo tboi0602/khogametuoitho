@@ -1,0 +1,19 @@
+{
+  "name": "khogametuoitho-phase4-test",
+  "main": "cloudflare/phase3-preview.ts",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "vars":{"GROUP_TEST":"1"},
+  "services": [
+    {"binding":"HUB","service":"khogametuoitho"},
+    {"binding":"NARUTO","service":"khogametuoitho-naruto-test"}
+  ],
+  "durable_objects":{"bindings":[
+    {"name":"PAIRS","class_name":"PairRoom"},
+    {"name":"REPORTS","class_name":"ReportInbox"}
+  ]},
+  "migrations":[{"tag":"pair-test-v1","new_sqlite_classes":["PairRoom","ReportInbox"]}],
+  "assets":{"directory":"./.wrangler/phase4-assets","binding":"ASSETS","run_worker_first":["/api/*","/games/bleach-vs-naruto/player/*"]},
+  "build":{"command":"node scripts/build-phase3.mjs --groups"},
+  "observability":{"enabled":false}
+}

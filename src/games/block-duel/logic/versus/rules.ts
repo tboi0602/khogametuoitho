@@ -19,13 +19,13 @@ function resolveLock(state: DuelState, actor: DuelPlayer) {
 }
 
 // Only the authority calls this with the lobby's connected roster.
-export function syncDuelConnections(state: DuelState, connectedIds: readonly string[]) {
+export function syncDuelConnections(state: DuelState, connectedIds: readonly string[], allowRematch?: (count: number) => boolean) {
   for (const actor of state.players) {
     if (connectedIds.includes(actor.player.id)) actor.disconnectedAt = null;
     else if (actor.disconnectedAt === null) actor.disconnectedAt = state.clock;
   }
   refreshTargets(state);
-  tryRematch(state);
+  if (state.phase === "finished" && allowRematch?.(rematchPlayers(state).length) !== false) tryRematch(state);
 }
 
 export const duelRules: RealtimeGameRules<DuelState, DuelAction, DuelView, { seed: number }> = {

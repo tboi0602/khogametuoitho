@@ -1,3 +1,4 @@
+import { ModeLink } from "@/components/ReleaseControls";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -14,8 +15,8 @@ export default function ChaosWorldDetail({ roomEntry }: { roomEntry: React.React
           <p>Hất đối thủ khỏi Công trường, kéo người bằng móc xích hoặc mở cổng ngay giữa cuộc ẩu đả.</p>
           {roomEntry}
           <div className="button-row">
-            <Link className="button primary" href="/play/?game=chaos-world&mode=local">Chơi đơn</Link>
-            <Link className="button secondary" href="/play/?game=chaos-world&mode=create">Tạo phòng</Link>
+            <ModeLink className="button primary" id="chaos-world" mode="local">Chơi đơn</ModeLink>
+            <ModeLink className="button secondary" id="chaos-world" mode="create">Tạo phòng</ModeLink>
           </div>
         </div>
         <div className="detail-art">

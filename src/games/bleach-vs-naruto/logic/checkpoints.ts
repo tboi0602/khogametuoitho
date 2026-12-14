@@ -43,6 +43,9 @@ export class Checkpoints {
 
   // null gates only a repair tick. Normal ticks never wait for snapshots.
   before(frame: number, now: number): number[] | null {
+    // A one-sided report must never match the same 16-bit number next lap.
+    // Keep any pending repair at tick 10, which may straddle the wrap.
+    if (frame === 0) this.samples.clear();
     if (frame !== this.boundary) return [];
     if (!this.correction) {
       if (!this.since) this.since = now;

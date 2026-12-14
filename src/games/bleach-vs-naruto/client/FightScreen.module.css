@@ -22,3 +22,5 @@
   .summary { order: 4; width: 100%; }
   .bar button { padding: 6px 8px; font-size: 14px; }
 }
+
+.disconnected { position:fixed; inset:0; z-index:3; background:#12131ad9; color:white; display:grid; place-content:center; justify-items:center; gap:16px; }

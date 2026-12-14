@@ -1,15 +1,18 @@
+import { createPairRuntime, usesPairServer } from "../network/pair-runtime";
 import type { CreateContext, GameRules } from "./contracts";
 import type { Transport } from "../network/transport";
 import { PROTOCOL_VERSION } from "../protocol/messages";
 
 type Config<S, A, V, C> = CreateContext<C> & {
   rules: GameRules<S, A, V, C>;
+  group?: {game:string;settings:unknown;previous?:unknown};
   mode: "local" | "host" | "guest";
   playerId: string;
   sessionId: string;
   transport?: Transport | null;
   // Only complete realtime snapshots may replace older queued states.
   replaceable?: boolean;
+  allowAction?(action: A, state: S): boolean;
   onStale?(waiting: boolean): void;
   // Only games with identical, public views can share encoded data between peers.
   publicView?: boolean;
@@ -21,6 +24,9 @@ type Config<S, A, V, C> = CreateContext<C> & {
 // The caller owns rendering and the clock; this owns authority and message routing.
 export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
   const { rules, mode, transport, playerId, sessionId, matchId } = config;
+  if(mode!=="local" && config.group && usesPairServer(config.group.game,config.players.length)){
+    return createPairRuntime<V>(config.group.game,sessionId,matchId,config.players,playerId,config.onView,undefined,config.group);
+  }
   let players = config.players;
   if (mode === "host" && !transport?.sendTo) throw new Error("Host transport requires sendTo");
   const state = mode === "guest" ? null : rules.create(config);
@@ -59,7 +65,7 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
   const apply = (id: string, raw: unknown, now: number) => {
     if (state === null || !players.some((p) => p.id === id)) return;
     const action = rules.parseAction(raw);
-    if (action !== null && rules.apply(state, id, action, now) && rules.mode === "turn-based") publish();
+    if (action !== null && config.allowAction?.(action, state) !== false && rules.apply(state, id, action, now) && rules.mode === "turn-based") publish();
   };
   let retry: ReturnType<typeof setInterval> | undefined;
   const unsubscribe = transport?.subscribe((raw) => {

@@ -1,3 +1,4 @@
+import { ModeLink } from "@/components/ReleaseControls";
 import Link from "next/link";
 import { CardFace } from "./client/components/CardFace";
 import styles from "./client/table.module.css";
@@ -12,7 +13,7 @@ export default function TienLenDetail({ roomEntry }: { roomEntry: React.ReactNod
         <p>Rủ bạn lên bàn. Chặt heo, giữ sảnh và đánh hết bài để giành hạng nhất.</p>
         {roomEntry}
           <div className="button-row">
-          <Link className="button primary" href="/play/?game=tien-len&mode=create">Tạo phòng</Link>
+          <ModeLink className="button primary" id="tien-len" mode="create">Tạo phòng</ModeLink>
         </div>
       </div>
       <div className={`detail-art reveal delay-1 ${styles.heroArt}`} aria-hidden="true">

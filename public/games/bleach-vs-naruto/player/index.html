@@ -90,33 +90,75 @@ const query=new URLSearchParams(location.search);
 const mode=query.get("mode"),duration=query.get("duration")||"60",health=query.get("health")||"100";
 const online = mode === "host" || mode === "guest";
 window.serverMatch=online && query.get("server")==="1";
+if (window.serverMatch) {
+  const acceptFrame = event => {
+    const packet = event.detail;
+    if (!Array.isArray(packet) || packet[0]!=="FRAME" || ![9,10].includes(packet[1])) return;
+    player.ruffle().callExternalInterface("bvnPacket",JSON.stringify(packet));
+    event.preventDefault();
+  };
+  window.frameElement?.addEventListener("fight-frame",acceptFrame);
+  window.addEventListener("pagehide",()=>window.frameElement?.removeEventListener("fight-frame",acceptFrame));
+  // Let the movie resolve directional combos when another key just changed.
+  let changed = -Infinity;
+  const control = event => {
+    if (!event.isTrusted || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.type==="keydown" && ["KeyJ","KeyU","KeyI","KeyO","KeyK","KeyL","KeyA","KeyD"].includes(event.code) && event.key.toUpperCase()===event.code.slice(3)) {
+      if (performance.now()-changed>40) window.frameElement?.dispatchEvent(new CustomEvent("fight-action",{detail:event.code}));
+    } else changed = performance.now();
+  };
+  window.addEventListener("keydown",control,true);
+  window.addEventListener("keyup",control,true);
+}
 const markers=online?selectionMarkers(mode==="host"):null;
 const cooldowns=createCooldownHud(document,!online);
-let lastSample = -1;
+let lastSample = -1, lastPaint = -1;
+// Run after Ruffle returns, before the browser schedules another task.
+// This keeps input, checkpoints and round resets ordered without re-entering WASM.
+function sendSample(packet) {
+  queueMicrotask(()=>{
+    const frame=window.frameElement;
+    if (!frame || frame.dispatchEvent(new CustomEvent("fight-sample",{detail:packet,cancelable:true}))) {
+      parent.postMessage(packet,location.origin);
+    }
+  });
+}
 function observe(line) {
   if (line.startsWith("fzqi ") || line.startsWith("CDOK ")) { cooldowns.update(line); return; }
   if (line==="GAME_END" || line==="初始化选人") cooldowns.clear();
+  if (line==="GAME_END") parent.postMessage(["MATCH_FINISHED"],location.origin);
   audioEvent(line);
   if (!online) return;
   if (window.serverMatch && line.startsWith("FRAME ")) {
     const [frame,...fields]=line.slice(6).split(" ").map(Number);
     if (frame!==lastSample && fields.length===10 && fields.every(Number.isFinite)) {
       lastSample=frame;
-      parent.postMessage(["STATE",frame,fields],location.origin);
+      sendSample(["STATE",frame,fields]);
     }
     return;
   }
+  if (line==="初始化选人" || line==="GAME_END") window.releaseSelection?.();
   markers.observe(line);
   if (line === "BVN_READY") parent.postMessage(["READY"], location.origin);
   if (line.startsWith("BVN_NET ")) {
     const packet=JSON.parse(line.slice(8));
     if(packet[0]==="SYNC" || (packet[0]==="FRAME" && packet[2]===0 && packet[3]===0)) lastSample=-1;
-    if(packet[0]==="SELECT") markers.packet(packet,true);
-    parent.postMessage(packet, location.origin);
+    if (packet[0]==="FRAME" && packet[1]===8 && packet[2]===0 && packet[3]===0) window.releaseSelection?.();
+    if (window.serverMatch && packet[0]==="FRAME" && packet[1]===8) {
+      const engineFrame=packet[2]*256+packet[3];
+      if (engineFrame%10===0 && engineFrame!==lastPaint) {
+        lastPaint=engineFrame;
+        requestAnimationFrame(()=>requestAnimationFrame(()=>parent.postMessage(["PAINT",engineFrame],location.origin)));
+      }
+    }
+    if(packet[0]==="SELECT") { window.prepareSelection?.(packet); markers.packet(packet,true); }
+    if (window.serverMatch && (packet[0]==="FRAME" || packet[0]==="SYNC")) sendSample(packet);
+    else parent.postMessage(packet, location.origin);
   }
 }
 if (online) window.addEventListener("message", event => {
   if (event.origin !== location.origin || event.source !== parent || !Array.isArray(event.data)) return;
+  if (event.data[0]==="SELECT") window.prepareSelection?.(event.data);
   if (markers.packet(event.data)) return;
   if (event.data[0] === "START") player.ruffle().callExternalInterface("bvnStart");
   else player.ruffle().callExternalInterface("bvnPacket", JSON.stringify(event.data));

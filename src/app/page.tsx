@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, CardsThree, GameController, GridFour } from "@phosphor-icons/react/dist/ssr";
+import { GameBadge } from "@/components/ReleaseControls";
 import { games } from "@/games/catalog";
 import { SiteHeader } from "@/components/SiteHeader";
 
@@ -43,7 +44,7 @@ export default function HomePage() {
                       ) : CoverIcon ? (
                         <CoverIcon size={96} weight="thin" aria-hidden="true" />
                       ) : null}
-                      <span className={`status-badge ${game.status}`}>{game.status === "available" ? "Chơi ngay" : "Sắp ra mắt"}</span>
+                      <GameBadge id={game.id} />
                     </div>
 
                     <div className="game-card-copy">

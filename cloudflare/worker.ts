@@ -1,14 +1,27 @@
+import { reports, type ReportsEnv } from "./reports";
+export { ReportInbox } from "./reports";
+import { releases } from "./releases";
+export { ReleaseRegistry } from "./releases";
+import { canPlay } from "../src/core/release/policy";
 import { getTurnCredentials, type TurnEnv } from "../src/server/turn-credentials";
 
 import { upgradeFight, type FightNamespace } from "./fight-room";
 export { FightRoom } from "./fight-room";
 
-export type WorkerEnv = TurnEnv & { FIGHT_ROOMS?: FightNamespace; ASSETS: { fetch(request: Request): Promise<Response> } };
+export type WorkerEnv = TurnEnv & ReportsEnv & { RELEASES?: FightNamespace; RELEASE_ADMIN_TOKEN?: string; FIGHT_ROOMS?: FightNamespace; ASSETS: { fetch(request: Request): Promise<Response> } };
 
 const worker = {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const path = new URL(request.url).pathname;
-    if (path.startsWith("/api/fight/")) return upgradeFight(request, env.FIGHT_ROOMS);
+    if (path === "/api/reports" || path === "/api/reports/admin") return reports(request, env);
+    if (path === "/api/releases" || path === "/api/releases/admin") return releases(request, env);
+    if (path.startsWith("/api/fight/")) {
+      if (new URL(request.url).searchParams.get("resume")==="1") return upgradeFight(request, env.FIGHT_ROOMS);
+      const policy = await releases(new Request("https://internal/api/releases"), env);
+      if (!policy.ok || !canPlay(await policy.json(), "bleach-vs-naruto", "online-2"))
+        return Response.json({ error: "MODE_LOCKED" }, { status: 403 });
+      return upgradeFight(request, env.FIGHT_ROOMS);
+    }
     if (path === "/api/ice-servers" || path === "/api/ice-servers/") {
       if (request.method !== "GET") {
         return new Response(null, { status: 405, headers: { Allow: "GET", "Cache-Control": "no-store" } });

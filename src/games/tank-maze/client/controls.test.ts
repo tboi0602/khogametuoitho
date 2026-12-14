@@ -1,8 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { changeKeyBinding, DEFAULT_KEY_BINDINGS, keyboardInput, mouseInput, parseKeyBindings, schemeInput } from "./controls";
+import { changeKeyBinding, DEFAULT_KEY_BINDINGS, keyboardInput, mouseInput, parseKeyBindings, schemeInput, updateMouseButtons } from "./controls";
 import { tankMazeRules } from "../logic/rules";
 
 describe("AZ controls", () => {
+  it("releases a mouse chord in either order without affecting keyboard players", () => {
+    for (const held of [1, 2]) {
+      const keys = new Set(["KeyW", "ArrowUp"]);
+      expect(updateMouseButtons(keys, 3)).toBe(true);
+      expect(updateMouseButtons(keys, 3)).toBe(false);
+      updateMouseButtons(keys, held);
+      expect(keys.has("Mouse0")).toBe(held === 1);
+      expect(keys.has("Mouse2")).toBe(held === 2);
+      updateMouseButtons(keys, 0);
+      expect([...keys]).toEqual(["KeyW", "ArrowUp"]);
+    }
+  });
+
   it("maps WASD/Space and arrows/Enter without conflicting keyboard actions", () => {
     const keys = new Set(["KeyW", "KeyD", "Space", "ArrowDown", "ArrowLeft"]);
     expect(keyboardInput(keys, "wasd", 1)).toMatchObject({ forward: true, backward: false, turnLeft: false, turnRight: true, fire: true });

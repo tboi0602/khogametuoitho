@@ -64,6 +64,7 @@ export function connectInput(canvas: HTMLCanvasElement, changed: () => void,
   };
   const clear = () => {
     buttons.clear();
+    jumping = false;
     drag = null;
     leave();
   };

@@ -4,7 +4,7 @@ import { applyMove, expire, startMatch, type Match, type Result } from "./match"
 import type { PlayerView, TurnAction } from "./protocol";
 import type { Settings } from "./settings";
 
-type Config = { settings: Settings; previous?: Result; connected?: () => readonly Player[]; now: () => number };
+type Config = { settings: Settings; previous?: Pick<Result,"number"|"winner">; connected?: () => readonly Player[]; now: () => number };
 type State = { matchId: string; match: Match; config: Config; errors: Map<string, string> };
 
 function connectedPlayers(state: State) {
@@ -67,7 +67,7 @@ export const tienLenRules: GameRules<State, TurnAction, PlayerView, Config> = {
         remainingMs: Math.max(0, match.deadline - config.now()),
         players: match.players.map((player, seat) => ({
           ...player, count: match.hands[seat].length, passed: match.passed.includes(seat),
-          place: match.result ? match.result.rows[seat].place : match.places.includes(seat) ? match.places.indexOf(seat) + 1 : null,
+          place: match.result ? match.result.rows[seat].place : match.places.includes(seat) ? match.places.indexOf(seat) + 1 : match.forfeits?.includes(seat) ? match.players.length - match.forfeits.length + match.forfeits.indexOf(seat) + 1 : null,
           chop: match.chops[seat], connected: connected.has(player.id),
         })),
         hand: match.hands[index] ?? [],

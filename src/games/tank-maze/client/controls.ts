@@ -1,5 +1,14 @@
 import type { Tank, TankInput, Vec2 } from "../logic/types";
 
+// A chord only emits pointerup once both buttons are released.
+export function updateMouseButtons(keys: Set<string>, buttons: number) {
+  const before = (keys.has("Mouse0") ? 1 : 0) | (keys.has("Mouse2") ? 2 : 0);
+  if (before === (buttons & 3)) return false;
+  if (buttons & 1) keys.add("Mouse0"); else keys.delete("Mouse0");
+  if (buttons & 2) keys.add("Mouse2"); else keys.delete("Mouse2");
+  return true;
+}
+
 export type ControlScheme = "wasd" | "arrows" | "mouse";
 export const CONTROL_SCHEMES: Record<ControlScheme, { label: string; move: string; fire: string; skill: string }> = {
   wasd: { label: "WASD", move: "W A S D", fire: "Space", skill: "Shift" },

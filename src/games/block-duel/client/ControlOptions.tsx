@@ -1,4 +1,6 @@
 "use client";
+import { usePolicy } from "@/core/release/client";
+import { canPlay, localKey } from "@/core/release/policy";
 import { useEffect, useRef, useState } from "react";
 import { CaretDown } from "@phosphor-icons/react";
 import type { GameOptionsProps } from "@/core/game/client";
@@ -14,6 +16,7 @@ function FancySelect({ value, options, onChange }: { value: string; options: Arr
   return <div className={styles.selectWrap} ref={root}><button type="button" className={styles.selectTrigger} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)}>{selected?.label}<CaretDown size={16} weight="bold"/></button>{open && <div className={styles.selectMenu} role="listbox">{options.map((option) => <button type="button" role="option" aria-selected={option.value === value} key={option.value} onClick={() => { onChange(option.value); setOpen(false); }}>{option.label}</button>)}</div>}</div>;
 }
 export default function ControlOptions({value,onChange:commit,online}: GameOptionsProps<Options>) {
+  const policy = usePolicy();
   const [binding,setBinding] = useState<InputAction | null>(null);
   const [error,setError] = useState("");
   useEffect(()=>{
@@ -22,7 +25,7 @@ export default function ControlOptions({value,onChange:commit,online}: GameOptio
   const onChange=(next:Options)=>{commit(next);try{localStorage.setItem(OPTIONS_STORAGE,JSON.stringify(next));}catch{}};
   return <div className={styles.options}>
     {!online && <fieldset><legend>Chế độ chơi đơn</legend><div className={styles.modes}>
-      {(["practice","sprint"] as const).map(mode => <button type="button" key={mode} aria-pressed={value.mode===mode} onClick={() => onChange({...value,mode})}><strong>{mode === "practice" ? "Luyện tập" : "Sprint 40 hàng"}</strong><span>{mode === "practice" ? "Không giới hạn thời gian" : "Xóa 40 hàng nhanh nhất có thể"}</span></button>)}
+      {(["practice","sprint"] as const).map(mode => <button type="button" key={mode} disabled={!canPlay(policy, "block-duel", localKey(1, {mode}))} aria-pressed={value.mode===mode} onClick={() => onChange({...value,mode})}><strong>{mode === "practice" ? "Luyện tập" : "Sprint 40 hàng"}</strong><span>{mode === "practice" ? "Không giới hạn thời gian" : "Xóa 40 hàng nhanh nhất có thể"}</span></button>)}
     </div></fieldset>}
     {online && <p className={styles.handlingNote}>Phòng 2–10 người, chạm 3 ván thắng. Người sống cuối thắng ván; rác tự động chia mục tiêu. Mỗi người giữ cài đặt phím riêng.</p>}
     {!online && value.mode === "practice" && <label className={styles.range}>Bài luyện xoay khối

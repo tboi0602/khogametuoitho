@@ -74,6 +74,16 @@ describe("2–10 player survival matches",()=>{
     duelRules.apply(s,"p2",{type:"rematch",series:1,round:1},0);
     expect(s.series).toBe(2);expect(s.phase).toBe("countdown");expect(s.players.every(actor=>!actor.withdrawn)).toBe(true);
   });
+  it("blocks a queued rematch if the remaining seat count is locked",()=>{
+    const s=start(3);
+    s.players[0].wins=2;
+    for(const actor of s.players.slice(1)) actor.game.status="lost";
+    tick(s,1/60);
+    for(const id of ["p0","p1"]) duelRules.apply(s,id,{type:"rematch",series:1,round:1},0);
+    syncDuelConnections(s,["p0","p1"],count=>count===3);
+    expect(s.series).toBe(1);
+    expect(s.phase).toBe("finished");
+  });
   it("a non-voting player leaving does not strand players who already accepted rematch",()=>{
     const s=start(3);s.players[0].wins=2;for(const actor of s.players.slice(1)) actor.game.status="lost";tick(s,1/60);
     for(const id of ["p0","p1"]) duelRules.apply(s,id,{type:"rematch",series:1,round:1},0);

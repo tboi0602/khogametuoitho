@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { beats, classify } from "./cards";
-import { applyMove, expire, startMatch, type Match } from "./match";
+import { applyMove, expire, forfeitSeat, startMatch, type Match } from "./match";
 import { leftovers, whiteWin } from "./scoring";
 import { normalizeSettings } from "./settings";
 
@@ -107,4 +107,29 @@ describe("Tiến Lên Miền Nam", () => {
     play(match, 0, [14]);
     expect(match.result?.rows.map(({ points }) => points.cong)).toEqual([2, -2]);
   });
+});
+
+it("retains the forfeited hand for penalties and reassigns the mandatory opener",()=>{
+  const hand=[0,1,2,3,4,5,6,7,8,9,10,11,51];
+  const match=scenario([hand,[18],[13]]);
+  match.required=0;
+  forfeitSeat(match,0,settings,5000);
+  expect(match).toMatchObject({required:13,turn:2,forfeits:[0]});
+  expect(play(match,0,[0])).toBeTruthy();
+  expect(play(match,2,[13])).toBeNull();
+  expect(match.result?.rows.map(r=>r.place)).toEqual([3,2,1]);
+  expect(match.result?.rows[0].points.cong).toBe(-settings.shutout);
+  expect(match.result?.rows[0].points.rot).toBeLessThan(0);
+  expect(match.result?.rows.reduce((sum,r)=>sum+r.delta,0)).toBe(0);
+});
+
+it("keeps the active deadline and finished places across two departures",()=>{
+  const match=scenario([[1],[2,3],[4],[5]]);
+  play(match,0,[1]);
+  const deadline=match.deadline;
+  forfeitSeat(match,3,settings,5000);
+  forfeitSeat(match,3,settings,5050);
+  expect(match).toMatchObject({turn:1,deadline,forfeits:[3]});
+  forfeitSeat(match,1,settings,6000);
+  expect(match.result?.rows.map(r=>r.place)).toEqual([1,3,2,4]);
 });

@@ -71,6 +71,7 @@ export default function TienLenGame({
         }, Math.max(1, Math.ceil(deadline - performance.now())));
       };
       const runtime = createGameRuntime({
+        group:{game:"tien-len",settings:rulesConfig,previous:history[0] && {number:history[0].number,winner:history[0].winner}},
         rules: tienLenRules, mode, players, playerId, sessionId, matchId, transport,
         settings: {
           settings: normalizeSettings(rulesConfig), previous: history.at(0),
@@ -130,13 +131,13 @@ export default function TienLenGame({
       {result ? <>
         <ResultCard result={result} showWinner />
         <div className="button-row">{onNextRound
-          ? <button type="button" className="button primary" onClick={() => {
-            if (!onNextRound()) setRematchError("Cần ít nhất 2 người còn kết nối để chơi ván tiếp theo.");
+          ? <button type="button" className="button primary" onClick={async () => {
+            if (!await onNextRound()) setRematchError("Không thể mở ván mới. Hãy kiểm tra số người và trạng thái chế độ.");
           }}>Ván tiếp theo</button>
           : <p>Chờ chủ phòng mở ván tiếp theo.</p>}</div>
         {rematchError && <p role="status">{rematchError}</p>}
       </> : <Board view={snapshot.view} receivedAt={snapshot.receivedAt} send={(action) => dispatch.current?.(action)} />}
       <ScoreHistory results={snapshot.history} />
-    </div> : <section className="connecting-state"><div className="loading-maze" /><h1>Đang nhận bài từ chủ phòng…</h1></section>}
+    </div> : <section className="connecting-state"><div className="loading-maze" /><h1>Đang nhận bài…</h1></section>}
   </main>;
 }

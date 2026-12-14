@@ -1,3 +1,4 @@
+import { ModeLink } from "@/components/ReleaseControls";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Crosshair, Keyboard, ShareNetwork } from "@phosphor-icons/react/dist/ssr";
@@ -17,8 +18,8 @@ export default function TankMazeDetail({ roomEntry }: { roomEntry: React.ReactNo
           <p>Lái xe tăng qua mê cung, tính góc phản xạ và đạt 5 điểm trước đối thủ.</p>
           {roomEntry}
           <div className="button-row">
-            <Link className="button primary" href="/play/?game=tank-maze&mode=create">Tạo phòng <ArrowRight size={19} /></Link>
-            <Link className="button secondary" href="/play/?game=tank-maze&mode=local">Chơi local</Link>
+            <ModeLink className="button primary" id="tank-maze" mode="create">Tạo phòng <ArrowRight size={19} /></ModeLink>
+            <ModeLink className="button secondary" id="tank-maze" mode="local">Chơi local</ModeLink>
           </div>
         </div>
         <div className="detail-art reveal delay-1">

@@ -1,0 +1,14 @@
+{
+  "name": "khogametuoitho-naruto-test",
+  "main": "cloudflare/naruto-preview.ts",
+  "compatibility_date": "2026-12-05",
+  "workers_dev": true,
+  "services": [{ "binding": "HUB", "service": "khogametuoitho" }],
+  "durable_objects": { "bindings": [
+    {"name":"FIGHT_ROOMS","class_name":"FightRoom"},
+    {"name":"REPORTS","class_name":"ReportInbox"}
+  ] },
+  "migrations": [{"tag":"preview-v1","new_sqlite_classes":["FightRoom","ReportInbox"]}],
+  "assets": {"directory":"./out","binding":"ASSETS","run_worker_first":["/api/*"]},
+  "observability": {"enabled":false}
+}

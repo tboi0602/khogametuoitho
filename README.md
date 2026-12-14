@@ -116,7 +116,7 @@ Dự án tiếp tục được hoàn thiện từ những lần chơi thực t�
     <td width="50%" valign="top">
       <h3>Bạn thích chơi thử?</h3>
       <p>Rủ nhóm bạn vào chơi rồi kể lại điều bạn thích, chỗ khiến bạn khó thao tác hoặc trò chơi bạn muốn thấy tiếp theo.</p>
-      <p><a href="https://github.com/tboi0602/khogametuoitho/issues"><b>Gửi ý tưởng hoặc báo lỗi →</b></a></p>
+      <p><a href="https://github.com/tboi0602/khogametuoitho/issues"><b>Gửi ý tưởng →</b></a></p>
     </td>
     <td width="50%" valign="top">
       <h3>Bạn muốn cùng xây dựng?</h3>
@@ -126,7 +126,7 @@ Dự án tiếp tục được hoàn thiện từ những lần chơi thực t�
   </tr>
 </table>
 
-Khi báo lỗi, hãy ghi trình duyệt, cách chơi local/online và các bước để gặp lại lỗi. Một ảnh chụp hoặc video ngắn sẽ giúp việc kiểm tra dễ hơn.
+Khi gặp lỗi, dùng nút **Báo lỗi** trong trận nếu có. Ghi trình duyệt và các bước để gặp lại lỗi. Tránh đưa thông tin cá nhân, mã phòng hoặc ảnh chứa thông tin riêng tư lên GitHub công khai.
 
 <details>
   <summary><b>Công nghệ phía sau cuộc vui</b></summary>
