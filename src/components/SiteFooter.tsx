@@ -3,6 +3,9 @@ import { availableGames, type GameId } from "@/games/catalog";
 import styles from "./SiteFooter.module.css";
 
 const references: Record<GameId, React.ReactNode> = {
+  "tron-trong-tranh": (
+    <>Lấy cảm hứng từ <a href="https://store.steampowered.com/app/4704690/">MECCHA CHAMELEON</a> của lemorion_1224. <a href="/games/tron-trong-tranh/audio/preview.html">Nghe thử hiệu ứng tự tạo</a>.</>
+  ),
   "mist-herd": (
     <>Lấy cảm hứng từ <a href="https://store.steampowered.com/app/2708450/Oh_Deer/">Oh Deer</a> của Cozy Cabin Studios.</>
   ),

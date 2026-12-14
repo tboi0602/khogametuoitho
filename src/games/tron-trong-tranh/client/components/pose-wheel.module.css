@@ -1,0 +1,71 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  pointer-events: none;
+  background: radial-gradient(#13272738, #1521290a);
+  color: #fff;
+}
+.ring {
+  position: relative;
+  width: min(68vh, 76vw, 530px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 22.5deg,
+    #fff4 0deg 0.4deg,
+    #11202cba 0.4deg 45deg
+  );
+  border: 2px solid #fff6;
+  box-shadow: 0 10px 48px #0004;
+  backdrop-filter: blur(4px);
+}
+.item,
+.center {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border-radius: 50%;
+  text-align: center;
+  width: 25%;
+  aspect-ratio: 1;
+  font-size: clamp(10px, 1.6vh, 14px);
+  font-weight: 650;
+}
+.item i {
+  background-image: url("/games/tron-trong-tranh/poses.webp");
+  background-size: 400% 400%;
+  width: 70%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 3px 3px #0005);
+}
+.center {
+  left: 50%;
+  top: 50%;
+  background: #10262c;
+  width: 37%;
+  border: 1px solid #fff5;
+  font-size: clamp(12px, 2vh, 17px);
+}
+.center small {
+  opacity: 0.78;
+}
+.ring [data-active="true"] {
+  background: #14ac94;
+  box-shadow:
+    inset 0 0 0 2px #86ffe2,
+    0 0 18px #22ffd644;
+}
+.layer p {
+  background: #10262cdd;
+  padding: 8px 14px;
+  border-radius: 20px;
+  text-align: center;
+  font-size: 14px;
+}

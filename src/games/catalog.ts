@@ -1,4 +1,4 @@
-export type GameId = "tank-maze" | "caro" | "tien-len" | "bleach-vs-naruto" | "mist-herd";
+export type GameId = "tank-maze" | "caro" | "tien-len" | "bleach-vs-naruto" | "mist-herd" | "tron-trong-tranh";
 
 export type GameCatalogItem = {
   id: GameId;
@@ -17,6 +17,12 @@ export type GameCatalogItem = {
 };
 
 export const games: readonly GameCatalogItem[] = [
+  {
+    id: "tron-trong-tranh", name: "Trốn Trong Tranh", shortName: "Tô màu để trốn",
+    description: "Leo tường, tô màu ngụy trang trên 5 bản đồ và tìm bạn bằng súng sơn.",
+    players: "2–6 người · Solo", minPlayers: 2, maxPlayers: 6, localPlayers: [1], online: true,
+    genre: "Trốn tìm 3D", status: "available", accent: "#ffdf96",
+  },
   {
     id: "mist-herd", name: "Hươu Giữa Sương", shortName: "Trốn tìm trong rừng",
     description: "Hóa hươu trà trộn vào đàn hoặc cầm cung phép tìm bạn. Khi sương tím buông xuống, đàn hươu săn ngược!",

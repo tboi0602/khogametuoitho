@@ -1,0 +1,4 @@
+Trốn Trong Tranh • Kho Game Tuổi Thơ
+16 hiệu ứng tổng hợp từ sóng sin, họa âm và nhiễu bằng NumPy. WAV PCM 16-bit mono 32 kHz.
+Tham khảo lối chơi MECCHA CHAMELEON của lemorion_1224 https://store.steampowered.com/app/4704690/
+Không dùng bản ghi từ game hoặc video.

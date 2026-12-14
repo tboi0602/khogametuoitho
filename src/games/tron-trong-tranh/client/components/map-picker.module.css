@@ -1,0 +1,11 @@
+.maps fieldset > div > button {
+  background-clip: padding-box;
+  border-color: #ffffff25;
+}
+.maps fieldset > div > button[aria-pressed="true"] {
+  border-color: #dcfa79;
+}
+.maps fieldset > div > button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  background-position: center 45%;
+}
