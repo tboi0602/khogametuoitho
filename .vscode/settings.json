@@ -1,0 +1,4 @@
+{
+  "minimalBlenderViewer.blenderPath": "D:/appDev/blender/blender.exe",
+  "minimalBlenderViewer.cacheDirectory": "${workspaceFolder}/.next/cache/blender-preview"
+}

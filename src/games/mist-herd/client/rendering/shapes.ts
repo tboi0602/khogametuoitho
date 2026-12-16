@@ -47,6 +47,9 @@ export function shapes(soft = false, facet = false) {
     parts.push(part);
   }
   return {
+    coloredPart(geometry: T.BufferGeometry) {
+      parts.push(geometry);
+    },
     lobe(
       color: number,
       x: number,
@@ -65,13 +68,20 @@ export function shapes(soft = false, facet = false) {
           b = p.getY(i),
           c = p.getZ(i),
           f =
-            1 + 0.115 * Math.sin(seed + 8 * a + 4 * c) * Math.cos(7 * b + seed);
+            1 +
+            (soft ? 0.065 : 0.115) *
+              Math.sin(seed + 8 * a + 4 * c) *
+              Math.cos(7 * b + seed);
+        // Even the lowest-detail icosahedron needs continuous radial normals.
+        if (soft) g.getAttribute("normal").setXYZ(i, 2 * a, 2 * b, 2 * c);
         p.setXYZ(i, a * f, b * f, c * f);
       }
       add(g, color, x, y, z, w, h, d);
       const c = g.getAttribute("color");
       for (let i = 0; i < c.count; i++) {
-        const shade = 0.84 + (0.68 * (p.getY(i) - y)) / h;
+        const shade = soft
+          ? 0.99 + (0.37 * (p.getY(i) - y)) / h
+          : 0.84 + (0.68 * (p.getY(i) - y)) / h;
         c.setXYZ(i, c.getX(i) * shade, c.getY(i) * shade, c.getZ(i) * shade);
       }
     },

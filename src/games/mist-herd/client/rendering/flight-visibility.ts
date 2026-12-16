@@ -10,7 +10,11 @@ export function flightVisibility(land: T.Object3D, cabin: T.Group) {
   function bind(mesh: T.Mesh, cut: typeof treeCut) {
     const material = mesh.material;
     if (!(material instanceof T.Material)) return;
-    material.onBeforeCompile = (shader) => {
+    const previous = material.onBeforeCompile;
+    const key = material.customProgramCacheKey();
+    material.customProgramCacheKey = () => key + "-flight";
+    material.onBeforeCompile = (shader, renderer) => {
+      previous.call(material, shader, renderer);
       shader.uniforms.flightCut = cut;
       shader.fragmentShader =
         "uniform float flightCut;\n" +

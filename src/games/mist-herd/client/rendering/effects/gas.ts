@@ -38,11 +38,14 @@ export function gasTrails(root: T.Group) {
         }
         const u = age / 0.59;
         cloud.position.copy(origin);
-        cloud.translateZ(0.14 + u * 0.85);
+        cloud.translateZ(0.26 + u * 1.08);
         cloud.translateX(Math.sin(j * 4) * u * 0.54);
-        cloud.position.y += 0.48 * u * u - 0.09;
-        cloud.scale.setScalar(0.29 + 1.49 * Math.sqrt(u));
-        cloud.material.opacity = 0.68 * (1 - u) ** 2;
+        cloud.position.y += 0.56 * u * u - 0.17;
+        // A big first puff at takeoff, followed by a tapering trail.
+        cloud.scale.setScalar(
+          (0.76 + 1.65 * Math.sqrt(u)) * (1.22 - 0.095 * j),
+        );
+        cloud.material.opacity = 0.84 * (1 - u) ** 1.55;
       });
     });
   };

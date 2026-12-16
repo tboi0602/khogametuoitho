@@ -48,14 +48,14 @@ export function grass(map: MapId, wind: Wind) {
       c = Math.cos(a),
       s = Math.sin(a);
     for (const [x, y] of [
-      [-0.045, 0],
-      [0.045, 0],
-      [-0.029, 0.52],
-      [0.029, 0.52],
+      [-0.033, 0],
+      [0.033, 0],
+      [-0.02, 0.61],
+      [0.02, 0.61],
       [0, 1],
     ]) {
-      const d = 0.07 + 0.13 * y * y;
-      verts.push(x * c + s * d, y, d * c - x * s);
+      const d = 0.045 + (0.105 + 0.038 * i) * y * y;
+      verts.push(x * c + s * d, y * (1 - 0.095 * i), d * c - x * s);
     }
     const j = i * 5;
     index.push(j, j + 1, j + 2, j + 1, j + 3, j + 2, j + 2, j + 3, j + 4);
@@ -93,7 +93,7 @@ export function grass(map: MapId, wind: Wind) {
             ? [0x145e65, 0x5cddc2]
             : map === "bloom"
               ? [0x44702b, 0xe5ed72]
-              : [0x206428, 0xb4e851];
+              : [0x44782e, 0xbade68];
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uWind: wind,
@@ -119,8 +119,12 @@ export function grass(map: MapId, wind: Wind) {
  float cutoff=min(uRange,sampleOrder>.53?15.:sampleOrder>.21?23.:uRange);
  float fade=1.-smoothstep(cutoff-5.,cutoff,dist);
  vec3 transformed=p+vec3(offset.x,tuft.z*h,offset.y)*fade;
- transformed.x+=(${sway})*.085*h*h*fade;
- blade=mix(rootTint,tipTint,h*h*.78+h*.22)*(.73+.29*tuft.w+.16*sin(p.x*.67+p.z*.43));
+ float gust=(${sway});
+ float flutter=sin(uWind*3.1-p.x*1.2-p.z*.53+tuft.w*.9);
+ vec2 drift=vec2(.34+gust+.19*flutter,.4*gust+.26*flutter);
+ transformed.xz+=drift*tuft.z*.31*h*h*fade;
+ transformed.y-=dot(drift,drift)*.036*tuft.z*h*h*fade;
+ blade=mix(rootTint,tipTint,smoothstep(.0,1.,h))*(.82+.2*tuft.w+.115*sin(p.x*.67+p.z*.43));
  `,
         );
     shader.fragmentShader =

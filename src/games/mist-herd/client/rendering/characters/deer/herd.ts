@@ -1,8 +1,11 @@
 import type { Volume } from "../../arena/chunks";
 import * as T from "three";
 import { deer } from "./body";
+import { createPose } from "./pose";
+import { skinBatch } from "./skin-batch";
+import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 
-// Independent joint transforms, shared mesh data and one draw per body part.
+// Use the procedural herd immediately and swap both LODs together once ready.
 export function instancedHerd() {
   const group = new T.Group();
   const template = deer();
@@ -24,24 +27,82 @@ export function instancedHerd() {
     group.add(batch);
     return batch;
   });
+  let rigged: ReturnType<typeof install> | undefined;
+  let disposed = false;
+  function install([close, distant]: GLTF[]) {
+    const asset = close.scene.getObjectByName("Fawn") as T.SkinnedMesh;
+    const low = distant.scene.getObjectByName("Fawn") as T.SkinnedMesh;
+    if (disposed) {
+      asset.geometry.dispose();
+      low.geometry.dispose();
+      return;
+    }
+    const poses = models.map(() => createPose(asset, close.animations));
+    const near = skinBatch(
+      asset.geometry,
+      asset.skeleton.bones.length,
+      models.length,
+    );
+    const far = skinBatch(
+      low.geometry,
+      asset.skeleton.bones.length,
+      models.length,
+    );
+    for (const b of batches) {
+      group.remove(b);
+      b.dispose();
+      b.geometry.dispose();
+      (b.material as T.Material).dispose();
+    }
+    parts.length = batches.length = 0;
+    models.forEach((model, i) => model.attach(poses[i]));
+    group.add(near.batch, far.batch);
+    return { poses, near, far };
+  }
   return {
     group,
     models,
+    async load(loader = new GLTFLoader()) {
+      const assets = await Promise.all(
+        ["fawn", "fawn-far"].map((name) =>
+          loader.loadAsync("/games/mist-herd/" + name + ".glb"),
+        ),
+      );
+      rigged = install(assets);
+      return !!rigged;
+    },
+    dispose() {
+      disposed = true;
+    },
     flush(camera: T.Camera, volume: Volume, far: number, limited = false) {
       let count = 0;
+      if (rigged) {
+        rigged.near.batch.count = rigged.far.batch.count = 0;
+        rigged.far.batch.castShadow = !limited;
+      }
       models.forEach(({ root }, i) => {
         if (!root.visible) return;
         const { x, z } = root.position;
         root.updateMatrixWorld(true);
-        if (
-          Math.hypot(x - camera.position.x, z - camera.position.z) > far + 2 ||
-          !volume.seen(x, 1.6, z, 2.7)
-        )
+        const distance = Math.hypot(
+          x - camera.position.x,
+          z - camera.position.z,
+        );
+        if (distance > far + 2 || !volume.seen(x, 1.6, z, 2.7)) return;
+        if (rigged) {
+          const lod = distance < (limited ? 6 : 12) ? rigged.near : rigged.far;
+          lod.append(root.matrixWorld, rigged.poses[i].skeleton);
           return;
+        }
         for (let j = 0; j < batches.length; j++)
           batches[j].setMatrixAt(count, parts[i][j].matrixWorld);
         count++;
       });
+      if (rigged) {
+        rigged.near.flush();
+        rigged.far.flush();
+        return;
+      }
       for (let i = 0; i < batches.length; i++) {
         const b = batches[i];
         // Retain torso and head shadows on battery-constrained devices.

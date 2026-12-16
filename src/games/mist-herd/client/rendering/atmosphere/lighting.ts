@@ -13,6 +13,7 @@ export function lighting(gl: T.WebGLRenderer, scene: T.Scene, map: MapId) {
   gl.shadowMap.autoUpdate = false;
   sun.castShadow = true;
   sun.shadow.normalBias = 0.029;
+  sun.shadow.radius = 2.6;
   sun.shadow.bias = -0.00018;
   Object.assign(sun.shadow.camera, {
     left: -32,

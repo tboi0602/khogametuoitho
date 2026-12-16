@@ -29,7 +29,7 @@ export function placements(map: MapId) {
       .setPosition(p.x, relief(p, map), p.z),
   }));
 }
-export function forest(map: MapId) {
+export function forest(map: MapId, atlas: T.Texture) {
   const group = new T.Group(),
     items = placements(map);
   // Pack visible cells into a single draw per species and variant. Far trees
@@ -48,7 +48,7 @@ export function forest(map: MapId) {
             ? cactus(k)
             : p.kind === "pine"
               ? pine(k, far)
-              : oak(map, k, far, p.kind === "birch");
+              : oak(map, k, far, p.kind === "birch", atlas);
       mesh = new T.InstancedMesh(
         source.geometry,
         source.material,

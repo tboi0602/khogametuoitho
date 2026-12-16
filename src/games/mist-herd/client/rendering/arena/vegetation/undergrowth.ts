@@ -1,3 +1,4 @@
+import { shrub } from "./shrubs";
 import * as T from "three";
 import { inside, obstacles } from "../../../../logic/forest";
 import { water } from "../../../../logic/water";
@@ -7,8 +8,9 @@ import { seeded, chunks, type Volume } from "../chunks";
 import { pathDistance, icy, relief, lakes } from "../../../../logic/landforms";
 import type { Tier } from "../../quality/tiers";
 
-function bloom(kind: number, map: MapId) {
-  const b = shapes();
+function bloom(kind: number, map: MapId, atlas: T.Texture) {
+  if (kind === 3) return shrub(atlas, false, map === "snow").leaves;
+  const b = shapes(true);
   if (kind === 0) {
     b.rod(0x548226, [0, 0, 0], [0.04, 0.4, 0], 0.018);
     for (let j = 0; j < 6; j++)
@@ -66,28 +68,17 @@ function bloom(kind: number, map: MapId) {
           true,
         );
     }
-  } else {
-    for (let i = 0; i < 6; i++)
-      b.lobe(
-        map === "snow" ? 0xbfd9df : i % 2 ? 0x477f32 : 0x619c36,
-        0.33 * Math.cos(i),
-        0.28,
-        0.33 * Math.sin(i),
-        0.84,
-        0.69,
-        0.77,
-        i,
-        true,
-      );
   }
-  return b.mesh();
+  const plant = b.mesh();
+  plant.material.userData.sprig = [0.16, 0.042, 0.21, 0.095][kind];
+  return plant;
 }
-export function undergrowth(map: MapId) {
+export function undergrowth(map: MapId, atlas: T.Texture) {
   const random = seeded(725),
     group = new T.Group(),
     sites: { x: number; z: number; k: number; matrix: T.Matrix4 }[] = [];
   const batches = Array.from({ length: 4 }, (_, k) => {
-    const m = bloom(k, map),
+    const m = bloom(k, map, atlas),
       b = new T.InstancedMesh(m.geometry, m.material, 1000);
     b.frustumCulled = false;
     b.instanceMatrix.setUsage(T.DynamicDrawUsage);

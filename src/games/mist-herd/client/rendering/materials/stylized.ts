@@ -1,5 +1,5 @@
 import * as T from "three";
-import { type Wind, sway } from "./wind";
+import { type Wind, breezeOffset } from "./wind";
 // Compose with the cinematic dissolve rather than overriding its uniforms.
 export function stylized(root: T.Object3D, wind: Wind) {
   const done = new Set<T.Material>();
@@ -11,25 +11,26 @@ export function stylized(root: T.Object3D, wind: Wind) {
     const original = m.onBeforeCompile,
       prior = m.customProgramCacheKey();
     const canopy = !!m.userData.leaves,
+      sprig = m.userData.sprig ?? 0,
       ear = !!m.userData.ears;
     m.customProgramCacheKey = () =>
-      prior + "wrap" + Number(canopy) + Number(ear);
+      prior + "wrap" + Number(canopy) + Number(ear) + Number(!!sprig);
     m.onBeforeCompile = (shader, renderer) => {
       original.call(m, shader, renderer);
       shader.uniforms.uWind = wind;
       const prefix = "varying float meadowHeight;\n";
       let move = "";
-      if (canopy)
-        move =
-          "vec3 p=instanceMatrix[3].xyz; transformed.x+=(" +
-          sway +
-          ")*.012*max(0.,position.y-2.8);";
+      if (canopy || sprig) {
+        shader.uniforms.sprigWind = { value: sprig };
+        move = "const bool canopyWind=" + canopy + ";" + breezeOffset;
+      }
       if (ear)
         move =
           "float flick=sin(1.9*uWind+float(gl_InstanceID)*4.12);transformed.y+=smoothstep(.36,.68,abs(position.x))*.087*pow(max(flick,0.),12.)*sin(uWind*21.);";
       shader.vertexShader =
         prefix +
-        (canopy || ear ? "uniform float uWind;\n" : "") +
+        (canopy || ear || sprig ? "uniform float uWind;\n" : "") +
+        (canopy || sprig ? "uniform float sprigWind;\n" : "") +
         shader.vertexShader
           .replace(
             "#include <begin_vertex>",

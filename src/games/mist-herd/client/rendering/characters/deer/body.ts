@@ -1,4 +1,5 @@
 import { spring } from "./spring";
+import type { Pose } from "./pose";
 import { deerHead } from "./head";
 import * as T from "three";
 import { shapes } from "../../shapes";
@@ -109,6 +110,7 @@ export function deer(root = model()) {
     neck = spring(15),
     settle = spring(22);
   let wasAir = false;
+  let poseRig: Pose | undefined;
   let pose = 0,
     bend = 0,
     stride = 0,
@@ -117,7 +119,20 @@ export function deer(root = model()) {
   return {
     root,
     tail,
+    attach(rig: Pose) {
+      poseRig = rig;
+      root.clear();
+      root.add(tail);
+      tail.visible = false;
+    },
     animate(t: number, p: View["actors"][number]) {
+      if (poseRig) {
+        root.position.y =
+          4.2 * p.jump * (1 - p.jump) +
+          (p.calling ? Math.abs(Math.sin(t * 9)) * 0.45 : 0) +
+          poseRig.update(t, p, tail);
+        return;
+      }
       const dt = Math.min(0.08, t - last);
       last = t;
       const alpha = 1 - Math.exp(-dt * 12);

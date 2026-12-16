@@ -1,6 +1,6 @@
 import { shapes } from "../../../shapes";
 export function pine(k: number, far: boolean) {
-  const b = shapes();
+  const b = shapes(true);
   b.rod(0x893f2a, [0, 0, 0], [0, 7, 0], 0.54, 0.22);
   const layers = far ? 3 : 5 + k;
   for (let j = 0; j < layers; j++) {

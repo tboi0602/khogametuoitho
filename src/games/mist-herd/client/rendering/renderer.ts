@@ -91,6 +91,14 @@ export function renderer(
       if (o instanceof T.Mesh && !o.material.transparent) o.castShadow = true;
     });
   stylized(scene, wind);
+  void batch
+    .load()
+    .then((ready) => {
+      if (ready) stylized(batch.group, wind);
+    })
+    .catch((error) => {
+      console.warn("Không tải được hươu 3D, dùng mẫu dự phòng.", error);
+    });
   const hands = new T.Scene(),
     rig = firstPerson(),
     arms = rig.group,
@@ -292,6 +300,8 @@ export function renderer(
       };
     },
     dispose() {
+      batch.dispose();
+      woods.dispose();
       cancelAnimationFrame(warmup);
       resizeObserver.disconnect();
       metrics.dispose();
