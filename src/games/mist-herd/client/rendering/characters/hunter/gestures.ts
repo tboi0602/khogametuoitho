@@ -1,3 +1,4 @@
+import { rangerArrow, stringZ } from "./archery";
 import * as T from "three";
 import { shapes } from "../../shapes";
 import type { View } from "../../../../logic/rules";
@@ -22,18 +23,21 @@ export function gestures(head: T.Object3D, bow: T.Mesh) {
   const binoculars = glass.mesh();
   binoculars.name = "binoculars";
   head.add(binoculars);
-  const prop = shapes();
-  prop.rod(0xffc76b, [0, 0.1, -0.23], [0, 0.1, 0.55], 0.015);
-  prop.gem(0xf73c35, 0, 0.1, 0.49, 0.055, 0.12, 0.19);
-  const held = prop.mesh();
+  const held = rangerArrow();
+  const string = bow.getObjectByName("Bowstring") as T.Mesh;
+  // The imported bow and the fallback have different uniform scales.
+  held.scale.divideScalar(bow.scale.x);
+  held.geometry.rotateX(-Math.PI / 2);
   held.name = "draw";
   bow.add(held);
   let look = 0,
+    aim = 0,
     reach = 0,
     pitch = 0,
     release = 0;
   return (actor: View["actors"][number], smooth: number) => {
     const active = actor.action;
+    aim += (Number(active === "draw") - aim) * smooth;
     look += (Number(active === "look") - look) * smooth;
     reach += (Number(active === "door") - reach) * smooth;
     release += (Number(active === "release") - release) * smooth;
@@ -41,7 +45,10 @@ export function gestures(head: T.Object3D, bow: T.Mesh) {
     binoculars.visible = look > 0.32;
     bow.visible = look < 0.45;
     held.visible = active === "draw";
+    string.morphTargetInfluences![0] = aim;
+    held.position.set(0.036 * aim, 0.11, stringZ + 0.32 * aim);
+    held.rotation.y = -Math.atan2(0.036 - held.position.x, held.position.z);
     head.rotation.x += pitch * 0.7;
-    return { look, reach, release, pitch };
+    return { look, reach, release, pitch, aim };
   };
 }

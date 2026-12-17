@@ -1,8 +1,10 @@
+import { exterior, frontDoor } from "./cabin-exterior";
+import type { MapId } from "../../../logic/maps";
 import { furnishings } from "./furnishings";
 import * as T from "three";
 import { lodge, hunterSeat } from "../../../logic/forest";
 import { shapes } from "../shapes";
-export function cabin() {
+export function cabin(map: MapId) {
   const group = new T.Group(),
     wood = shapes(),
     glow = shapes(),
@@ -13,18 +15,17 @@ export function cabin() {
     trim = 0x482123;
   for (let i = 0; i < 16; i++) {
     const y = 0.14 + i * 0.28,
-      c = [0xb86e3b, 0x945033, 0x995434, 0xaf6033][i % 4];
+      c = [0xb57444, 0xa6643b, 0xa96a43, 0xb17040][i % 4];
     for (const s of [-1, 1]) {
       if (s === 1 && i < 11) {
         for (const edge of [-1, 1])
-          wood.box(c, 2.5 * edge, y, 3, 2.6, 0.28, 0.26);
+          wood.box(c, 2.5 * edge, y, 2.74, 2.6, 0.277, 0.26);
       } else wood.box(c, 0, y, 3 * s, 7.6, 0.28, 0.26);
-      wood.box(c, s * 3.6, y, 0, 0.26, 0.28, 6.3);
+      wood.box(c, s * 3.6, y, -0.16, 0.26, 0.28, 5.96);
     }
     wood.box(i % 2 ? oak : 0x884124, -3.38 + i * 0.45, 0, 0, 0.44, 0.12, 6);
   }
   for (const s of [-1, 1]) {
-    wood.box(0x44242b, s * 1.92, 5.16, 0, 4.6, 0.25, 7, 0, -s * 0.44);
     for (const z of [-2.74, 2.74])
       wood.box(timber, 3.34 * s, 2, z, 0.32, 4, 0.36);
     wood.box(trim, 3.34 * s, 3.48, 0, 0.24, 0.24, 6);
@@ -45,14 +46,9 @@ export function cabin() {
   }
   wood.box(timber, 0, 3.72, 0, 7.2, 0.22, 6);
   for (let z = -2; z <= 2; z += 2) wood.box(trim, 0, 3.52, z, 7.2, 0.3, 0.25);
-  const door = shapes(),
-    chair = shapes();
-  for (let j = 0; j < 8; j++)
-    door.box(j % 2 ? oak : timber, 0.15 + j * 0.3, 1.54, 0, 0.298, 3.08, 0.18);
-  for (const y of [0.42, 2.59]) door.box(trim, 1.2, y, 0, 2.4, 0.17, 0.24);
-  for (const side of [-1, 1])
-    door.gem(0xffc556, 2.09, 1.33, 0.14 * side, 0.2, 0.2, 0.2);
-  const panel = door.mesh();
+  exterior(wood, glow, map);
+  const chair = shapes(),
+    panel = frontDoor();
   panel.position.set(-1.2, 0, 3);
   group.rotation.y = Math.PI;
   // Stone hearth and a carved mantel.
@@ -68,6 +64,21 @@ export function cabin() {
         0.33,
         0.72,
       );
+  // Wedge-shaped stones framing the opening leave the flame visible.
+  for (let i = 0; i < 11; i++) {
+    const angle = ((i + 0.5) * Math.PI) / 11;
+    wood.box(
+      [0x976e5d, 0x82655b, 0xbd9072][i % 3],
+      0.864 * Math.cos(angle),
+      0.73 + 0.652 * Math.sin(angle),
+      -2.035,
+      0.32,
+      0.209,
+      0.18,
+      0,
+      angle,
+    );
+  }
   wood.box(timber, 0, 1.64, -2.4, 2.94, 0.19, 0.98);
   wood.box(0x59413e, 0, 0.16, -2.07, 2.88, 0.24, 1.32);
   for (let i = -3; i <= 3; i++) {
@@ -101,6 +112,20 @@ export function cabin() {
   }
   chair.box(0x6d2e2c, 0, 0.47, 1.47, 0.99, 0.22, 1);
   chair.box(0x592e23, 0, 0.54, 2.02, 1.03, 0.92, 0.2);
+  chair.box(0x903436, 0, 0.64, 2.13, 0.84, 0.65, 0.052);
+  for (const side of [-1, 1]) {
+    chair.rod(
+      0x864629,
+      [side * 0.47, 0.1, 2.03],
+      [side * 0.47, 1.06, 2.03],
+      0.074,
+    );
+    chair.gem(0xd49040, side * 0.47, 1.08, 2.03, 0.16, 0.16, 0.16);
+    chair.box(0xc78744, 0, 0.65, 2.164, 0.048, 0.41, 0.02, 0, side * 0.78);
+    for (const y of [0.39, 0.9])
+      chair.gem(0xdca559, side * 0.339, y, 2.162, 0.057, 0.057, 0.027);
+  }
+  chair.rod(0x995229, [-0.49, 1, 2.035], [0.49, 1, 2.035], 0.072);
   wood.box(0x812432, 0, 0.08, -0.16, 3.8, 0.025, 2.22);
   for (const s of [-1, 1]) {
     wood.box(0xf6a24f, 0, 0.1, s * 0.92 - 0.16, 3.6, 0.01, 0.065);

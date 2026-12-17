@@ -1,7 +1,9 @@
 import { gestures } from "./gestures";
+import { ranger } from "./ranger";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import * as T from "three";
 import { shapes } from "../../shapes";
-import { moonBow } from "./bow";
+import { moonBow } from "./archery";
 import type { View } from "../../../../logic/rules";
 
 function limb(side: number, arm: boolean) {
@@ -85,6 +87,7 @@ export function hunter() {
   hips.add(torso, ...legs.map((a) => a.joint));
   root.add(hips);
   const gesture = gestures(head, bow);
+  let rig: ReturnType<typeof ranger> | undefined;
   let phase = 0,
     gait = 0,
     run = 0,
@@ -92,6 +95,14 @@ export function hunter() {
     turn = 0;
   return {
     root,
+    attach(asset: GLTF) {
+      rig = ranger(asset);
+      hips.visible = false;
+      root.add(rig.model);
+    },
+    dispose() {
+      rig?.dispose();
+    },
     animate(v: View, t: number, dt: number, index = 0) {
       const h = v.actors[index],
         smooth = 1 - Math.exp(-dt * 12);
@@ -104,6 +115,10 @@ export function hunter() {
       turn +=
         Math.atan2(Math.sin(-h.yaw - turn), Math.cos(-h.yaw - turn)) * smooth;
       root.rotation.y = turn;
+      if (rig) {
+        rig.update(h, dt);
+        return;
+      }
       hips.position.set(
         0.042 * swing,
         0.88 + 0.012 * breath + 0.054 * gait * Math.abs(Math.sin(phase)),

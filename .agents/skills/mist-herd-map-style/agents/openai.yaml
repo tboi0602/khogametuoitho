@@ -1,0 +1,4 @@
+interface:
+  display_name: "Mist Herd Map Style"
+  short_description: "Thiết kế bản đồ đúng phong cách Mist Herd"
+  default_prompt: "Dùng $mist-herd-map-style để thiết kế và kiểm tra bản đồ mới cho Mist Herd."

@@ -30,6 +30,7 @@ import { instancedHerd } from "./characters/deer/herd";
 import { valley } from "./arena/valley";
 import { demon } from "./characters/demon/body";
 import { hunter } from "./characters/hunter/body";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { firstPerson } from "./characters/hunter/bow";
 export function renderer(
   canvas: HTMLCanvasElement,
@@ -60,7 +61,7 @@ export function renderer(
     post = grade(gl);
   const woods = grove(map, wind),
     land = woods.land,
-    room = cabin(),
+    room = cabin(map),
     legs = seated(),
     landscape = valley(map),
     scouts = Array.from({ length: 9 }, () => hunter());
@@ -91,6 +92,16 @@ export function renderer(
       if (o instanceof T.Mesh && !o.material.transparent) o.castShadow = true;
     });
   stylized(scene, wind);
+  let disposed = false;
+  void new GLTFLoader()
+    .loadAsync("/games/mist-herd/hunter.glb")
+    .then((asset) => {
+      if (disposed) return;
+      for (const scout of scouts) scout.attach(asset);
+    })
+    .catch((error) =>
+      console.warn("Không tải được thợ săn, dùng mẫu dự phòng.", error),
+    );
   void batch
     .load()
     .then((ready) => {
@@ -300,6 +311,8 @@ export function renderer(
       };
     },
     dispose() {
+      disposed = true;
+      for (const scout of scouts) scout.dispose();
       batch.dispose();
       woods.dispose();
       cancelAnimationFrame(warmup);

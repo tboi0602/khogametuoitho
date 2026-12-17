@@ -2,17 +2,14 @@ import { contactLight } from "./contact-light";
 import { gasTrails } from "./gas";
 import * as T from "three";
 import type { View } from "../../../logic/rules";
-import { shapes } from "../shapes";
+import { arrowLength, rangerArrow } from "../characters/hunter/archery";
 import { embeddedArrows } from "./embedded-arrows";
 export function forestEffects(land: T.Object3D, walls: T.Mesh, panel: T.Mesh) {
   const root = new T.Group(),
-    b = shapes();
-  b.rod(0xffc662, [0, 0, 0], [0, 0, 1.18], 0.029);
-  b.rod(0xbaffff, [0, 0, 0.13], [0, 0, -0.18], 0.1, 0.004);
-  for (const s of [-1, 1])
-    b.gem(0xfa3846, s * 0.062, 0, 1.07, 0.15, 0.052, 0.32, 0, 0.25 * s);
-  const arrow = b.mesh();
-  arrow.material.emissive.setHex(0xc87025);
+    arrow = rangerArrow();
+  // Flight and collision coordinates track the point, not the nock.
+  arrow.geometry.translate(0, -arrowLength, 0).rotateX(-Math.PI / 2);
+  arrow.material.emissive.setHex(0x261105);
   const sparks = contactLight(root);
   const marks = embeddedArrows(arrow, root, land, walls, panel);
   const trail = new T.Mesh(

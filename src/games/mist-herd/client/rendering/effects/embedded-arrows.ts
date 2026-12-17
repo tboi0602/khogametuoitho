@@ -1,4 +1,5 @@
 import * as T from "three";
+import { arrowLength } from "../characters/hunter/archery";
 import { maxMarks, type Mark } from "../../../logic/contacts";
 
 // Keep the cosmetic mesh flush with the low-poly surface. Only the host's
@@ -52,7 +53,8 @@ export function embeddedArrows(
         const hit = ray.intersectObjects([land, walls], true)[0];
         if (hit) arrow.position.copy(hit.point);
       }
-      arrow.translateZ(-0.09);
+      // Seat the blade and collar beneath the surface.
+      arrow.translateZ(-0.19 * arrowLength);
     }
   };
 }

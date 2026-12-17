@@ -1,41 +1,92 @@
+import * as T from "three";
 import { shapes } from "../../../shapes";
+import { surface } from "../../surface";
+import { coconuts } from "./coconuts";
+
 export function palm(k: number, far: boolean) {
   const b = shapes(true),
-    h = 4.65 + k * 0.54;
-  b.rod(0x8d583a, [0, -0.2, 0], [0.05, h, 0], 0.54, 0.21);
-  for (let j = 0; j < 9; j++) {
-    const a = j * 2.4,
-      c = Math.cos(a),
-      s = Math.sin(a),
-      color = [0x17836a, 0x80bd45, 0x41a450][j % 3];
-    const r = 1.4 + 0.18 * (j % 3),
-      y = h + 0.62 + 0.21 * (j % 4);
-    b.rod(color, [0, h, 0], [c * r, y, s * r], 0.13, 0.39);
-    b.rod(
-      color,
-      [c * r, y, s * r],
-      [c * r * 1.88, y - 1.57, s * r * 1.88],
-      0.39,
-      0.015,
+    g = surface(),
+    h = 4.6 + k * 0.52,
+    lean = 0.52 + 0.17 * k;
+  const n = far ? 6 : 10,
+    rings = far ? 4 : 16;
+  const trunk = (t: number, r: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const a = (i * 2 * Math.PI) / n;
+      return new T.Vector3(
+        lean * t * t + Math.cos(a) * r,
+        (h + 0.32) * t - 0.32,
+        0.14 * Math.sin(4 * t) + Math.sin(a) * r,
+      );
+    });
+  let last = trunk(0, 0.59);
+  for (let i = 1; i <= rings; i++) {
+    const t = i / rings,
+      r = 0.21 + 0.22 * (1 - t) ** 2;
+    const rim = trunk(t, r + 0.033);
+    g.band(
+      last,
+      rim,
+      new T.Color(0x885339),
+      new T.Color(i % 3 ? 0xbe8956 : 0xb37a49),
     );
-    if (!far && j < 4)
-      b.lobe(0x784124, c * 0.33, h - 0.22, s * 0.33, 0.44, 0.52, 0.46, j, true);
+    last = far ? rim : trunk(t + 0.008, r - 0.006);
+    if (!far) g.band(rim, last, new T.Color(0x72432c));
   }
-  const mesh = b.mesh();
-  mesh.material.userData.leaves = true;
-  return mesh;
-}
-export function cactus(k: number) {
-  const b = shapes(true),
-    h = 3.25 + 0.55 * k;
-  b.rod(0x398668, [0, -0.2, 0], [0, h, 0], 0.55, 0.42);
-  b.lobe(0x62a063, 0, h, 0, 0.87, 0.81, 0.87, k, true);
-  for (const side of [-1, 1]) {
-    const y = h * (side < 0 ? 0.38 : 0.56),
-      x = side * 0.96;
-    b.rod(0x347963, [0, y, 0], [x, y + 0.28, 0], 0.3);
-    b.rod(0x579659, [x, y + 0.28, 0], [x, y + 1.13, 0], 0.3, 0.24);
-    b.lobe(0xf35a46, x, y + 1.2, 0, 0.46, 0.32, 0.45, k, true);
+  const base = new T.Vector3(lean, h, -0.106);
+  for (let j = 0; j < 13; j++) {
+    const angle = j * 2.4 + 0.2 * k,
+      c = Math.cos(angle),
+      s = Math.sin(angle);
+    const high = j / 12,
+      length = 3.28 - 0.98 * high + 0.22 * Math.sin(7 * j);
+    const green = new T.Color(
+      [0x167550, 0x31934c, 0x58aa42, 0x87ba3e][Math.floor(high * 3.99)],
+    );
+    const point = (t: number, w = 0, dy = 0) =>
+      base
+        .clone()
+        .add(
+          new T.Vector3(
+            c * t * length - s * w,
+            (3.2 + high * 1.7) * t - (4.55 - high * 1.26) * t * t + dy,
+            s * t * length + c * w,
+          ),
+        );
+    const steps = far ? 5 : 13;
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps,
+        u = (i + 1) / steps;
+      const width =
+        (0.14 + 0.47 * Math.sin(Math.PI * t) ** 0.68) * (1 - 0.24 * high);
+      const tint = green
+        .clone()
+        .multiplyScalar(0.68 + 0.35 * t + 0.1 * Math.sin(14 * i + j));
+      for (const sign of [-1, 1]) {
+        const root = point(t),
+          next = point(u),
+          edge = point(t, sign * 0.045, -0.018);
+        g.face(root, next, edge, tint);
+        g.face(edge, next, point(u, sign * 0.045, -0.018), tint);
+        const fan = sign * width;
+        const mid = point(t + 0.045, fan * 0.56, -width * 0.19);
+        const tip = point(
+          t + 0.115 + high * 0.035,
+          fan,
+          -width * (0.49 + 0.23 * Math.sin(i * 4 + j)),
+        );
+        const end = point(u, fan * 0.51, -width * 0.2);
+        const light = tint.clone().multiplyScalar(1.24);
+        g.face(root, next, mid, tint, light, tint);
+        g.face(mid, next, end, tint, light, light);
+        g.face(mid, end, tip, tint, light, light);
+      }
+    }
   }
-  return b.mesh();
+  coconuts(b, base, k, far);
+  b.coloredPart(g.geometry());
+  const m = b.mesh();
+  m.material.side = T.DoubleSide;
+  m.material.userData.leaves = true;
+  return m;
 }

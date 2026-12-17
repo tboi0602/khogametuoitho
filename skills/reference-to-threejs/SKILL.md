@@ -12,6 +12,11 @@ reference angle. Record each failed pass before continuing.
 
 ## Observed deer failures
 
+For a clothed hunter, inspect the back and profile before export. The first
+hat had a vertical slit because its tilt remained at the apex. Fade the tilt
+with ring radius. Taper the upper trousers inside the tunic and check the
+outfit during a stride as well as at rest.
+
 The first Blender test repeated the earlier Three.js problems with stacked eyeballs,
 disconnected fur clumps and raised coat spots. Blender availability alone did not
 improve the model. Use continuous face topology and fitted orbital openings. Paint

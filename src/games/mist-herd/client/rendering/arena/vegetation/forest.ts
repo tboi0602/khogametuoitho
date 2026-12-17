@@ -6,7 +6,8 @@ import { tiers, type Tier } from "../../quality/tiers";
 import { chunks, type Volume } from "../chunks";
 import { rock } from "./rocks";
 import { oak } from "./trees/oak";
-import { palm, cactus } from "./trees/coastal";
+import { cactus } from "./trees/cactus";
+import { palm } from "./trees/coastal";
 import { pine } from "./trees/pine";
 export function placements(map: MapId) {
   return [...obstacles[map], ...border].map((p, i) => ({
@@ -45,7 +46,7 @@ export function forest(map: MapId, atlas: T.Texture) {
         : p.kind === "palm"
           ? palm(k, far)
           : p.kind === "cactus"
-            ? cactus(k)
+            ? cactus(k, far)
             : p.kind === "pine"
               ? pine(k, far)
               : oak(map, k, far, p.kind === "birch", atlas);

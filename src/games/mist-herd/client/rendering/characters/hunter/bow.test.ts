@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import { Vector3, Mesh, PerspectiveCamera } from "three";
 import { firstPerson } from "./bow";
+import { arrowLength } from "./archery";
 
 it.each([16 / 9, 4 / 3, 9 / 16])(
   "keeps the reticle clear during a moving draw at aspect %f",
@@ -20,14 +21,16 @@ it.each([16 / 9, 4 / 3, 9 / 16])(
       });
       rig.group.updateMatrixWorld(true);
       const tail = arrow.localToWorld(new Vector3()).project(camera);
-      const tip = arrow.localToWorld(new Vector3(0, 1, 0)).project(camera);
+      const tip = arrow
+        .localToWorld(new Vector3(0, arrowLength, 0))
+        .project(camera);
       const rest = rig.group.getObjectByName("arrow-rest")!;
       const attachment = arrow.worldToLocal(
         rest.getWorldPosition(new Vector3()),
       );
       expect(Math.hypot(attachment.x, attachment.z)).toBeLessThan(0.00001);
       expect(attachment.y).toBeGreaterThan(0);
-      expect(attachment.y).toBeLessThan(1);
+      expect(attachment.y).toBeLessThan(arrowLength);
       if (i > 36)
         expect(Math.abs(tail.x * tip.y - tail.y * tip.x)).toBeLessThan(0.002);
       expect(Math.hypot(tip.x, tip.y)).toBeLessThan(Math.hypot(tail.x, tail.y));

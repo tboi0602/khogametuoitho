@@ -1,3 +1,4 @@
+import { sandstone } from "../terrain/sandstone";
 import { grain, outcrop } from "./stone";
 
 import { shapes } from "../../shapes";
@@ -6,18 +7,22 @@ export function rock(map: MapId, variant: number, far: boolean) {
   const b = shapes(true),
     slate = map === "glow" ? 0x596580 : map === "snow" ? 0x788395 : 0x948d82;
   if (map === "canyon") {
-    for (let i = 0; i < 5; i++) {
-      const y = 0.414 * i,
-        r = 1.08 - 0.055 * i;
-      b.rod(
-        [0x893e2c, 0xc45631, 0xe78146, 0xae4731, 0xffaa60][i],
-        [0, y - 0.22, 0],
-        [0, y + 0.22, 0],
-        r,
-        r - 0.07,
+    b.coloredPart(sandstone(variant, far));
+    if (!far) {
+      b.coloredPart(
+        sandstone(variant + 7, true)
+          .scale(0.51, 0.42, 0.52)
+          .translate(-0.68, 0, 0.46),
+      );
+      b.coloredPart(
+        sandstone(variant + 4, true)
+          .scale(0.42, 0.24, 0.43)
+          .translate(0.61, 0, -0.69),
       );
     }
-    return b.mesh();
+    const mesa = b.mesh();
+    if (!far) grain(mesa.material);
+    return mesa;
   }
   if (map === "snow" && variant === 1) {
     for (const j of [-1, 0, 1]) {

@@ -8,14 +8,14 @@ export function escapeHands() {
     const sleeve = shapes(),
       glove = shapes();
     sleeve.rod(
-      0xa32736,
+      0x566033,
       [side * 0.17, -0.32, 0.23],
       [side * 0.065, -0.12, 0.075],
       0.115,
       0.078,
     );
     sleeve.rod(
-      0xe04b35,
+      0xf1cc96,
       [side * 0.073, -0.135, 0.085],
       [side * 0.052, -0.098, 0.06],
       0.082,

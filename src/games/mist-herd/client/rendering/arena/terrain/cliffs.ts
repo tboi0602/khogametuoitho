@@ -1,3 +1,4 @@
+import { sandstone } from "./sandstone";
 import { ridge } from "./ridge";
 import { grain } from "../vegetation/stone";
 import { shapes } from "../../shapes";
@@ -17,14 +18,12 @@ export function cliffs(map: MapId) {
       const x = r * c,
         z = r * s;
 
-      for (let j = 0; j < 5; j++)
-        b.rod(
-          [0x7d3430, 0xad4830, 0xca6335, 0xe08548, 0xffb96b][j],
-          [x, h * j * 0.28 - 1, z],
-          [x, h * (j + 1) * 0.28 - 0.85, z],
-          6.8 - j * 0.48,
-          6.3 - j * 0.48,
-        );
+      b.coloredPart(
+        sandstone(i, true)
+          .scale(6.3, h * 0.66, 6.2)
+          .rotateY(a)
+          .translate(x, -0.65, z),
+      );
     }
   const m = b.mesh();
   grain(m.material, 0.26);
