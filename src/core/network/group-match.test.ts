@@ -2,6 +2,20 @@ import { expect, it } from "vitest";
 import { GroupBudget } from "../../../cloudflare/group-budget";
 import { GroupMatch } from "../../../cloudflare/group-match";
 import { parseRoster } from "../../../cloudflare/pair-match";
+import type { View as DrawingView } from "../../games/ve-doan-tu/logic/types";
+
+it("accepts drawing delivery feedback after the final turn without changing the result", () => {
+  const match = new GroupMatch("ve-doan-tu", players.slice(0, 2), "final", { rounds: 1, choices: "1" });
+  for (let i = 0; i < 1000 && !match.finished; i++) match.step(1000);
+  expect(match.finished).toBe(true);
+  const view = match.view(0) as DrawingView;
+  expect(match.apply(0, { type: "ack", turn: view.turn, ops: view.ops.total, log: view.log.total, scoresRev: view.scoresRev }, match.round)).toBe(false);
+  expect(match.view(0)).toMatchObject({ phase: "final", ops: { items: [] }, log: { items: [] } });
+  expect((match.view(0) as DrawingView).players).toBeUndefined();
+  expect(match.apply(0, { type: "resync", turn: view.turn, ops: 0, log: 0 }, match.round)).toBe(true);
+  expect((match.view(0) as DrawingView).players).toBeDefined();
+  expect(match.apply(0, { type: "op", ops: [["c"]] }, match.round)).toBe(false);
+});
 
 const players=["a","b","c","d"].map((id,seat)=>({id,name:id,seat}));
 it("limits large rosters to the preview and retains validated selections",()=>{

@@ -36,6 +36,7 @@ export class PairRoom {
   private previous?:{number:number;winner:string};
   private expelled=new Set<number>();
   private revision=0;
+  private lastPublished=0;
   private last=0;
   private created=Date.now();
   private loop?:ReturnType<typeof setInterval>;
@@ -139,7 +140,8 @@ export class PairRoom {
          !Number.isSafeInteger(seq) || seq<=seat.ack || !Number.isSafeInteger(round)) return;
       seat.ack=seq;
       const series=this.match.series;
-      if(this.match.apply(side,action,round,now)){
+      const changed=this.match.apply(side,action,round,now);
+      if(changed){
         this.budget.signal(side,now);
         if(series!==this.match.series){
           this.budget=this.seats.length>2?new GroupBudget(this.seats.length):new DisconnectBudget();
@@ -148,7 +150,9 @@ export class PairRoom {
           this.check(now,true);
         }
       }
-      if(game==="caro" || game==="tien-len" || game==="ve-doan-tu") this.publish();
+      // Drawing ACKs update delivery cursors only. Broadcasting them creates
+      // an ACK/snapshot feedback loop between players.
+      if(game==="caro" || game==="tien-len" || (game==="ve-doan-tu" && changed)) this.publish();
     });
     return new Response(null,{status:101,webSocket:client} as ResponseInit);
   }
@@ -206,11 +210,17 @@ export class PairRoom {
     const elapsed=now-this.last;
     this.last=now;
     if(!this.match || this.match.finished || this.budget.paused || this.ended!==undefined) return;
-    if(this.match instanceof GroupMatch) this.match.step(elapsed);
+    if(this.match instanceof GroupMatch){
+      const changed=this.match.step(elapsed);
+      // Keep deadlines at 250 ms, but only refresh an idle drawing board once
+      // a second. Real actions and phase transitions still publish immediately.
+      if(this.match.game==="ve-doan-tu" && !changed && now-this.lastPublished<1000) return;
+    }
     this.publish();
   }
   private publish(){
     if(!this.match || this.ended!==undefined) return;
+    this.lastPublished=Date.now();
     this.revision++;
 
     const check=this.match instanceof PairMatch && this.seats.length===2 ? pairCheck(this.match.view(0)) : undefined;

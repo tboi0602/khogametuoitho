@@ -162,9 +162,16 @@ export class GroupMatch {
   }
 
   apply(side: number, raw: unknown, round: number) {
-    if (this.finished || round !== this.round || this.absent.has(side)) return false;
+    if (round !== this.round || this.absent.has(side)) return false;
     const s = this.state;
     const id = this.players[side].id;
+    // Delivery acknowledgements and resyncs remain valid on the final screen.
+    if (s.game === "ve-doan-tu") {
+      const action = draw.parseAction(raw);
+      if (!action || (this.finished && action.type !== "ack" && action.type !== "resync")) return false;
+      return draw.apply(s.value, id, action, this.time);
+    }
+    if (this.finished) return false;
     if (s.game === "tien-len") {
       const action = cards.parseAction(raw);
       return !!action && cards.apply(s.value, id, action, this.time);
@@ -172,10 +179,6 @@ export class GroupMatch {
     if (s.game === "mist-herd") {
       const action = mist.parseAction(raw);
       return !!action && mist.apply(s.value, id, action, this.time);
-    }
-    if (s.game === "ve-doan-tu") {
-      const action = draw.parseAction(raw);
-      return !!action && draw.apply(s.value, id, action, this.time);
     }
     if (s.game === "tron-trong-tranh") {
       const action = paint.parseAction(raw);
@@ -262,11 +265,13 @@ export class GroupMatch {
       return;
     }
     if (s.game === "ve-doan-tu") {
+      const { phase, turn, scoresRev, nextLogId } = s.value;
       this.time += ms;
       if (draw.mode === "turn-based") {
         draw.onDeadline?.(s.value, this.time);
       }
-      return;
+      return phase !== s.value.phase || turn !== s.value.turn ||
+        scoresRev !== s.value.scoresRev || nextLogId !== s.value.nextLogId;
     }
     this.elapsed += Math.min(250, ms) * 60;
     while (this.elapsed >= 1000 && !this.finished) {

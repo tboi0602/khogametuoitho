@@ -37,6 +37,8 @@ Khi build với `NEXT_PUBLIC_FIGHT_SERVER=1`, mỗi trận online mở hai WebSo
 
 ## Authority
 
+Vẽ đoán từ dùng `client/view-sync.ts` để ghép delta nét vẽ và chat ngay khi nhận, gom xác nhận trong 100 ms và bỏ xác nhận trùng (thử lại sau một giây nếu snapshot vẫn yêu cầu). Cleanup hủy xác nhận đang chờ. `cloudflare/pair-room.ts` chỉ phát lại ngay khi hành động làm thay đổi trạng thái; ACK không kích hoạt broadcast. Server vẫn kiểm tra deadline mỗi 250 ms, nhưng snapshot dự phòng khi không có thay đổi giảm còn một lần/giây. Chuyển pha và nét vẽ mới được gửi ngay; ACK/resync vẫn được xử lý ở màn kết quả cuối ván.
+
 Nhịp dự phòng `mist-herd/client/session-clock.ts` còn chạy khi không có khung vẽ hơn 50 ms dù trình duyệt chưa báo tab ẩn. Nhịp vẽ dùng thời gian riêng để camera không bị chậm theo nhịp dự phòng. Snapshot mới trong `core/network/peer-adapter.ts` thử gửi ngay khi hàng đợi đã thông, không đợi timer gửi lại của tab nền. Bộ đệm `mist-herd/client/rendering/motion.ts` tự tăng khoảng đệm theo độ trễ giữa các gói, tối đa 12 tick (200 ms), và giảm dần khi mạng ổn định; không dự đoán vị trí xuyên vật cản.
 
 `core/room/room-fullscreen.ts` quản lý khóa phím, chuột và toàn màn hình của phiên phòng. Đường dọn kết nối trong `/play/` xóa phòng/trận và trả lại các điều khiển này khi rời phòng, chủ phòng đóng kết nối hoặc báo lỗi; yêu cầu toàn màn hình hoàn thành trễ sau khi phòng đóng cũng được thoát lại.

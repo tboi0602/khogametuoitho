@@ -5,7 +5,6 @@ import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
 import { usesPairServer } from "@/core/network/pair-runtime";
 import type { Op } from "../logic/canvas-ops";
-import { applyDelta } from "../logic/op-log";
 import { veDoanTuRules } from "../logic/rules";
 import { normalizeSettings } from "../logic/settings";
 import type { Action, LogItem, PlayerRow, View } from "../logic/types";
@@ -22,6 +21,7 @@ import { Whiteboard } from "./drawing/Whiteboard";
 import styles from "./layout.module.css";
 import { markWordUsed } from "./words/used-store";
 import { loadWordCatalog, prepareMatchPool } from "./words/word-bank";
+import { createViewSync } from "./view-sync";
 
 type ClientState = {
   view: View;
@@ -77,10 +77,7 @@ export default function VeDoanTuGame({
       const randomWord = new Uint32Array(1);
       let deadlineTimer: number | undefined;
       let heartbeatTimer: number | undefined;
-      let localOps: Op[] = [];
-      let localLog: LogItem[] = [];
       let localPlayers: PlayerRow[] = [];
-      let lastTurn = -1;
       let lastRound = 1;
       let endedNotified = false;
 
@@ -98,6 +95,7 @@ export default function VeDoanTuGame({
       };
 
       const serverHosted = mode !== "local" && usesPairServer("ve-doan-tu", players.length);
+      const viewSync = createViewSync((action) => runtime.dispatch(action));
       const runtime = createGameRuntime({
         group: { game: "ve-doan-tu", settings: rules },
         rules: veDoanTuRules,
@@ -133,38 +131,7 @@ export default function VeDoanTuGame({
             localPlayers = view.players;
           }
 
-          // Reset local ops on turn change
-          if (view.turn !== lastTurn) {
-            lastTurn = view.turn;
-            localOps = [];
-          }
-
-          const opsRes = applyDelta(localOps, view.ops);
-          localOps = opsRes.next;
-
-          const logRes = applyDelta(localLog, view.log);
-          localLog = logRes.next;
-
-          if (opsRes.needsResync || logRes.needsResync) {
-            queueMicrotask(() => {
-              runtime.dispatch({
-                type: "resync",
-                turn: view.turn,
-                ops: localOps.length,
-                log: localLog.length,
-              });
-            });
-          } else if (view.ops.items.length > 0 || view.log.items.length > 0 || view.players) {
-            queueMicrotask(() => {
-              runtime.dispatch({
-                type: "ack",
-                turn: view.turn,
-                ops: localOps.length,
-                log: localLog.length,
-                scoresRev: view.scoresRev,
-              });
-            });
-          }
+          const { ops: localOps, log: localLog } = viewSync.receive(view);
 
           if (view.phase === "final" && !endedNotified) {
             endedNotified = true;
@@ -200,6 +167,7 @@ export default function VeDoanTuGame({
       }
 
       dispose = () => {
+        viewSync.dispose();
         window.clearTimeout(deadlineTimer);
         window.clearInterval(heartbeatTimer);
         runtime.dispose();
