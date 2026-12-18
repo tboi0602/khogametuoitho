@@ -4,7 +4,7 @@
 
 ## Bản hiện tại
 
-- Trong môi trường phát triển, mở [chơi đơn](http://localhost:3000/play/?game=tron-trong-tranh&mode=local) hoặc [phòng bạn bè](http://localhost:3000/play/?game=tron-trong-tranh&mode=create). Bản triển khai công khai vẫn theo chính sách mở chế độ của Kho Game Tuổi Thơ.
+- Trong môi trường phát triển, mở [chơi đơn](http://localhost:3000/play/?game=tron-trong-tranh&mode=local) hoặc [phòng bạn bè](http://localhost:3000/play/?game=tron-trong-tranh&mode=create). Bản triển khai công khai vẫn theo chính sách mở chế độ của Kho game lỏ.
 
 - Chọn **Bản đồ** trước khi chơi đơn hoặc tạo phòng. Chủ phòng có thể đổi bản đồ khi phòng đang chờ. Khi chơi lại, game giữ bản đồ hiện tại. Cấu hình cũ mặc định dùng Trường học.
 - Bốn bản đồ 32 × 26 gồm Thung lũng khối (hang quặng, đồi cỏ và nhà gỗ), Cảng hải tặc (boong tàu, kho hàng và chợ), Làng ninja (cổng đỏ, mái ngói và đèn lồng), Phòng tranh (chín khung hai mặt và tranh dọc tường). Trong Phòng tranh, áp sát nền màu, nhấn F mở hộp màu rồi dùng Space để lấy mẫu theo từng mảng.
@@ -59,7 +59,7 @@ Các mục sau dựa trên [DOR tổng hợp lịch sử cập nhật](https://c
 
 **Giới hạn nghiên cứu** — Đã đối chiếu mô tả chính thức, bài chơi thử, hướng dẫn và phần mô tả video. Chưa trực tiếp chơi hoặc đo từng khung hình. Chưa xác minh công thức điểm, thời lượng chuẩn, quyền di chuyển và vẽ lại khi đang bị tìm, xử lý mất kết nối hay giao thức nội bộ. Hình người dùng gửi chỉ cho thấy một bối cảnh, chưa xác định được nguồn bản đồ.
 
-## 2. Đề xuất riêng cho Kho Game Tuổi Thơ
+## 2. Đề xuất riêng cho Kho game lỏ
 
 Từ đây mọi con số là giả thuyết để chơi thử. Thiết kế nhân vật búp bê giấy gấp có tay chân dày, mặt có thể tô kín, bản đồ và âm thanh tự tạo. Chủ đề là những góc quen thuộc ở trường Việt Nam. Người tìm dùng khung ảnh để bắt quả tang. Giữ quyền tự vẽ, đánh lừa thị giác và khoảnh khắc khám phá.
 

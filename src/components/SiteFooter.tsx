@@ -26,7 +26,7 @@ export function SiteFooter() {
   return (
     <footer className={styles.footer}>
       <div className={styles.intro}>
-        <strong><GameController size={24} weight="fill" aria-hidden="true" />Kho Game Tuổi Thơ</strong>
+        <strong><GameController size={24} weight="fill" aria-hidden="true" />Kho game lỏ</strong>
         <p>Trang web chỉ phục vụ mục đích giải trí, không nhằm mục đích thương mại.</p>
       </div>
       <details>

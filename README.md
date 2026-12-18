@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/logo.svg" alt="Kho Game Tuổi Thơ" width="540">
+  <img src="docs/images/logo.svg" alt="Kho game lỏ" width="540">
 </p>
 
-# Kho Game Tuổi Thơ
+# Kho game lỏ
 
 Chơi ngay trên trình duyệt với giao diện tiếng Việt. Bạn có thể tập một mình, chia bàn phím với bạn bên cạnh hoặc gửi mã phòng cho cả nhóm. Không cần cài game hay đăng ký tài khoản.
 
@@ -10,7 +10,7 @@ Chơi ngay trên trình duyệt với giao diện tiếng Việt. Bạn có th�
 
 [Chơi ngay](https://khogametuoitho.vinh-vo28022005.workers.dev/) · [Nguồn game tham khảo](#nguồn-game-tham-khảo) · [Chạy trên máy](#chạy-trên-máy) · [Báo lỗi](https://github.com/tboi0602/khogametuoitho/issues)
 
-![Trang chủ Kho Game Tuổi Thơ](docs/images/home.png)
+![Trang chủ Kho game lỏ](docs/images/home.png)
 
 ## Chọn trò theo số người
 

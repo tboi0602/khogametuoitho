@@ -1,6 +1,6 @@
 # Vẽ Đoán Từ (`ve-doan-tu`)
 
-Game vẽ hình đoán chữ trực tuyến cho 2–10 người trên Kho Game Tuổi Thơ.
+Game vẽ hình đoán chữ trực tuyến cho 2–10 người trên Kho game lỏ.
 
 ## Cấu trúc mã nguồn
 
