@@ -7,6 +7,8 @@ import { playUrl, readPlayIntent } from "@/core/room/play-url";
 import ReportProblem from "@/components/ReportProblem";
 import RoomRulesEditor from "@/components/RoomRulesEditor";
 import { returnToLounge } from "@/core/room/room";
+import { preserveMatchSettings } from "@/core/room/preserve-match-settings";
+import { createRematchRequest } from "@/core/room/rematch-request";
 import { enterRoomFullscreen, useRoomBrowser } from "@/core/room/use-room-browser";
 import { leaveRoomFullscreen } from "@/core/room/room-fullscreen";
 import loungeStyles from "./lounge.module.css";
@@ -88,6 +90,7 @@ export default function PlayClient() {
   const [gameStart, setGameStart] = useState<GameStart | null>(null);
   const [localCharacterReady, setLocalCharacterReady] = useState<string[]>([]);
   const activeMatchRef = useRef<GameStart | null>(null);
+  const rematchRequest = useRef(createRematchRequest());
   const ownPlayerIdRef = useRef("");
   const [directOnly, setDirectOnly] = useState(false);
   const [error, setError] = useState("");
@@ -411,9 +414,8 @@ export default function PlayClient() {
           }
           // A lobby update must not recreate the active server socket or its seat key.
           const current = roomRef.current;
-          setRoomBoth(current?.phase === "playing" && current.sessionId === message.sessionId &&
-            (message.payload.phase === "playing" || message.payload.phase === "finished") && usesPairServer(gameId, activeMatchRef.current?.players.length ?? 0)
-            ? { ...message.payload, rulesConfig: current.rulesConfig } : message.payload);
+          setRoomBoth(preserveMatchSettings(current, message.payload,
+            !!activeMatchRef.current && usesPairServer(gameId, activeMatchRef.current.players.length)));
           if (message.payload.phase === "character-select") setGameStart((previous) => previous ? { ...previous, players: roomPlayers(message.payload.members) } : previous);
           if (message.payload.phase === "playing") setScreen((currentScreen) => currentScreen === "character" ? "game" : currentScreen);
         }
@@ -494,7 +496,7 @@ export default function PlayClient() {
     if (current && canStartRoom(current) && canPlay(latest, gameId, "online-" + current.members.length)) launchOnlineGame(current);
   };
 
-  const startNextRound = async () => {
+  const startNextRound = () => rematchRequest.current.run(async () => {
     const match = activeMatchRef.current;
     const latest = await refreshPolicy();
     if (!match || activeMatchRef.current !== match) return false;
@@ -507,7 +509,7 @@ export default function PlayClient() {
     }
     launchOnlineGame(next);
     return true;
-  };
+  });
 
   const openLounge = () => {
     const current = roomRef.current;

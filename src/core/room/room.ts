@@ -68,7 +68,7 @@ export function canStartRoom(room: RoomState) {
 }
 
 export function getRematchRoom(room: RoomState): RoomState | null {
-  if (room.phase !== "playing") return null;
+  if (room.phase !== "playing" && room.phase !== "finished") return null;
   const members = room.members.filter(({ connected }) => connected);
   if (members.length < room.minPlayers || members.length > room.maxPlayers || !members.some(({ host }) => host)) return null;
   return { ...room, members };

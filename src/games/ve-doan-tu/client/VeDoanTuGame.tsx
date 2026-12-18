@@ -48,6 +48,7 @@ export default function VeDoanTuGame({
   const [client, setClient] = useState<ClientState | null>(null);
   const [nowTick, setNowTick] = useState(0);
   const [rematchError, setRematchError] = useState("");
+  const [rematchPending, setRematchPending] = useState(false);
 
   const dispatchRef = useRef<((action: Action) => void) | null>(null);
   const roundPlayersRef = useRef(getRoundPlayers);
@@ -62,11 +63,13 @@ export default function VeDoanTuGame({
     let dispose: (() => void) | undefined;
 
     const rules = normalizeSettings(rulesConfig);
+    const serverHosted = mode !== "local" && usesPairServer("ve-doan-tu", players.length);
 
     void (async () => {
-      // Only host needs the full word bank; guests receive masked views from host
+      // The server already owns its word bank. Do not delay every rematch with
+      // an unrelated manifest download on the host's browser.
       let pool: ReturnType<typeof prepareMatchPool> = [];
-      if (mode !== "guest") {
+      if (mode !== "guest" && !serverHosted) {
         const { catalog } = await loadWordCatalog();
         if (cancelled) return;
         const minNeeded = Math.max(12, players.length * rules.rounds * 3);
@@ -94,7 +97,6 @@ export default function VeDoanTuGame({
         }, delay);
       };
 
-      const serverHosted = mode !== "local" && usesPairServer("ve-doan-tu", players.length);
       const viewSync = createViewSync((action) => runtime.dispatch(action));
       const runtime = createGameRuntime({
         group: { game: "ve-doan-tu", settings: rules },
@@ -212,11 +214,18 @@ export default function VeDoanTuGame({
   }, []);
 
   const handleNextRound = useCallback(async () => {
-    if (!onNextRound) return;
+    if (!onNextRound || rematchPending) return;
     setRematchError("");
-    const ok = await onNextRound();
-    if (!ok) setRematchError("Không thể bắt đầu ván mới. Kiểm tra lại số người trong phòng.");
-  }, [onNextRound]);
+    setRematchPending(true);
+    try {
+      const ok = await onNextRound();
+      if (!ok) setRematchError("Không thể bắt đầu ván mới. Kiểm tra lại số người trong phòng.");
+    } catch {
+      setRematchError("Chưa thể bắt đầu ván mới. Hãy thử lại; phòng vẫn được giữ nguyên.");
+    } finally {
+      setRematchPending(false);
+    }
+  }, [onNextRound, rematchPending]);
 
   if (!client) {
     return (
@@ -290,6 +299,7 @@ export default function VeDoanTuGame({
               abortedReason={view.abortedReason}
               onNextRound={onNextRound ? handleNextRound : undefined}
               rematchError={rematchError}
+              rematchPending={rematchPending}
               onExit={onExit}
             />
           )}

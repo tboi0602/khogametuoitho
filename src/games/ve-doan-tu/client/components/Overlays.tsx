@@ -94,12 +94,14 @@ export function FinalPodiumOverlay({
   abortedReason,
   onNextRound,
   rematchError,
+  rematchPending,
   onExit,
 }: {
   players: readonly PlayerRow[];
   abortedReason: string | null;
   onNextRound?: () => void;
   rematchError: string;
+  rematchPending: boolean;
   onExit: () => void;
 }) {
   const ranked = rankPlayers(
@@ -132,8 +134,8 @@ export function FinalPodiumOverlay({
 
         <div className="button-row" style={{ justifyContent: "center", marginTop: 16 }}>
           {onNextRound ? (
-            <button type="button" className="button primary" onClick={onNextRound}>
-              Chơi ván mới
+            <button type="button" className="button primary" onClick={onNextRound} disabled={rematchPending}>
+              {rematchPending ? "Đang mở ván mới…" : "Chơi ván mới"}
             </button>
           ) : (
             <p className={styles.waitHostNote}>Chờ chủ phòng bắt đầu ván mới…</p>

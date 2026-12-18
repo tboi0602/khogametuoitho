@@ -53,6 +53,9 @@ describe("room", () => {
       })),
     };
     expect(getRematchRoom(room)).toEqual({ ...room, members: [room.members[0], room.members[2]] });
+    const finished = { ...room, phase: "finished" as const };
+    expect(getRematchRoom(finished)).toEqual({ ...finished, members: [room.members[0], room.members[2]] });
+    expect(getRematchRoom({ ...finished, members: room.members.slice(0, 2) })).toBeNull();
     expect(getRematchRoom({ ...room, members: room.members.slice(0, 2) })).toBeNull();
     expect(getRematchRoom({ ...room, phase: "waiting" })).toBeNull();
   });
