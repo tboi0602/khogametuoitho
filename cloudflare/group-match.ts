@@ -171,6 +171,11 @@ export class GroupMatch {
       if (!action || (this.finished && action.type !== "ack" && action.type !== "resync")) return false;
       return draw.apply(s.value, id, action, this.time);
     }
+    // Post-game room actions must still reach the host after simulation stops.
+    if (s.game === "tron-trong-tranh") {
+      const action = paint.parseAction(raw);
+      return !!action && paint.apply(s.value, id, action, this.time);
+    }
     if (this.finished) return false;
     if (s.game === "tien-len") {
       const action = cards.parseAction(raw);
@@ -179,10 +184,6 @@ export class GroupMatch {
     if (s.game === "mist-herd") {
       const action = mist.parseAction(raw);
       return !!action && mist.apply(s.value, id, action, this.time);
-    }
-    if (s.game === "tron-trong-tranh") {
-      const action = paint.parseAction(raw);
-      return !!action && paint.apply(s.value, id, action, this.time);
     }
     const action = maze.parseAction(raw);
     return !!action && maze.apply(s.value, id, action, this.time);

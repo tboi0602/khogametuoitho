@@ -10,6 +10,7 @@ import { stage } from "./rendering/renderer";
 import { guestFrames, interpolateView } from "./rendering/motion-frames";
 import Hud from "./components/Hud";
 import styles from "./game.module.css";
+import { createEndSession } from "./end-session";
 
 const rounds = new Map<string, number>();
 export default function Game(props: GameViewProps<unknown>) {
@@ -37,8 +38,7 @@ export default function Game(props: GameViewProps<unknown>) {
       return () => clearTimeout(timer);
     }
     let v: View | undefined,
-      anim = 0,
-      started = false;
+      anim = 0;
     const skins = new Map<string, string>();
     const control = controls(canvas.current!, id, scene, (a) =>
       runtime.dispatch(a),
@@ -68,6 +68,15 @@ export default function Game(props: GameViewProps<unknown>) {
         control.update(next);
         if (next.update) skins.set(next.update.id, next.update.skin);
       },
+    });
+    const endSession = createEndSession({
+      players: () => latest.current.getConnectedPlayers?.() ?? initial.players,
+      openLounge: () => latest.current.onOpenLounge?.(),
+      nextRound: () => {
+        rounds.set(initial.sessionId, (runtime.state?.config.round ?? 0) + 1);
+        return latest.current.onNextRound?.() ?? Promise.resolve(false);
+      },
+      onError: setError,
     });
     let last = performance.now(),
       acc = 0,
@@ -101,29 +110,7 @@ export default function Game(props: GameViewProps<unknown>) {
             id: v.update.id,
             seq: v.update.seq,
           });
-        if (
-          mode === "host" &&
-          v?.phase === "end" &&
-          !started &&
-          latest.current.onNextRound
-        ) {
-          const connected =
-            latest.current.getConnectedPlayers?.() ?? initial.players;
-          if (
-            connected.length >= 2 &&
-            connected.every((p) => v?.again.includes(p.id))
-          ) {
-            started = true;
-            rounds.set(
-              initial.sessionId,
-              (runtime.state?.config.round ?? 0) + 1,
-            );
-            void latest.current.onNextRound().then((ok) => {
-              if (!ok)
-                setError("Không thể bắt đầu vòng mới. Hãy quay về sảnh.");
-            });
-          }
-        }
+        if (mode === "host" && v) endSession.update(v);
       }
       if (v) {
         if (v.phase === "hide") skins.set(id, control.ink.skin);
@@ -156,6 +143,7 @@ export default function Game(props: GameViewProps<unknown>) {
     anim = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(anim);
+      endSession.dispose();
       runtime.dispose();
       ring.hidden = true;
       control.dispose();
@@ -163,6 +151,14 @@ export default function Game(props: GameViewProps<unknown>) {
       input.current = null;
     };
   }, [round, id, matchId, mode]);
+  const openLounge = () => {
+    if (mode === "local") {
+      setError("");
+      setFrame(null);
+      setRound(r => r + 1);
+    } else if (props.onOpenLounge) props.onOpenLounge();
+    else input.current?.command("lounge");
+  };
   return (
     <main className={styles.game}>
       <canvas ref={canvas} aria-label="Bản đồ trốn tìm 3D" />
@@ -175,7 +171,9 @@ export default function Game(props: GameViewProps<unknown>) {
       {error ? (
         <div className={styles.modal}>
           {error}
-          <button onClick={props.onExit}>Về sảnh</button>
+          {(mode === "local" || props.onOpenLounge || frame?.v.phase === "end") &&
+            <button onClick={openLounge}>Về sảnh</button>}
+          <button onClick={props.onExit}>Rời phòng</button>
         </div>
       ) : frame ? (
         <Hud
@@ -183,6 +181,7 @@ export default function Game(props: GameViewProps<unknown>) {
           id={id}
           players={props.players}
           exit={props.onExit}
+          openLounge={openLounge}
           command={(k, n) => {
             if (k === "again" && mode === "local") {
               setFrame(null);

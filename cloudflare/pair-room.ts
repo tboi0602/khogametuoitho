@@ -153,6 +153,8 @@ export class PairRoom {
       // Drawing ACKs update delivery cursors only. Broadcasting them creates
       // an ACK/snapshot feedback loop between players.
       if(game==="caro" || game==="tien-len" || (game==="ve-doan-tu" && changed)) this.publish();
+      // The realtime loop stops at the results screen, so send room votes here.
+      if(game==="tron-trong-tranh" && this.match.finished && changed) this.publish();
     });
     return new Response(null,{status:101,webSocket:client} as ResponseInit);
   }

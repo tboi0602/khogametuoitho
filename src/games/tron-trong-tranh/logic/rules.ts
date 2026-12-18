@@ -69,6 +69,7 @@ function create(
     cool: 0,
     ready: new Set<string>(),
     again: new Set<string>(),
+    loungeRequested: false,
     received: new Map<string, Set<string>>(),
     motion: new Map<string, Motion>(),
     tick: 0,
@@ -115,6 +116,7 @@ function view(s: State, id: string) {
     reason,
     ready: [...s.ready],
     again: [...s.again],
+    loungeRequested: s.loungeRequested,
     update: update && { id: update.id, seq: update.seq, skin: update.skin },
     dolls: s.dolls
       .filter(() => !atGate && (!preparing || id !== seeker || solo))
@@ -212,8 +214,15 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
     create(players, settings, random, matchId),
   getPlayerView: view,
   apply(s, id, a, now) {
+    if (!s.players.some((player) => player.id === id)) return false;
     const p = s.dolls.find((d) => d.id === id);
+    if (a.type === "lounge" && s.phase === "end") {
+      if (s.loungeRequested) return false;
+      s.loungeRequested = true;
+      return true;
+    }
     if (a.type === "again" && s.phase === "end") {
+      if (s.again.has(id) || s.loungeRequested) return false;
       s.again.add(id);
       return true;
     }

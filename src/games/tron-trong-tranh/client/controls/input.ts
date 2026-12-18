@@ -91,7 +91,7 @@ export function controls(
     }
     if (key === "outline") look.outline = !look.outline;
     if (key === "replay") look.replay = !look.replay;
-    if (key === "ready" || key === "again") {
+    if (key === "ready" || key === "again" || key === "lounge") {
       send({ type: key });
     }
     if (key === "fire" && training() && v) {

@@ -23,9 +23,10 @@ type Props = {
   id: string;
   players: Player[];
   exit: () => void;
+  openLounge: () => void;
   command: (k: string, n?: number) => void;
 };
-export default function Hud({ v, ui, id, players, exit, command: c }: Props) {
+export default function Hud({ v, ui, id, players, exit, openLounge, command: c }: Props) {
   const name = (key: string) => players.find((p) => p.id === key)?.name ?? key;
   const me = v.dolls.find((d) => d.id === id),
     seeker = v.seeker === id;
@@ -246,13 +247,15 @@ export default function Hud({ v, ui, id, players, exit, command: c }: Props) {
               </p>
             ))}
           <div>
-            <button onClick={exit}>Về sảnh</button>
+            <button onClick={openLounge} disabled={v.loungeRequested}>
+              {v.loungeRequested ? "Đang về sảnh…" : "Về sảnh"}
+            </button>
             <button
               className={s.primary}
-              disabled={v.again.includes(id)}
+              disabled={v.again.includes(id) || v.loungeRequested}
               onClick={() => c("again")}
             >
-              Chơi lại {!solo && v.again.length + "/" + players.length}
+              {v.again.includes(id) ? "Đã đồng ý chơi lại" : "Chơi lại"} {!solo && v.again.length + "/" + players.length}
             </button>
           </div>
         </section>

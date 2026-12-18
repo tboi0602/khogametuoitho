@@ -3,7 +3,7 @@ import { validSkin } from "./paint/skin";
 export type Action =
   | { type: "face"; turn: number }
   | { type: "stance"; pose: number }
-  | { type: "pose" | "rotate" | "ready" | "again" }
+  | { type: "pose" | "rotate" | "ready" | "again" | "lounge" }
   | { type: "paint"; skin: string; seq: number }
   | { type: "received"; id: string; seq: number }
   | {
@@ -32,6 +32,7 @@ export function parseAction(raw: unknown): Action | null {
     case "pose":
     case "rotate":
     case "again":
+    case "lounge":
       return { type: a.type };
     case "paint":
       return validSkin(a.skin) && Number.isSafeInteger(a.seq) && a.seq > 0
