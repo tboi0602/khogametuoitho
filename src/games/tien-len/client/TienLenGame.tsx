@@ -35,6 +35,8 @@ export default function TienLenGame({
   const mutedRef = useRef(muted);
   const soundRef = useRef<ReturnType<typeof createCardSound>>(null);
   const dispatch = useRef<(action: TurnAction) => void>(null);
+  const restart = useRef<(() => Promise<boolean>) | undefined>(undefined);
+  const [starting, setStarting] = useState(false);
   const historyKey = `kgt:tien-len:history:v1:${sessionId}`;
 
   useEffect(() => {
@@ -93,6 +95,7 @@ export default function TienLenGame({
         },
       });
       dispatch.current = runtime.dispatch;
+      restart.current = runtime.restart;
 
       dispose = () => {
         window.clearTimeout(timer);
@@ -103,6 +106,7 @@ export default function TienLenGame({
       window.clearTimeout(setup);
       dispose?.();
       dispatch.current = null;
+      restart.current = undefined;
     };
   }, [mode, players, playerId, sessionId, matchId, rulesConfig, transport, getConnectedPlayers, historyKey]);
 
@@ -131,8 +135,12 @@ export default function TienLenGame({
       {result ? <>
         <ResultCard result={result} showWinner />
         <div className="button-row">{onNextRound
-          ? <button type="button" className="button primary" onClick={async () => {
-            if (!await onNextRound()) setRematchError("Không thể mở ván mới. Hãy kiểm tra số người và trạng thái chế độ.");
+          ? <button type="button" className="button primary" disabled={starting} onClick={async () => {
+            setStarting(true);setRematchError("");
+            try {
+              if (!await onNextRound(restart.current)) setRematchError("Không thể mở ván mới. Hãy kiểm tra số người và trạng thái chế độ.");
+            } catch {setRematchError("Chưa thể mở ván mới. Hãy thử lại.");}
+            finally {setStarting(false);}
           }}>Ván tiếp theo</button>
           : <p>Chờ chủ phòng mở ván tiếp theo.</p>}</div>
         {rematchError && <p role="status">{rematchError}</p>}

@@ -12,7 +12,7 @@ export function interpolateView(
   current: View,
   t: number,
 ): View {
-  if (!previous || current.phase !== previous.phase || t >= 1) return current;
+  if (!previous || current.matchId !== previous.matchId || current.phase !== previous.phase || t >= 1) return current;
   const mix = (a: number, b: number) => blend(a, b, Math.max(0, t));
   const people = <
     T extends { id: string; x: number; z: number; steps: number; turn: number },

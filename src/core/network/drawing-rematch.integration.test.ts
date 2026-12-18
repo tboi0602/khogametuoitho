@@ -9,7 +9,7 @@ import { createRematchRequest } from "../room/rematch-request";
 
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
-it("plays ten five-round matches over real socket/runtime handlers without stale connections", async () => {
+it.each([2, 4, 6, 10])("plays ten five-round matches with %i players without stale connections", async count => {
   vi.useFakeTimers();
   vi.setSystemTime(10000);
   const rooms = new Map<string, PairRoom>();
@@ -27,11 +27,14 @@ it("plays ten five-round matches over real socket/runtime handlers without stale
     close(code = 1000) {
       if (this.readyState !== 1) return;
       this.readyState = 3;
-      if (this.client) this.client.readyState = 3;
       setTimeout(() => {
         this.listeners.get("close")?.({ data: "" });
-        this.client?.onclose?.({ code });
       }, 0);
+      // WebSocket delivers messages already sent before its close frame.
+      setTimeout(() => {
+        if (this.client) this.client.readyState = 3;
+        this.client?.onclose?.({ code });
+      }, 10);
     }
   }
   class BrowserSocket {
@@ -76,35 +79,62 @@ it("plays ten five-round matches over real socket/runtime handlers without stale
     const { message } = (event as CustomEvent).detail;
     if (/Hủy trận|Hết thời gian|Không kết nối|Không nhận được|đã hết/.test(message)) terminal.push(message);
   });
-  const players = [0, 1].map(seat => ({ id: `p${seat}`, name: `P${seat}`, seat }));
+  const players = Array.from({ length: count }, (_, seat) => ({ id: `p${seat}`, name: `P${seat}`, seat }));
   const settings = { rounds: 5, choices: "1" };
   let hostRoom: RoomState = { code: "0001", sessionId: "session", gameId: "ve-doan-tu", phase: "playing", minPlayers: 2, maxPlayers: 10,
     rulesConfig: settings, members: players.map(p => ({ ...p, connected: true, ready: false, host: p.seat === 0 })) };
   let guestRoom = structuredClone(hostRoom);
   const rematch = createRematchRequest();
   let launches = 0;
-  for (let match = 0; match < 10; match++) {
     const latest: View[] = [];
     const runtimes: ReturnType<typeof createPairRuntime<View>>[] = [];
     const syncs = players.map((player, side) => {
       const sync = createViewSync(action => runtimes[side].dispatch(action));
-      runtimes.push(createPairRuntime<View>("ve-doan-tu", "session", `match-${match}`, players, player.id, view => {
+      runtimes.push(createPairRuntime<View>("ve-doan-tu", "session", "persistent", players, player.id, view => {
         latest[side] = view;
         sync.receive(view);
         if (side === 0 && view.phase === "final") hostRoom = { ...hostRoom, phase: "finished" };
       }, undefined, { settings }));
       return sync;
     });
-    await vi.waitFor(() => expect(latest.filter(Boolean)).toHaveLength(2));
-    for (let turn = 0; turn < 10; turn++) {
+    await vi.waitFor(() => expect(latest.filter(Boolean)).toHaveLength(count));
+    expect(await runtimes[1].restart()).toBe(false);
+    const premature=runtimes[0].restart();
+    vi.advanceTimersByTime(100);
+    expect(await premature).toBe(false);
+  for (let match = 0; match < 10; match++) {
+    if(match===2){
+      // A broken connection rejoins the existing seat/epoch, not a new game.
+      browsers[1].close();
+      vi.advanceTimersByTime(1200);
+      expect(browsers.filter(s=>s.readyState===1)).toHaveLength(count);
+      expect(latest[1].matchId).toBe(latest[0].matchId);
+    }
+    for (let turn = 0; turn < count * 5; turn++) {
       expect(latest[0].phase).toBe("drawing");
       const drawer = players.findIndex(p => p.id === latest[0].drawerId);
       runtimes[drawer].dispatch({ type: "op", ops: [["b", "pen", 0, 8, 20, 20], ["p", 1, 1]] });
       vi.advanceTimersByTime(200);
-      runtimes[1 - drawer].dispatch({ type: "guess", text: latest[drawer].word });
+      for (const [side, runtime] of runtimes.entries()) {
+        if (side !== drawer) runtime.dispatch({ type: "guess", text: latest[drawer].word });
+      }
       vi.advanceTimersByTime(6300);
     }
-    expect(latest.map(v => v.phase)).toEqual(["final", "final"]);
+    expect(latest.map(v => v.phase)).toEqual(players.map(() => "final"));
+    if(match===4){
+      const finishedId=latest[0].matchId;
+      // A guest cannot trigger a transition, even by bypassing the UI.
+      browsers.at(-1)!.send(JSON.stringify(["restart",match]));
+      vi.advanceTimersByTime(100);
+      expect(latest[0].matchId).toBe(finishedId);
+      browsers.at(-1)!.close();
+      vi.advanceTimersByTime(100);
+      const offlineRestart=runtimes[0].restart();
+      vi.advanceTimersByTime(100);
+      expect(await offlineRestart).toBe(false);
+      vi.advanceTimersByTime(1200);
+      expect(latest.every(v=>v.matchId===finishedId && v.phase==="final")).toBe(true);
+    }
     expect(hostRoom.phase).toBe("finished");
     const oldConfig = guestRoom.rulesConfig;
     for (let update = 0; update < 3; update++) guestRoom = preserveMatchSettings(guestRoom, structuredClone(hostRoom), true);
@@ -113,20 +143,41 @@ it("plays ten five-round matches over real socket/runtime handlers without stale
     const launch = async () => {
       const next = getRematchRoom(hostRoom);
       if (!next) return false;
+      if(!await runtimes[0].restart()) return false;
       launches++;
       hostRoom = { ...next, phase: "playing" };
       return true;
     };
-    expect(await Promise.all([rematch.run(launch), rematch.run(launch)])).toEqual([true, true]);
-    guestRoom = preserveMatchSettings(guestRoom, structuredClone(hostRoom), true);
-    syncs.forEach(sync => sync.dispose());
-    runtimes.forEach(runtime => runtime.dispose());
+    const oldId=latest[0].matchId;
+    const requests=Promise.all([rematch.run(launch), rematch.run(launch)]);
+    await Promise.resolve();
     vi.advanceTimersByTime(200);
-    expect(browsers.filter(socket => socket.readyState !== 3)).toHaveLength(0);
+    expect(await requests).toEqual([true, true]);
+    expect(latest.every(v=>v.matchId!==oldId && v.phase==="drawing")).toBe(true);
+    expect(latest[0].players?.every(p=>p.score===0)).toBe(true);
+    // Late ink and duplicate restart from the previous epoch cannot reset or
+    // mutate the new game, even though the round number is again 1.
+    const newId=latest[0].matchId;
+    browsers[0].send(JSON.stringify(["action",999999,1,{type:"op",ops:[["c"]]},match]));
+    browsers[0].send(JSON.stringify(["action",999999,1,{type:"ack",turn:1,ops:999,log:999,scoresRev:999},match]));
+    browsers[0].send(JSON.stringify(["action",999999,1,{type:"resync",turn:1,ops:0,log:0},match]));
+    browsers[0].send(JSON.stringify(["restart",match]));
+    vi.advanceTimersByTime(200);
+    expect(latest[0].matchId).toBe(newId);
+    expect(latest[0].ops.total).toBe(0);
+    guestRoom = preserveMatchSettings(guestRoom, structuredClone(hostRoom), true);
+    expect(browsers.filter(socket => socket.readyState === 1)).toHaveLength(count);
   }
   expect(launches).toBe(10);
-  expect(browsers).toHaveLength(20); // No reconnect storm or duplicate match sockets.
+  expect(browsers).toHaveLength(count+2); // Only the two deliberately broken sockets reopen.
   expect(terminal).toEqual([]);
+  // Leaving permanently must not resurrect the host or launch another match.
+  runtimes[0].dispose();
+  vi.advanceTimersByTime(22000);
+  expect(await runtimes[0].restart()).toBe(false);
+  expect(browsers).toHaveLength(count+2);
+  syncs.forEach(sync => sync.dispose());
+  runtimes.forEach(runtime => runtime.dispose());
   vi.advanceTimersByTime(30000);
   expect(vi.getTimerCount()).toBe(0);
-}, 20000);
+}, 60000);

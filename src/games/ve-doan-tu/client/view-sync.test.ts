@@ -5,6 +5,21 @@ import type { View } from "../logic/types";
 
 afterEach(() => vi.useRealTimers());
 
+it("drops old ink, chat and scheduled ACKs when the next match reuses turn 1", () => {
+  vi.useFakeTimers();
+  const match = new GroupMatch("ve-doan-tu", [0, 1].map(seat => ({ id: `${seat}`, name: `${seat}`, seat })), "old", { choices: "1" });
+  const dispatch = vi.fn();
+  const sync = createViewSync(dispatch);
+  match.apply(0,{type:"op",ops:[["p",1,1]]},1);
+  const old=match.view(0) as View;
+  sync.receive(old);
+  const next={...old,matchId:"new",ops:{base:0,total:0,items:[]},log:{base:0,total:0,items:[]}};
+  expect(sync.receive(next)).toEqual({ops:[],log:[]});
+  vi.advanceTimersByTime(100);
+  expect(dispatch).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({type:"ack",ops:0,log:0}));
+  sync.dispose();
+});
+
 it("merges ink immediately, coalesces ACKs and retries a skipped ACK without flooding", () => {
   vi.useFakeTimers();
   const match = new GroupMatch("ve-doan-tu", [0, 1].map(seat => ({ id: `${seat}`, name: `${seat}`, seat })), "m", { choices: "1" });

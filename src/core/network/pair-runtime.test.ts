@@ -5,7 +5,45 @@ import {pairCheck} from "./pair-check";
 import {PairMatch} from "../../../cloudflare/pair-match";
 
 vi.mock("./reconnecting-socket",()=>({reconnectingSocket:vi.fn()}));
-afterEach(()=>{vi.unstubAllGlobals();vi.clearAllMocks();});
+afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();vi.clearAllMocks();});
+
+it.each(["ve-doan-tu","tien-len","mist-herd","tron-trong-tranh"])("%s coalesces restarts, handles rejection/timeout/disposal and tags inputs",async(game)=>{
+  const players=["a","b"].map((id,seat)=>({id,name:id,seat}));
+  const link={close:vi.fn(),control:vi.fn(),send:vi.fn()};
+  vi.mocked(reconnectingSocket).mockReturnValue(link);
+  vi.stubGlobal("window",new EventTarget());
+  vi.stubGlobal("location",{origin:"https://example.org"});
+  const view=vi.fn();
+  const runtime=createPairRuntime(game,"s","m",players,"a",view);
+  await vi.waitFor(()=>expect(reconnectingSocket).toHaveBeenCalled());
+  const [, ,receive,status]=vi.mocked(reconnectingSocket).mock.calls[0];
+  status("");
+  receive(["snapshot",{revision:1,epoch:0,round:1,ack:0,view:{}}]);
+  vi.useFakeTimers();
+  const first=runtime.restart();
+  expect(runtime.restart()).toBe(first);
+  expect(link.send).toHaveBeenCalledWith(["restart",0]);
+  receive(["restart-rejected"]);
+  expect(await first).toBe(false);
+  const second=runtime.restart();
+  receive(["snapshot",{revision:2,epoch:1,round:1,ack:0,view:{}}]);
+  expect(await second).toBe(true);
+  runtime.dispatch({type:"pick",index:0});
+  expect(link.send).toHaveBeenLastCalledWith(["action",1,1,{type:"pick",index:0},1]);
+  const views=view.mock.calls.length;
+  receive(["snapshot",{revision:3,epoch:0,round:1,ack:0,view:{}}]);
+  expect(view).toHaveBeenCalledTimes(views);
+  const timeout=runtime.restart();
+  vi.advanceTimersByTime(10000);
+  expect(await timeout).toBe(false);
+  status("reconnecting");
+  expect(await runtime.restart()).toBe(false);
+  status("");
+  const closing=runtime.restart();
+  runtime.dispose();
+  expect(await closing).toBe(false);
+  expect(vi.getTimerCount()).toBe(0);
+});
 
 it("requests fresh state on mismatches even with unchecked snapshots between checks",async()=>{
   const players=["a","b"].map((id,seat)=>({id,name:id,seat}));

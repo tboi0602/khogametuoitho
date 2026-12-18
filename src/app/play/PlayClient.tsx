@@ -9,6 +9,7 @@ import RoomRulesEditor from "@/components/RoomRulesEditor";
 import { returnToLounge } from "@/core/room/room";
 import { preserveMatchSettings } from "@/core/room/preserve-match-settings";
 import { createRematchRequest } from "@/core/room/rematch-request";
+import { hasPersistentMatches } from "@/core/network/persistent-games";
 import { enterRoomFullscreen, useRoomBrowser } from "@/core/room/use-room-browser";
 import { leaveRoomFullscreen } from "@/core/room/room-fullscreen";
 import loungeStyles from "./lounge.module.css";
@@ -496,13 +497,24 @@ export default function PlayClient() {
     if (current && canStartRoom(current) && canPlay(latest, gameId, "online-" + current.members.length)) launchOnlineGame(current);
   };
 
-  const startNextRound = () => rematchRequest.current.run(async () => {
+  const startNextRound = (restart?: () => Promise<boolean>) => rematchRequest.current.run(async () => {
     const match = activeMatchRef.current;
     const latest = await refreshPolicy();
     if (!match || activeMatchRef.current !== match) return false;
     const current = roomRef.current;
     const next = current && getRematchRoom(gameId === "mist-herd" ? admitReadyQueue(current).room : current);
     if (!next || !canPlay(latest, gameId, "online-" + next.members.length)) return false;
+    if(restart && hasPersistentMatches(gameId)){
+      // A persistent session keeps its seats. Changing the roster requires the lounge.
+      if(next.members.length!==match.players.length ||
+        !match.players.every(p=>next.members.some(m=>m.id===p.id && m.seat===p.seat))) return false;
+      const ok=await restart();
+      if(!ok || activeMatchRef.current!==match) return false;
+      const playing={...next,phase:"playing" as const};
+      setRoomBoth(playing);
+      transportRef.current?.send({type:"ROOM_STATE",protocol:PROTOCOL_VERSION,sessionId:playing.sessionId,payload:playing});
+      return true;
+    }
     if (next !== current) {
       setRoomBoth(next);
       transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: next.sessionId, payload: next });

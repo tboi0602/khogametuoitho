@@ -48,6 +48,7 @@ export function brush() {
     last = p;
   }
   return {
+    reset() {history.length=0;skin=blank;seq=0;last=undefined;style="";},
     get skin() {
       return skin;
     },

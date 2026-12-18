@@ -22,7 +22,7 @@ export type GameViewProps<O> = {
   getConnectedPlayers?: () => Player[];
   onMatchEnd?: () => void;
   /** Host only. Checks current release rules and connected seats before starting another match. */
-  onNextRound?: () => Promise<boolean>;
+  onNextRound?: (restart?: () => Promise<boolean>) => Promise<boolean>;
   /** Host only. Returns the room to the pre-match lounge / room setup screen. */
   onOpenLounge?: () => void;
   /** Online only. Live list of currently connected player IDs in the room. */

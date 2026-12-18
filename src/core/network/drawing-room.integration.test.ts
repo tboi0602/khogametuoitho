@@ -10,7 +10,8 @@ afterEach(() => {
 });
 
 // Exercise the real room handler and client delta sync over delayed sockets.
-it.each([60, 100, 200])("keeps drawing connected at %i ms RTT without ACK amplification", rtt => {
+it.each([2, 4, 6, 10].flatMap(count => [60, 100, 200].map(rtt => ({ count, rtt }))))(
+  "keeps $count players connected at $rtt ms RTT while drawing and guessing", ({ count, rtt }) => {
   vi.useFakeTimers();
   vi.setSystemTime(0);
   const sockets: Socket[] = [];
@@ -34,11 +35,11 @@ it.each([60, 100, 200])("keeps drawing connected at %i ms RTT without ACK amplif
   });
   vi.stubGlobal("Response", class {});
   const room = new PairRoom();
-  const players = [0, 1].map(seat => ({ id: `p${seat}`, name: `P${seat}`, seat }));
-  const peak = [0, 0];
-  const traffic = [new Map<number, number>(), new Map<number, number>()];
-  const received = [0, 0];
-  const lengths = [0, 0];
+  const players = Array.from({ length: count }, (_, seat) => ({ id: `p${seat}`, name: `P${seat}`, seat }));
+  const peak = players.map(() => 0);
+  const traffic = players.map(() => new Map<number, number>());
+  const received = players.map(() => 0);
+  const lengths = players.map(() => 0);
   const actions: ((action: Action) => void)[] = [];
   const syncs = players.map((_, side) => {
     room.fetch(new Request(`https://example.org/api/pair/ve-doan-tu/m/${side}?seats=10`));
@@ -71,14 +72,15 @@ it.each([60, 100, 200])("keeps drawing connected at %i ms RTT without ACK amplif
   // Three seconds of strokes at the actual board's 40 ms flush cadence.
   for (let i = 0; i < 75; i++) {
     actions[0]({ type: "op", ops: [["p", 1, 1]] });
+    if (i % 15 === 0) actions.slice(1).forEach(dispatch => dispatch({ type: "guess", text: "zzzz-test" }));
     vi.advanceTimersByTime(40);
   }
   vi.advanceTimersByTime(1500);
-  expect(lengths).toEqual([75, 75]);
+  expect(lengths).toEqual(players.map(() => 75));
   expect(Math.max(...peak)).toBeLessThanOrEqual(40);
   const before = [...received];
   vi.advanceTimersByTime(3000);
-  expect(received.map((n, i) => n - before[i])).toEqual([3, 3]);
-  expect(sockets.map(s => s.closed)).toEqual([[], []]);
+  expect(received.map((n, i) => n - before[i])).toEqual(players.map(() => 3));
+  expect(sockets.map(s => s.closed)).toEqual(players.map(() => []));
   syncs.forEach(s => s.dispose());
 });

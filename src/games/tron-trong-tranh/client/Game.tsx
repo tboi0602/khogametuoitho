@@ -45,7 +45,7 @@ export default function Game(props: GameViewProps<unknown>) {
     );
     input.current = control;
     const ring = brushRing.current!;
-    const guests = guestFrames();
+    let guests = guestFrames();
     let previous: View | undefined, current: View | undefined;
     const isRemote =
       mode === "guest" ||
@@ -63,6 +63,7 @@ export default function Game(props: GameViewProps<unknown>) {
       random: Math.random,
       replaceable: true,
       onView(next) {
+        if(v && next.matchId!==v.matchId){skins.clear();guests=guestFrames();previous=undefined;current=undefined;}
         if (isRemote) guests.push(next, performance.now());
         v = next;
         control.update(next);
@@ -74,7 +75,7 @@ export default function Game(props: GameViewProps<unknown>) {
       openLounge: () => latest.current.onOpenLounge?.(),
       nextRound: () => {
         rounds.set(initial.sessionId, (runtime.state?.config.round ?? 0) + 1);
-        return latest.current.onNextRound?.() ?? Promise.resolve(false);
+        return latest.current.onNextRound?.(runtime.restart) ?? Promise.resolve(false);
       },
       onError: setError,
     });

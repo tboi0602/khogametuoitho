@@ -429,6 +429,10 @@ export function controls(
     opts,
   );
   function update(next: View) {
+    if(next.matchId!==v?.matchId){
+      ink.reset();keys.clear();nextPaint=0;prone=false;
+      ui.seq=0;ui.practice="";look.focus=0;look.kick=0;v=undefined;
+    }
     if (next.phase !== v?.phase) {
       reset();
       if (next.phase === "lobby") look.pitch = -0.44;

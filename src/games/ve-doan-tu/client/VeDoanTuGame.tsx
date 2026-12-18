@@ -51,6 +51,7 @@ export default function VeDoanTuGame({
   const [rematchPending, setRematchPending] = useState(false);
 
   const dispatchRef = useRef<((action: Action) => void) | null>(null);
+  const restartRef = useRef<(() => Promise<boolean>) | undefined>(undefined);
   const roundPlayersRef = useRef(getRoundPlayers);
   const connectedRef = useRef(getConnectedPlayers);
   const matchEndRef = useRef(onMatchEnd);
@@ -83,6 +84,7 @@ export default function VeDoanTuGame({
       let localPlayers: PlayerRow[] = [];
       let lastRound = 1;
       let endedNotified = false;
+      let viewedMatch = "";
 
       const scheduleDeadline = () => {
         window.clearTimeout(deadlineTimer);
@@ -119,6 +121,10 @@ export default function VeDoanTuGame({
         random: () => crypto.getRandomValues(randomWord)[0] / 2 ** 32,
         onView(view) {
           if (cancelled) return;
+          if(view.matchId!==viewedMatch){
+            viewedMatch=view.matchId;
+            endedNotified=false;lastRound=1;localPlayers=[];
+          }
 
           // Admit queued players at round boundary (host only)
           if (mode === "host" && view.round > lastRound) {
@@ -158,6 +164,7 @@ export default function VeDoanTuGame({
       });
 
       dispatchRef.current = runtime.dispatch;
+      restartRef.current = runtime.restart;
 
       // 1-second host heartbeat for disconnect reconciliation & unacked delta re-delivery (P2P host only)
       if (mode === "host" && runtime.state) {
@@ -180,6 +187,7 @@ export default function VeDoanTuGame({
       cancelled = true;
       dispose?.();
       dispatchRef.current = null;
+      restartRef.current = undefined;
     };
   }, [mode, players, playerId, sessionId, matchId, transport, rulesConfig]);
 
@@ -218,7 +226,7 @@ export default function VeDoanTuGame({
     setRematchError("");
     setRematchPending(true);
     try {
-      const ok = await onNextRound();
+      const ok = await onNextRound(restartRef.current);
       if (!ok) setRematchError("Không thể bắt đầu ván mới. Kiểm tra lại số người trong phòng.");
     } catch {
       setRematchError("Chưa thể bắt đầu ván mới. Hãy thử lại; phòng vẫn được giữ nguyên.");
@@ -269,6 +277,7 @@ export default function VeDoanTuGame({
 
         <div className={styles.stageWrap}>
           <Whiteboard
+            key={view.matchId}
             ops={ops}
             canDraw={view.phase === "drawing" && isDrawer}
             drawerName={drawerRow?.name ?? "Người chơi"}
