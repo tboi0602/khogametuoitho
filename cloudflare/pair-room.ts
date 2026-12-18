@@ -8,14 +8,24 @@ import { PairMatch, parseRoster, type PairGame } from "./pair-match";
 type Socket=WebSocket & {accept():void};
 declare const WebSocketPair:new()=>{0:WebSocket;1:Socket};
 
+const GROUP_MAX: Record<string, number> = {
+  caro: 2,
+  "tien-len": 4,
+  "tron-trong-tranh": 6,
+  "tank-maze": 10,
+  "mist-herd": 10,
+  "ve-doan-tu": 10,
+};
+
 export function upgradePair(request:Request, rooms:FightNamespace, groups=false) {
   const url=new URL(request.url);
-  const match=groups ? /^\/api\/pair\/(caro|tien-len|tank-maze)\/([a-f0-9]{64})\/[0-3]$/.exec(url.pathname) : /^\/api\/pair\/(caro)\/([a-f0-9]{64})\/[01]$/.exec(url.pathname);
+  const match=groups ? /^\/api\/pair\/(caro|tien-len|tank-maze|mist-herd|ve-doan-tu|tron-trong-tranh)\/([a-f0-9]{64})\/([0-9])$/.exec(url.pathname) : /^\/api\/pair\/(caro)\/([a-f0-9]{64})\/([01])$/.exec(url.pathname);
   if(!match || request.headers.get("Origin")!==url.origin ||
       request.headers.get("Upgrade")?.toLowerCase()!=="websocket") return new Response(null,{status:403});
+  const maxSeats = groups ? (GROUP_MAX[match[1]] ?? 2) : 2;
+  if (Number(match[3]) >= maxSeats) return new Response(null, { status: 403 });
   const room=rooms.get(rooms.idFromName(match[1]+"/"+match[2]));
-  // Only the separate preview endpoint may opt into a larger roster.
-  url.searchParams.set("seats",groups && match[1]!=="caro"?"4":"2");
+  url.searchParams.set("seats", String(maxSeats));
   return room.fetch(new Request(url,request));
 }
 
@@ -37,7 +47,7 @@ export class PairRoom {
     const url=new URL(request.url);
     const [,,,game,id,index]=url.pathname.split("/");
     const side=Number(index);
-    const max=url.searchParams.get("seats")==="4"?4:2;
+    const max=Math.max(2,Math.min(10,Number(url.searchParams.get("seats"))||2));
     const grouped=game!=="caro";
     let seat=this.seats[side];
     const {0:client,1:socket}=new WebSocketPair();
@@ -58,7 +68,7 @@ export class PairRoom {
     socket.addEventListener("message",event=>{
       const now=Date.now();
       if(now-since>=1000){count=0;since=now;}
-      if(typeof event.data!=="string" || event.data.length>8192 || ++count>160) return reject();
+      if(typeof event.data!=="string" || event.data.length>24576 || ++count>160) return reject();
       let msg;
       try {msg=JSON.parse(event.data);} catch {return reject();}
       if(!Array.isArray(msg)) return reject();
@@ -101,7 +111,7 @@ export class PairRoom {
           this.match=grouped ? new GroupMatch(game as GroupGame,players,id,settings,this.previous) : new PairMatch(game as PairGame,players,id);
           this.last=now;
           for(const s of this.budget.seats) s.last=now;
-          if(game!=="caro") this.loop=setInterval(()=>this.step(),game==="tien-len"?250:50);
+          if(game!=="caro") this.loop=setInterval(()=>this.step(),game==="tien-len" || game==="ve-doan-tu"?250:50);
         } else if(this.match){
           this.budget.seats[side].missing=true;
           this.budget.signal(side,now);
@@ -138,7 +148,7 @@ export class PairRoom {
           this.check(now,true);
         }
       }
-      if(game==="caro" || game==="tien-len") this.publish();
+      if(game==="caro" || game==="tien-len" || game==="ve-doan-tu") this.publish();
     });
     return new Response(null,{status:101,webSocket:client} as ResponseInit);
   }

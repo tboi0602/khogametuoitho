@@ -1,5 +1,5 @@
 import type { View } from "../../../logic/rules";
-import { doorway } from "../../../logic/forest";
+import { doorway, forage } from "../../../logic/forest";
 import { wonRound } from "../../outcome";
 import type { Cue } from "./cue";
 import { hearing } from "./hearing";
@@ -28,7 +28,30 @@ export function detectCues(prev: View | undefined, v: View): Cue[] {
   }
   if (!prev.winner) {
     bowCues(prev, v, out);
-    if (!(v.hide && v.hunter)) creatures(prev, v, out);
+    if (!(v.hide && v.hunter)) {
+      creatures(prev, v, out);
+      const bushes = forage[v.map];
+      for (let i = 0; i < v.berries.length; i++) {
+        if (prev.berries[i] && !v.berries[i] && bushes[i]) {
+          out.push(
+            {
+              kind: "rustle",
+              group: "creature",
+              at: bushes[i],
+              range: 22,
+              volume: 0.68,
+            },
+            {
+              kind: "eat",
+              group: "creature",
+              at: bushes[i],
+              range: 16,
+              volume: 0.54,
+            },
+          );
+        }
+      }
+    }
     if (v.winner) out.push({ kind: wonRound(v) ? "win" : "lose", group: "ui" });
     if (v.night && !prev.night) out.push({ kind: "night", group: "ui" });
     const phase = v.change?.phase;

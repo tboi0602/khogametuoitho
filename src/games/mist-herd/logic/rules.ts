@@ -131,6 +131,10 @@ function create({
     tick: 0,
     votes: new Set<string>(),
     participants: players.map((p) => p.id),
+    names: Object.fromEntries(players.map((p) => [p.id, p.name])) as Record<
+      string,
+      string
+    >,
     connected: settings.connected,
     seated: true,
     map,
@@ -251,11 +255,57 @@ function view(s: State, id: string) {
     ? s.participants.filter((id) => connected.some((p) => p.id === id))
     : s.participants;
   const count = voters.filter((id) => s.votes.has(id)).length;
+  const focusIdx = s.actors.indexOf(focus);
+  const meActor = s.actors[me];
+  const roster = s.actors
+    .filter((a) => a.owner !== null)
+    .map((a) => ({
+      id: a.owner!,
+      name: s.names[a.owner!] || (a.hunter ? "Thợ săn" : "Hươu"),
+      hunter: a.hunter,
+      alive: a.alive,
+      spirit: !a.hunter && s.night && a.alive,
+      me: a.owner === id,
+    }));
+  const markers: {
+    actor: number;
+    name: string;
+    tone: "ally" | "enemy";
+    clamp: boolean;
+  }[] = [];
+  for (let idx = 0; idx < s.actors.length; idx++) {
+    const a = s.actors[idx];
+    if (idx === me || !a.alive) continue;
+    if (a.owner !== null && a.hunter === hunter) {
+      markers.push({
+        actor: idx,
+        name: s.names[a.owner] || (a.hunter ? "Thợ săn" : "Hươu"),
+        tone: "ally",
+        clamp: false,
+      });
+    } else if (!hunter && !s.night && meActor?.alive && a.hunter) {
+      markers.push({
+        actor: idx,
+        name: a.owner ? s.names[a.owner] || "Thợ săn" : "Thợ săn",
+        tone: "enemy",
+        clamp: idx === focusIdx,
+      });
+    } else if (hunter && s.night && a.target) {
+      markers.push({
+        actor: idx,
+        name: a.owner ? s.names[a.owner] || "Quỷ hươu" : "Quỷ hươu",
+        tone: "enemy",
+        clamp: false,
+      });
+    }
+  }
   return {
     me,
     hunter,
     hunters: s.hunters,
-    focus: s.actors.indexOf(focus),
+    focus: focusIdx,
+    roster,
+    markers,
     tick: s.tick,
     change: s.change
       ? {
@@ -281,7 +331,8 @@ function view(s: State, id: string) {
       unanimous:
         !!s.winner &&
         count === voters.length &&
-        count >= (s.participants.length === 1 ? 1 : 2),
+        count > 0 &&
+        (connected?.length ?? voters.length) >= (s.participants.length === 1 ? 1 : 2),
     },
     map: s.map,
     time: Math.ceil(s.time),
@@ -293,7 +344,7 @@ function view(s: State, id: string) {
     flights: s.actors
       .slice(0, s.hunters)
       .flatMap((a) => (a.flight ? [{ ...a.flight }] : [])),
-    aim: !s.night && !s.hide && !!focus.input.aim,
+    aim: !s.night && !!focus.input.aim,
     draw:
       !s.night && !s.hide && !focus.cool && !focus.flight && !!focus.input.draw,
     cooldown: Math.ceil(s.actors[me]?.gas ?? 0),
@@ -301,6 +352,9 @@ function view(s: State, id: string) {
     night: s.night,
     sanity: s.sanity,
     winner: s.winner,
+    starved:
+      s.actors.some((a) => a.target) &&
+      s.actors.every((a) => !a.target || (!a.alive && a.food <= 0)),
     berries: s.berries.map((t) => !t),
     remaining: s.actors.filter((a) => a.target && a.alive).length,
     food: Math.ceil(s.actors[me]?.food ?? 0),
@@ -319,7 +373,7 @@ function view(s: State, id: string) {
                     ? "idle"
                     : a.casting > 0
                       ? "release"
-                      : !s.hide && a.input.aim
+                      : a.input.aim
                         ? "look"
                         : !s.hide && !a.cool && !a.flight && a.input.draw
                           ? "draw"
@@ -330,8 +384,18 @@ function view(s: State, id: string) {
         x: +a.x.toFixed(2),
         z: +a.z.toFixed(2),
         yaw: +a.input.yaw.toFixed(3),
+        pitch: +(a.input.pitch ?? 0).toFixed(2),
         alive: a.alive,
         eating: a.eating,
+        hungry:
+          !a.hunter &&
+          a.target &&
+          a.alive &&
+          !s.night &&
+          !s.hide &&
+          a.food < 30 &&
+          !!meActor &&
+          distance(a, meActor) <= 14,
         moving: a.moving,
         running: a.moving && a.input.run,
         jump: Math.max(0, 1 - (0.95 - a.leap) / 0.7),

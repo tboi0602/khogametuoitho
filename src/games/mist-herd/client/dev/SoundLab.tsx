@@ -137,8 +137,8 @@ export default function SoundLab() {
       !loaded
         ? "Không tải được mẫu · đang dùng âm dự phòng"
         : labels[kind] +
-            " · " +
-            (sample ? "Mẫu " + (index + 1) : "Âm tổng hợp"),
+        " · " +
+        (sample ? "Mẫu " + (index + 1) : "Âm tổng hợp"),
     );
   }
   function stop() {
@@ -151,7 +151,7 @@ export default function SoundLab() {
     <main className={styles.lab}>
       <header>
         <div>
-          <small>HƯƠU GIỮA SƯƠNG</small>
+          <small>Giả nai</small>
           <h1>Phòng âm thanh</h1>
         </div>
         <a href="/games/mist-herd/audio/credits.txt">Nguồn âm ↗</a>

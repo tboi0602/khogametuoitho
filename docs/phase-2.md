@@ -26,9 +26,9 @@ Hai iframe Ruffle trên Edge dùng hai WebSocket riêng. Bài thử bỏ qua s�
 ### Kết quả ngày 13/12/2026
 
 | Bên bị giữ gói | Số bước giống nhau | Mẫu trạng thái khớp | Khoảng cách gói lớn nhất trong đoạn bước 600–650 | Lớn nhất toàn lượt |
-|---|---:|---:|---:|---:|
-| P2 | 2076 | 207/207 | 54 ms | 103 ms |
-| P1 | 2084 | 208/208 | 53 ms | 127 ms |
+| -------------- | -----------------: | ------------------: | -----------------------------------------------: | -----------------: |
+| P2             |               2076 |             207/207 |                                            54 ms |             103 ms |
+| P1             |               2084 |             208/208 |                                            53 ms |             127 ms |
 
 Các khoảng trên đo tại trình xử lý WebSocket của trang cha, trước hàng đợi gửi vào game. Đây không phải độ trễ từ phím đến màn hình. Trước khi thêm bộ đệm, một lượt giữ gói P2 có khoảng cách lớn nhất 303 ms. Các lượt dùng bản đồ chọn ngẫu nhiên và tải máy khác nhau nên chưa thể suy ra tỷ lệ cải thiện chung.
 
@@ -78,12 +78,12 @@ Kết quả trên bản build có NEXT_PUBLIC_FIGHT_SERVER=1 với Worker local,
 Chạy `python scripts/check-naruto.py --matrix --combo --p1` với Worker ở cổng 8796. Mỗi ghế bấm 12 lần J/U/I/O ở từng mức trễ giả lập trong cùng phòng. Đo từ sự kiện bàn phím đến mẫu đầu tiên của game đã vượt qua bước chứa phím đó. Không đo lúc chiêu gây sát thương. Độ trễ thêm ở hai chiều được mô phỏng bằng hàng đợi trên trình duyệt, còn có chi phí WebSocket local và lịch chạy của Edge.
 
 | RTT mô phỏng | Trung vị P1 | Trung vị P2 |
-|---|---|---|
-| 60 ms | 104,5 ms | 111 ms |
-| 80 ms | 122 ms | 124 ms |
-| 90 ms | 131,5 ms | 143 ms |
-| 100 ms | 145 ms | 153 ms |
-| 120 ms | 172,5 ms | 171 ms |
+| ------------ | ----------- | ----------- |
+| 60 ms        | 104,5 ms    | 111 ms      |
+| 80 ms        | 122 ms      | 124 ms      |
+| 90 ms        | 131,5 ms    | 143 ms      |
+| 100 ms       | 145 ms      | 153 ms      |
+| 120 ms       | 172,5 ms    | 171 ms      |
 
 Hai máy khớp 418 mẫu trạng thái. Lượt riêng `--rtt 90 --combo --duel` đạt 144,5 và 139,5 ms, khớp 299 mẫu. Không suy ra cam kết dưới 140 ms cho mọi mạng từ kết quả trung vị. Server cho phép chốt sớm đến 22 ms khi có phím mới, vẫn giữ lịch 30 bước mỗi giây và chờ giới hạn chung của cả hai ghế. Khi chênh lệch RTT dưới 10 ms, bỏ bù trễ nhỏ. Số đo inputDelay trong chẩn đoán tính từ lúc client gửi phím đến khi game xác nhận xử lý thay vì thời gian phản hồi của gói dự đoán.
 
@@ -94,8 +94,8 @@ Trên Worker test Naruto phiên bản 85424967-53a0-4f65-a6c2-cd3137843e95, hai 
 Chạy Next dev cổng 3042 hoặc đặt GAME_HUB_URL, sau đó chạy `python scripts/check-local-games.py`.
 
 - Caro hai người đã thử cuộn, đặt lại bàn, thắng năm quân, đấu lại và đầu hàng.
-- Tank Maze hai và ba người đã thử điều khiển đồng thời và tạm dừng. Cần chơi hết trận.
-- Naruto Local đã thử Single VS People, chọn nhân vật, di chuyển và đánh trên Edge với Num Lock bật mô phỏng. Chạy `python scripts/check-naruto-local.py` và xem ảnh .wrangler/dl*.png. Cần kiểm tra bàn phím vật lý và chơi hết trận. Tiến Lên chỉ có online.
+- Bắn xe tăng hai và ba người đã thử điều khiển đồng thời và tạm dừng. Cần chơi hết trận.
+- Naruto Local đã thử Single VS People, chọn nhân vật, di chuyển và đánh trên Edge với Num Lock bật mô phỏng. Chạy `python scripts/check-naruto-local.py` và xem ảnh .wrangler/dl\*.png. Cần kiểm tra bàn phím vật lý và chơi hết trận. Tiến Lên chỉ có online.
 
 ## Báo lỗi
 

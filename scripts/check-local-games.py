@@ -44,7 +44,7 @@ def tank(count):
         page.get_by_role("option").nth(seat).click()
         button("Xác nhận và chuyển lượt").click()
     button("Sẵn sàng, vào trận").click()
-    canvas = page.get_by_label("Khu vực chơi Tank Maze")
+    canvas = page.get_by_label("Khu vực chơi Bắn xe tăng")
     canvas.hover()
     for key in ["w", "ArrowUp", "Space", "Enter"]:
         page.keyboard.down(key)

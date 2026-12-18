@@ -12,6 +12,13 @@ export function creatures(prev: View, v: View, out: Cue[]) {
       (!b.eating || Math.floor(v.tick / 26) !== Math.floor(prev.tick / 26))
     )
       out.push({ ...base, kind: "eat", range: hearing.eat, volume: 0.48 });
+    if (
+      a.hungry &&
+      (!b.hungry ||
+        Math.floor((v.tick + i * 19) / 190) !==
+          Math.floor((prev.tick + i * 19) / 190))
+    )
+      out.push({ ...base, kind: "hungry", range: 12, volume: 0.62 });
     if (a.calling && !b.calling)
       out.push({ ...base, kind: "call", range: hearing.call });
     if (a.boost && !b.boost)

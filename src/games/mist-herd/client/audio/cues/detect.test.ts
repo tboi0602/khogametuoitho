@@ -74,6 +74,17 @@ it("follows night transitions, independent of actor counts", () => {
     "morph",
   ]);
 });
+it("emits rustle on eaten berries and hungry growl when fake deer food < 30%", () => {
+  const s = state();
+  s.hide = 0;
+  const a = rules.getPlayerView(s, "0"),
+    b = structuredClone(a);
+  b.berries[0] = false;
+  b.actors[1].hungry = true;
+  const kinds = detectCues(a, b).map((c) => c.kind);
+  expect(kinds).toContain("rustle");
+  expect(kinds).toContain("hungry");
+});
 it.each([false, true])(
   "spaces steps by distance and plays a landing once (running=%s)",
   (running) => {

@@ -23,7 +23,7 @@ function setup(count = 2, soloDeer = false) {
   return s;
 }
 const use = { yaw: 0, forward: 0, side: 0, run: false, use: true, call: false };
-describe("Hươu Giữa Sương", () => {
+describe("Giả nai", () => {
   it.each(maps)(
     "respects shared $value layout and selected hunter",
     ({ value }) => {
@@ -156,11 +156,11 @@ describe("Hươu Giữa Sương", () => {
         surface === "door"
           ? { x: 0, z: doorway.z - 0 }
           : trees.find(
-              (t) =>
-                t.rock === (surface === "rock") &&
-                Math.abs(t.x) < 17 &&
-                Math.abs(t.z) < 13,
-            )!;
+            (t) =>
+              t.rock === (surface === "rock") &&
+              Math.abs(t.x) < 17 &&
+              Math.abs(t.z) < 13,
+          )!;
       Object.assign(s.actors[0], { x, z: z + 2.5 });
       Object.assign(s.actors[1], { x, z: z - 2.5 });
       rules.apply(s, "0", { ...use, pitch: 0 }, 0);
@@ -276,6 +276,16 @@ describe("Hươu Giữa Sương", () => {
     expect(s.actors[1].alive).toBe(true);
     expect(s.hit).toBe(0);
     expect(s.flight).toBeNull();
+  });
+  it("does not hit when the arrow passes beside the deer's body", () => {
+    const s = setup();
+    Object.assign(s.actors[1], { x: 0.65, z: doorway.z - 8 });
+    const still = { ...use, use: false };
+    rules.apply(s, "1", still, 0);
+    rules.apply(s, "0", { ...use, yaw: 0 }, 0);
+    for (let i = 0; i < 190; i++) rules.step(s, 1 / 60, 0);
+    expect(s.actors[1].alive).toBe(true);
+    expect(s.hit).toBe(0);
   });
   it("boosts a deer once and respects cooldown", () => {
     const s = setup(),

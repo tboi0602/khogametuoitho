@@ -38,7 +38,7 @@ export default function CharacterSelectScreen({ mode, players, playerId, readyPl
   return <main className="character-select-page">
     <section className="character-select-card" aria-labelledby="character-select-title">
       <header className="character-select-heading">
-        <div><span className="kicker">TANK MAZE · BƯỚC CHUẨN BỊ</span><h1 id="character-select-title">Chọn chiến binh</h1><p>{mode === "local" ? `Lượt của ${current?.name ?? "người chơi"}. Chọn xong rồi xác nhận để chuyển lượt.` : "Mỗi người chọn một nhân vật. Trận đấu chỉ bắt đầu khi tất cả đã xác nhận."}</p></div>
+        <div><span className="kicker">Bắn xe tăng · BƯỚC CHUẨN BỊ</span><h1 id="character-select-title">Chọn chiến binh</h1><p>{mode === "local" ? `Lượt của ${current?.name ?? "người chơi"}. Chọn xong rồi xác nhận để chuyển lượt.` : "Mỗi người chọn một nhân vật. Trận đấu chỉ bắt đầu khi tất cả đã xác nhận."}</p></div>
         <button className="button secondary" onClick={onExit}>Rời phòng</button>
       </header>
 

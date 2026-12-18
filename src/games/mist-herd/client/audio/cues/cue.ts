@@ -20,7 +20,9 @@ export type Cue = {
     | "chime"
     | "wind"
     | "stream"
-    | "hearth";
+    | "hearth"
+    | "rustle"
+    | "hungry";
   group: Group;
   sample?: Sample;
   at?: Source;

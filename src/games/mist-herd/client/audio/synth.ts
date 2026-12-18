@@ -36,7 +36,11 @@ export function synth(ctx: AudioContext) {
               ? 0.45
               : kind === "bee"
                 ? 1.2
-                : 0.29;
+                : kind === "hungry"
+                  ? 0.72
+                  : kind === "rustle"
+                    ? 0.56
+                    : 0.29;
     const sr = 24000,
       b = ctx.createBuffer(1, Math.floor(sr * duration), sr),
       data = b.getChannelData(0);
@@ -86,6 +90,15 @@ export function synth(ctx: AudioContext) {
         val =
           (Math.tanh(Math.sin(phase) * 2) * 0.38 + low * 0.47) *
           Math.sin(Math.PI * u);
+      } else if (kind === "hungry") {
+        // Low stomach growl + heavy breath tell when fake deer food < 30%.
+        phase += (6.283 * (74 - 22 * u + 14 * Math.sin(t * 26))) / sr;
+        const rumble = Math.sin(phase) * (0.55 + 0.45 * Math.sin(t * 17));
+        val = (rumble * 0.48 + slow * 0.9) * Math.sin(Math.PI * u) ** 1.3;
+      } else if (kind === "rustle") {
+        // Crisp leaf rustle + subtle crunch when a berry bush is raided.
+        const burst = 0.55 + 0.45 * Math.sin(t * 38);
+        val = ((noise - low) * 0.42 + low * 0.36) * burst * Math.sin(Math.PI * u);
       } else if (kind === "bee" || kind === "chime" || kind === "tick") {
         phase +=
           (6.283 *

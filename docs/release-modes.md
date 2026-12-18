@@ -4,12 +4,13 @@ Kho mới chưa có kết quả kiểm định. Worker mặc định khóa toàn
 
 ## Danh mục kiểm định ban đầu
 
-| Game | Chơi trên máy | Online theo thiết kế | Bằng chứng chơi thật |
-|---|---|---|---|
-| Caro | local-2 | online-2 | Chưa có |
-| Naruto | local-2 | online-2 | Chưa có |
-| Tank Maze | local-2, local-3 | online-2 đến online-10 | Chưa có |
-| Tiến Lên | Không hỗ trợ | online-2 đến online-4 | Chưa có |
+| Game        | Chơi trên máy    | Online theo thiết kế   | Bằng chứng chơi thật |
+| ----------- | ---------------- | ---------------------- | -------------------- |
+| Caro        | local-2          | online-2               | Chưa có              |
+| Naruto      | local-2          | online-2               | Chưa có              |
+| Bắn xe tăng | local-2, local-3 | online-2 đến online-10 | Chưa có              |
+| Tiến Lên    | Không hỗ trợ     | online-2 đến online-4  | Chưa có              |
+| Vẽ Đoán Từ  | Không hỗ trợ     | online-2 đến online-10 | Chưa có              |
 
 Mỗi khóa online-N cấp đúng N ghế. Ví dụ mở online-4 vẫn cho phép chờ đủ bốn người, không cho bắt đầu ở hai hoặc ba ghế nếu các mức này chưa mở. Kiểm thử mô phỏng chỉ hỗ trợ tìm lỗi.
 

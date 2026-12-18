@@ -67,3 +67,27 @@ it("keeps the camera in front of a wall and eases back out", () => {
   expect(next).toBeGreaterThan(near);
   expect(next).toBeLessThan(3.1);
 });
+
+it("absorbs 150ms snapshot batches without repeated freezes or position jumps after buffering", () => {
+  const { s, view, motion } = setup();
+  let latest = view(), previous = 0;
+  motion.receive(latest, 0);
+  for (let i = 1; i <= 360; i++) {
+    if (i % 9 === 0) {
+      // Three 20Hz states arrive together after an uneven background delivery.
+      for (let j = 0; j < 3; j++) {
+        s.tick += 3;
+        s.actors[0].x += 0.15;
+        latest = view();
+        motion.receive(latest, i * tickSeconds * 1000);
+      }
+    }
+    const x = motion.sample(latest, null, 0, tickSeconds).actors[0].x;
+    expect(x).toBeLessThanOrEqual(latest.actors[0].x);
+    if (i > 180) {
+      expect(x - previous).toBeGreaterThan(0.035);
+      expect(x - previous).toBeLessThan(0.065);
+    }
+    previous = x;
+  }
+});

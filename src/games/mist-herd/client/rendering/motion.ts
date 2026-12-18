@@ -10,6 +10,8 @@ export function motionBuffer() {
   const previous: Pose[] = [];
   const frames: View[] = [];
   let cursor = 0;
+  let lastArrival: number | undefined;
+  let delay = publishEvery + 1.5;
   function beforeStep(state: State) {
     for (let i = 0; i < state.actors.length; i++) {
       const a = state.actors[i],
@@ -19,15 +21,22 @@ export function motionBuffer() {
       p.jump = Math.max(0, (a.leap - 0.25) / 0.7);
     }
   }
-  function receive(v: View) {
+  function receive(v: View, now = performance.now()) {
     const last = frames.at(-1);
     if (last && v.tick <= last.tick) return;
+    if (lastArrival !== undefined) {
+      // Grow quickly for jitter; shrink slowly after delivery stabilizes.
+      // Bound latency rather than predicting actors through collisions.
+      const gap = Math.max(0, (now - lastArrival) / 1000 / tickSeconds);
+      delay = Math.max(publishEvery + 1.5, Math.min(12, gap + 1.5), delay - 0.03);
+    }
+    lastArrival = now;
     if (!last || v.tick - last.tick > 15) {
       frames.length = 0;
-      cursor = v.tick - publishEvery - 1.5;
+      cursor = v.tick - delay;
     }
     frames.push(v);
-    if (frames.length > 8) frames.shift();
+    if (frames.length > 16) frames.shift();
   }
   function between(a: Pose, b: Pose, alpha: number) {
     if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 > 9) return b;
@@ -70,10 +79,10 @@ export function motionBuffer() {
     // absorbs uneven delivery and never predicts motion through walls.
     if (!frames.length) return view;
     const lag = view.tick - cursor;
-    const rate = lag > publishEvery * 2 ? 1.1 : lag < 1.5 ? 0.9 : 1;
+    const rate = lag > delay + 1.5 ? 1.1 : lag < delay - 1.5 ? 0.85 : 1;
     cursor = Math.min(
       view.tick,
-      Math.max(view.tick - 7, cursor + (dt / tickSeconds) * rate),
+      Math.max(view.tick - Math.max(18, delay + 6), cursor + (dt / tickSeconds) * rate),
     );
     while (frames.length > 1 && frames[1].tick <= cursor) frames.shift();
     const [a, b] = frames;

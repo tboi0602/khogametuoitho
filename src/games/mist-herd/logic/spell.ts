@@ -53,6 +53,12 @@ export function advanceSpell(s: State, dt: number, h: State["actors"][number]) {
   }
   s.hit++;
   seen.alive = false;
-  if (!seen.target) s.sanity = Math.max(0, s.sanity - 1);
-  s.feedback = seen.target ? "Đã bắt hươu giả!" : "Hươu rừng! −1 tỉnh táo";
+  if (seen.target) {
+    const gained = s.sanity < 3;
+    s.sanity = Math.min(3, s.sanity + 1);
+    s.feedback = gained ? "Đã bắt hươu giả! +1 tỉnh táo" : "Đã bắt hươu giả!";
+  } else {
+    s.sanity = Math.max(0, s.sanity - 1);
+    s.feedback = "Hươu rừng! −1 tỉnh táo";
+  }
 }

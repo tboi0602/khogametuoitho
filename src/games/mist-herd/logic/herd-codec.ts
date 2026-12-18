@@ -18,9 +18,11 @@ export const herdCodec = {
           (+a.eating << 3) |
           (+a.strike << 4) |
           (+a.calling << 5) |
-          (+a.spirit << 6),
+          (+a.spirit << 6) |
+          (+!!a.hungry << 7),
         a.jump,
         a.boost,
+        Math.round((a.pitch ?? 0) * 100),
       ]);
     return { ...v, actors, herd };
   },
@@ -45,15 +47,16 @@ export const herdCodec = {
     for (const row of herd) {
       if (
         !Array.isArray(row) ||
-        row.length !== 6 ||
+        (row.length !== 6 && row.length !== 7) ||
         !row.every(Number.isFinite)
       )
         return null;
-      const [x, z, yaw, flags, jump, boost] = row;
+      const [x, z, yaw, flags, jump, boost, pitch = 0] = row;
       actors.push({
         x: x / 100,
         z: z / 100,
         yaw: yaw / 1000,
+        pitch: pitch / 100,
         alive: !!(flags & 1),
         moving: !!(flags & 2),
         running: !!(flags & 4),
@@ -61,6 +64,7 @@ export const herdCodec = {
         strike: !!(flags & 16),
         calling: !!(flags & 32),
         spirit: !!(flags & 64),
+        hungry: !!(flags & 128),
         jump,
         boost,
       });

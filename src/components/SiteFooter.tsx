@@ -3,6 +3,9 @@ import { availableGames, type GameId } from "@/games/catalog";
 import styles from "./SiteFooter.module.css";
 
 const references: Record<GameId, React.ReactNode> = {
+  "ve-doan-tu": (
+    <>Cùng thể loại vẽ hình đoán từ với <a href="https://skribbl.io/">skribbl.io</a>, dùng bộ từ tiếng Việt tự soạn và công thức điểm riêng.</>
+  ),
   "tron-trong-tranh": (
     <>Lấy cảm hứng từ <a href="https://store.steampowered.com/app/4704690/">MECCHA CHAMELEON</a> của lemorion_1224. <a href="/games/tron-trong-tranh/audio/preview.html">Nghe thử hiệu ứng tự tạo</a>.</>
   ),
@@ -38,7 +41,7 @@ export function SiteFooter() {
         </dl>
         <p>
           Nguồn hiệu ứng âm thanh của{" "}
-          <a href="/games/mist-herd/audio/credits.txt">Hươu Giữa Sương</a>.
+          <a href="/games/mist-herd/audio/credits.txt">Giả nai</a>.
         </p>
       </details>
     </footer>

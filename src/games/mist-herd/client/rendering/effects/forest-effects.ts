@@ -1,4 +1,5 @@
 import { contactLight } from "./contact-light";
+import { forageTells } from "./forage-tells";
 import { gasTrails } from "./gas";
 import * as T from "three";
 import type { View } from "../../../logic/rules";
@@ -11,6 +12,7 @@ export function forestEffects(land: T.Object3D, walls: T.Mesh, panel: T.Mesh) {
   arrow.geometry.translate(0, -arrowLength, 0).rotateX(-Math.PI / 2);
   arrow.material.emissive.setHex(0x261105);
   const sparks = contactLight(root);
+  const rustle = forageTells(root);
   const marks = embeddedArrows(arrow, root, land, walls, panel);
   const trail = new T.Mesh(
     new T.ConeGeometry(0.061, 2.3, 6),
@@ -46,6 +48,7 @@ export function forestEffects(land: T.Object3D, walls: T.Mesh, panel: T.Mesh) {
     root,
     update(v: View, t: number) {
       sparks(v, t);
+      rustle(v, t);
       marks(v.marks);
       arrows.forEach((arrow, i) => {
         const f = v.flights[i];

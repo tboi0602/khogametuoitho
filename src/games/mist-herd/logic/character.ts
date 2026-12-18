@@ -1,6 +1,7 @@
 import type { State } from "./rules";
 import { icy } from "./landforms";
 import { travel } from "./forest";
+import { keepDeerOutsideCabin } from "./deer-cabin";
 
 // Every role, including bots, uses the same terrain and obstacle checks.
 export function moveCharacter(
@@ -53,6 +54,7 @@ export function moveCharacter(
       s.map,
     );
   if (a.hunter) return;
+  if (!s.night) keepDeerOutsideCabin(a, u.yaw);
   a.leap = Math.max(0, a.leap - dt);
   if (a.target && u.jump && !a.leap) a.leap = 0.95;
   a.eating = u.use && !s.night && !u.run && a.leap <= 0.25;

@@ -13,6 +13,9 @@ vi.mock("@phosphor-icons/react", () => ({
   ArrowUp: () => null,
   Footprints: () => null,
   Eye: () => null,
+  Skull: () => null,
+  CaretUp: () => null,
+  CaretDown: () => null,
 }));
 it("shows the claw reticle only in active play, including recovery", () => {
   const s = rules.create({
@@ -63,4 +66,67 @@ it("shows the selected binocular magnification", () => {
     );
     expect(html).toContain(zoom + "×");
   }
+
+  // Binoculars UI must also display during hiding/waiting phase and after winning
+  s.hide = 8;
+  const vHide = rules.getPlayerView(s, "0");
+  expect(
+    renderToStaticMarkup(createElement(Hud, { v: vHide, zoom: 5, keys: new Set<string>() })),
+  ).toContain("5×");
+
+  s.hide = 0;
+  s.winner = "hunter";
+  const vWin = rules.getPlayerView(s, "0");
+  expect(
+    renderToStaticMarkup(createElement(Hud, { v: vWin, zoom: 8, keys: new Set<string>() })),
+  ).toContain("8×");
+});
+
+it("renders multiplayer left roster with live connected and dead status", () => {
+  const s = rules.create({
+    matchId: "roster",
+    players: [
+      { id: "p1", seat: 0, name: "An" },
+      { id: "p2", seat: 1, name: "Bình" },
+      { id: "p3", seat: 2, name: "Chi" },
+    ],
+    random: () => 0,
+    settings: { soloDeer: false },
+  });
+  const html = renderToStaticMarkup(
+    createElement(Hud, {
+      zoom: 2,
+      v: rules.getPlayerView(s, "p1"),
+      keys: new Set<string>(),
+      connectedIds: ["p1", "p2"],
+    }),
+  );
+  expect(html).toContain("An (Bạn)");
+  expect(html).toContain("Bình");
+  expect(html).toContain("2/3");
+  expect(html).toContain("Đã rời");
+  const deadDeer = s.actors.find((a) => a.owner === "p2")!;
+  deadDeer.alive = false;
+  const htmlDead = renderToStaticMarkup(
+    createElement(Hud, {
+      zoom: 2,
+      v: rules.getPlayerView(s, "p1"),
+      keys: new Set<string>(),
+      connectedIds: ["p1", "p2", "p3"],
+    }),
+  );
+  expect(htmlDead).toContain("Đã chết");
+
+  // Roster must remain visible even after a winner is declared.
+  s.winner = "hunter";
+  const htmlWin = renderToStaticMarkup(
+    createElement(Hud, {
+      zoom: 2,
+      v: rules.getPlayerView(s, "p1"),
+      keys: new Set<string>(),
+      connectedIds: ["p1", "p2", "p3"],
+    }),
+  );
+  expect(htmlWin).toContain("An (Bạn)");
+  expect(htmlWin).toContain("Đã chết");
 });

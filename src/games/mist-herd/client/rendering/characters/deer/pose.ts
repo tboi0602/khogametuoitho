@@ -15,8 +15,11 @@ export function createPose(mesh: T.SkinnedMesh, clips: T.AnimationClip[]) {
     clips.map((clip) => [clip.name, mixer.clipAction(clip)]),
   );
   const tail = hips.getObjectByName("Tail")!;
+  const neck = hips.getObjectByName("Neck");
+  const head = hips.getObjectByName("Head");
   let active: T.AnimationAction | undefined;
   let last = 0;
+  let lookPitch = 0;
   return {
     skeleton,
     update(time: number, actor: Actor, anchor: T.Object3D) {
@@ -50,6 +53,12 @@ export function createPose(mesh: T.SkinnedMesh, clips: T.AnimationClip[]) {
         next.time = Math.max(0, 0.9 - actor.boost);
       }
       mixer.update(dt);
+      const targetPitch = actor.eating
+        ? 0
+        : T.MathUtils.clamp(actor.pitch ?? 0, -0.65, 0.65);
+      lookPitch += (targetPitch - lookPitch) * (1 - Math.exp(-12 * dt));
+      if (neck) neck.rotation.x -= lookPitch * 0.42;
+      if (head) head.rotation.x -= lookPitch * 0.58;
       hips.updateMatrixWorld(true);
       anchor.position.setFromMatrixPosition(tail.matrixWorld);
       skeleton.update();

@@ -12,11 +12,21 @@ export function ranger(asset: GLTF) {
   const head = mesh.skeleton.getBoneByName("Head")!;
   const chest = mesh.skeleton.getBoneByName("Chest")!;
   mesh.frustumCulled = false;
-  mesh.castShadow = bow.castShadow = true;
-  const gesture = gestures(head, bow);
-  const glasses = head.getObjectByName("binoculars")!;
-  glasses.scale.setScalar(0.72);
-  glasses.position.set(0, 0.111, -0.07);
+  // Use one stylized Lambert material across ranger meshes instead of PBR
+  // without an envMap, enabling consistent rim light, ground fog, and fewer shaders.
+  const material = new T.MeshLambertMaterial({ vertexColors: true });
+  model.traverse((obj) => {
+    if (obj instanceof T.Mesh) {
+      obj.material = material;
+      obj.castShadow = true;
+    }
+  });
+  const socket = new T.Object3D();
+  socket.name = "binoculars-socket";
+  socket.scale.setScalar(0.72);
+  socket.position.set(0, 0.111, -0.07);
+  head.add(socket);
+  const gesture = gestures(head, bow, false);
   const mixer = new T.AnimationMixer(model);
   const lower = /^(Pelvis|hip|knee)/;
   function layer(legs: boolean) {
@@ -52,7 +62,7 @@ export function ranger(asset: GLTF) {
     headPitch = 0;
   return {
     model,
-    update(actor: View["actors"][number], dt: number) {
+    update(actor: View["actors"][number], dt: number, armed = true) {
       const gait = actor.running ? "Run" : actor.moving ? "Walk" : "Idle";
       const action = actor.action;
       const motion =
@@ -73,15 +83,17 @@ export function ranger(asset: GLTF) {
       mixer.update(dt);
       const smooth = 1 - Math.exp(-dt * 14);
       const state = gesture(actor, smooth);
+      if (!armed) bow.visible = false;
       pitch = (state.aim + state.look + state.release) * state.pitch * 0.66;
-      head.rotation.x -= pitch;
       headPitch = state.pitch * 0.7 - pitch;
       chest.rotation.x += pitch;
+      head.rotation.x += headPitch;
     },
     dispose() {
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       mesh.skeleton.dispose();
+      material.dispose();
     },
   };
 }

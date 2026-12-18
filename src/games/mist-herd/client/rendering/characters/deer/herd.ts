@@ -12,6 +12,13 @@ export function instancedHerd() {
   const models = Array.from({ length: 109 }, (_, i) =>
     i === 0 ? template : deer(template.root.clone()),
   );
+  // Subtle deterministic coat tint per deer so the herd feels organic without
+  // singling out player deer from NPCs.
+  const tints = models.map((_, i) => {
+    const h = Math.abs(Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1;
+    const tone = 0.95 + h * 0.1;
+    return new T.Color(tone, tone * (0.985 + h * 0.03), tone * (0.97 + h * 0.04));
+  });
   const parts = models.map(({ root }) => {
     const meshes: T.Mesh[] = [];
     root.traverse((o) => {
@@ -42,11 +49,13 @@ export function instancedHerd() {
       asset.geometry,
       asset.skeleton.bones.length,
       models.length,
+      true,
     );
     const far = skinBatch(
       low.geometry,
       asset.skeleton.bones.length,
       models.length,
+      false,
     );
     for (const b of batches) {
       group.remove(b);
@@ -83,15 +92,15 @@ export function instancedHerd() {
       models.forEach(({ root }, i) => {
         if (!root.visible) return;
         const { x, z } = root.position;
-        root.updateMatrixWorld(true);
         const distance = Math.hypot(
           x - camera.position.x,
           z - camera.position.z,
         );
         if (distance > far + 2 || !volume.seen(x, 1.6, z, 2.7)) return;
+        root.updateMatrixWorld(true);
         if (rigged) {
           const lod = distance < (limited ? 6 : 12) ? rigged.near : rigged.far;
-          lod.append(root.matrixWorld, rigged.poses[i].skeleton);
+          lod.append(root.matrixWorld, rigged.poses[i].skeleton, tints[i]);
           return;
         }
         for (let j = 0; j < batches.length; j++)

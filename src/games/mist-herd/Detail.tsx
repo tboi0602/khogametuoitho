@@ -8,12 +8,12 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
     <main className={"detail-page " + styles.detail}>
       <header className="compact-header">
         <Link href="/">← Kho game</Link>
-        <span>Hươu Giữa Sương</span>
+        <span>Giả nai</span>
       </header>
       <section className="game-detail-hero">
         <div className="detail-copy">
           <small>Trốn tìm 3D · 2–10 người</small>
-          <h1>Hươu Giữa Sương</h1>
+          <h1>Giả nai</h1>
           <p>
             Con hươu vừa nhảy lên có phải bạn mình không? Rủ 2–10 người vào rừng
             trốn tìm hoặc luyện tập một mình với máy.
@@ -37,7 +37,7 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
         <div className="detail-art">
           <Image
             src="/games/mist-herd/cover-640.webp"
-            alt="Hươu trong rừng thông lúc hoàng hôn"
+            alt="Hươu nấp sau gốc cây khi thợ săn đi tìm trong rừng"
             fill
             sizes="(max-width: 767px) 100vw, 50vw"
           />

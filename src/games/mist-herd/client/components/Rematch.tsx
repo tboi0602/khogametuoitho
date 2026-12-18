@@ -13,7 +13,11 @@ export function Rematch({ view, local }: { view: View; local: boolean }) {
       ? "Đàn hươu đã hạ hết thợ săn"
       : view.remaining
         ? "Thợ săn đã sống sót qua đêm"
-        : "Thợ săn đã tìm ra hết hươu giả";
+        : !view.hunter && view.food <= 0
+          ? "Bạn đã bị đói chết"
+          : view.starved
+            ? "Hươu giả đã bị đói chết"
+            : "Thợ săn đã tìm ra hết hươu giả";
   return (
     <section className={styles.banner} data-won={won} aria-label="Kết quả ván">
       <div role="status">

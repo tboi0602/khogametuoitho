@@ -20,6 +20,10 @@
       {
         "name": "REPORTS",
         "class_name": "ReportInbox"
+      },
+      {
+        "name": "PAIRS",
+        "class_name": "PairRoom"
       }
     ]
   },
@@ -40,6 +44,12 @@
       "tag": "reports-v1",
       "new_sqlite_classes": [
         "ReportInbox"
+      ]
+    },
+    {
+      "tag": "pair-v1",
+      "new_sqlite_classes": [
+        "PairRoom"
       ]
     }
   ],

@@ -1,6 +1,6 @@
 import { relief } from "./landforms";
 import { elevation } from "./water";
-import { doorway, lodge, obstacles, border } from "./forest";
+import { doorway, lodge, obstacles, border, inside, clearPath } from "./forest";
 import type { State } from "./rules";
 import type { Flight } from "./spell";
 
@@ -54,17 +54,24 @@ export function firstContact(s: State, f: Flight, step: number) {
   }
   for (const a of s.actors) {
     if (a.hunter || !a.alive || a.gas > s.timers.dash - 0.32) continue;
+    // A protruding head volume must not be hittable through cabin timber.
+    // Check the actor's side of the wall before considering its hit volumes;
+    // the open doorway remains a valid line of fire.
+    if (inside(f) !== inside(a) && !clearPath(f, a, s.open, s.map)) continue;
     const jump = Math.max(0, (a.leap - 0.25) / 0.7);
     const lift = elevation(a, s.map) + 4.2 * jump * (1 - jump);
     const upright =
       jump > 0 || (a.moving && a.input.run) || a.call > s.timers.call - 2;
-    cylinder(a.x, a.z, 0.76, lift + 0.05, lift + (upright ? 2.95 : 2.2), a);
+    // Keep the gameplay volume close to the rendered deer. The old 0.76m
+    // radius made a shot visibly beside the body count as a hit, especially
+    // at medium range.
+    cylinder(a.x, a.z, 0.48, lift + 0.05, lift + (upright ? 2.55 : 2.2), a);
     if (!upright) {
       const reach = a.eating ? 1.32 : 0.97;
       cylinder(
         a.x + reach * Math.sin(a.input.yaw),
         a.z - reach * Math.cos(a.input.yaw),
-        0.51,
+        0.36,
         lift + (a.eating ? 0 : 0.93),
         lift + (a.eating ? 1.32 : 2.26),
         a,

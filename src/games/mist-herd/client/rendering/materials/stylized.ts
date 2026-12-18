@@ -6,15 +6,23 @@ export function stylized(root: T.Object3D, wind: Wind) {
   root.traverse((obj) => {
     if (!(obj instanceof T.Mesh)) return;
     const m = obj.material;
-    if (!(m instanceof T.MeshLambertMaterial) || done.has(m)) return;
+    if (!(m instanceof T.MeshLambertMaterial) || done.has(m) || m.userData.stylized)
+      return;
     done.add(m);
+    m.userData.stylized = true;
     const original = m.onBeforeCompile,
       prior = m.customProgramCacheKey();
     const canopy = !!m.userData.leaves,
       sprig = m.userData.sprig ?? 0,
-      ear = !!m.userData.ears;
+      ear = !!m.userData.ears,
+      skinnedEar = !!m.userData.skinnedEars;
     m.customProgramCacheKey = () =>
-      prior + "wrap" + Number(canopy) + Number(ear) + Number(!!sprig);
+      prior +
+      "wrap" +
+      Number(canopy) +
+      Number(ear) +
+      Number(skinnedEar) +
+      Number(!!sprig);
     m.onBeforeCompile = (shader, renderer) => {
       original.call(m, shader, renderer);
       shader.uniforms.uWind = wind;
@@ -27,9 +35,12 @@ export function stylized(root: T.Object3D, wind: Wind) {
       if (ear)
         move =
           "float flick=sin(1.9*uWind+float(gl_InstanceID)*4.12);transformed.y+=smoothstep(.36,.68,abs(position.x))*.087*pow(max(flick,0.),12.)*sin(uWind*21.);";
+      if (skinnedEar)
+        move =
+          "float earMask=smoothstep(.34,.62,abs(position.x))*(1.-smoothstep(2.15,2.3,position.y))*smoothstep(1.65,1.85,position.y)*step(2.5,skinIndex.x)*step(skinIndex.x,3.5);float flick=sin(1.9*uWind+float(gl_InstanceID)*4.12);transformed.y+=earMask*.065*pow(max(flick,0.),12.)*sin(uWind*21.);";
       shader.vertexShader =
         prefix +
-        (canopy || ear || sprig ? "uniform float uWind;\n" : "") +
+        (canopy || ear || skinnedEar || sprig ? "uniform float uWind;\n" : "") +
         (canopy || sprig ? "uniform float sprigWind;\n" : "") +
         shader.vertexShader
           .replace(

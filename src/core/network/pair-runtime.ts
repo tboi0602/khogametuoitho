@@ -3,9 +3,17 @@ import type { Player } from "../game/contracts";
 import { fightSample } from "../diagnostics/monitor";
 import { reconnectingSocket } from "./reconnecting-socket";
 
+const GROUP_LIMITS: Record<string, number> = {
+  "tien-len": 4,
+  "tron-trong-tranh": 6,
+  "tank-maze": 10,
+  "mist-herd": 10,
+  "ve-doan-tu": 10,
+};
+
 export function usesPairServer(game:string,count:number) {
-  if(process.env.NEXT_PUBLIC_GROUP_SERVER==="1" && count>=2 && count<=4 &&
-     ["tien-len","tank-maze"].includes(game))return true;
+  const max = GROUP_LIMITS[game];
+  if(process.env.NEXT_PUBLIC_GROUP_SERVER==="1" && max && count>=2 && count<=max) return true;
   return process.env.NEXT_PUBLIC_PAIR_SERVER==="1" && count===2 &&
     game==="caro";
 }

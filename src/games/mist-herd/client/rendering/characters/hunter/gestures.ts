@@ -3,7 +3,7 @@ import * as T from "three";
 import { shapes } from "../../shapes";
 import type { View } from "../../../../logic/rules";
 
-export function gestures(head: T.Object3D, bow: T.Mesh) {
+export function gestures(head: T.Object3D, bow: T.Mesh, applyPitch = true) {
   const glass = shapes();
   for (const side of [-1, 1]) {
     glass.rod(
@@ -22,7 +22,7 @@ export function gestures(head: T.Object3D, bow: T.Mesh) {
   }
   const binoculars = glass.mesh();
   binoculars.name = "binoculars";
-  head.add(binoculars);
+  (head.getObjectByName("binoculars-socket") ?? head).add(binoculars);
   const held = rangerArrow();
   const string = bow.getObjectByName("Bowstring") as T.Mesh;
   // The imported bow and the fallback have different uniform scales.
@@ -48,7 +48,7 @@ export function gestures(head: T.Object3D, bow: T.Mesh) {
     string.morphTargetInfluences![0] = aim;
     held.position.set(0.036 * aim, 0.11, stringZ + 0.32 * aim);
     held.rotation.y = -Math.atan2(0.036 - held.position.x, held.position.z);
-    head.rotation.x += pitch * 0.7;
+    if (applyPitch) head.rotation.x += pitch * 0.7;
     return { look, reach, release, pitch, aim };
   };
 }

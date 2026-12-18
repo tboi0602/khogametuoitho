@@ -28,7 +28,7 @@ Tuân thủ [cấu trúc theo trách nhiệm](architecture.md#tổ-chức-file-t
 Trong effect của game, tạo `createGameRuntime` từ `src/core/game/runtime.ts` với `rules`, `mode`, `players`, `playerId`, `sessionId`, `matchId`, `transport`, `settings`, `random` và callback `onView`. Cleanup effect phải gọi `runtime.dispose()`.
 
 - Gọi `runtime.dispatch(action)` khi người chơi thao tác. Local có thể truyền thêm player ID để điều khiển nhiều người trên cùng máy.
-- Realtime: gọi `runtime.step(dt, now)` theo timestep cố định và `runtime.publish()` theo tần suất snapshot mong muốn. Tank Maze dùng 60 bước/giây và 20 snapshot/giây.
+- Realtime: gọi `runtime.step(dt, now)` theo timestep cố định và `runtime.publish()` theo tần suất snapshot mong muốn. Bắn xe tăng dùng 60 bước/giây và 20 snapshot/giây.
 - Theo lượt: runtime tự publish sau action hợp lệ. Nếu có deadline, gọi `runtime.step(0, performance.now())` từ timer; deadline cũng dùng cùng đồng hồ này.
 - Guest tự yêu cầu snapshot ban đầu và bỏ qua snapshot cũ. Host xác thực action bằng `rules.parseAction` và danh tính connection do lobby cung cấp.
 - `getPlayerView(state, playerId)` phải lọc thông tin riêng. Runtime gửi riêng qua `transport.sendTo`, không broadcast view của host. Host vẫn giữ toàn bộ state; đây không phải cơ chế chống gian lận của chủ phòng.

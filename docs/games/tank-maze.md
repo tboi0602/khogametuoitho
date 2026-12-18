@@ -1,11 +1,11 @@
-# Tank Maze
+# Bắn xe tăng
 
 ## Cải thiện trải nghiệm và vào vòng
 
 - Mảnh bom không chiếm giới hạn đạn bắn của xe. Chuột và bàn phím cùng chịu giới hạn tốc độ xoay; góc ngắm không hợp lệ bị từ chối.
 - Khách online nội suy vị trí giữa các snapshot, gửi ngay nhấn/nhả phím và bắn; heartbeat vẫn duy trì 20 Hz. Dịch chuyển, xe bị hạ và đổi vòng không được nội suy xuyên cảnh.
 - Cuối vòng hiển thị người nhận thêm một điểm hoặc hòa, kèm người gây sát thương và loại vũ khí, phân biệt tự trúng đạn và mảnh mìn.
-- Người vào phòng Tank Maze đang chơi nằm trong hàng đợi. Người đã sẵn sàng và còn kết nối được vào ghế trống ở đầu vòng tiếp theo theo thứ tự chờ, giữ nguyên trận và điểm cũ. Khi thiếu hai người, phòng chờ bổ sung thay vì tự cộng điểm cho người còn lại.
+- Người vào phòng Bắn xe tăng đang chơi nằm trong hàng đợi. Người đã sẵn sàng và còn kết nối được vào ghế trống ở đầu vòng tiếp theo theo thứ tự chờ, giữ nguyên trận và điểm cũ. Khi thiếu hai người, phòng chờ bổ sung thay vì tự cộng điểm cho người còn lại.
 
 ## Luật
 
@@ -32,15 +32,15 @@ Local tự tạm dừng khi mất focus; Esc để tạm dừng. Nhạc và âm 
 
 Lái qua ô vật phẩm để nhặt; phím bắn hiện tại dùng cho mọi vũ khí. Khi đang giữ bom chờ nổ hoặc đang nạp thì không thay vũ khí bởi vật phẩm khác.
 
-| Loại | Cơ chế |
-| --- | --- |
-| Laser | Tia tức thời theo đường ngắm nét đứt, nảy tường, tầm 700, có thể trúng chủ; 2 phát |
-| Shotgun | 20 viên tỏa rộng, sống 2,5 giây; 3 phát |
-| Liên thanh | Nhấn cò bắn ngay nếu có thể, tối đa 24 viên trong 2,5 giây từ lúc nhấn. Nhả cò hoặc hết thời gian sẽ bỏ đạn còn lại, kể cả khi chưa bắn được viên nào |
-| Tự tìm | Bay 1,5 giây rồi tìm xe gần nhất, kể cả xe đã bắn; bẻ lái 2,8 rad/s; 2 quả |
-| Bom mảnh | Bấm bắn, nhả rồi bấm lại để nổ; chạm xe hoặc sau 4 giây cũng nổ thành 24 mảnh với góc và tốc độ khác nhau. Mảnh khựng 80–160 ms khi chạm mỗi tường rồi xuyên qua, giữ tốc độ tối thiểu 140 px/s và bay tới mép map thay vì hết hạn sau 2,5 giây. Vụ nổ rung nhẹ sân đấu 0,28 giây, tôn trọng chế độ giảm chuyển động |
-| Mìn | Đặt sau xe, ẩn sau 0,8 giây; giẫm lên hiện lại, di chuyển tiếp sẽ nổ; 3 quả |
-| Xuyên tường | Nạp 2 giây, khóa xe trong lúc nạp, bắn tia xuyên vách trong map và dừng ở biên ngoài; 1 phát |
+| Loại        | Cơ chế                                                                                                                                                                                                                                                                                                               |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Laser       | Tia tức thời theo đường ngắm nét đứt, nảy tường, tầm 700, có thể trúng chủ; 2 phát                                                                                                                                                                                                                                   |
+| Shotgun     | 20 viên tỏa rộng, sống 2,5 giây; 3 phát                                                                                                                                                                                                                                                                              |
+| Liên thanh  | Nhấn cò bắn ngay nếu có thể, tối đa 24 viên trong 2,5 giây từ lúc nhấn. Nhả cò hoặc hết thời gian sẽ bỏ đạn còn lại, kể cả khi chưa bắn được viên nào                                                                                                                                                                |
+| Tự tìm      | Bay 1,5 giây rồi tìm xe gần nhất, kể cả xe đã bắn; bẻ lái 2,8 rad/s; 2 quả                                                                                                                                                                                                                                           |
+| Bom mảnh    | Bấm bắn, nhả rồi bấm lại để nổ; chạm xe hoặc sau 4 giây cũng nổ thành 24 mảnh với góc và tốc độ khác nhau. Mảnh khựng 80–160 ms khi chạm mỗi tường rồi xuyên qua, giữ tốc độ tối thiểu 140 px/s và bay tới mép map thay vì hết hạn sau 2,5 giây. Vụ nổ rung nhẹ sân đấu 0,28 giây, tôn trọng chế độ giảm chuyển động |
+| Mìn         | Đặt sau xe, ẩn sau 0,8 giây; giẫm lên hiện lại, di chuyển tiếp sẽ nổ; 3 quả                                                                                                                                                                                                                                          |
+| Xuyên tường | Nạp 2 giây, khóa xe trong lúc nạp, bắn tia xuyên vách trong map và dừng ở biên ngoài; 1 phát                                                                                                                                                                                                                         |
 
 Các thông số gameplay là mô phỏng, không phải xác nhận mọi giá trị trùng bản Flash. Video tham chiếu: https://youtu.be/2OEHqoIHBco. Hiệu ứng âm thanh lấy từ DefineSound của file AZ v2.1 do trang Y8 nhúng; nguồn và cách trích nằm tại `public/games/tank-maze/audio/SOURCE.txt`. Nhạc nền và tiếng xe chạy vẫn do engine tổng hợp.
 

@@ -139,6 +139,10 @@ it("batches 109 animated deer by distance and culls hidden actors", async () => 
   const volume = { update: () => {}, seen: () => true };
   herd.flush(camera, volume, 40);
   expect(batches.map((b) => b.count)).toEqual([5, 104]);
+  expect((batches[0].material as T.Material).userData.skinnedEars).toBe(true);
+  expect((batches[1].material as T.Material).userData.skinnedEars).toBeUndefined();
+  expect(batches[0].instanceColor).not.toBeNull();
+  expect(batches[1].instanceColor).not.toBeNull();
   herd.models[0].root.visible = false;
   herd.flush(camera, volume, 40, true);
   expect(batches.map((b) => b.count)).toEqual([0, 108]);

@@ -9,7 +9,7 @@ export default function TankMazeDetail({ roomEntry }: { roomEntry: React.ReactNo
     <main className="detail-page">
       <header className="compact-header">
         <Link href="/"><ArrowLeft size={20} /> Kho game</Link>
-        <span>Tank Maze</span>
+        <span>Bắn xe tăng</span>
       </header>
       <section className="game-detail-hero">
         <div className="detail-copy reveal">
@@ -30,7 +30,7 @@ export default function TankMazeDetail({ roomEntry }: { roomEntry: React.ReactNo
       <section className="game-instructions" aria-labelledby="instructions-title">
         <div className="detail-section-heading">
           <p className="kicker">Hướng dẫn trong game</p>
-          <h2 id="instructions-title">Cách chơi Tank Maze</h2>
+          <h2 id="instructions-title">Cách chơi Bắn xe tăng</h2>
         </div>
         <div className="rules-grid">
           <article><Keyboard size={30} /><h3>Điều khiển</h3><p>WASD để di chuyển, Space để bắn. Người chơi thứ hai dùng phím mũi tên và Enter ở chế độ local.</p></article>

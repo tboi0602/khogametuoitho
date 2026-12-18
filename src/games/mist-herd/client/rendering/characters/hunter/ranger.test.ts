@@ -30,8 +30,12 @@ it("plays independent hunter actions while the lower body runs", async () => {
   expect(a.skeleton.bones).toHaveLength(13);
   expect(a.skeleton).not.toBe(b.skeleton);
   expect(a.geometry).toBe(b.geometry);
-  const bow = a.getObjectByName("Longbow")!;
+  expect(a.material).toBeInstanceOf(T.MeshLambertMaterial);
+  expect((a.material as T.MeshLambertMaterial).vertexColors).toBe(true);
+  const bow = a.getObjectByName("Longbow")! as T.Mesh;
   expect(bow.parent?.name).toBe("hand-1");
+  expect(bow.material).toBe(a.material);
+  expect(a.getObjectByName("binoculars-socket")?.parent?.name).toBe("Head");
   const poses = new Set<string>();
   const knee = new Set<number>();
   let time = 0;

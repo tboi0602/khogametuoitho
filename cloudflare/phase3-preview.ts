@@ -15,7 +15,10 @@ const online=["online-2","online-3","online-4"];
 const groupModes={
   ...modes,
   "tien-len":online,
-  "tank-maze":[...modes["tank-maze"],...online]
+  "tank-maze":[...modes["tank-maze"],...online],
+  "mist-herd":["local-1",...online],
+  "ve-doan-tu":online,
+  "tron-trong-tranh":["local-1",...online],
 };
 const preview={
   async fetch(request:Request,env:Env){

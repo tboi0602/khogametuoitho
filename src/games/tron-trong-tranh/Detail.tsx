@@ -7,12 +7,12 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
     <main className="detail-page">
       <header className="compact-header">
         <Link href="/">← Kho game</Link>
-        <span>Trốn Trong Tranh</span>
+        <span>Trốn tìm</span>
       </header>
       <section className="game-detail-hero">
         <div className="detail-copy">
           <small>Trốn tìm 3D · 2–6 người · Máy tính</small>
-          <h1>Trốn Trong Tranh</h1>
+          <h1>Trốn tìm</h1>
           <p>
             Chọn một trong năm bản đồ, tìm góc trốn, tạo dáng và tô nhân vật cho
             khớp với cảnh vật. Càng ở gần người tìm mà không bị phát hiện, bạn

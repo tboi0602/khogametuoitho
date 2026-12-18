@@ -13,4 +13,6 @@ export default {
   Options,
   defaultOptions: "hunter",
   supportsInPlaceRematch: true,
+  supportsRoundQueue: true,
+  handlesLoungeAction: true,
 } satisfies GameClientModule;

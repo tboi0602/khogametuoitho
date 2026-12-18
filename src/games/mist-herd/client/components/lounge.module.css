@@ -1,0 +1,560 @@
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: #91ad79;
+  color: #fff7df;
+  font-family: inherit;
+}
+.root canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+/* --- Top-left Camp Heading + Player Roster --- */
+.leftRail {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  z-index: 4;
+  display: grid;
+  gap: 10px;
+  width: clamp(220px, 21vw, 276px);
+  pointer-events: none;
+}
+.heading {
+  display: grid;
+  gap: 4px;
+  padding: 10px 16px;
+  background: rgba(18, 39, 29, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 239, 189, 0.28);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(10, 24, 16, 0.32);
+}
+.roster {
+  display: grid;
+  gap: 7px;
+  padding: 8px 10px;
+  background: rgba(18, 39, 29, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 239, 189, 0.28);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(10, 24, 16, 0.32);
+  pointer-events: auto;
+}
+.roster[data-collapsed="true"] {
+  padding: 4px 6px;
+}
+.rosterToggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #ffdf8e;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.rosterToggle:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.rosterToggle b {
+  margin-left: auto;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff8de;
+}
+.roster ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+.roster li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(126, 232, 168, 0.22);
+  font-size: 13px;
+  color: #fff7df;
+}
+.roster li[data-me="true"] {
+  border-color: rgba(255, 223, 142, 0.52);
+  background: rgba(255, 223, 142, 0.12);
+}
+.rosterIcon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: #8df2b4;
+}
+.rosterName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.hostCrown {
+  display: grid;
+  place-items: center;
+  color: #ffdf8e;
+  flex-shrink: 0;
+}
+.rosterTag {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+  color: #f3ecd4;
+}
+.heading > span {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 2.5px;
+  color: #ffdf8e;
+}
+.heading small {
+  font-size: 12px;
+  color: #f3ecd4;
+}
+.heading b {
+  color: #fff8de;
+}
+
+/* --- Top-right Controls (Sound + Menu [☰ Ctrl]) --- */
+.topRight {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.iconBtn,
+.menuBtn {
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 13px;
+  background: rgba(18, 39, 29, 0.8);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 239, 189, 0.35);
+  border-radius: 12px;
+  color: #ffdf8e;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(10, 24, 16, 0.34);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.iconBtn {
+  width: 42px;
+  padding: 0;
+}
+.iconBtn:hover,
+.menuBtn:hover {
+  background: rgba(34, 66, 49, 0.92);
+  transform: translateY(-1px);
+}
+.menuBtn kbd {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(255, 239, 189, 0.16);
+  border: 1px solid rgba(255, 239, 189, 0.34);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff6d9;
+}
+
+/* --- Bottom-left Identity Badge --- */
+.identity {
+  position: absolute;
+  bottom: 22px;
+  left: 24px;
+  z-index: 4;
+  display: grid;
+  gap: 5px;
+  padding: 10px 14px;
+  background: rgba(18, 39, 29, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 239, 189, 0.28);
+  border-radius: 14px;
+  pointer-events: none;
+}
+.rolePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: #ffdf8e;
+}
+.identity small {
+  font-size: 11px;
+  color: #e8e1ca;
+}
+
+/* --- Prompts & Reticle --- */
+.resume,
+.interact {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: 1px solid rgba(255, 239, 189, 0.4);
+  border-radius: 999px;
+  background: rgba(20, 44, 32, 0.86);
+  backdrop-filter: blur(10px);
+  color: #fff6db;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(8, 22, 14, 0.38);
+}
+.interact {
+  bottom: 120px;
+  background: rgba(45, 86, 55, 0.92);
+  border-color: #ffdf8e;
+}
+.interact kbd {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #ffdf8e;
+  color: #193022;
+  font-weight: 900;
+}
+.reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 24px;
+  text-shadow: 0 1px 5px #000;
+  pointer-events: none;
+}
+
+/* --- Guest Settings Preview --- */
+.preview {
+  position: absolute;
+  right: 24px;
+  top: 74px;
+  z-index: 4;
+  width: 270px;
+  background: rgba(18, 39, 29, 0.84);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 239, 189, 0.3);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 6px;
+  pointer-events: none;
+}
+.preview small {
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 1px;
+  color: #d8cfa8;
+}
+.preview strong {
+  font-size: 17px;
+  color: #ffdf8e;
+}
+.preview span {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* --- Modal Backdrop & Card --- */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: rgba(10, 26, 18, 0.66);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.backdrop section {
+  width: min(760px, 100%);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 28px 30px;
+  background: #faf5e8;
+  color: #1e3126;
+  border: 2px solid #2b4535;
+  border-radius: 20px;
+  box-shadow: 0 28px 80px rgba(8, 20, 14, 0.55);
+}
+.modalHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.soundToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border: 1.5px solid #9eae8d;
+  border-radius: 10px;
+  background: #eef0e0;
+  color: #243b2d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.soundToggle:hover {
+  background: #e1e8d0;
+}
+.backdrop h1 {
+  font-size: 26px;
+  margin: 6px 0 8px;
+}
+.backdrop p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #536154;
+  margin: 0;
+}
+.backdrop small {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+  color: #567048;
+}
+
+/* --- Role Cards --- */
+.roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0;
+}
+.roles button {
+  text-align: left;
+  padding: 15px 16px;
+  background: #eceee0;
+  color: #1f3326;
+  border: 2px solid #cfd5bd;
+  border-radius: 14px;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.roles button[aria-pressed="true"] {
+  border-color: #3f6a3c;
+  background: #d7e5c5;
+  box-shadow: 0 4px 12px rgba(47, 87, 45, 0.16);
+}
+.roles button:hover {
+  background: #e0e8d1;
+}
+.roles strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+}
+.roles span {
+  display: block;
+  font-size: 12px;
+  margin-top: 6px;
+  line-height: 1.45;
+  color: #46594a;
+}
+
+/* --- Keybinds List --- */
+.keys {
+  display: grid;
+  grid-template-columns: 165px 1fr;
+  gap: 10px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 16px 0 22px;
+  padding: 16px;
+  background: #f1eddc;
+  border-radius: 14px;
+  border: 1px solid #dbd8c5;
+}
+.keys dt {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.keys kbd {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #fffdf5;
+  border: 1px solid #b8bda6;
+  box-shadow: 0 1px 0 #b8bda6;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  color: #24382b;
+}
+.keys dd {
+  margin: 0;
+  color: #4d5b4e;
+  display: flex;
+  align-items: center;
+}
+
+/* --- Modal Action Bar (Exit LEFT, Continue RIGHT) --- */
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+.actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.actions .exit {
+  background: transparent;
+  color: #9b3e2b;
+  border: 1.5px solid #d4a699;
+}
+.actions .exit:hover {
+  background: #f8e5df;
+}
+.actions .primary {
+  background: #254d36;
+  color: #fff7dd;
+  border: 1.5px solid #1b3b28;
+  box-shadow: 0 6px 16px rgba(24, 58, 38, 0.25);
+}
+.actions .primary:hover {
+  background: #316446;
+}
+.actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* --- Countdown & Error --- */
+.countdown {
+  position: absolute;
+  inset: 28% 0 auto;
+  z-index: 6;
+  text-align: center;
+  text-shadow: 0 3px 18px #173924;
+  pointer-events: none;
+}
+.countdown strong {
+  display: block;
+  font-size: 120px;
+  color: #ffdf8e;
+}
+.countdown small {
+  letter-spacing: 3px;
+  font-weight: 800;
+}
+.error {
+  position: absolute;
+  top: 86px;
+  left: 24px;
+  z-index: 7;
+  max-width: 400px;
+  background: #743d2d;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .backdrop {
+    padding: 10px;
+  }
+  .backdrop section {
+    padding: 18px;
+  }
+  .leftRail {
+    left: 12px;
+    top: 12px;
+    width: min(200px, 54vw);
+    gap: 6px;
+  }
+  .heading,
+  .roster {
+    padding: 8px 10px;
+  }
+  .roster li {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .topRight {
+    right: 12px;
+    top: 12px;
+  }
+  .menuBtn kbd {
+    display: none;
+  }
+  .identity {
+    left: 12px;
+    bottom: 12px;
+  }
+  .roles {
+    grid-template-columns: 1fr;
+  }
+  .keys {
+    grid-template-columns: 110px 1fr;
+    gap: 8px;
+  }
+  .preview {
+    top: 66px;
+    right: 12px;
+    width: 220px;
+  }
+  .backdrop h1 {
+    font-size: 21px;
+  }
+}

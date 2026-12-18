@@ -17,6 +17,7 @@ export type PeerHost = {
 const encodedStates = new WeakMap<object, { raw: Uint8Array<ArrayBuffer>; compressed?: Uint8Array<ArrayBuffer> }>();
 
 export class PeerTransport implements Transport {
+  errorMessage?: string;
   status: TransportStatus;
   private messageListeners = new Set<(message: unknown) => void>();
   private statusListeners = new Set<(status: TransportStatus) => void>();
@@ -56,7 +57,17 @@ export class PeerTransport implements Transport {
     peer.on("disconnected", this.onPeerDisconnected);
   }
 
-  private onPeerError = () => this.setStatus("error");
+  private onPeerError = (error: { type?: string }) => {
+    this.errorMessage = error.type === "peer-unavailable"
+      ? "Không tìm thấy chủ phòng đang online với mã này. Phòng có thể đã đóng hoặc chủ phòng đã tải lại trang. Hãy dùng mã đang hiển thị trên máy chủ phòng."
+      : error.type === "network" || error.type === "server-error" || error.type === "socket-error"
+        ? "Mất kết nối tới dịch vụ ghép phòng. Hãy kiểm tra mạng rồi thử vào phòng lại."
+        : error.type === "webrtc"
+          ? "Không thiết lập được đường truyền tới chủ phòng. Hãy kiểm tra mạng và dịch vụ TURN."
+          : undefined;
+    console.warn("[P2P] Peer error", { type: error.type });
+    this.setStatus("error");
+  };
   private onPeerDisconnected = () => {
     if (this.status === "connecting") this.setStatus("error");
   };
@@ -74,6 +85,7 @@ export class PeerTransport implements Transport {
   }
 
   private flush = () => {
+    clearTimeout(this.retry);
     this.retry = undefined;
     if (!this.pending || !this.connection.open) return this.clearPending();
     if (this.connection.dataChannel?.bufferedAmount > QUEUE_LIMIT || ("bufferSize" in this.connection && Number(this.connection.bufferSize) > 0)) {
@@ -132,7 +144,9 @@ export class PeerTransport implements Transport {
       if (isSnapshot) {
         if (bytes && "replaceable" in message && message.replaceable === true) {
           this.pending = bytes;
-          if (this.retry === undefined) this.flush();
+          // A fresh simulation snapshot is also an opportunity to flush.
+          // Background tabs can delay the retry timer by a second or more.
+          this.flush();
           return;
         }
         this.clearPending();

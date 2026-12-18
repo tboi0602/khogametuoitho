@@ -16,6 +16,7 @@ permissions:
 
 env:
   NEXT_PUBLIC_FIGHT_SERVER: "1"
+  NEXT_PUBLIC_GROUP_SERVER: "1"
 
 jobs:
   check:

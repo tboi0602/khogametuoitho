@@ -18,16 +18,20 @@ import {
   inside,
 } from "../../logic/forest";
 import type { View } from "../../logic/rules";
+import { Binoculars } from "./Binoculars";
+import { Roster } from "./Roster";
 import styles from "../game.module.css";
 
 export function Hud({
   v,
   keys,
   zoom,
+  connectedIds,
 }: {
   zoom: number;
   v: View;
   keys: Set<string>;
+  connectedIds?: readonly string[];
 }) {
   const me = v.actors[v.me],
     hunter = v.hunter;
@@ -92,13 +96,9 @@ export function Hud({
               : "Hòa vào đàn";
   return (
     <>
-      {!v.winner && (
-        <>
-          {hunter && v.aim && (
-            <div className={styles.binoculars}>
-              <span>{zoom}×</span>
-            </div>
-          )}
+      {hunter && v.aim && <Binoculars zoom={zoom} />}
+      <div className={styles.leftRail}>
+        {!v.winner && (
           <div className={styles.stats}>
             <div className={styles.profile}>
               {hunter ? (
@@ -139,6 +139,11 @@ export function Hud({
               </>
             )}{" "}
           </div>
+        )}
+        <Roster v={v} connectedIds={connectedIds} />
+      </div>
+      {!v.winner && (
+        <>
           <div
             className={styles.timer}
             key={v.hide ? "hide" : v.night ? "night" : "day"}

@@ -16,6 +16,32 @@ class FakeConnection extends EventEmitter {
 afterEach(() => vi.useRealTimers());
 
 describe("PeerJS connection lifecycle", () => {
+  it("flushes a fresh snapshot without waiting for a throttled background retry", () => {
+    vi.useFakeTimers();
+    const wire = Object.assign(new FakeConnection(), {
+      open: true, dataChannel: { bufferedAmount: 20000 },
+    });
+    const transport = new PeerTransport(wire as unknown as DataConnection, new FakePeer() as unknown as Peer);
+    const send = (seq: number) => transport.send({ type: "GAME_STATE", replaceable: true, payload: { seq } });
+    send(1);
+    expect(wire.send).not.toHaveBeenCalled();
+    wire.dataChannel.bufferedAmount = 0;
+    // No timer callbacks run while the browser delays the host tab's timers.
+    send(2);
+    expect(wire.send).toHaveBeenCalledOnce();
+    expect(JSON.parse(new TextDecoder().decode(wire.send.mock.calls[0][0] as ArrayBuffer)).payload.seq).toBe(2);
+    expect(vi.getTimerCount()).toBe(0);
+    transport.close();
+  });
+  it("explains when the requested host no longer exists", () => {
+    const peer = new FakePeer();
+    const wire = new FakeConnection();
+    const transport = new PeerTransport(wire as unknown as DataConnection, peer as unknown as Peer);
+    peer.emit("error", { type: "peer-unavailable" });
+    expect(transport.status).toBe("error");
+    expect(transport.errorMessage).toContain("Không tìm thấy chủ phòng");
+    transport.close();
+  });
   it.each([["host", "srflx", "P2P"], ["relay", "host", "TURN"], ["host", "relay", "TURN"]])(
     "checks the selected ICE path %s to %s and queue", async (local, remote, route) => {
       const report = new Map(Object.entries({

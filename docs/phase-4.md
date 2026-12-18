@@ -2,11 +2,11 @@
 
 Ngày 14/12/2026. Bản cục bộ dùng cấu hình riêng `wrangler.phase4.jsonc`. Chỉ bật chế độ nhóm khi cả trình duyệt và Worker cùng dùng cấu hình này. Trang chính và Worker Naruto giữ cấu hình phát hành riêng.
 
-| Game | Số ghế thử | Khi có người mất mạng trong phòng từ ba ghế |
-| --- | --- | --- |
-| Tiến Lên | 2–4 | Chờ khi đến lượt người vắng. Sau 20 giây, xếp cuối, giữ bài để tính điểm, tiếp tục ván. |
-| Tank Maze | 2–4 | Xóa thao tác đang giữ, trận tiếp tục. Hết 20 giây thì loại ghế. |
-| Caro | 2 | Giữ luật hai người của [Phase 3](phase-3.md). |
+| Game        | Số ghế thử | Khi có người mất mạng trong phòng từ ba ghế                                             |
+| ----------- | ---------- | --------------------------------------------------------------------------------------- |
+| Tiến Lên    | 2–4        | Chờ khi đến lượt người vắng. Sau 20 giây, xếp cuối, giữ bài để tính điểm, tiếp tục ván. |
+| Bắn xe tăng | 2–4        | Xóa thao tác đang giữ, trận tiếp tục. Hết 20 giây thì loại ghế.                         |
+| Caro        | 2          | Giữ luật hai người của [Phase 3](phase-3.md).                                           |
 
 Phòng hai người dùng chung ngân sách 20 giây cộng dồn cho từng người mỗi trận, tính từ tín hiệu hợp lệ cuối. Trận tạm dừng khi phát hiện mất kết nối. Hết hạn xử thua người vắng, hủy nếu không đủ căn cứ xác định. Với phòng từ ba người, mỗi lần nối lại thành công cấp lại 20 giây cho lần gián đoạn tiếp theo.
 
@@ -14,7 +14,7 @@ Phòng hai người dùng chung ngân sách 20 giây cộng dồn cho từng ng�
 
 - Sảnh WebRTC chuyển danh sách người chơi sang `cloudflare/pair-room.ts`. Mỗi trình duyệt giữ khóa riêng trong bộ nhớ và kết nối WebSocket trực tiếp với máy chủ trận. Không thể nhận lại ghế bằng cách tải lại trang.
 - `cloudflare/group-match.ts` chạy luật có sẵn, chia bài riêng từng ghế và cập nhật các game thời gian thực với bước 1/60 giây. `cloudflare/group-budget.ts` theo dõi từng ghế trong phòng từ ba người.
-- Chỉ trận hiện tại chạy độc lập với chủ phòng. Tạo phòng, vào trận và mở ván mới của Tiến Lên vẫn cần sảnh. Tank Maze dùng danh sách cố định, chưa nhận thêm người giữa trận. Chưa khôi phục sau khi Worker khởi động lại.
+- Chỉ trận hiện tại chạy độc lập với chủ phòng. Tạo phòng, vào trận và mở ván mới của Tiến Lên vẫn cần sảnh. Bắn xe tăng dùng danh sách cố định, chưa nhận thêm người giữa trận. Chưa khôi phục sau khi Worker khởi động lại.
 
 ## Chạy thử
 

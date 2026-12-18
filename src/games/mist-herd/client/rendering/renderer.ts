@@ -1,5 +1,5 @@
 import { flightVisibility } from "./flight-visibility";
-import { hunterMarker } from "./hunter-marker";
+import { nameplates } from "./nameplates";
 import { escapeHands } from "./characters/hunter/escape-hands";
 import { claws } from "./characters/demon/claws";
 import type { MapId } from "../../logic/maps";
@@ -37,7 +37,7 @@ export function renderer(
   map: MapId,
   label: HTMLElement,
 ) {
-  const marker = hunterMarker(label),
+  const marker = nameplates(label),
     escape = escapeHands(),
     paws = claws();
   let width = 1,
@@ -97,7 +97,10 @@ export function renderer(
     .loadAsync("/games/mist-herd/hunter.glb")
     .then((asset) => {
       if (disposed) return;
-      for (const scout of scouts) scout.attach(asset);
+      for (const scout of scouts) {
+        scout.attach(asset);
+        stylized(scout.root, wind);
+      }
     })
     .catch((error) =>
       console.warn("Không tải được thợ săn, dùng mẫu dự phòng.", error),
@@ -285,7 +288,7 @@ export function renderer(
         });
       }
       escape.group.visible =
-        !observer && v.hunter && me.alive && (waiting || v.night) && !v.change;
+        !observer && v.hunter && me.alive && (waiting || v.night) && !v.change && !v.aim;
       if (escape.group.visible)
         escape.animate(
           dt,

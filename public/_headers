@@ -10,3 +10,7 @@
   Cache-Control: public, max-age=3600
 /games/mist-herd/audio/*
   Cache-Control: public, max-age=3600, must-revalidate
+/games/ve-doan-tu/words/manifest.json
+  Cache-Control: public, max-age=0, must-revalidate
+/games/ve-doan-tu/words/*.json
+  Cache-Control: public, max-age=31536000, immutable

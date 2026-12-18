@@ -4,7 +4,7 @@ import { tankMazeRules } from "./rules";
 
 const players = [{ id: "p1", name: "Minh", seat: 0 }, { id: "p2", name: "Lan", seat: 1 }];
 
-describe("Tank Maze", () => {
+describe("Bắn xe tăng", () => {
   it("activates the basic tank ammo-speed skill for six seconds with a 20s cooldown", () => {
     const state = tankMazeRules.create({ matchId: "skill-speed", players, settings: { roundSeconds: 90, seed: 2 }, random: Math.random });
     const tank = state.tanks[0];
@@ -24,7 +24,7 @@ describe("Tank Maze", () => {
     expect(tank.skillCooldown).toBeCloseTo(20, 1);
   });
   it("activates Luffy Gear 2 to boost movement and turning without boosting bullets", () => {
-    const state = tankMazeRules.create({ matchId: "gear-2", players: [{ ...players[0], character: "luffy" } , players[1]], settings: { roundSeconds: 90, seed: 2 }, random: Math.random });
+    const state = tankMazeRules.create({ matchId: "gear-2", players: [{ ...players[0], character: "luffy" }, players[1]], settings: { roundSeconds: 90, seed: 2 }, random: Math.random });
     const tank = state.tanks[0];
     tank.angle = 0;
     tankMazeRules.apply(state, tank.playerId, { seq: 1, forward: false, backward: false, turnLeft: false, turnRight: true, fire: false, skill: true }, 0);

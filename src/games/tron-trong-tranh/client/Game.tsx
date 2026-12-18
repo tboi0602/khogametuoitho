@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
+import { usesPairServer } from "@/core/network/pair-runtime";
 import { rules, reconcile, type View } from "../logic/rules";
 import { settings } from "../logic/settings";
 import { controls, type Status } from "./controls/input";
@@ -46,8 +47,12 @@ export default function Game(props: GameViewProps<unknown>) {
     const ring = brushRing.current!;
     const guests = guestFrames();
     let previous: View | undefined, current: View | undefined;
+    const isRemote =
+      mode === "guest" ||
+      (mode !== "local" && usesPairServer("tron-trong-tranh", initial.players.length));
     const runtime = createGameRuntime({
       ...initial,
+      group: { game: "tron-trong-tranh", settings: settings(initial.rulesConfig) },
       settings: {
         ...settings(initial.rulesConfig),
         round:
@@ -58,7 +63,7 @@ export default function Game(props: GameViewProps<unknown>) {
       random: Math.random,
       replaceable: true,
       onView(next) {
-        if (mode === "guest") guests.push(next, performance.now());
+        if (isRemote) guests.push(next, performance.now());
         v = next;
         control.update(next);
         if (next.update) skins.set(next.update.id, next.update.skin);

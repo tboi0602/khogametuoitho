@@ -14,7 +14,7 @@ WebRTC qua PeerJS và TURN dùng cho sảnh và gửi thông tin bắt đầu. S
 - `npm test`, `npm run typecheck` và `npm run lint`.
 - `node scripts/check-pair-server.mjs http://127.0.0.1:8796` kiểm tra mất kết nối.
 - `python scripts/check-pair-games.py` kiểm tra Caro qua hai phiên Edge.
-- `python scripts/check-local-games.py` kiểm tra Caro và Tank Maze trên máy.
+- `python scripts/check-local-games.py` kiểm tra Caro và Bắn xe tăng trên máy.
 - `python scripts/check-naruto-local.py` ghi ảnh kiểm tra riêng. Đã xác nhận Single VS People vào trận trên bản test. Tải lần đầu còn lâu. Chế độ đội mới kiểm tra đến lúc tải nhân vật.
 
 ## Dựng bản thử

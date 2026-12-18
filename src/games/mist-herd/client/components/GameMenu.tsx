@@ -7,6 +7,7 @@ import {
   SpeakerSlash,
   SignOut,
   ArrowClockwise,
+  House,
 } from "@phosphor-icons/react";
 import type { View } from "../../logic/rules";
 import styles from "./menu.module.css";
@@ -72,6 +73,7 @@ export function GameMenu({
   muted,
   mute,
   exit,
+  openLounge,
   vote,
   view,
 }: {
@@ -84,6 +86,7 @@ export function GameMenu({
   muted: boolean;
   mute: () => void;
   exit: () => void;
+  openLounge?: () => void;
   vote: () => void;
   view?: View;
 }) {
@@ -163,6 +166,17 @@ export function GameMenu({
             </select>
           </label>
           {view && <Shortcuts v={view} />}
+          {openLounge && (
+            <button
+              onClick={(e) => {
+                e.currentTarget.blur();
+                openLounge();
+              }}
+            >
+              <House size={21} />
+              Về sảnh · Cấu hình
+            </button>
+          )}
           <button onClick={exit}>
             <SignOut size={21} />
             Rời trận

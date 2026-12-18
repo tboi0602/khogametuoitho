@@ -6,6 +6,7 @@ export function skinBatch(
   geometry: T.BufferGeometry,
   joints: number,
   capacity: number,
+  ears = false,
 ) {
   const data = new Float32Array(joints * 16 * capacity);
   const palette = new T.DataTexture(
@@ -16,6 +17,7 @@ export function skinBatch(
     T.FloatType,
   );
   const material = new T.MeshLambertMaterial({ vertexColors: true });
+  if (ears) material.userData.skinnedEars = true;
   const depth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
   for (const shaderMaterial of [material, depth]) {
     shaderMaterial.customProgramCacheKey = () => "fawn-skin-v1";
@@ -60,15 +62,28 @@ export function skinBatch(
   });
   return {
     batch,
-    append(world: T.Matrix4, skeleton: T.Skeleton) {
-      data.set(skeleton.boneMatrices, batch.count * joints * 16);
-      batch.setMatrixAt(batch.count++, world);
+    append(world: T.Matrix4, skeleton: T.Skeleton, tint?: T.Color) {
+      const idx = batch.count++;
+      data.set(skeleton.boneMatrices, idx * joints * 16);
+      batch.setMatrixAt(idx, world);
+      if (tint) {
+        batch.setColorAt(idx, tint);
+        if (batch.instanceColor)
+          batch.instanceColor.setUsage(T.DynamicDrawUsage);
+      }
     },
     flush() {
       batch.visible = batch.count > 0;
       if (!batch.visible) return;
       palette.needsUpdate = true;
+      batch.instanceMatrix.clearUpdateRanges();
+      batch.instanceMatrix.addUpdateRange(0, batch.count * 16);
       batch.instanceMatrix.needsUpdate = true;
+      if (batch.instanceColor) {
+        batch.instanceColor.clearUpdateRanges();
+        batch.instanceColor.addUpdateRange(0, batch.count * 3);
+        batch.instanceColor.needsUpdate = true;
+      }
     },
   };
 }

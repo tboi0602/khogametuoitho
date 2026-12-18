@@ -12,6 +12,7 @@ vi.mock("@phosphor-icons/react", () => ({
   SpeakerSlash: () => null,
   SignOut: () => null,
   ArrowClockwise: () => null,
+  House: () => null,
 }));
 
 it("keeps one menu button and reveals only the actions available this round", () => {
@@ -22,7 +23,7 @@ it("keeps one menu button and reveals only the actions available this round", ()
     settings: { soloDeer: false },
   });
   const view = rules.getPlayerView(state, "1");
-  const render = (open: boolean) =>
+  const render = (open: boolean, openLounge?: () => void) =>
     renderToStaticMarkup(
       createElement(GameMenu, {
         levels: { music: 42, effects: 87, others: true },
@@ -33,11 +34,14 @@ it("keeps one menu button and reveals only the actions available this round", ()
         toggle: vi.fn(),
         mute: vi.fn(),
         exit: vi.fn(),
+        openLounge,
         vote: vi.fn(),
       }),
     );
   expect(render(false).match(/<button/g)).toHaveLength(1);
   expect(render(true)).toContain("Rời trận");
+  expect(render(true)).not.toContain("Về sảnh · Cấu hình");
+  expect(render(true, vi.fn())).toContain("Về sảnh · Cấu hình");
   expect(render(true)).toContain("Nhạc · 42%");
   expect(render(true)).toContain("Hiệu ứng · 87%");
   expect(render(true)).toContain("Bước chân xung quanh");

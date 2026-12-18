@@ -41,9 +41,9 @@ function pcm(path) {
   return new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4);
 }
 const credits = [
-  "Hươu Giữa Sương • CC0 1.0 • https://creativecommons.org/publicdomain/zero/1.0/",
+  "Giả nai • CC0 1.0 • https://creativecommons.org/publicdomain/zero/1.0/",
   "Excerpts, mono, trim, fades, gain normalization, MP3. Freesound source names refer to the sound ID.",
-  "Original scores for Hươu Giữa Sương, synthesized without external samples: woodland.pack — Hươu nhảy chân sáo (120 BPM); midnight.pack — Đuổi bắt dưới trăng (144 BPM). Separate from the CC0 effects.",
+  "Original scores for Giả nai, synthesized without external samples: woodland.pack — Hươu nhảy chân sáo (120 BPM); midnight.pack — Đuổi bắt dưới trăng (144 BPM). Separate from the CC0 effects.",
   "",
 ];
 const groups = {};

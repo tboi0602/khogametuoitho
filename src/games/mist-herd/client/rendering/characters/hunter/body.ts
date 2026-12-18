@@ -11,7 +11,7 @@ function limb(side: number, arm: boolean) {
     lower = shapes(),
     length = arm ? 0.343 : 0.398;
   upper.rod(
-    arm ? 0xbe3734 : 0x414053,
+    arm ? 0x566033 : 0x414053,
     [0, 0.055, 0],
     [0, -length, 0],
     arm ? 0.134 : 0.15,
@@ -35,7 +35,7 @@ function limb(side: number, arm: boolean) {
         0.115,
         0.079,
       );
-  if (arm) lower.gem(0x352336, 0, -length, 0, 0.208, 0.222, 0.218);
+  if (arm) lower.gem(0x603323, 0, -length, 0, 0.208, 0.222, 0.218);
   else lower.box(0x2c2026, 0, -length, -0.063, 0.225, 0.176, 0.374);
   const joint = upper.mesh(),
     end = lower.mesh();
@@ -53,9 +53,9 @@ export function hunter() {
     body = shapes(),
     face = shapes(),
     bow = moonBow();
-  body.rod(0xbd3132, [0, -0.07, 0], [0, 0.48, 0], 0.31, 0.383);
-  body.rod(0x492938, [0, -0.035, 0], [0, 0.062, 0], 0.34);
-  body.gem(0xec9d46, 0, 0.524, 0, 0.78, 0.211, 0.78);
+  body.rod(0x566033, [0, -0.07, 0], [0, 0.48, 0], 0.31, 0.383);
+  body.rod(0x603323, [0, -0.035, 0], [0, 0.062, 0], 0.34);
+  body.gem(0xf1cc96, 0, 0.524, 0, 0.78, 0.211, 0.78);
   body.box(0x77452e, 0, 0.234, 0.318, 0.448, 0.52, 0.235);
   body.box(0xc98349, 0, 0.344, 0.455, 0.46, 0.148, 0.057);
   face.gem(0xffbc90, 0, 0.21, 0, 0.58, 0.65, 0.58);
@@ -116,7 +116,7 @@ export function hunter() {
         Math.atan2(Math.sin(-h.yaw - turn), Math.cos(-h.yaw - turn)) * smooth;
       root.rotation.y = turn;
       if (rig) {
-        rig.update(h, dt);
+        rig.update(h, dt, !v.night);
         return;
       }
       hips.position.set(
@@ -135,6 +135,7 @@ export function hunter() {
         0.027 * swing,
       );
       const { look, pitch, reach, release } = gesture(h, smooth);
+      if (v.night) bow.visible = false;
       for (const { joint, end, side } of legs) {
         const stride = side * swing;
         joint.rotation.x = stride * (0.55 + 0.32 * run) + 0.13 * gait;

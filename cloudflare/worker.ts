@@ -7,14 +7,17 @@ import { getTurnCredentials, type TurnEnv } from "../src/server/turn-credentials
 
 import { upgradeFight, type FightNamespace } from "./fight-room";
 export { FightRoom } from "./fight-room";
+import { upgradePair } from "./pair-room";
+export { PairRoom } from "./pair-room";
 
-export type WorkerEnv = TurnEnv & ReportsEnv & { RELEASES?: FightNamespace; RELEASE_ADMIN_TOKEN?: string; FIGHT_ROOMS?: FightNamespace; ASSETS: { fetch(request: Request): Promise<Response> } };
+export type WorkerEnv = TurnEnv & ReportsEnv & { RELEASES?: FightNamespace; RELEASE_ADMIN_TOKEN?: string; FIGHT_ROOMS?: FightNamespace; PAIRS?: FightNamespace; ASSETS: { fetch(request: Request): Promise<Response> } };
 
 const worker = {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const path = new URL(request.url).pathname;
     if (path === "/api/reports" || path === "/api/reports/admin") return reports(request, env);
     if (path === "/api/releases" || path === "/api/releases/admin") return releases(request, env);
+    if (path.startsWith("/api/pair/") && env.PAIRS) return upgradePair(request, env.PAIRS, true);
     if (path.startsWith("/api/fight/")) {
       if (new URL(request.url).searchParams.get("resume")==="1") return upgradeFight(request, env.FIGHT_ROOMS);
       const policy = await releases(new Request("https://internal/api/releases"), env);

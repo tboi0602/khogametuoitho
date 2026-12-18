@@ -18,7 +18,23 @@ export type RoomState = {
   members: RoomMember[];
   queue?: RoomMember[];
   rulesConfig?: unknown;
+  inLounge?: boolean;
 };
+
+export function returnToLounge(room: RoomState): RoomState {
+  const members = room.members.filter(member => member.connected);
+  const taken = new Set(members.map(member => member.seat));
+  const queue: RoomMember[] = [];
+  for (const member of room.queue ?? []) {
+    if (!member.connected) continue;
+    const seat = Array.from({ length: room.maxPlayers }, (_, index) => index).find(index => !taken.has(index));
+    if (seat === undefined) { queue.push({ ...member, ready: false }); continue; }
+    taken.add(seat);
+    members.push({ ...member, seat });
+  }
+  return { ...room, phase: "waiting", inLounge: true, queue,
+    members: members.map(member => ({ ...member, ready: false })) };
+}
 
 export function roomPlayers(members: readonly RoomMember[]): Player[] {
   return members.map(({ id, name, seat, character }) => ({ id, name, seat, character }));

@@ -122,7 +122,7 @@ function endRound(state: TankMazeState, survivors: Tank[]) {
 export const tankMazeRules: RealtimeGameRules<TankMazeState, TankInput, TankMazeView, TankMazeSettings> = {
   mode: "realtime",
   create({ matchId, players, settings }) {
-    if (players.length < 2 || players.length > MAX_PLAYERS) throw new Error(`Tank Maze hỗ trợ 2 đến ${MAX_PLAYERS} người chơi.`);
+    if (players.length < 2 || players.length > MAX_PLAYERS) throw new Error(`Bắn xe tăng hỗ trợ 2 đến ${MAX_PLAYERS} người chơi.`);
     const { maze, tanks } = makeTanks(players, settings.seed);
     return {
       matchId, players, settings, maze, tanks, round: 1, phase: "playing", bullets: [], lasers: [], mines: [], blasts: [], nuclearStrikes: [],

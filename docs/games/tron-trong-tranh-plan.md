@@ -1,4 +1,4 @@
-# Trốn Trong Tranh — nghiên cứu và kế hoạch game web 3D
+# Trốn tìm — nghiên cứu và kế hoạch game web 3D
 
 15/12/2026 · Đã có bản chơi thử trên máy tính
 
@@ -32,13 +32,13 @@
 
 ### Luật và trải nghiệm đã xác minh
 
-| Chặng | Người chơi làm gì | Căn cứ |
-|---|---|---|
-| Tạo phòng | Chơi với bạn hoặc mở phòng cho người lạ, có thể tổ chức cùng khán giả. Steam khuyến nghị 2–10 người tùy mạng chủ phòng. Đây là số khuyến nghị. | [Steam](https://store.steampowered.com/app/4704690/) |
-| Chuẩn bị | Phe tìm chờ. Phe trốn chọn nền, chỉnh tư thế nhân vật trắng rồi tự vẽ màu và họa tiết lên người. | [Steam](https://store.steampowered.com/app/4704690/), [hướng dẫn cộng đồng](https://meccachameleon.com/wiki) |
-| Tìm kiếm | Phe tìm kiểm tra nơi đáng ngờ bằng thao tác nhắm và bắn trong game. Tìm đủ người đúng hạn thì thắng. Còn một người trốn khi hết giờ thì phe trốn thắng. | [Nintendo Nhật Bản](https://www.nintendo.com/jp/topics/article/b6f630b9-ba46-45e6-a341-2610466e4cb4) |
-| Đánh giá | Người trốn được thưởng khi xuất hiện trong tầm nhìn đối phương mà chưa bị phát hiện. Nấp gần người tìm có giá trị. Kết quả cá nhân và thắng thua đội là hai mục tiêu riêng. | [Nintendo](https://www.nintendo.com/jp/topics/article/b6f630b9-ba46-45e6-a341-2610466e4cb4), [bài chơi thử AKIBA](https://akiba-pc.watch.impress.co.jp/docs/column/sspcgame/2119675.html) |
-| Quan sát và bật mí | Có pha lộ vị trí cuối vòng. Bản 4.3.0 bổ sung chế độ khán giả và thiết lập giảm say hình. Nhật ký còn ghi nhận đấu đội, bản đồ bổ sung và thay đổi hỗ trợ Workshop theo phiên bản. | [Thông báo của nhà phát triển](https://steamcommunity.com/app/4704690/allnews/) |
+| Chặng              | Người chơi làm gì                                                                                                                                                                  | Căn cứ                                                                                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tạo phòng          | Chơi với bạn hoặc mở phòng cho người lạ, có thể tổ chức cùng khán giả. Steam khuyến nghị 2–10 người tùy mạng chủ phòng. Đây là số khuyến nghị.                                     | [Steam](https://store.steampowered.com/app/4704690/)                                                                                                                                      |
+| Chuẩn bị           | Phe tìm chờ. Phe trốn chọn nền, chỉnh tư thế nhân vật trắng rồi tự vẽ màu và họa tiết lên người.                                                                                   | [Steam](https://store.steampowered.com/app/4704690/), [hướng dẫn cộng đồng](https://meccachameleon.com/wiki)                                                                              |
+| Tìm kiếm           | Phe tìm kiểm tra nơi đáng ngờ bằng thao tác nhắm và bắn trong game. Tìm đủ người đúng hạn thì thắng. Còn một người trốn khi hết giờ thì phe trốn thắng.                            | [Nintendo Nhật Bản](https://www.nintendo.com/jp/topics/article/b6f630b9-ba46-45e6-a341-2610466e4cb4)                                                                                      |
+| Đánh giá           | Người trốn được thưởng khi xuất hiện trong tầm nhìn đối phương mà chưa bị phát hiện. Nấp gần người tìm có giá trị. Kết quả cá nhân và thắng thua đội là hai mục tiêu riêng.        | [Nintendo](https://www.nintendo.com/jp/topics/article/b6f630b9-ba46-45e6-a341-2610466e4cb4), [bài chơi thử AKIBA](https://akiba-pc.watch.impress.co.jp/docs/column/sspcgame/2119675.html) |
+| Quan sát và bật mí | Có pha lộ vị trí cuối vòng. Bản 4.3.0 bổ sung chế độ khán giả và thiết lập giảm say hình. Nhật ký còn ghi nhận đấu đội, bản đồ bổ sung và thay đổi hỗ trợ Workshop theo phiên bản. | [Thông báo của nhà phát triển](https://steamcommunity.com/app/4704690/allnews/)                                                                                                           |
 
 ### Thao tác và biến thể theo tài liệu thứ cấp
 
@@ -49,13 +49,13 @@
 
 Các mục sau dựa trên [DOR tổng hợp lịch sử cập nhật](https://clip.dor.gg/ja/blog/meccha-chameleon-game-modes-how-to-play). Cần kiểm tra lại theo phiên bản và cấu hình phòng trước khi dùng làm thông số.
 
-| Tính năng | Cách vận hành được mô tả |
-|---|---|
-| Basic và Growing Demon | Đều có màn xem lại chỗ trốn. Cần xác minh chính xác thời điểm và điều kiện đổi phe trong Growing Demon. |
-| Reverse Chicken Race | Suy đoán danh tính qua cách vẽ, phát hiện sớm được điểm, người trốn tích điểm khi chưa bị nhận ra. Xếp hạng theo điểm. |
-| Bản sao | Tối đa hai bản sao cùng góp điểm. Một bản sao bị phát hiện có thể khiến chủ bị loại. |
-| Tùy chọn phòng | Góc nhìn thứ ba cho người tìm, kích cỡ nhân vật, cho phép dạng nhỏ 0,5×. Giới hạn lượt thử tùy phòng. Trượt mất một lượt, trúng hồi một lượt, có ngoại lệ khi mục tiêu đang chạy. Cả đội hết lượt thì phe trốn thắng. |
-| Kết vòng và cộng đồng | Phân màu người còn trốn và người đã bị tìm thấy, một lượt thích mỗi trận, bỏ qua lúc chuẩn bị hoặc bật mí khi tất cả đồng ý. Có quản lý người chơi trong phòng. |
+| Tính năng              | Cách vận hành được mô tả                                                                                                                                                                                              |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Basic và Growing Demon | Đều có màn xem lại chỗ trốn. Cần xác minh chính xác thời điểm và điều kiện đổi phe trong Growing Demon.                                                                                                               |
+| Reverse Chicken Race   | Suy đoán danh tính qua cách vẽ, phát hiện sớm được điểm, người trốn tích điểm khi chưa bị nhận ra. Xếp hạng theo điểm.                                                                                                |
+| Bản sao                | Tối đa hai bản sao cùng góp điểm. Một bản sao bị phát hiện có thể khiến chủ bị loại.                                                                                                                                  |
+| Tùy chọn phòng         | Góc nhìn thứ ba cho người tìm, kích cỡ nhân vật, cho phép dạng nhỏ 0,5×. Giới hạn lượt thử tùy phòng. Trượt mất một lượt, trúng hồi một lượt, có ngoại lệ khi mục tiêu đang chạy. Cả đội hết lượt thì phe trốn thắng. |
+| Kết vòng và cộng đồng  | Phân màu người còn trốn và người đã bị tìm thấy, một lượt thích mỗi trận, bỏ qua lúc chuẩn bị hoặc bật mí khi tất cả đồng ý. Có quản lý người chơi trong phòng.                                                       |
 
 **Giới hạn nghiên cứu** — Đã đối chiếu mô tả chính thức, bài chơi thử, hướng dẫn và phần mô tả video. Chưa trực tiếp chơi hoặc đo từng khung hình. Chưa xác minh công thức điểm, thời lượng chuẩn, quyền di chuyển và vẽ lại khi đang bị tìm, xử lý mất kết nối hay giao thức nội bộ. Hình người dùng gửi chỉ cho thấy một bối cảnh, chưa xác định được nguồn bản đồ.
 
@@ -65,14 +65,14 @@ Từ đây mọi con số là giả thuyết để chơi thử. Thiết kế nh�
 
 ### Một vòng mẫu
 
-| Pha | Luật dự kiến | Thông tin trên màn hình |
-|---|---|---|
-| Sảnh | Phòng bạn bè 2–6 người, 1 người tìm. Chọn người có ít lượt tìm nhất, hòa thì bốc thăm. | Mã phòng, danh sách, luật, sẵn sàng, tập tô |
-| Chia vai · 5 giây | Chốt danh sách và bản đồ. | Mục tiêu theo vai và phím chính |
-| Chuẩn bị · 90 giây | Người trốn di chuyển, đổi dáng, tô và sửa. Người tìm tập chụp mẫu trong phòng chờ riêng. | Đếm ngược, cảnh báo 15 và 5 giây, nút sẵn sàng sớm |
-| Tìm · 120 giây | Khóa dáng, vị trí và màu. Người trốn xoay camera cục bộ. Người tìm đi quanh, đưa tâm khung ảnh vào phần cơ thể nhìn thấy rồi chụp. | Thời gian, số còn trốn, hồi chụp. Chỉ người trốn thấy điểm riêng. |
-| Bật mí · 20 giây | Giữ nguyên cảnh, lần lượt xem góc người tìm đã đi qua rồi hiện viền và tên. Cho cả phòng bỏ qua khi đồng thuận. | Chuyển góc, bật tắt viền, khoảng cách gần nhất, kết quả |
-| Kết quả | Hiện đội thắng, người qua mắt lâu nhất và số lần chụp đúng. Đồng thuận chơi lại thì đổi vai và xóa lớp màu cũ. | Chơi lại, về sảnh, thoát |
+| Pha                | Luật dự kiến                                                                                                                       | Thông tin trên màn hình                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Sảnh               | Phòng bạn bè 2–6 người, 1 người tìm. Chọn người có ít lượt tìm nhất, hòa thì bốc thăm.                                             | Mã phòng, danh sách, luật, sẵn sàng, tập tô                       |
+| Chia vai · 5 giây  | Chốt danh sách và bản đồ.                                                                                                          | Mục tiêu theo vai và phím chính                                   |
+| Chuẩn bị · 90 giây | Người trốn di chuyển, đổi dáng, tô và sửa. Người tìm tập chụp mẫu trong phòng chờ riêng.                                           | Đếm ngược, cảnh báo 15 và 5 giây, nút sẵn sàng sớm                |
+| Tìm · 120 giây     | Khóa dáng, vị trí và màu. Người trốn xoay camera cục bộ. Người tìm đi quanh, đưa tâm khung ảnh vào phần cơ thể nhìn thấy rồi chụp. | Thời gian, số còn trốn, hồi chụp. Chỉ người trốn thấy điểm riêng. |
+| Bật mí · 20 giây   | Giữ nguyên cảnh, lần lượt xem góc người tìm đã đi qua rồi hiện viền và tên. Cho cả phòng bỏ qua khi đồng thuận.                    | Chuyển góc, bật tắt viền, khoảng cách gần nhất, kết quả           |
+| Kết quả            | Hiện đội thắng, người qua mắt lâu nhất và số lần chụp đúng. Đồng thuận chơi lại thì đổi vai và xóa lớp màu cũ.                     | Chơi lại, về sảnh, thoát                                          |
 
 Ví dụ với bốn bạn, một bạn ngồi dưới bảng tin, tô nửa trên xanh và nửa dưới vàng theo tường. Người tìm nhìn thẳng trong ba giây rồi bỏ đi. Bạn ấy được điểm. Khi người tìm quay lại từ cửa bên, mép vai nhô ra và bị chụp trúng. Điểm vẫn giữ. Nếu còn một đồng đội chưa bị phát hiện lúc hết giờ, cả phe trốn vẫn thắng.
 
@@ -96,12 +96,12 @@ Ví dụ với bốn bạn, một bạn ngồi dưới bảng tin, tô nửa tr�
 
 Hai cửa vào, một hành lang nối lớp học và góc trưng bày. Thử diện tích 14 × 10 m. Mở riêng lớp học cho hai người. Không có góc kín hoàn toàn mà người tìm không thể tiếp cận.
 
-| Vùng | Bài toán ngụy trang | Dấu hiệu để tìm |
-|---|---|---|
-| Tường sơn hai màu | Căn đường ngang qua bụng | Đường lệch khi nhìn xiên |
-| Bảng tin giấy màu | Khớp nhiều mảng vuông | Vai tròn nhô ra ngoài mép |
-| Kệ cặp sách | Ngồi co chân giữa các khối | Khoảng trống và bóng đổ |
-| Rèm cửa sọc | Kéo nét dọc qua cánh tay | Sọc cong khi đổi góc |
+| Vùng              | Bài toán ngụy trang        | Dấu hiệu để tìm           |
+| ----------------- | -------------------------- | ------------------------- |
+| Tường sơn hai màu | Căn đường ngang qua bụng   | Đường lệch khi nhìn xiên  |
+| Bảng tin giấy màu | Khớp nhiều mảng vuông      | Vai tròn nhô ra ngoài mép |
+| Kệ cặp sách       | Ngồi co chân giữa các khối | Khoảng trống và bóng đổ   |
+| Rèm cửa sọc       | Kéo nét dọc qua cánh tay   | Sọc cong khi đổi góc      |
 
 Mỗi nơi có ít nhất hai hướng kiểm tra. Ánh sáng tĩnh, vật liệu mờ. Thử cả nền đơn sắc và nhiều chi tiết. Sau thử nghiệm mới cân nhắc tiệm tạp hóa hoặc gian hàng hội chợ.
 
@@ -109,14 +109,14 @@ Mỗi nơi có ít nhất hai hướng kiểm tra. Ánh sáng tĩnh, vật liệ
 
 Theo [kiến trúc](../architecture.md#tổ-chức-file-theo-trách-nhiệm) và [quy trình thêm game](../add-game.md). Tham khảo `mist-herd` về Three.js, camera, âm thanh, quản lý chất lượng và lọc dữ liệu theo vai. Dùng phòng nhóm hiện có. Chưa cần Worker riêng cho bản thử với bạn bè.
 
-| Vị trí dự kiến trong src/games/tron-trong-tranh/ | Trách nhiệm |
-|---|---|
-| logic/ | GameRules, chuyển pha, phân vai, hình học bản đồ, va chạm theo dáng, tầm nhìn, điểm, kiểm tra lệnh và dữ liệu từng người. Test cạnh module. |
-| logic/paint/ | Mã hóa nét, giới hạn kích thước, thứ tự phiên bản, hoàn tác, chốt bản tô |
-| client/rendering/characters/paper-doll/ | Thân, khớp, tư thế, tọa độ bề mặt và vật liệu |
-| client/rendering/arena/ và effects/ | Cảnh trường học và hiệu ứng bật mí. Renderer tổng chỉ điều phối. |
-| client/painting/, controls/, components/, audio/ | Chuyển con trỏ thành nét, điều khiển theo vai, giao diện và âm thanh. Mỗi nhóm nằm trong client/. |
-| index.ts và Detail.tsx | Khai báo module và hướng dẫn. Đăng ký tại catalog.ts, details.ts, loaders.client.ts khi đủ điều kiện. |
+| Vị trí dự kiến trong src/games/tron-trong-tranh/ | Trách nhiệm                                                                                                                                 |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| logic/                                           | GameRules, chuyển pha, phân vai, hình học bản đồ, va chạm theo dáng, tầm nhìn, điểm, kiểm tra lệnh và dữ liệu từng người. Test cạnh module. |
+| logic/paint/                                     | Mã hóa nét, giới hạn kích thước, thứ tự phiên bản, hoàn tác, chốt bản tô                                                                    |
+| client/rendering/characters/paper-doll/          | Thân, khớp, tư thế, tọa độ bề mặt và vật liệu                                                                                               |
+| client/rendering/arena/ và effects/              | Cảnh trường học và hiệu ứng bật mí. Renderer tổng chỉ điều phối.                                                                            |
+| client/painting/, controls/, components/, audio/ | Chuyển con trỏ thành nét, điều khiển theo vai, giao diện và âm thanh. Mỗi nhóm nằm trong client/.                                           |
+| index.ts và Detail.tsx                           | Khai báo module và hướng dẫn. Đăng ký tại catalog.ts, details.ts, loaders.client.ts khi đủ điều kiện.                                       |
 
 **Rủi ro lớn nhất là tô đúng trên mô hình và truyền lại cùng hình cho mọi máy.**
 
@@ -128,14 +128,14 @@ Theo [kiến trúc](../architecture.md#tổ-chức-file-theo-trách-nhiệm) và
 
 ## 4. Lộ trình và điều kiện đi tiếp
 
-| Mốc | Bàn giao | Điều kiện đạt |
-|---|---|---|
-| 0 · Kiểm chứng | Bảng ghi phiên bản, cấu hình phòng, phím, quyền di chuyển, tiếng sáo, điểm và luật đổi phe khi có bản chơi trực tiếp | Mục chưa rõ giữ nhãn giả thuyết. Không phụ thuộc vào chúng để thử ý tưởng riêng. |
-| 1 · Thử ngụy trang ngoại tuyến | Một góc tường, hai tư thế, cọ, hút màu, chuyển vai, điểm khi bị nhìn và bật mí | 4/5 người mới tự nối được sọc trong 90 giây. Kiểm tra nhiều góc và so tỷ lệ phát hiện với nhân vật chưa tô ở cùng chỗ. |
-| 2 · Một vòng hai máy | Phòng riêng, đồng hồ, chốt màu, chụp, kết quả, đổi vai | Hai máy thấy cùng bản tô. Không rò vị trí lúc chuẩn bị, không bắt xuyên tường, không tính điểm lặp. Chạy 10 vòng liên tiếp. |
-| 3 · Bản thử nhóm | 2–6 người, đủ bốn dáng, bản đồ trường, âm thanh, tùy chỉnh phòng, quan sát và chơi lại | Chạy thử 2/4/6 máy, mạng trễ và rời phòng. Mục tiêu 60 FPS trên máy thử chính và 30 FPS trên máy yếu, ghi rõ cấu hình. |
-| 4 · Cân bằng và phát hành thử | Hướng dẫn, giảm rung, thiết lập âm thanh, trang chi tiết, kiểm tra tải và dọn tài nguyên | Ít nhất 30 vòng chia theo cỡ phòng. Đo tỷ lệ thắng, chụp trượt, thời gian tô, vị trí ít ai kiểm tra và tỷ lệ chơi lại. Chạy test, typecheck, build static và kiểm tra nhiều trình duyệt. |
-| 5 · Mở rộng có điều kiện | Cảm ứng, bản đồ thứ hai, bình chọn màn trốn, thử người bị tìm gia nhập phe tìm | Chỉ mở từng tính năng khi đã đo ảnh hưởng đến thời gian chờ và công bằng. Hoãn phòng công khai, bản sao, bảng xếp hạng lâu dài và trình tạo bản đồ. |
+| Mốc                            | Bàn giao                                                                                                             | Điều kiện đạt                                                                                                                                                                            |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 · Kiểm chứng                 | Bảng ghi phiên bản, cấu hình phòng, phím, quyền di chuyển, tiếng sáo, điểm và luật đổi phe khi có bản chơi trực tiếp | Mục chưa rõ giữ nhãn giả thuyết. Không phụ thuộc vào chúng để thử ý tưởng riêng.                                                                                                         |
+| 1 · Thử ngụy trang ngoại tuyến | Một góc tường, hai tư thế, cọ, hút màu, chuyển vai, điểm khi bị nhìn và bật mí                                       | 4/5 người mới tự nối được sọc trong 90 giây. Kiểm tra nhiều góc và so tỷ lệ phát hiện với nhân vật chưa tô ở cùng chỗ.                                                                   |
+| 2 · Một vòng hai máy           | Phòng riêng, đồng hồ, chốt màu, chụp, kết quả, đổi vai                                                               | Hai máy thấy cùng bản tô. Không rò vị trí lúc chuẩn bị, không bắt xuyên tường, không tính điểm lặp. Chạy 10 vòng liên tiếp.                                                              |
+| 3 · Bản thử nhóm               | 2–6 người, đủ bốn dáng, bản đồ trường, âm thanh, tùy chỉnh phòng, quan sát và chơi lại                               | Chạy thử 2/4/6 máy, mạng trễ và rời phòng. Mục tiêu 60 FPS trên máy thử chính và 30 FPS trên máy yếu, ghi rõ cấu hình.                                                                   |
+| 4 · Cân bằng và phát hành thử  | Hướng dẫn, giảm rung, thiết lập âm thanh, trang chi tiết, kiểm tra tải và dọn tài nguyên                             | Ít nhất 30 vòng chia theo cỡ phòng. Đo tỷ lệ thắng, chụp trượt, thời gian tô, vị trí ít ai kiểm tra và tỷ lệ chơi lại. Chạy test, typecheck, build static và kiểm tra nhiều trình duyệt. |
+| 5 · Mở rộng có điều kiện       | Cảm ứng, bản đồ thứ hai, bình chọn màn trốn, thử người bị tìm gia nhập phe tìm                                       | Chỉ mở từng tính năng khi đã đo ảnh hưởng đến thời gian chờ và công bằng. Hoãn phòng công khai, bản sao, bảng xếp hạng lâu dài và trình tạo bản đồ.                                      |
 
 ### Cách đọc kết quả chơi thử
 

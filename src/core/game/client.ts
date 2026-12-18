@@ -23,6 +23,10 @@ export type GameViewProps<O> = {
   onMatchEnd?: () => void;
   /** Host only. Checks current release rules and connected seats before starting another match. */
   onNextRound?: () => Promise<boolean>;
+  /** Host only. Returns the room to the pre-match lounge / room setup screen. */
+  onOpenLounge?: () => void;
+  /** Online only. Live list of currently connected player IDs in the room. */
+  connectedPlayerIds?: string[];
 };
 
 // Game-specific pre-match settings shown in the shared lobby (controls, difficulty...).
@@ -49,6 +53,8 @@ export type GameClientModule<O = unknown> = {
   supportsRoundQueue?: boolean;
   /** Reuse the current P2P room for a new match without another ready check. */
   supportsInPlaceRematch?: boolean;
+  /** When true, the game renders `onOpenLounge` inside its own UI instead of the floating shell button. */
+  handlesLoungeAction?: boolean;
   defaultOptions: O;
   Options?: ComponentType<GameOptionsProps<O>>;
   PreMatch?: ComponentType<GamePreMatchProps<O>>;

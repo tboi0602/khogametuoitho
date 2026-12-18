@@ -1,5 +1,5 @@
 import * as T from "three";
-import { shapes } from "../../shapes";
+import { bowHand, stringHand } from "./first-person-hands";
 
 import { moonBow, rangerArrow, stringY, stringZ } from "./archery";
 type CameraPose = {
@@ -11,53 +11,13 @@ type CameraPose = {
 };
 export function firstPerson() {
   const group = new T.Group(),
-    b = shapes(true),
     bow = moonBow(false);
-  const leather = 0x603323;
+
   bow.position.set(-0.23, -0.17, -0.83);
   bow.rotation.set(0.08, 0.5, -0.86, "YXZ");
   bow.name = "held-bow";
-  b.rod(0x566033, [-0.46, -0.52, -0.16], [-0.36, -0.32, -0.49], 0.145, 0.106);
-  b.rod(0xf1cc96, [-0.36, -0.32, -0.49], [-0.35, -0.3, -0.52], 0.11);
-  b.rod(0xffbc82, [-0.35, -0.3, -0.52], [-0.25, -0.2, -0.75], 0.092, 0.064);
-  b.rod(leather, [-0.29, -0.24, -0.65], [-0.22, -0.16, -0.84], 0.083, 0.072);
-  b.gem(leather, -0.24, -0.17, -0.82, 0.19, 0.2, 0.19);
-  for (let i = 0; i < 4; i++)
-    b.gem(
-      0x54404a,
-      -0.23 + i * 0.023,
-      -0.2 + i * 0.026,
-      -0.78,
-      0.09,
-      0.049,
-      0.077,
-      0,
-      -0.55,
-    );
-  const hand = shapes(true);
-  hand.rod(0x566033, [0.45, -0.46, -0.18], [0.31, -0.28, -0.41], 0.152, 0.102);
-  hand.rod(
-    0xffbd8c,
-    [0.31, -0.28, -0.41],
-    [0.193, -0.208, -0.49],
-    0.105,
-    0.071,
-  );
-  hand.gem(leather, 0.165, -0.2, -0.5, 0.21, 0.165, 0.21);
-  for (let i = 0; i < 3; i++) {
-    hand.gem(
-      0x59434c,
-      0.112 + i * 0.014,
-      -0.157 - i * 0.028,
-      -0.564,
-      0.062,
-      0.037,
-      0.09,
-      0.16,
-      -0.32,
-    );
-  }
-  const right = hand.mesh(),
+  bow.add(bowHand());
+  const right = stringHand(),
     arrow = rangerArrow();
   // Keep the animated prop attached to the same point on the model in every pose.
   const rest = new T.Object3D();
@@ -75,7 +35,7 @@ export function firstPerson() {
       .add(bow.position);
     return { mesh, tip };
   });
-  group.add(b.mesh(), bow, right, arrow);
+  group.add(bow, right, arrow);
   const up = new T.Vector3(0, 1, 0),
     anchor = new T.Vector3(),
     grip = new T.Vector3(),

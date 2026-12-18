@@ -38,4 +38,9 @@ it("reports the team result even from free camera and explains all endings", () 
   s.actors[2].alive = false;
   expect(render("0")).toContain("tìm ra hết hươu giả");
   expect(render("0")).toContain("0/3");
+  s.actors[1].food = 0;
+  expect(render("1")).toContain("Bạn đã bị đói chết");
+  expect(render("0")).toContain("tìm ra hết hươu giả");
+  s.actors[2].food = 0;
+  expect(render("0")).toContain("Hươu giả đã bị đói chết");
 });

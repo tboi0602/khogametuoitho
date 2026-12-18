@@ -5,6 +5,19 @@ import { setReady, type RoomMember, type RoomState } from "./room";
 const member = (id: string, seat: number, ready = true): RoomMember => ({ id, name: id, seat, ready, host: seat === 0, connected: true });
 const room = (): RoomState => ({ code: "0427", sessionId: "session", gameId: "tank-maze", phase: "playing", minPlayers: 2, maxPlayers: 3, members: [member("host", 0), member("guest", 1)] });
 describe("next-round queue", () => {
+  it("automatically admits a Mist Herd arrival at the next boundary without a ready click", () => {
+    const current = { ...room(), gameId: "mist-herd", maxPlayers: 2, inLounge: true };
+    const queued = enqueueForNextRound(current, member("returning", -1), true);
+    expect(queued.members).toBe(current.members);
+    expect(queued.queue?.[0].ready).toBe(true);
+    expect(admitReadyQueue(queued).admitted).toEqual([]);
+    const disconnected = disconnectRoomMember(queued, "guest");
+    const next = admitReadyQueue(disconnected);
+    expect(next.admitted.map(m => m.id)).toEqual(["returning"]);
+    expect(next.room.members.map(m => m.id)).toEqual(["host", "returning"]);
+    expect(next.room.sessionId).toBe(current.sessionId);
+    expect(next.room.queue).toEqual([]);
+  });
   it("queues a mid-round arrival without touching current ready flags or roster", () => {
     const before = room();
     const next = enqueueForNextRound(before, member("new", 2));

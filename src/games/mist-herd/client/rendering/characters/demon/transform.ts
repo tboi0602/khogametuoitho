@@ -30,7 +30,7 @@ export function animateChange(
 
   body.rotation.y = root.rotation.y;
   form.flare(grow);
-  form.animate(t, p.moving, p.strike, p.jump, dt);
+  form.animate(t, p.moving, p.strike, p.jump, dt, p.pitch ?? 0);
   body.position.y += elevation(p, map) + 0.84 * (1 - grow);
   body.scale.set(grow, grow * (0.66 + 0.34 * progress), grow);
   body.rotation.x -= 0.65 * (1 - progress);

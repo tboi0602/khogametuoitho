@@ -7,6 +7,7 @@ import { GameMenu } from "./components/GameMenu";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
+import { usesPairServer } from "@/core/network/pair-runtime";
 import { selectedMap, maps } from "../logic/maps";
 import { hunterForRound } from "./rounds";
 import { rules, type View } from "../logic/rules";
@@ -19,6 +20,7 @@ import { Rematch } from "./components/Rematch";
 import { spectatorCamera } from "./controls/spectator";
 import { Hud } from "./components/Hud";
 import styles from "./game.module.css";
+import { sessionClock } from "./session-clock";
 
 export default function Game(props: GameViewProps<unknown>) {
   const {
@@ -31,9 +33,11 @@ export default function Game(props: GameViewProps<unknown>) {
     options,
     onExit,
     onNextRound,
+    onOpenLounge,
     getConnectedPlayers,
+    connectedPlayerIds,
   } = props;
-  const vote = useRef<() => void>(() => {});
+  const vote = useRef<() => void>(() => { });
   const next = useEffectEvent(async () => onNextRound?.() ?? false);
   const [round, restart] = useState(0);
   const [view, setView] = useState<View>();
@@ -85,7 +89,9 @@ export default function Game(props: GameViewProps<unknown>) {
     const spectator = spectatorCamera(),
       motion = motionBuffer();
     let hud: View | undefined;
+    const isRemote = mode === "guest" || (mode !== "local" && usesPairServer("mist-herd", players.length));
     const runtime = createGameRuntime({
+      group: { game: "mist-herd", settings: JSON.parse(configKey) },
       rules,
       mode,
       players,
@@ -109,7 +115,7 @@ export default function Game(props: GameViewProps<unknown>) {
       onView(v) {
         latest = v;
         audio?.update(v);
-        if (mode === "guest") motion.receive(v);
+        if (isRemote) motion.receive(v);
         if (
           !hud ||
           v.tick - hud.tick >= 6 ||
@@ -122,6 +128,7 @@ export default function Game(props: GameViewProps<unknown>) {
           v.aim !== hud.aim ||
           v.open !== hud.open ||
           v.shot !== hud.shot ||
+          v.remaining !== hud.remaining ||
           v.actors[v.me].alive !== hud.actors[hud.me].alive ||
           v.rematch.count !== hud.rematch.count
         ) {
@@ -156,13 +163,14 @@ export default function Game(props: GameViewProps<unknown>) {
         vote.current();
     }
     window.addEventListener("keydown", enter);
-    let frame = 0,
-      last = performance.now(),
+    let last = performance.now(),
+      lastPaint = last,
       acc = 0,
       tick = 0;
     let checkingRound = false;
     let retryAt = 0;
-    function loop(now: number) {
+    function loop(now: number, paint: boolean) {
+      if (launching) return;
       const dt = Math.max(0, Math.min(0.2, (now - last) / 1000));
       last = now;
 
@@ -175,7 +183,7 @@ export default function Game(props: GameViewProps<unknown>) {
       while (acc >= tickSeconds) {
         if (runtime.state) motion.beforeStep(runtime.state);
         if (
-          (mode !== "guest" || tick % publishEvery === 0) &&
+          (runtime.state || tick % publishEvery === 0) &&
           !latest?.change &&
           latest?.actors[latest.me]?.alive
         )
@@ -188,22 +196,26 @@ export default function Game(props: GameViewProps<unknown>) {
         acc -= tickSeconds;
       }
       if (latest) {
-        const observer = spectator(
-          latest.actors[latest.me],
-          keys,
-          yaw,
-          pitch,
-          dt,
-        );
-        const listener = scene.draw(
-          motion.sample(latest, runtime.state, acc, dt),
-          yaw,
-          pitch,
-          now / 1000,
-          observer,
-          input.zoom,
-        );
-        if (listener) audio?.listen(listener, latest.open);
+        if (paint) {
+          const paintDt = Math.max(0, Math.min(0.2, (now - lastPaint) / 1000));
+          lastPaint = now;
+          const observer = spectator(
+            latest.actors[latest.me],
+            keys,
+            yaw,
+            pitch,
+            paintDt,
+          );
+          const listener = scene.draw(
+            motion.sample(latest, runtime.state, acc, paintDt),
+            yaw,
+            pitch,
+            now / 1000,
+            observer,
+            input.zoom,
+          );
+          if (listener) audio?.listen(listener, latest.open);
+        }
         if (mode === "host" && latest.rematch.unanimous && !launching && !checkingRound && now >= retryAt) {
           checkingRound = true;
           void next().then(started => { launching = started; }).catch(() => {
@@ -214,11 +226,10 @@ export default function Game(props: GameViewProps<unknown>) {
           });
         }
       }
-      if (!launching) frame = requestAnimationFrame(loop);
     }
-    frame = requestAnimationFrame(loop);
+    const stopClock = sessionClock(loop);
     return () => {
-      cancelAnimationFrame(frame);
+      stopClock();
       window.removeEventListener("keydown", enter);
       runtime.dispose();
       input.dispose();
@@ -250,17 +261,22 @@ export default function Game(props: GameViewProps<unknown>) {
       <canvas
         style={{ cursor: free ? "default" : "none" }}
         ref={canvas}
-        aria-label="Rừng Hươu Giữa Sương"
+        aria-label="Rừng Giả nai"
       />
-      <div className={styles.hunterMarker} ref={marker} hidden>
-        Thợ săn
-      </div>
-      {view && <Hud zoom={zoom} v={view} keys={keys} />}
+      <div className={styles.nameplates} ref={marker} />
+      {view && (
+        <Hud
+          zoom={zoom}
+          v={view}
+          keys={keys}
+          connectedIds={connectedPlayerIds}
+        />
+      )}
       {view?.winner && <Rematch view={view} local={mode === "local"} />}
       {(!view || error) && (
         <div className={styles.result}>
           <small>
-            {maps.find((m) => m.value === map)?.label} · Hươu Giữa Sương
+            {maps.find((m) => m.value === map)?.label} · Giả nai
           </small>
           <h1>{error || "Đang vào rừng…"}</h1>
         </div>
@@ -292,6 +308,7 @@ export default function Game(props: GameViewProps<unknown>) {
           setMenu(!menu);
         }}
         exit={onExit}
+        openLounge={onOpenLounge}
         vote={() => {
           setMenu(false);
           controller.current?.lock();
