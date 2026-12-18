@@ -324,6 +324,7 @@ function view(s: State, id: string) {
       s.actors[me].alive &&
       !!inReach(s, s.actors[me]),
     seated: s.seated,
+    matchId: s.matchId,
     rematch: {
       voted: s.votes.has(id),
       count,

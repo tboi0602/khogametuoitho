@@ -9,6 +9,7 @@ export function createViewSync(dispatch: (action: Delivery) => void) {
   let ops: Op[] = [];
   let log: LogItem[] = [];
   let turn = -1;
+  let matchId = "";
   let pending: Delivery | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let lastKey = "";
@@ -35,6 +36,12 @@ export function createViewSync(dispatch: (action: Delivery) => void) {
 
   return {
     receive(view: View) {
+      if(view.matchId!==matchId){
+        matchId=view.matchId;
+        ops=[]; log=[]; turn=-1;
+        clearTimeout(timer);timer=undefined;pending=undefined;
+        lastKey="";lastSent=-Infinity;
+      }
       if (view.turn !== turn) {
         turn = view.turn;
         ops = [];

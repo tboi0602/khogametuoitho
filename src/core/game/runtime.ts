@@ -125,6 +125,7 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
   else publish();
   return {
     state,
+    restart: undefined,
     setPlayers(next: readonly typeof players[number][]) { if (!disposed) players = [...next]; },
     dispatch(action: A, id = playerId, now = performance.now()) {
       if (disposed) return;

@@ -183,6 +183,7 @@ export function controls(
   const tapped = (key: string) => taps.has(key) || keys.delete("tap:" + key);
 
   return {
+    reset,
     get zoom() {
       return zoom;
     },

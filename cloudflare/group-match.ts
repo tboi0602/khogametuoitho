@@ -48,6 +48,7 @@ export class GroupMatch {
     matchId: string,
     raw: unknown,
     previous?: { number: number; winner: string },
+    paintRound?: number,
   ) {
     const word = new Uint32Array(1);
     const random = () => crypto.getRandomValues(word)[0] / 2 ** 32;
@@ -110,7 +111,7 @@ export class GroupMatch {
           ...context,
           settings: {
             ...cfg,
-            round: crypto.getRandomValues(word)[0] % Math.max(1, players.length),
+            round: paintRound ?? crypto.getRandomValues(word)[0] % Math.max(1, players.length),
           },
         }),
       } as const;
@@ -132,6 +133,21 @@ export class GroupMatch {
 
   get series() {
     return 1;
+  }
+
+  get canRestart() {
+    if (!this.finished) return false;
+    const s=this.state;
+    if(s.game==="mist-herd") return mist.getPlayerView(s.value,this.players[0].id).rematch.unanimous;
+    if(s.game==="tron-trong-tranh") return !s.value.loungeRequested && this.players.every(p=>s.value.again.has(p.id));
+    return true;
+  }
+
+  next(matchId:string, settings:unknown) {
+    const s=this.state;
+    const previous=s.game==="tien-len" ? s.value.match.result ?? undefined : undefined;
+    return new GroupMatch(this.game,this.players,matchId,settings,previous,
+      s.game==="tron-trong-tranh" ? s.value.config.round+1 : undefined);
   }
 
   get round() {
@@ -176,14 +192,15 @@ export class GroupMatch {
       const action = paint.parseAction(raw);
       return !!action && paint.apply(s.value, id, action, this.time);
     }
+    if(s.game==="mist-herd"){
+      const action=mist.parseAction(raw);
+      if(!action || (this.finished && action.vote===undefined)) return false;
+      return mist.apply(s.value,id,action,this.time);
+    }
     if (this.finished) return false;
     if (s.game === "tien-len") {
       const action = cards.parseAction(raw);
       return !!action && cards.apply(s.value, id, action, this.time);
-    }
-    if (s.game === "mist-herd") {
-      const action = mist.parseAction(raw);
-      return !!action && mist.apply(s.value, id, action, this.time);
     }
     const action = maze.parseAction(raw);
     return !!action && maze.apply(s.value, id, action, this.time);

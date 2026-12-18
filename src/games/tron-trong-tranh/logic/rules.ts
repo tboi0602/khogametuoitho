@@ -105,6 +105,7 @@ function view(s: State, id: string) {
   return {
     phase,
     time,
+    matchId: s.matchId,
     lobby: atGate ? s.lobby.map((p) => ({ ...p })) : [],
     eye: { ...eye },
     seeker,

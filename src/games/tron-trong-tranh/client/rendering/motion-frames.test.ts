@@ -14,6 +14,10 @@ function snapshot() {
   rules.step(state, 3.4, 0);
   return rules.getPlayerView(state, "a");
 }
+it("never interpolates positions from the previous match",()=>{
+  const before=snapshot(),after={...snapshot(),matchId:"new"};
+  expect(interpolateView(before,after,0.1)).toBe(after);
+});
 it("interpolates a sprint in the shortest turn direction without moving the authority", () => {
   const a = snapshot(),
     b = snapshot();

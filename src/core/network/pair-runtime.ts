@@ -1,4 +1,5 @@
 import { pairCheck } from "./pair-check";
+import { hasPersistentMatches } from "./persistent-games";
 import type { Player } from "../game/contracts";
 import { fightSample } from "../diagnostics/monitor";
 import { reconnectingSocket } from "./reconnecting-socket";
@@ -23,6 +24,17 @@ export function createPairRuntime<V>(
   onView:(view:V)=>void, onPause?:()=>void, group?:{settings:unknown;previous?:unknown}
 ){
   let repairs=0;
+  let epoch=0;
+  let restarting:Promise<boolean>|undefined;
+  let settleRestart:((ok:boolean)=>void)|undefined;
+  let restartTimer:ReturnType<typeof setTimeout>|undefined;
+  function finishRestart(ok:boolean){
+    clearTimeout(restartTimer);
+    const settle=settleRestart;
+    settleRestart=undefined;
+    restarting=undefined;
+    settle?.(ok);
+  }
   let link:ReturnType<typeof reconnectingSocket>|undefined;
   let disposed=false, paused=true, round=0, revision=0, seq=0, previous=-1, jitter=0;
   const pending=new Map<number,number>();
@@ -46,6 +58,7 @@ export function createPairRuntime<V>(
     const url=location.origin.replace(/^http/,"ws")+"/api/pair/"+game+"/"+id+"/"+seat;
     link=reconnectingSocket(url,seat,([kind,data])=>{
       if(disposed) return;
+      if(kind==="restart-rejected"){finishRestart(false);return;}
       if(kind==="rtt" && typeof data==="number"){
         if(previous>=0) jitter+= (Math.abs(data-previous)-jitter)/8;
         previous=data;
@@ -53,8 +66,14 @@ export function createPairRuntime<V>(
         fightSample({rtt:data,jitter});
       }
       if(kind!=="snapshot") return;
-      const snapshot=data as {revision:number;ack:number;check?:number;round?:number;view:V};
+      const snapshot=data as {epoch?:number;revision:number;ack:number;check?:number;round?:number;view:V};
       if(snapshot.revision<=revision) return;
+      if((snapshot.epoch ?? 0)<epoch) return;
+      if((snapshot.epoch ?? 0)>epoch){
+        epoch=snapshot.epoch!;
+        pending.clear();
+        finishRestart(true);
+      }
       if(snapshot.check!==undefined && pairCheck(snapshot.view as Parameters<typeof pairCheck>[0])!==snapshot.check){
         repairs++;
         fightSample({repairs});
@@ -82,13 +101,22 @@ export function createPairRuntime<V>(
       if(disposed || paused || !round || !link) return;
       if(pending.size>=128)pending.delete(seq-127);
       pending.set(++seq,performance.now());
-      link.send(["action",seq,round,action]);
+      link.send(["action",seq,round,action,epoch]);
+    },
+    restart(){
+      if(restarting) return restarting;
+      if(!hasPersistentMatches(game) || seat!==0 || disposed || paused || !round || !link) return Promise.resolve(false);
+      restarting=new Promise<boolean>(resolve=>{settleRestart=resolve;});
+      restartTimer=setTimeout(()=>finishRestart(false),10000);
+      link.send(["restart",epoch]);
+      return restarting;
     },
     setPlayers(){},
     publish(){},
     step(){},
     dispose(){
       disposed=true;
+      finishRestart(false);
       link?.close();
       ping(null);
     }
