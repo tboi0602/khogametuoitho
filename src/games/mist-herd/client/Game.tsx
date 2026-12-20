@@ -209,6 +209,7 @@ export default function Game(props: GameViewProps<unknown>) {
             yaw,
             pitch,
             paintDt,
+            latest.edge,
           );
           const listener = scene.draw(
             motion.sample(latest, runtime.state, acc, paintDt),

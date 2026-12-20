@@ -1,3 +1,4 @@
+import { fullWidth } from "./settings";
 import { icy, pathDistance } from "./landforms";
 import { water, elevation, bridgeBlocked, decks } from "./water";
 import type { MapId } from "./maps";
@@ -5,7 +6,10 @@ export type Point = { x: number; z: number };
 export const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.z - b.z);
 export const bearing = (a: Point, b: Point) => Math.atan2(b.x - a.x, a.z - b.z);
-export const limit = 40;
+export const limit = fullWidth / 2;
+export function inBounds(p: Point, edge: number) {
+  return Math.max(Math.abs(p.x), Math.abs(p.z)) <= edge;
+}
 const actorRadius = 0.42;
 export const lodge = { x: 0, z: 16 };
 const oakCore = Array.from({ length: 42 }, (_, i) => ({
@@ -187,8 +191,8 @@ export const doorway = { x: lodge.x, z: lodge.z - 3 };
 export function nearDoor(p: Point) {
   return distance(p, doorway) < 2.55;
 }
-export function free(p: Point, open = false, map: MapId = "oak") {
-  if (Math.max(Math.abs(p.x), Math.abs(p.z)) > limit) return false;
+export function free(p: Point, open = false, map: MapId = "oak", edge = limit) {
+  if (!inBounds(p, edge)) return false;
   if (bridgeBlocked(p, actorRadius, map)) return false;
   if (inside(p, 0.45)) {
     const x = Math.abs(p.x);
@@ -237,6 +241,7 @@ export function travel(
   amount: number,
   open = false,
   map: MapId = "oak",
+  edge = limit,
 ) {
   const steps = Math.max(1, Math.ceil(Math.abs(amount) / 0.15));
   const dx = (Math.sin(yaw) * amount) / steps,
@@ -247,7 +252,7 @@ export function travel(
       1 - 0.52 * Math.min(1, Math.max(0, -elevation(p, map)) / 0.85);
     const x = p.x + dx * speed,
       z = p.z + dz * speed;
-    if (free({ x, z: p.z }, open, map)) p.x = x;
-    if (free({ x: p.x, z }, open, map)) p.z = z;
+    if (free({ x, z: p.z }, open, map, edge)) p.x = x;
+    if (free({ x: p.x, z }, open, map, edge)) p.z = z;
   }
 }

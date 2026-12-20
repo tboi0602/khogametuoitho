@@ -163,6 +163,7 @@ export function lobby() {
     pulse.material.opacity = 0.58 + 0.36 * Math.sin(now * 4);
     for (const shadow of shadows) shadow.visible = false;
     const local = v.lobby.find((p) => p.id === id);
+    if (!local || v.phase !== "lobby") labels.hideUnused(new Set());
     if (!local) return;
     const activeLabels = new Set<string>();
     const watching = !v.solo && v.seekers.includes(id);
@@ -179,9 +180,10 @@ export function lobby() {
       const shadow = shadows[i];
       shadow.visible = p.progress < 0.99;
       shadow.position.set(p.x, 0.018, p.z);
-      activeLabels.add(p.id);
-      // Alternate tag heights so neighbours' names never overlap.
-      labels.update(p.id, p.name, p.x, 1.54 + (i % 2) * 0.3 + (p.progress ? 0.35 * p.progress : 0), p.z, p.id !== id && p.progress < 0.999);
+      if (v.phase === "lobby") {
+        activeLabels.add(p.id);
+        labels.update(p.id, p.name, p.x, 0.97 + (i % 2) * 0.24, p.z, true);
+      }
       if (hunting) {
         shadow.visible = watching;
         seeker.group.visible = watching;

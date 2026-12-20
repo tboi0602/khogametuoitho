@@ -3,7 +3,8 @@ import { builder, type Paint, type WallPaint } from "./builder";
 // Hide-and-Seek Mansion: a marble grand hall with a staircase and balcony,
 // damask corridors with checkered floors, a library, a blue parlour, a dining
 // room and a laundry room. The seeker starts in the hall facing the stairs.
-export const mansionSize = { left: -16, right: 16, front: -14, back: 24, height: 4.6 };
+export const mansionSize = { left: -16, right: 16, front: -14, back: 32, height: 4.6 };
+export const galleryEnd = 24;
 /** The wall between the old house and the gallery wing behind it. */
 export const mansionWing = 12;
 export const balconyY = 2.3;
@@ -33,8 +34,9 @@ const wingWall: WallPaint = { upper: damask, lower: darkWood };
 
 export function mansion() {
   const { blocks, box, block, shell, wallX, wallZ, stairs, lineup, table } = builder();
-  const { left, right, front, back, height: h } = mansionSize;
-  shell(left, right, front, back, h, { floor: checker, wall: damask, ceiling: plaster });
+  const { left, right, front, height: h } = mansionSize;
+  const back = galleryEnd;
+  shell(left, right, front, mansionSize.back, h, { floor: checker, wall: damask, ceiling: plaster });
 
   // Hall walls: doors into both wings and into the back corridor.
   for (const x of [-7, 7]) {
@@ -62,8 +64,14 @@ export function mansion() {
   for (const x of [-6.2, 6.2])
     for (const z of [-6.8, -11.2]) block(x, z, 0.6, 0.6, h, { ...marble, shape: "column" });
   // Grand piano with its bench: plain colliders, the decor draws the piano.
-  block(-4.4, -8.6, 1.5, 1.8, 1.0, { ...black, finish: "boundary" });
-  block(-4.4, -7.35, 0.9, 0.38, 0.5, { ...black, finish: "boundary" });
+  const piano = { ...black, finish: "boundary" } as const;
+  block(-4.4, -8.08, 1.5, 1.06, 0.96, piano);
+  block(-4.73, -9.08, 0.84, 0.94, 0.96, piano);
+  block(-4.4, -7.02, 0.9, 0.38, 0.6, piano);
+  for (let i = 0; i < 6; i++) {
+    const depth = [1.68, 1.73, 1.48, 1.04, 0.85, 0.67][i];
+    block(-5.04 + i * 0.22, -7.85 - depth / 2, 0.22, depth, 0.12 + i * 0.12, piano, 0.96);
+  }
   // Round tables with white cloths and chairs.
   for (const [x, z] of [[3.4, -8.2], [4.9, -10.9], [-2.4, -11.6]]) {
     block(x, z, 1.1, 1.1, 0.78, cloth);
@@ -135,6 +143,27 @@ export function mansion() {
   wallZ(4, wing, back, h, wingWall, [{ at: 18, width: 1.6, top: 2.6 }]);
   gallery();
   bedroom();
+  // Stage, wings and costume racks. Both rooms lead backstage.
+  block(-7, 30, 12, 3.8, 0.48, darkWood);
+  block(-7, 27.85, 3.6, 0.5, 0.24, darkWood);
+  for (const x of [-12, -2]) {
+    block(x, 28.5, 1.7, 0.28, 3.6, velvet, 0.48);
+    block(x, 30, 0.18, 2.8, 3.4, velvet, 0.48);
+  }
+  block(-7, 28.5, 11.7, 0.32, 0.6, velvet, 3.5);
+  block(-7, 30.5, 4.8, 0.16, 2.5, art, 0.48);
+  for (const x of [2, 8, 14]) {
+    block(x, 28, 0.9, 3.6, 0.16, darkWood);
+    for (const dz of [-1.7, 1.7]) block(x, 28 + dz, 0.85, 0.12, 2.2, darkWood);
+    block(x, 28, 0.9, 3.6, 0.12, darkWood, 2.2);
+    for (const [i, paint] of [velvet, stripes, cloth, blueDamask].entries())
+      block(x, 26.86 + i * 0.76, 0.58, 0.72, 1.66, paint, 0.54);
+  }
+  for (const x of [4, 10]) {
+    table(x, 31.4, 3, 0.9, 0.85, darkWood);
+    block(x, 31.88, 2.1, 0.1, 1.3, metal, 1);
+    block(x, 30.4, 0.65, 0.65, 0.54, { ...velvet, shape: "sack" });
+  }
   return blocks;
 
   /** A painting hung on a wall: gilt frame with the canvas proud of it. */
@@ -148,7 +177,7 @@ export function mansion() {
   }
 
   function gallery() {
-    box(-6, h / 2, back - 0.02, 19.9, h, 0.04, redDamask);
+    wallX(back, left, 4, h, redDamask, [{ at: -7.7, width: 1.4, top: 2.7 }, { at: 0, width: 1.45, top: 2.7 }], 0.08);
     box(left + 0.02, h / 2, 18.1, 0.04, h, 11.8, redDamask);
     block(-6, 18, 14, 7, 0.02, rug);
     // Paintings along the outer walls, hung at eye level.
@@ -180,7 +209,7 @@ export function mansion() {
   }
 
   function bedroom() {
-    box(10.05, h / 2, back - 0.02, 11.9, h, 0.04, roseWall);
+    wallX(back, 4, right, h, roseWall, [{ at: 6.7, width: 1.6, top: 2.6 }, { at: 13.6, width: 1.6, top: 2.6 }]);
     box(right - 0.02, h / 2, 18.1, 0.04, h, 11.8, roseWall);
     block(10, 18, 6, 4.4, 0.02, rug);
     // Four-poster bed: posts, headboard, mattress and a patterned quilt.

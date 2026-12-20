@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Scenery } from "../scenery";
-import { sewerSize, canal } from "../../../../logic/maps/sewer";
+import { sewerSize, canal, canalEnd } from "../../../../logic/maps/sewer";
 
 // Sewer dressing: shallow canal water, brick vault ribs over the canal
 // tunnel, ceiling pipes, caged lamps, wet puddles, hazard stripes and graffiti.
@@ -17,11 +17,11 @@ export function sewerDecor(room: T.Group, { box, beam, add }: Scenery) {
   for (const s of [-1, 1]) box(0, 0.025, canal.z + s * (canal.width / 2 + 0.1), right - left, 0.05, 0.2, 0xa9aba2, "concrete");
   box(0, 0.006, canal.z, right - left, 0.004, canal.width, 0x24413c, "concrete");
   // Flattened brick arches spring from each pair of pilasters over the canal.
-  const span = (back - 2) / 2,
+  const span = (canalEnd - 2) / 2,
     rise = 0.42;
   for (const x of [-14, -8, -2, 4, 10, 16]) {
     const rib = new T.TorusGeometry(span, 0.24, 8, 40, Math.PI).rotateY(Math.PI / 2).scale(1, rise, 1);
-    add(rib, x, h - span * rise, (back + 2) / 2, 0x7d4a37, "brick");
+    add(rib, x, h - span * rise, (canalEnd + 2) / 2, 0x7d4a37, "brick");
   }
   // Standing water that mirrors the lamps.
   const wet = new T.MeshStandardMaterial({ color: 0x2b2a22, roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.6 });

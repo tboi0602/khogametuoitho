@@ -3,7 +3,7 @@ import { builder, type Paint } from "./builder";
 // Indoor Country: a huge indoor hall dressed as a farm. Grass floor, teal
 // sky-painted walls, a red barn with a hay loft, hay bale stacks, fences, a cow
 // pen, a silo and feed sheds. The seeker starts in the open pasture.
-export const farmSize = { left: -18, right: 18, front: -15, back: 25, height: 8 };
+export const farmSize = { left: -18, right: 18, front: -15, back: 34, height: 8 };
 export const barn = { x: 11, z: -10, w: 10, d: 8, loft: 2.6 };
 
 const grass: Paint = { color: 0x7fb24a, finish: "grass" };
@@ -137,6 +137,26 @@ export function farm() {
   block(8, 23.0, 0.5, 0.2, 0.3, plank);
   for (const x of [-4, 4]) block(x, 24.6, 2.6, 0.6, 1.2, crate);
   block(-4, 24.6, 1.2, 0.6, 1.2, crate, 1.2);
+  // Orchard lanes and an open-sided packing shed.
+  for (const x of [-15, -10, -5, 0]) for (const z of [27.6, 32]) {
+    block(x, z, 0.55, 0.55, 2.3, { ...plank, shape: "column" });
+    for (const dx of [-0.6, 0.6])
+      block(x + dx, z, 2.1, 2.6, 1.8, { ...cabbage, color: dx < 0 ? 0x47833d : 0x69a53a }, 2);
+    for (const dx of [-0.85, 0, 0.85])
+      block(x + dx, z - 1.19, 0.32, 0.32, 0.32, { ...pumpkin, color: 0xca3922 }, 2.55);
+  }
+  for (const x of [-13, -7, -2]) {
+    block(x, 30, 1.3, 1, 0.8, crate);
+    block(x + 1.25, 30, 1, 1, 1.3, roundBale);
+  }
+  for (const x of [5, 10, 15]) {
+    for (const z of [27, 33]) block(x, z, 0.24, 0.24, 3.2, plank);
+    block(x, 32, 2.6, 1.4, 1.3, hay);
+    block(x + 0.6, 32, 1.3, 1.4, 1.3, hay, 1.3);
+    block(x, 29, 1.1, 1.1, 1.2, crate);
+  }
+  block(10, 30, 11.6, 7, 0.24, red, 3.2);
+  rails(5, 33, 15, 33);
   return blocks;
 
   function coop(x: number, z: number) {

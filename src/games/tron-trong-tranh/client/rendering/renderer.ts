@@ -1,13 +1,12 @@
 import type { MapId } from "../../logic/maps/catalog";
 import { landscape } from "./arena/landscape";
-import { dollCamera, cameraReach, nearPlane } from "./camera-clearance";
+import { dollCamera, cameraReach } from "./camera-clearance";
 import { cameraBoom } from "./camera-boom";
 import { lobby } from "./arena/lobby";
 import { adaptiveRatio, viewport } from "./resolution";
 import { surfaceSampler } from "../painting/surface-sampler";
 import { paintMarks } from "./effects/paint-marks";
 import { paintBurst } from "./effects/paint-burst";
-import { nameplates } from "./nameplates";
 
 import { shapes } from "./characters/paper-doll/surface";
 import * as T from "three";
@@ -59,7 +58,6 @@ export function stage(canvas: HTMLCanvasElement, mapId: MapId = "mansion") {
     return model;
   }
   const figures = new Map<string, ReturnType<typeof makeDoll>>();
-  const labels = nameplates(scene);
   function figureFor(id: string) {
     let figure = figures.get(id);
     if (!figure) {
@@ -74,12 +72,6 @@ export function stage(canvas: HTMLCanvasElement, mapId: MapId = "mansion") {
   scene.add(practice.group);
   const sampler = surfaceSampler(canvas, gl, scene, camera, figures, mapId);
   const extend = cameraBoom();
-  /** Move the near clip plane; the doll camera uses it to cut away walls. */
-  function clip(near: number) {
-    if (Math.abs(camera.near - near) < 1e-4) return;
-    camera.near = near;
-    camera.updateProjectionMatrix();
-  }
   let lastHits = -1;
   function draw(
     v: View,
@@ -103,7 +95,6 @@ export function stage(canvas: HTMLCanvasElement, mapId: MapId = "mansion") {
     if (!w || !h) return;
     const density = ratio(performance.now(), w, h);
     resize(gl, camera, w, h, density);
-    clip(nearPlane);
     const reveal = v.phase === "reveal" || v.phase === "end";
     const me = v.dolls.find((d) => d.id === id);
     sampler.setPose(me?.crouch ? 1 : (me?.pose ?? 0));
@@ -138,11 +129,6 @@ export function stage(canvas: HTMLCanvasElement, mapId: MapId = "mansion") {
       }
     }
     for (const d of v.dolls) {
-      // Only teammates get tags: never your own, and seekers never see a
-      // hider's name before the reveal.
-      const tagged =
-        d.id !== id && (reveal || (!d.caught && !v.seekers.includes(id)));
-      labels.update(d.id, d.name, d.x, (d.y ?? 0) + (d.crouch ? 1.15 : 1.62), d.z, tagged);
       if (d.mark) {
         const hit = marks.stamp(d.id, d.mark, () =>
           figureFor(d.id).palette(
@@ -162,7 +148,6 @@ export function stage(canvas: HTMLCanvasElement, mapId: MapId = "mansion") {
         v.phase === "hide" && !look.painting,
       );
     }
-    labels.hideUnused(new Set(v.dolls.map((d) => d.id)));
     if (viewingHunter || !subject || (reveal && look.replay && subject.peek)) {
       const local =
         (viewingHunter && id === v.seeker) || practice.group.visible;
@@ -196,12 +181,10 @@ export function stage(canvas: HTMLCanvasElement, mapId: MapId = "mansion") {
       handheld.visible = !seeker.group.visible;
       held.kick(Math.min(1, Math.max(0, look.kick - performance.now()) / 135));
     } else {
-      const { center, back, reach, near } = dollCamera({ ...subject, mapId }, look);
+      const { center, back, reach } = dollCamera({ ...subject, mapId }, look);
       const distance = look.painting
         ? reach
         : extend("doll:" + subject.id, reach, performance.now());
-      // While the zoom eases, keep the clip at the same distance from the doll.
-      clip(Math.max(nearPlane, near - (reach - distance)));
       camera.position.set(
         center.x + back.x * distance,
         center.y + back.y * distance,
@@ -238,7 +221,6 @@ export function stage(canvas: HTMLCanvasElement, mapId: MapId = "mansion") {
 
     seeker.dispose();
     for (const model of partners.values()) model.dispose();
-    labels.dispose();
     hall.dispose?.();
     models.dispose();
     burst.spray.dispose();

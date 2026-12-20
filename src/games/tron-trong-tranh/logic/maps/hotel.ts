@@ -3,7 +3,7 @@ import { builder, type Paint } from "./builder";
 // Penguin hotel: an icy-blue lobby around the start with a reception desk and
 // lounge sofas, a guest corridor of bedrooms behind it, a café on the west and
 // a luggage room with an ice pool on the east.
-export const hotelSize = { left: -17, right: 17, front: -14, back: 13, height: 4.2 };
+export const hotelSize = { left: -17, right: 17, front: -14, back: 22, height: 4.2 };
 /** Little penguin bellhops: x, z and facing. Solid so nobody walks through them. */
 export const penguins: [number, number, number][] = [
   [-1.6, -9.3, 0],
@@ -85,7 +85,23 @@ export function hotel() {
 
   // Guest corridor (z 2..5) and four bedrooms behind it (z 5..13).
   wallX(5, left, right, h, wall, [door(-13), door(-4.5), door(4.5), door(13)]);
-  for (const x of [-8.5, 0, 8.5]) wallZ(x, 5, back, h, wall);
+  for (const x of [-8.5, 0, 8.5]) wallZ(x, 5, 13, h, wall);
+  wallX(13, left, right, h, wall, [-10, -1.5, 1.5, 10].map(x => door(x)));
+  // A winter lounge with ice alcoves and a sunken-looking blue dance floor.
+  block(0, 17.5, 8, 6, 0.025, ice);
+  for (const side of [-1, 1]) {
+    wallZ(side * 6, 15, 20, 2.2, ice, [door(17.5, 2)]);
+    for (const z of [15, 20]) {
+      block(side * 6, z, 0.7, 0.7, h, { ...ice, shape: "column" });
+      block(side * 13, z, 3.2, 1, 0.44, sofa);
+      block(side * 13, z + (z < 17 ? -0.42 : 0.42), 3.2, 0.18, 0.85, sofa, 0.44);
+      for (const dx of [-1.45, 1.45]) block(side * 13 + dx, z, 0.3, 1, 0.32, { ...blanket, shape: "sack" }, 0.44);
+    }
+    block(side * 13, 17.5, 1.6, 1.6, 0.64, { ...counter, shape: "column" });
+    block(side * 8, 18.8, 1, 2.8, 1.1, counter);
+    for (const z of [18, 19.5]) block(side * 9, z, 0.5, 0.5, 0.7, { ...brass, shape: "column" });
+    block(side * 3.4, 20.5, 1, 1, 1.8, ice);
+  }
   for (const cx of [-12.75, -4.25, 4.25, 12.75]) {
     // Bed against the back wall, nightstands, wardrobe and armchair.
     block(cx, 11.2, 2.4, 3.2, 0.55, wood);

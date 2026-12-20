@@ -4,6 +4,7 @@ import { cameraPadding, origin } from "../../logic/sight";
 import { wall, type Point } from "../../logic/maps/world";
 import { viewport } from "./resolution";
 import { cameraReach, dollCamera } from "./camera-clearance";
+import { cameraBoom } from "./camera-boom";
 
 it("sets the projection on every new round even with a reused drawing buffer", () => {
   const gl = { getPixelRatio: () => 1, setDrawingBufferSize: vi.fn() };
@@ -65,18 +66,42 @@ it.each([
   { x: 0, y: 2.86, z: -4.9307, turn: 2, pose: 0 },
   { x: 10, y: 0, z: 1.95, turn: 0, pose: 12 },
   { x: 6.785, y: 1.95, z: 1.45, turn: 1, pose: 0 },
-])("keeps the boom and clips away walls behind the doll at $x, $z", (body) => {
+])("retracts before walls behind the doll at $x, $z", (body) => {
   for (const pitch of [-1.2, 0, 0.2, 1.2])
     for (let i = 0; i < 48; i++) {
       const yaw = (i * Math.PI) / 24;
-      const { center, back, reach, near } = dollCamera(body, { yaw, pitch, painting: false, zoom: 2.4 });
-      // Never shortened, never swung aside: the camera sits where it was aimed.
-      expect(reach).toBe(2.4);
+      const { center, back, reach } = dollCamera(body, { yaw, pitch, painting: false, zoom: 2.4 });
+      expect(reach).toBeLessThanOrEqual(2.4);
       expect(back.x).toBeCloseTo(-Math.sin(yaw) * Math.cos(pitch), 6);
       expect(back.z).toBeCloseTo(Math.cos(yaw) * Math.cos(pitch), 6);
-      // What is left between the near plane and the doll is open room, and
-      // the near plane never cuts into the doll itself.
-      expect(reach - near).toBeGreaterThanOrEqual(0.45 - 1e-9);
-      if (reach - near > 0.45 + 1e-6) expect(wall(center, back)).toBeGreaterThanOrEqual(reach - near - 0.05);
+      expect(reach).toBeLessThanOrEqual(wall(center, back, cameraPadding));
     }
+});
+it.each([
+  ["mansion", -4.4, -6.35],
+  ["farm", 10, 30.5],
+  ["hotel", 13, 16.1],
+  ["backrooms", 0, 19.6],
+  ["sewer", 3, 18.1],
+] as const)("retracts at furniture in %s and eases back out", (mapId, x, z) => {
+  const boom = cameraBoom();
+  const body = { mapId, x, z, pose: 0, turn: 0 };
+  const look = { yaw: Math.PI, pitch: 0, painting: false, zoom: 3.75 };
+  const { center, back, reach } = dollCamera(body, look);
+  expect(reach).toBeGreaterThan(0);
+  expect(reach).toBeLessThan(1.6);
+  expect(reach).toBeLessThan(wall(center, back, cameraPadding, mapId));
+  boom("doll", look.zoom, 0);
+  expect(boom("doll", reach, 16)).toBe(reach);
+  const next = boom("doll", look.zoom, 32);
+  expect(next).toBeGreaterThan(reach);
+  expect(next).toBeLessThan(look.zoom);
+});
+it.each([true, false])("zooms in at a wall and preserves open zoom (painting %s)", (painting) => {
+  const body = { x: 0, z: -4.5, turn: 2, pose: 0 };
+  const look = { yaw: 0, pitch: 0, zoom: 2, painting };
+  expect(dollCamera(body, look).reach).toBe(2);
+  const blocked = dollCamera(body, { ...look, yaw: Math.PI });
+  expect(blocked.reach).toBeGreaterThan(0);
+  expect(blocked.reach).toBeLessThan(0.5);
 });

@@ -189,7 +189,7 @@ export default function Lounge(props: LoungeProps) {
       {view.panel && !props.host && !menu && (
         <aside className={styles.preview}>
           <small>CHỦ PHÒNG ĐANG CÀI ĐẶT</small>
-          <strong>{map.label}</strong>
+            <strong>{map.label} · {config.mapSize}×{config.mapSize}</strong>
           <span>
             {config.timers.hide}s đi trốn · {config.timers.day}s đi săn ·{" "}
             {config.timers.night}s săn ngược

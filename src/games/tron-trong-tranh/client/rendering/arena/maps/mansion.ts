@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Scenery } from "../scenery";
-import { mansionSize } from "../../../../logic/maps/mansion";
+import { galleryEnd, mansionSize, mansionWing } from "../../../../logic/maps/mansion";
 import { grandPiano } from "../props/piano";
 
 const gold = 0xd8b062;
@@ -56,10 +56,10 @@ export function mansionDecor(_room: T.Group, props: Scenery) {
   });
   // Picture lights over the gallery's back wall.
   for (const x of [-13.6, -9.4, -5.6, -1.6, 1.8]) {
-    beam([x - 0.4, 3.05, back - 0.2], [x + 0.4, 3.05, back - 0.2], 0.035, gold, "metal");
-    glow([x, 3.0, back - 0.24], 0.05);
+    beam([x - 0.4, 3.05, galleryEnd - 0.2], [x + 0.4, 3.05, galleryEnd - 0.2], 0.035, gold, "metal");
+    glow([x, 3.0, galleryEnd - 0.24], 0.05);
   }
-  grandPiano(props, -4.4, -7.85, -7.35);
+  grandPiano(props, -4.4, -7.85, -7.02);
   // Laundry: clothes lines with hanging shirts.
   for (const z of [8.4, 10]) {
     beam([8, 2.4, z], [15.8, 2.4, z], 0.01, 0xeeeeee);

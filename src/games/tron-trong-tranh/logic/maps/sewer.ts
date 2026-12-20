@@ -3,7 +3,8 @@ import { builder, type Paint, type WallPaint } from "./builder";
 // Sewer: a concrete junction chamber (the start) joined by arched openings to
 // a pipe tunnel in front, a pump room and a barrel store at the sides and a
 // long canal tunnel at the back. Big pipes double as ledges to climb on.
-export const sewerSize = { left: -18, right: 18, front: -15, back: 13, height: 4.4 };
+export const sewerSize = { left: -18, right: 18, front: -15, back: 22, height: 4.4 };
+export const canalEnd = 13;
 export const canal = { z: 7.4, width: 2.4 };
 
 const concrete: Paint = { color: 0x8d8f86, finish: "concrete" };
@@ -73,10 +74,22 @@ export function sewer() {
   // Canal tunnel at the back: walkways either side of shallow water, brick
   // arches every few metres, a footbridge and service alcoves.
   for (const x of [-14, -8, -2, 4, 10, 16]) {
-    block(x, back - 0.35, 0.7, 0.7, h, concrete); // pilasters on the back wall
+    block(x, canalEnd - 0.35, 0.7, 0.7, h, concrete);
     block(x, 2.45, 0.7, 0.7, h, concrete); // pilasters on the chamber wall
   }
-  block(0, back - 0.4, 36, 0.6, 0.6, pipe, 2.7); // high pipe ledge
+  block(0, canalEnd - 0.4, 36, 0.6, 0.6, pipe, 2.7);
+  wallX(canalEnd, left, right, h, tunnel, [arch(-10), arch(0), arch(7), arch(13)]);
+  // Filtration tanks with maintenance steps, staggered to break sightlines.
+  for (const [x, z] of [[-15, 17], [-6, 19], [3, 16], [11, 18]]) {
+    block(x, z, 3, 3, 2.5, { ...pipe, shape: "barrel" });
+    block(x, z, 0.6, 0.6, h - 2.5, riser, 2.5);
+    block(x + 2, z, 1, 1.5, 1.2, crate);
+    block(x + 3, z, 0.9, 1, 0.65, rustDrum);
+    block(x - 1.9, z - 1, 0.6, 0.6, 1.8, hazard);
+  }
+  block(0, back - 0.5, 36, 0.8, 0.8, rustPipe, 0.4);
+  sandbags(-10, 16, 4, 4);
+  sandbags(0, 20, 6, 4);
   for (const [x, z] of [[-12, 11.6], [-11.3, 11.6], [7.2, 3.4], [14.2, 11.8]])
     block(x, z, 0.62, 0.62, 0.9, barrel);
   block(-5.2, 11.9, 1.6, 0.9, 1.0, crate);

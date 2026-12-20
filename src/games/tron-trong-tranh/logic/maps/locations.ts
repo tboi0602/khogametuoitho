@@ -3,12 +3,16 @@ import type { MapId } from "./catalog";
 // Room names for the late-round whistle hint, picked by position.
 const areas: Record<MapId, (x: number, z: number) => string> = {
   mansion: (x, z) =>
+    z > 24 ? x < 0 ? "Sân khấu" : "Phòng thay đồ" :
+    z > 12 ? x < 4 ? "Phòng tranh" : "Phòng ngủ" :
     x < -7
       ? z < -5 ? "Thư viện" : z < 0 ? "Hành lang phía tây" : "Phòng khách xanh"
       : x > 7
         ? z < -5 ? "Phòng ăn" : z < 0 ? "Hành lang phía đông" : "Phòng giặt"
         : z < -11 ? "Ban công cầu thang" : z < 1.6 ? "Sảnh lớn" : "Hành lang sau",
   farm: (x, z) =>
+    z > 25 ? x < 4 ? "Vườn táo" : "Lán đóng hàng" :
+    z > 15 ? x < -8 ? "Chuồng gà" : x > 8 ? "Nhà kính" : "Vườn rau" :
     x > 5 && z < -5
       ? "Chuồng đỏ"
       : x < -11 && z < -6
@@ -19,18 +23,21 @@ const areas: Record<MapId, (x: number, z: number) => string> = {
             ? "Bãi máy cày"
             : "Đồng cỏ",
   backrooms: (x, z) =>
+    z > 13 ? "Văn phòng lưu trữ" :
     x > -9 && x < 8 && z > -7 && z < 1.5
       ? "Sảnh cột trắng"
       : z < -7
         ? x < 0 ? "Mê cung tây bắc" : "Mê cung đông bắc"
         : x < 0 ? "Mê cung tây nam" : "Mê cung đông nam",
   sewer: (x, z) =>
+    z > 13 ? "Khu bồn lọc" :
     z < -5
       ? "Đường hầm ống lớn"
       : z > 2
         ? "Kênh nước"
         : x < -8 ? "Phòng bơm" : x > 8 ? "Kho thùng phuy" : "Buồng giao nhau",
   hotel: (x, z) =>
+    z > 13 ? "Sảnh băng" :
     z > 5
       ? x < 0 ? "Phòng ngủ phía tây" : "Phòng ngủ phía đông"
       : z > 2

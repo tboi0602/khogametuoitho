@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { maps, type MapId } from "./catalog";
 import { areaHint, practiceSpots } from "./locations";
-import { world, wall } from "./world";
+import { world, wall, overlap } from "./world";
 import { settings } from "../settings";
 import { rules } from "../rules";
 import { lobbySeconds, portalSeconds } from "../lobby";
@@ -76,4 +76,28 @@ it("isolates maps even when two matches run concurrently", () => {
   expect(wall(origin, dir, 0, "mansion")).toBeCloseTo(5.4);
   expect(world("sewer")).not.toBe(world("mansion"));
   expect(wall(origin, dir, 0, "sewer")).toBeCloseTo(9);
+});
+
+// Walk a seeker-sized box from spawn without jumping through waist-high cover.
+it.each([
+  ["mansion", 29, "Sân khấu"],
+  ["farm", 30, "Vườn táo"],
+  ["hotel", 18, "Sảnh băng"],
+  ["sewer", 18, "Khu bồn lọc"],
+  ["backrooms", 21, "Văn phòng lưu trữ"],
+] as const)("has a walkable route to the new wing in %s", (map, end, hint) => {
+  const layout = world(map);
+  const queue = [{ x: 0, z: -1.5 }];
+  const seen = new Set<number>();
+  for (const { x, z } of queue) {
+    if (z >= end && areaHint(map, x, z) === hint) return;
+    for (const [dx, dz] of [[0, 0.5], [0.5, 0], [-0.5, 0], [0, -0.5]]) {
+      const p = { x: x + dx, z: z + dz, y: 0.93, w: 0.58, d: 0.58, h: 1.7, color: 0 };
+      const key = p.x * 2 + p.z * 256;
+      if (seen.has(key) || Math.abs(p.x) > 18 || Math.abs(p.z) > 34) continue;
+      seen.add(key);
+      if (!layout.nearby(p.x, p.z).some(b => overlap(b, p))) queue.push(p);
+    }
+  }
+  throw new Error("No route to " + hint);
 });

@@ -36,7 +36,7 @@ export function moveCharacter(
   a.glideX += (Math.sin(heading) * target - a.glideX) * blend;
   a.glideZ += (-Math.cos(heading) * target - a.glideZ) * blend;
   if (a.gas > s.timers.dash - 0.32 && !s.night) {
-    travel(a, a.boostYaw, dt * 15, false, s.map);
+    travel(a, a.boostYaw, dt * 15, false, s.map, s.edge);
     if (ice) {
       a.glideX = 6 * Math.sin(a.boostYaw);
       a.glideZ = -6 * Math.cos(a.boostYaw);
@@ -44,7 +44,7 @@ export function moveCharacter(
   } else if (ice) {
     const pace = Math.hypot(a.glideX, a.glideZ);
     if (pace > 0.09)
-      travel(a, Math.atan2(a.glideX, -a.glideZ), pace * dt, false, s.map);
+      travel(a, Math.atan2(a.glideX, -a.glideZ), pace * dt, false, s.map, s.edge);
   } else if (a.moving)
     travel(
       a,
@@ -52,6 +52,7 @@ export function moveCharacter(
       target * dt,
       !hiding && s.open && (a.hunter || (a.target && s.night)),
       s.map,
+      s.edge,
     );
   if (a.hunter) return;
   if (!s.night) keepDeerOutsideCabin(a, u.yaw);

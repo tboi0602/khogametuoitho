@@ -16,6 +16,7 @@ import {
   distance,
   free,
   forage,
+  inBounds,
   nearDoor,
   doorway,
   hunterSeat,
@@ -61,6 +62,8 @@ function create({
 }: CreateContext<Settings>) {
   const config = normalize(settings.config);
   const map = settings.map ?? config.map;
+  const edge = config.mapSize / 2;
+  const spawn = edge - 3;
   const solo = players.length === 1;
   const size = solo ? config.practice : players.length;
   const { hunters, npc } = config.rows[size - 2];
@@ -88,7 +91,7 @@ function create({
     }
     if (!hunter) {
       for (let n = 0; n < 80; n++) {
-        p = { x: random() * 74 - 37, z: random() * 74 - 37 };
+        p = { x: random() * (2 * spawn) - spawn, z: random() * (2 * spawn) - spawn };
         if (!inside(p, 1) && free(p, false, map)) break;
       }
       if (inside(p, 1) || !free(p, false, map)) p = { x: 0, z: 0 };
@@ -137,6 +140,7 @@ function create({
     >,
     connected: settings.connected,
     seated: true,
+    edge,
     map,
     random,
     matchId,
@@ -156,7 +160,8 @@ function create({
     winner: null as Winner,
     flash: 0,
     feedback: "",
-    berries: forage[map].map(() => 0),
+    // Keep bush indices stable. Out-of-bounds berries never ripen.
+    berries: forage[map].map((p) => inBounds(p, edge) ? 0 : Infinity),
   };
 }
 export type State = ReturnType<typeof create>;
@@ -242,7 +247,7 @@ function automate(s: State, a: Actor, dt: number) {
     }
   } else u.use = !u.forward;
   if (
-    !free({ x: a.x + Math.sin(u.yaw), z: a.z - Math.cos(u.yaw) }, s.open, s.map)
+    !free({ x: a.x + Math.sin(u.yaw), z: a.z - Math.cos(u.yaw) }, s.open, s.map, s.edge)
   )
     u.yaw += 1.8;
 }
@@ -336,6 +341,7 @@ function view(s: State, id: string) {
         (connected?.length ?? voters.length) >= (s.participants.length === 1 ? 1 : 2),
     },
     map: s.map,
+    edge: s.edge,
     time: Math.ceil(s.time),
     open: s.open,
     shot: s.shot,

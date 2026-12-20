@@ -1,6 +1,6 @@
 import { bones, poseCenter, type Body } from "../../logic/doll";
 import { wall, type Point } from "../../logic/maps/world";
-import { cameraPadding, forward } from "../../logic/sight";
+import { cameraPadding } from "../../logic/sight";
 
 // Sweep a volume instead of a single line. At a grazing angle the centre
 // can still be in front of a wall while the near plane already cuts through it.
@@ -42,25 +42,13 @@ function orbit(look: { yaw: number; pitch: number }) {
   };
 }
 
-/** The camera's usual near clip distance. */
-export const nearPlane = 0.025;
-/** Closest the near plane may come to the doll: half a body stays visible. */
-const bodyDepth = 0.45;
-
-/**
- * Third-person camera around a doll. The boom never shortens or swings: the
- * camera may pass through walls, and `near` is the clip distance that cuts
- * away whatever lies between the camera and the first wall behind the doll,
- * so the player always sees themselves from where they aimed.
- */
+/** Keep the requested orbit angle while retracting to the first solid. */
 export function dollCamera(
   body: Body,
   look: { yaw: number; pitch: number; zoom: number; painting: boolean },
 ) {
   const center = focus(body, look.painting);
   const back = orbit(look);
-  const reach = look.zoom;
-  const open = cameraReach(center, back, body.mapId);
-  const near = open < reach ? Math.min(reach - open + 0.03, reach - bodyDepth) : 0;
-  return { center, back, reach, near: Math.max(nearPlane, near) };
+  const reach = Math.min(look.zoom, cameraReach(center, back, body.mapId));
+  return { center, back, reach };
 }

@@ -159,7 +159,11 @@ export function Hud({
                 {String(seconds % 60).padStart(2, "0")}
               </strong>
             </div>
-            <span>{mission}</span>
+            <span>
+              {me.alive && !v.change && v.edge - Math.max(Math.abs(me.x), Math.abs(me.z)) < 1.5
+                ? "Sát rìa bản đồ · Quay lại"
+                : mission}
+            </span>
           </div>
           <div className={styles.tracker}>
             <span>{v.remaining} hươu còn lại</span>
