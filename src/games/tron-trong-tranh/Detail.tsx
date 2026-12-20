@@ -11,7 +11,7 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
       </header>
       <section className="game-detail-hero">
         <div className="detail-copy">
-          <small>Trốn tìm 3D · 2–6 người · Máy tính</small>
+          <small>Trốn tìm 3D · 2–10 người · Máy tính</small>
           <h1>Trốn tìm</h1>
           <p>
             Chọn một trong năm bản đồ, tìm góc trốn, tạo dáng và tô nhân vật cho
@@ -35,6 +35,11 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
               Tập một mình
             </ModeLink>
           </div>
+          <p>
+            Chủ phòng chọn chế độ: Thường (1 người tìm, bị bắt là bị loại),
+            Increasing Oni (1 người tìm, bị bắt sẽ thành người tìm) hoặc Double
+            (2 người tìm ngay từ đầu).
+          </p>
           <p>
             Khi tập, bạn sẽ đổi vai để tìm lại chính mình và hai nhân vật khác.
             Nhấp vào cảnh để xoay bằng chuột. WASD di chuyển, Space nhảy và leo,

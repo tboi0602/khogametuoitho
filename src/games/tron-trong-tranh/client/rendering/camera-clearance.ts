@@ -9,7 +9,9 @@ export function cameraReach(
   direction: Point,
   mapId?: Body["mapId"],
 ) {
-  return Math.max(0, wall(from, direction, cameraPadding, mapId) - 0.002);
+  // Stop a little before the wall so the near plane and animated silhouette
+  // do not visually slice through thin panels at grazing angles.
+  return Math.max(0, wall(from, direction, cameraPadding, mapId) - 0.035);
 }
 
 const up = { x: 0, y: 1, z: 0 };
@@ -31,49 +33,34 @@ function focus(body: Body, painting: boolean) {
   return center;
 }
 
+/** Unit vector from the doll back toward the camera for a view direction. */
+function orbit(look: { yaw: number; pitch: number }) {
+  return {
+    x: -Math.sin(look.yaw) * Math.cos(look.pitch),
+    y: -Math.sin(look.pitch),
+    z: Math.cos(look.yaw) * Math.cos(look.pitch),
+  };
+}
+
+/** The camera's usual near clip distance. */
+export const nearPlane = 0.025;
+/** Closest the near plane may come to the doll: half a body stays visible. */
+const bodyDepth = 0.45;
+
+/**
+ * Third-person camera around a doll. The boom never shortens or swings: the
+ * camera may pass through walls, and `near` is the clip distance that cuts
+ * away whatever lies between the camera and the first wall behind the doll,
+ * so the player always sees themselves from where they aimed.
+ */
 export function dollCamera(
   body: Body,
   look: { yaw: number; pitch: number; zoom: number; painting: boolean },
 ) {
   const center = focus(body, look.painting);
-  const f = forward(look);
-  let back = { x: -f.x, y: -f.y, z: -f.z };
-  let limit = cameraReach(center, back, body.mapId);
-  if (limit < 0.48) {
-    // Keep yaw while moving up over the character. A low ceiling needs a
-    // different path, so only commit to the lift if it gives more room.
-    const t = Math.min(1, (0.48 - limit) / 0.45);
-    const lift = 0.985 * t * t * (3 - 2 * t);
-    const pitch = -look.pitch + (Math.PI / 2 + look.pitch) * lift;
-    const raised = {
-      x: -Math.sin(look.yaw) * Math.cos(pitch),
-      y: Math.sin(pitch),
-      z: Math.cos(look.yaw) * Math.cos(pitch),
-    };
-    const room = cameraReach(center, raised, body.mapId);
-    if (room > limit) {
-      back = raised;
-      limit = room;
-    }
-  }
-  if (limit < 0.2) {
-    // Trapped between two faces: retreat into free space, never enforce
-    // a minimum zoom that would put the camera on the far side.
-    const side = { x: Math.cos(look.yaw), y: 0, z: Math.sin(look.yaw) };
-    for (const dir of [
-      f,
-      side,
-      { x: -side.x, y: 0, z: -side.z },
-      up,
-      { x: 0, y: -1, z: 0 },
-    ]) {
-      const room = cameraReach(center, dir, body.mapId);
-      if (room > limit) {
-        limit = room;
-        back = dir;
-      }
-      if (limit >= 0.6) break;
-    }
-  }
-  return { center, back, reach: Math.min(look.zoom, limit) };
+  const back = orbit(look);
+  const reach = look.zoom;
+  const open = cameraReach(center, back, body.mapId);
+  const near = open < reach ? Math.min(reach - open + 0.03, reach - bodyDepth) : 0;
+  return { center, back, reach, near: Math.max(nearPlane, near) };
 }

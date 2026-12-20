@@ -4,7 +4,9 @@ import { schema } from "./logic/maps";
 import type { GameClientModule } from "@/core/game/client";
 import Game from "./client/Game";
 import Options from "./client/Options";
+import Lounge from "./client/components/Lounge";
 export default {
+  Lounge,
   Game,
   rulesSchema: { ...schema, normalize: settings },
   RulesEditor: Settings,

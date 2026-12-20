@@ -44,19 +44,25 @@ export function interpolateView(
     return { ...current, dolls: people(previous.dolls, current.dolls) };
   }
   if (current.phase !== "seek") return current;
-  const a = previous.eye,
-    b = current.eye;
+  const glide = <E extends View["eye"]>(a: E | undefined, b: E): E =>
+    !a || a.mapId !== b.mapId || Math.hypot(b.x - a.x, b.z - a.z) > 1.5
+      ? b
+      : {
+          ...b,
+          x: mix(a.x, b.x),
+          steps: mix(a.steps, b.steps),
+          y: mix(a.y, b.y),
+          z: mix(a.z, b.z),
+          yaw: angle(a.yaw, b.yaw, Math.PI * 2, t),
+          pitch: mix(a.pitch, b.pitch),
+        };
   return {
     ...current,
-    eye: {
-      ...b,
-      x: mix(a.x, b.x),
-      steps: mix(a.steps, b.steps),
-      y: mix(a.y, b.y),
-      z: mix(a.z, b.z),
-      yaw: angle(a.yaw, b.yaw, Math.PI * 2, t),
-      pitch: mix(a.pitch, b.pitch),
-    },
+    eye: glide(previous.seeker === current.seeker ? previous.eye : undefined, current.eye),
+    others: current.others.map((o) => ({
+      ...o,
+      eye: glide(previous.others.find((q) => q.id === o.id)?.eye, o.eye),
+    })),
   };
 }
 

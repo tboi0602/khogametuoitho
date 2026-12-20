@@ -6,6 +6,7 @@ export const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.z - b.z);
 export const bearing = (a: Point, b: Point) => Math.atan2(b.x - a.x, a.z - b.z);
 export const limit = 40;
+const actorRadius = 0.42;
 export const lodge = { x: 0, z: 16 };
 const oakCore = Array.from({ length: 42 }, (_, i) => ({
   x: ((i % 7) - 3) * 7 + 2 * Math.sin(i * 77),
@@ -188,7 +189,7 @@ export function nearDoor(p: Point) {
 }
 export function free(p: Point, open = false, map: MapId = "oak") {
   if (Math.max(Math.abs(p.x), Math.abs(p.z)) > limit) return false;
-  if (bridgeBlocked(p, 0.42, map)) return false;
+  if (bridgeBlocked(p, actorRadius, map)) return false;
   if (inside(p, 0.45)) {
     const x = Math.abs(p.x);
     if (Math.abs(p.z - doorway.z) < 0.49) return open && x < 0.82;
@@ -197,7 +198,7 @@ export function free(p: Point, open = false, map: MapId = "oak") {
     return true;
   }
   for (const t of obstacles[map]) {
-    if ((t.x - p.x) ** 2 + (t.z - p.z) ** 2 <= (t.radius + 0.42) ** 2)
+    if ((t.x - p.x) ** 2 + (t.z - p.z) ** 2 <= (t.radius + actorRadius) ** 2)
       return false;
   }
   return true;

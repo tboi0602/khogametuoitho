@@ -34,7 +34,7 @@ export function origin(e: Eye) {
   const offset = Math.max(
     0,
     Math.min(
-      e.prone ? 0.2 : 0.42,
+      e.prone ? 0.18 : 0.39,
       wall(eyes, shoulder, cameraPadding, e.mapId) - 0.003,
     ),
   );
@@ -68,6 +68,26 @@ export function target<T extends Body>(
     }
   }
   return hit;
+}
+// Half-angle of the cone in which a passing seeker "looks at" a hider.
+export const glanceCone = Math.cos((60 * Math.PI) / 180);
+/**
+ * How squarely the seeker is looking at an unblocked part of this body:
+ * 0 outside the cone or fully hidden, rising to 1 at the crosshair.
+ */
+export function exposure(e: Eye, p: Body, people: Body[]) {
+  const f = forward(e);
+  const o = origin(e);
+  let best = 0;
+  for (const b of parts(p)) {
+    const v = { x: b.x - o.x, y: b.y - o.y, z: b.z - o.z };
+    const d = Math.hypot(v.x, v.y, v.z);
+    if (!d) continue;
+    const cos = (v.x * f.x + v.y * f.y + v.z * f.z) / d;
+    const centred = (cos - glanceCone) / (1 - glanceCone);
+    if (centred > best && target(e, people, v) === p) best = centred;
+  }
+  return best;
 }
 export function visible(e: Eye, p: Body, people: Body[]) {
   const f = forward(e);

@@ -1,4 +1,6 @@
 .game {
+  --ink: #142634;
+  --mint: #79e4c2;
   position: fixed;
   inset: 0;
   background: #254650;
@@ -32,7 +34,7 @@
     inset 0 0 0 1px #10212399;
   pointer-events: none;
 }
-.game button,
+:where(.game) button,
 .top strong,
 .paint strong,
 .dock strong,
@@ -43,7 +45,7 @@
   justify-content: center;
   gap: 7px;
 }
-.game button {
+:where(.game) button {
   font: inherit;
   font-weight: 700;
   background: #fff9e9;
@@ -55,19 +57,19 @@
   cursor: pointer;
   box-shadow: 0 3px #09242f;
 }
-.game button:hover {
+:where(.game) button:hover {
   filter: brightness(0.93);
 }
-.game button:disabled {
+:where(.game) button:disabled {
   opacity: 0.68;
   cursor: default;
 }
-.game button[aria-pressed="true"],
+:where(.game) button[aria-pressed="true"],
 .game .primary {
   background: #ffcc52;
   color: #30270f;
 }
-.game svg {
+:where(.game) svg {
   width: 21px;
   height: 21px;
   flex-shrink: 0;
@@ -96,7 +98,9 @@
 }
 
 .game .top {
-  left: 18px;
+  left: auto;
+  right: clamp(8px, 2vw, 24px);
+  z-index: 6;
   top: 18px;
   transform: none;
   background: none;
@@ -113,11 +117,29 @@
   box-shadow: none;
   backdrop-filter: blur(8px);
 }
-.timer,
-.keys,
-.count,
+.stationButton {
+  background: #ffcc52 !important;
+  color: #30270f !important;
+  border-color: #ffe5a0 !important;
+  pointer-events: auto;
+}
+.stationModal {
+  z-index: 20;
+  align-items: stretch;
+  text-align: left;
+}
+.stationModal h1,
+.stationModal p,
+.stationModal small {
+  text-align: center;
+}
+.stationModal > button {
+  align-self: center;
+}
 .help,
 .ready,
+.whistle,
+.cool,
 .game .focus {
   position: absolute;
   color: white;
@@ -125,65 +147,33 @@
     0 2px 4px #000,
     0 0 8px #000a;
 }
-.timer,
-.keys,
-.count,
-.help {
+.help,
+.whistle,
+.cool {
   pointer-events: none;
 }
-.timer,
 .help,
+.whistle,
+.cool,
 .game .focus {
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
 }
-.timer {
-  top: 2.3%;
-  display: grid;
-  justify-items: center;
+.whistle {
+  top: calc(clamp(10px, 2vh, 20px) + 46px);
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffdf8e;
+}
+.cool {
+  top: calc(50% + 22px);
+  font-size: 13px;
   font-weight: 650;
-}
-.game .timer svg {
-  width: 30px;
-  height: 30px;
-  color: #91ffd4;
-  filter: drop-shadow(1px 2px 3px #173934);
-}
-.timer b,
-.count b {
-  font:
-    700 40px/1.1 Georgia,
-    serif;
-}
-.timer .urgent {
-  color: #ff967e;
 }
 .game .focus {
   bottom: 16%;
   font-size: 14px;
-}
-.keys {
-  right: 2%;
-  top: 45%;
-  transform: translateY(-50%);
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 14px 9px;
-  align-items: center;
-  font-size: 14px;
-  font-weight: 700;
-}
-.keys kbd {
-  background: #fffefa;
-  color: #112b31;
-  text-shadow: none;
-  text-align: center;
-  box-shadow: 0 2px 4px #12120f66;
-  border-radius: 5px;
-  padding: 4px 6px;
-  font: bold 12px system-ui;
-  justify-self: end;
 }
 .help {
   bottom: 4%;
@@ -191,16 +181,9 @@
   font-weight: 650;
   width: min(72vw, 780px);
 }
-.ready,
-.count {
+.ready {
   right: 2%;
   bottom: 4%;
-}
-.count {
-  text-align: right;
-}
-.count b {
-  font-size: 54px;
 }
 .game canvas {
   position: relative;
@@ -213,9 +196,14 @@
   flex-direction: column;
 }
 .modal {
+  z-index: 5;
+  border: 1px solid #a6dfd355;
+  background: linear-gradient(145deg, #183941fa, #142432fa);
+  box-shadow: 0 28px 100px #030c17aa, inset 0 1px #ffffff24;
+  backdrop-filter: blur(20px);
   top: 50%;
   transform: translate(-50%, -50%);
-  width: min(440px, 94vw);
+  width: min(680px, 94vw);
   text-align: center;
   padding: 30px;
   max-height: 75vh;
@@ -229,7 +217,8 @@
   line-height: 1.35;
 }
 .modal h1 {
-  font-size: 32px;
+  font-size: clamp(24px, 3vw, 38px);
+  letter-spacing: -1px;
 }
 .modal small,
 .paint small {
@@ -353,7 +342,7 @@
   .dock {
     bottom: 5px;
   }
-  .game button {
+  :where(.game) button {
     padding: 5px 7px;
     min-height: 31px;
   }
@@ -400,4 +389,30 @@
 }
 .paint .palette button {
   width: 100%;
+}
+/* Teammate camera picker for hiders and caught players. */
+.watch {
+  position: absolute;
+  top: calc(clamp(10px, 2vh, 20px) + 72px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  justify-content: center;
+  max-width: min(720px, 90vw);
+  padding: 6px 14px;
+  border-radius: 14px;
+  background: #0d1f26b8;
+  color: #fff7df;
+  font-size: 14px;
+  pointer-events: none;
+}
+.watch kbd {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #ffdf8e;
+  color: #24392b;
+  font: inherit;
+  font-weight: 700;
 }

@@ -1,74 +1,87 @@
 import type { MapId } from "./catalog";
-import { campusArea } from "../campus";
-const zones = {
-  voxel: ["Hang quặng", "Đồi cỏ", "Rừng vuông", "Nhà gỗ"],
-  harbor: [
-    "Bến thuyền",
-    "Kho hàng phía tây",
-    "Kho hàng phía đông",
-    "Chợ bến tàu",
-  ],
-  village: [
-    "Cổng làng",
-    "Dãy nhà phía tây",
-    "Dãy nhà phía đông",
-    "Phố đèn lồng",
-  ],
-  gallery: [
-    "Sảnh tranh lớn",
-    "Cánh tây phòng tranh",
-    "Cánh đông phòng tranh",
-    "Phòng triển lãm sau",
-  ],
+
+// Room names for the late-round whistle hint, picked by position.
+const areas: Record<MapId, (x: number, z: number) => string> = {
+  mansion: (x, z) =>
+    x < -7
+      ? z < -5 ? "Thư viện" : z < 0 ? "Hành lang phía tây" : "Phòng khách xanh"
+      : x > 7
+        ? z < -5 ? "Phòng ăn" : z < 0 ? "Hành lang phía đông" : "Phòng giặt"
+        : z < -11 ? "Ban công cầu thang" : z < 1.6 ? "Sảnh lớn" : "Hành lang sau",
+  farm: (x, z) =>
+    x > 5 && z < -5
+      ? "Chuồng đỏ"
+      : x < -11 && z < -6
+        ? "Kho thức ăn"
+        : x < -6 && z > 0
+          ? "Chuồng bò"
+          : z > 6
+            ? "Bãi máy cày"
+            : "Đồng cỏ",
+  backrooms: (x, z) =>
+    x > -9 && x < 8 && z > -7 && z < 1.5
+      ? "Sảnh cột trắng"
+      : z < -7
+        ? x < 0 ? "Mê cung tây bắc" : "Mê cung đông bắc"
+        : x < 0 ? "Mê cung tây nam" : "Mê cung đông nam",
+  sewer: (x, z) =>
+    z < -5
+      ? "Đường hầm ống lớn"
+      : z > 2
+        ? "Kênh nước"
+        : x < -8 ? "Phòng bơm" : x > 8 ? "Kho thùng phuy" : "Buồng giao nhau",
+  hotel: (x, z) =>
+    z > 5
+      ? x < 0 ? "Phòng ngủ phía tây" : "Phòng ngủ phía đông"
+      : z > 2
+        ? "Hành lang phòng"
+        : x < -9 ? "Quán cà phê" : x > 9 ? "Phòng hành lý" : "Sảnh lễ tân",
 };
 export function areaHint(map: MapId, x: number, z: number) {
-  if (map === "school") return campusArea(x, z);
-  return zones[map][z < -5 ? 0 : z > 4 ? 3 : x < 0 ? 1 : 2];
+  return areas[map](x, z);
 }
+// Solo practice: name, x, z and the shade index of the computer hider.
 type Spot = [string, number, number, number];
 const spots: Record<MapId, Spot[]> = {
-  school: [
-    ["Mực", -4, -4.42, 16],
-    ["Nắng", 5.7, -4.48, 1],
-    ["Bi", 0.2, 1.14, 2],
-    ["Gió", 14.44, -2.75, 8],
-    ["Kem", -5.8, 3.8, 7],
-    ["Mây", -4.7, -8.55, 11],
-    ["Bút", 22, 1.4, 9],
-    ["Lá", -10.6, 3.75, 12],
-    ["Cam", 9.45, 11.2, 7],
+  mansion: [
+    ["Mực", -5.6, -4.6, 16],
+    ["Nắng", 3.2, -12, 1],
+    ["Bi", -12, -5.4, 2],
+    ["Kem", 12.4, 4.4, 7],
+    ["Mây", -12.6, 8.6, 11],
+    ["Lá", 3, 9.6, 12],
   ],
-  voxel: [
-    ["Mực", 0, -12.2, 4],
-    ["Nắng", 3, -7.12, 6],
-    ["Bi", -3, 3.32, 12],
-    ["Kem", 5, 4.86, 6],
-    ["Mây", 1.66, 7, 13],
-    ["Lá", -9, -3, 12],
+  farm: [
+    ["Mực", -6.6, -11.4, 4],
+    ["Nắng", 11, -7.2, 6],
+    ["Bi", -14.6, -9.6, 12],
+    ["Kem", -11, 7.4, 6],
+    ["Mây", 6.6, 10.2, 13],
+    ["Lá", 14.6, 3.6, 12],
   ],
-  harbor: [
-    ["Mực", -7, -5.15, 5],
-    ["Nắng", 7, -4.17, 13],
-    ["Bi", 0.6, 4.88, 5],
-    ["Kem", -10, 6.9, 7],
-    ["Mây", 0, 8.9, 3],
-    ["Lá", 10, 6.9, 8],
+  backrooms: [
+    ["Mực", -4.4, -3.2, 4],
+    ["Nắng", 6.6, 0.2, 6],
+    ["Bi", -13.6, -10, 12],
+    ["Kem", 14, 10.4, 6],
+    ["Mây", -12, 6.4, 13],
+    ["Lá", 12, -10.6, 12],
   ],
-  village: [
-    ["Mực", -2.2, -7.49, 7],
-    ["Nắng", 6, -1.62, 19],
-    ["Bi", -12, 4.4, 15],
-    ["Kem", 6, 7.63, 1],
-    ["Mây", 9, -5.64, 15],
-    ["Lá", -6, 5.41, 19],
+  sewer: [
+    ["Mực", -5.4, -6.6, 4],
+    ["Nắng", 12.2, -1.2, 6],
+    ["Bi", -13.4, -3.6, 12],
+    ["Kem", -10, -11.6, 6],
+    ["Mây", 5, 8.4, 13],
+    ["Lá", -6, 11, 12],
   ],
-  gallery: [
-    ["Mực", -2.6, -7.62, 4],
-    ["Nắng", 9.4, -8.64, 1],
-    ["Bi", -9, -0.6, 7],
-    ["Kem", 0.8, 3.37, 2],
-    ["Mây", 10, 8.38, 10],
-    ["Lá", 0.3, 10.62, 16],
+  hotel: [
+    ["Mực", -2.2, -8.4, 4],
+    ["Nắng", 13, -10.6, 6],
+    ["Bi", -13.6, -4, 12],
+    ["Kem", -4.4, 8.2, 6],
+    ["Mây", 10.6, 9.4, 13],
+    ["Lá", 6.4, 3.4, 12],
   ],
 };
 export function practiceSpots(map: MapId) {

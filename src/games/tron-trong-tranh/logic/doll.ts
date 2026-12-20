@@ -98,7 +98,7 @@ export function localBones(pose: number) {
       add(arm, ...elbow, ...hand, 0.043);
     }
     if (pose === 4) reach(sign * 0.34, 0.485);
-    else if (pose === 5) reach(sign * 0.136, 0.58);
+    else if (pose === 5) reach(sign * 0.21, 0.58);
     else if (pose === 6)
       bend([sign * 0.164, 0.202, 0.041], [sign * 0.116, 0.147, 0.176]);
     else if (pose === 7) reach(sign * 0.136, 0.014, 0.146);
@@ -106,7 +106,7 @@ export function localBones(pose: number) {
       bend([sign * 0.171, 0.235, 0.105], [sign * 0.052, 0.287, 0.191]);
     else if (pose === 9) reach(sign * 0.186, -0.026, -0.085);
     else if (pose === 10) reach(sign * 0.145, -0.036);
-    else if (pose === 12) reach(sign * 0.152, 0.563);
+    else if (pose === 12) reach(sign * 0.21, 0.563);
     else if (pose === 13) reach(sign * 0.123, 0.04, 0.178);
     else if (pose === 15 && sign === 1)
       bend([0.278, 0.704, 0], [0.099, 0.902, 0.052]);
@@ -223,16 +223,28 @@ export function surface(
   z: number,
   scale = dollScale,
 ) {
+  // Joints blend softly, but the head only melts into the neck: raised arms
+  // beside the head stay separate limbs instead of fusing into one blob.
   let a = Infinity;
   for (const b of rig) {
+    if (b.index === 0) continue;
     const d = distance(b, x, y, z);
     const k =
       (b.index === 1 ? 0.043 : b.index === 3 || b.index === 5 ? 0.014 : 0.024) *
       scale;
-    const blend = Math.max(k - Math.abs(a - d), 0);
-    a = Math.min(a, d) - (blend * blend) / (4 * k);
+    a = smoothUnion(a, d, k);
   }
-  return a;
+  const head = rig.find((b) => b.index === 0),
+    neck = rig.find((b) => b.index === 1);
+  if (!head || !neck) return a;
+  return Math.min(
+    a,
+    smoothUnion(distance(head, x, y, z), distance(neck, x, y, z), 0.043 * scale),
+  );
+}
+function smoothUnion(a: number, d: number, k: number) {
+  const blend = Math.max(k - Math.abs(a - d), 0);
+  return Math.min(a, d) - (blend * blend) / (4 * k);
 }
 export function parts(p: Body): Box[] {
   return bones(p).map((b) => ({

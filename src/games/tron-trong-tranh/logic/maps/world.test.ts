@@ -6,9 +6,7 @@ import { settings } from "../settings";
 import { rules } from "../rules";
 import { lobbySeconds, portalSeconds } from "../lobby";
 import { fits } from "../doll";
-import { movePlayer } from "../movement";
 import { target } from "../sight";
-import { panels } from "./gallery";
 
 function start(map: MapId, count: number) {
   const players = Array.from({ length: count }, (_, seat) => ({
@@ -26,9 +24,10 @@ function start(map: MapId, count: number) {
   rules.step(s, portalSeconds, 0);
   return s;
 }
-it("keeps saved games with missing or invalid maps in the school", () => {
-  expect(settings({ map: "constructor" }).map).toBe("school");
-  expect(settings({ hide: 120 })).toMatchObject({ hide: 120, map: "school" });
+it("keeps saved games with missing or invalid maps in the mansion", () => {
+  expect(settings({ map: "constructor" }).map).toBe("mansion");
+  expect(settings({ map: "school" }).map).toBe("mansion");
+  expect(settings({ hide: 120 })).toMatchObject({ hide: 120, map: "mansion" });
 });
 it.each(maps)(
   "starts a full room in $value with clear spawn points",
@@ -54,8 +53,7 @@ it.each(maps)("resolves solo hiding spots and hints in $value", ({ value }) => {
     expect(fits(d, s.dolls)).toBe(true);
     expect(areaHint(value, d.x, d.z)).toBeTruthy();
   }
-  if (value !== "school")
-    for (const [id, x, z] of practiceSpots(value)) {
+  for (const [id, x, z] of practiceSpots(value)) {
       expect(
         fits(
           {
@@ -71,43 +69,11 @@ it.each(maps)("resolves solo hiding spots and hints in $value", ({ value }) => {
       ).toBe(true);
     }
 });
-it("uses the painted faces for movement and occlusion on both sides", () => {
-  const s = start("gallery", 1);
-  const d = s.dolls[0];
-  for (const [x, z] of panels)
-    for (const dir of [-1, 1]) {
-      Object.assign(d, { x, z: z - dir * 1.26 });
-      for (let i = 0; i < 40; i++)
-        movePlayer(
-          d,
-          { dx: 0, dz: dir, jump: false, crouch: false, run: false, ttl: 1 },
-          [],
-          s.eye,
-          1 / 60,
-        );
-      const gap = wall(
-        { x, y: 0.55, z: d.z },
-        { x: 0, y: 0, z: dir },
-        0,
-        "gallery",
-      );
-      expect(gap).toBeLessThan(0.28);
-      expect(gap).toBeGreaterThan(0.04);
-      expect(fits(d, [])).toBe(true);
-      expect(
-        target({ ...s.eye, x, z: z + dir, yaw: 0, third: false }, [d], {
-          x: 0,
-          y: -0.42,
-          z: -dir,
-        }),
-      ).toBeUndefined();
-    }
-});
 it("isolates maps even when two matches run concurrently", () => {
-  const origin = { x: 0, y: 1, z: -4.2 },
+  const origin = { x: 0, y: 1.5, z: -6 },
     dir = { x: 0, y: 0, z: -1 };
-  expect(wall(origin, dir, 0, "gallery")).toBeCloseTo(3.68);
-  expect(wall(origin, dir, 0, "school")).toBeLessThan(1);
-  expect(world("gallery")).not.toBe(world("school"));
-  expect(wall(origin, dir, 0, "gallery")).toBeCloseTo(3.68);
+  expect(wall(origin, dir, 0, "sewer")).toBeCloseTo(9);
+  expect(wall(origin, dir, 0, "mansion")).toBeCloseTo(5.4);
+  expect(world("sewer")).not.toBe(world("mansion"));
+  expect(wall(origin, dir, 0, "sewer")).toBeCloseTo(9);
 });

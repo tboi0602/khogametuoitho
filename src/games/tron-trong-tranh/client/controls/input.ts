@@ -15,6 +15,7 @@ export function controls(
   send: (a: Action) => void,
 ) {
   const wheelMenu = poseWheel();
+  let suspended = false;
   const keys = new Set<string>(),
     ink = brush(),
     audio = sounds();
@@ -28,6 +29,7 @@ export function controls(
     outline: true,
     focus: 0,
     replay: false,
+    watch: "",
   };
   const ui = {
     painting: false,
@@ -54,8 +56,41 @@ export function controls(
     prevY = 0;
   const editable = () =>
     v?.phase === "hide" && (v.solo || v.seeker !== id) && !v.ready.includes(id);
+  const inLobby = () =>
+    v?.phase === "lobby" && v.lobby.some((p) => p.id === id);
+  const canPaint = () =>
+    editable() ||
+    inLobby() ||
+    (v?.phase === "seek" && !!v.dolls.find((d) => d.id === id && !d.caught));
+  // The authoritative paint revision for this player's own body.
+  const ownSeq = () =>
+    (v?.phase === "lobby"
+      ? v.lobby.find((p) => p.id === id)?.seq
+      : v?.dolls.find((d) => d.id === id)?.seq) ?? 0;
   const seeking = () => v?.phase === "seek" && v.seeker === id;
+  const canMove = () =>
+    v?.phase === "lobby" ||
+    editable() ||
+    seeking() ||
+    (v?.phase === "seek" && !!v.dolls.find((d) => d.id === id && !d.caught));
   const training = () => v?.phase === "hide" && v.seeker === id && !v.solo;
+  // Hiders (alive or caught) may look at where their teammates are hiding.
+  const watchable = () =>
+    (v?.phase === "hide" || v?.phase === "seek") &&
+    !v.seekers.includes(id) &&
+    v.dolls.some((d) => d.id === id)
+      ? v.dolls.filter((d) => d.id !== id && !d.caught)
+      : [];
+  function watch(n: number) {
+    const list = watchable();
+    const next = n > 0 ? list[n - 1]?.id : undefined;
+    look.watch = next && next !== look.watch ? next : "";
+    if (look.watch) {
+      ui.painting = look.painting = false;
+      ui.poseMenu = false;
+      keys.clear();
+    }
+  }
   function choose(c: number) {
     ui.color = c;
     ui.picker = false;
@@ -77,14 +112,16 @@ export function controls(
     look.replay = false;
   }
   function command(key: string, n = 0) {
+    if (key === "menu-open" || key === "menu-close") {
+      suspended = key === "menu-open";
+      keys.clear();
+      if (suspended) release();
+      else capture();
+      return;
+    }
     if (key === "fullscreen") void keyboard.toggle();
     if (key === "mute") ui.muted = audio.toggle();
-    if (key === "reset") {
-      look.yaw = 0;
-      look.pitch = -0.15;
-      look.zoom = ui.painting ? 1.06 : 3.75;
-      ui.fixed = false;
-    }
+    if (suspended) return;
     if (key === "next" && v) {
       look.focus = (look.focus + 1) % v.dolls.length;
       reset();
@@ -118,15 +155,8 @@ export function controls(
       else ui.fixed = !ui.fixed;
     }
     if (key === "focus") capture();
-    if (!editable()) return;
-    if (key === "stance") {
-      send({ type: "stance", pose: n });
-      audio.play("pose");
-      ui.poseMenu = false;
-      capture();
-    }
-
     if (key === "paint") {
+      if (!canPaint()) return;
       ui.painting = !ui.painting;
       look.painting = ui.painting;
       ui.poseMenu = false;
@@ -137,22 +167,33 @@ export function controls(
       } else capture();
       ui.picker = false;
       drawing = false;
+      return;
     }
+    if (canPaint()) {
+      if (key === "sample") ui.picker = !ui.picker;
+      if (key === "color") choose(n);
+      if (key === "size") ui.size = Math.max(1, Math.min(80, Math.round(n)));
+      if (key === "undo") ink.undo();
+      if (
+        key === "fill" ||
+        (key === "clear" && confirm("Xóa toàn bộ màu đã tô?"))
+      ) {
+        if (key === "fill") saveColor();
+        if (key === "clear") ink.clear();
+        else ink.fill(ui.color);
+      }
+    }
+    if (!editable()) return;
+    if (key === "stance") {
+      send({ type: "stance", pose: n });
+      audio.play("pose");
+      ui.poseMenu = false;
+      capture();
+    }
+
     if (key === "rotate" || key === "pose") {
       send({ type: key });
       audio.play("pose");
-    }
-    if (key === "sample") ui.picker = !ui.picker;
-    if (key === "color") choose(n);
-    if (key === "size") ui.size = Math.max(1, Math.min(80, Math.round(n)));
-    if (key === "undo") ink.undo();
-    if (
-      key === "fill" ||
-      (key === "clear" && confirm("Xóa toàn bộ màu đã tô?"))
-    ) {
-      if (key === "fill") saveColor();
-      if (key === "clear") ink.clear();
-      else ink.fill(ui.color);
     }
   }
 
@@ -162,6 +203,7 @@ export function controls(
     travel = 0,
     zooming = false;
   function capture(raw = true) {
+    if (suspended) return;
     if (
       locked() ||
       ui.painting ||
@@ -212,7 +254,7 @@ export function controls(
       if (e.button === 0) wheelMenu.next();
       return;
     }
-    if (ui.painting && editable()) {
+    if (ui.painting && canPaint()) {
       if (e.button === 1 || (e.altKey && e.button === 0)) {
         drag = true;
         return;
@@ -232,7 +274,7 @@ export function controls(
       ink.remember();
       drawing = true;
       paint(prevX, prevY);
-      audio.play("brush");
+      audio.stroke("brush-loop");
       return;
     }
     if (v?.phase === "reveal") {
@@ -293,10 +335,11 @@ export function controls(
         travel = 0;
       }
     } else if (zooming) zoom(dx * 0.008);
-    else if (drawing && editable()) {
+    else if (drawing && canPaint()) {
       const count = Math.min(14, Math.ceil(Math.hypot(dx, dy) / 5));
       for (let i = 1; i <= count; i++)
         paint(prevX + (dx * i) / count, prevY + (dy * i) / count);
+      if (count) audio.stroke("brush-loop");
     } else if (drag || (!ui.fixed && (locked() || fallback) && !ui.painting)) {
       look.replay = false;
       const speed = drag ? 0.006 : 0.003;
@@ -310,6 +353,7 @@ export function controls(
     prevY = y;
   }
   function up() {
+    if (drawing) audio.stop("brush-loop");
     drag = drawing = resize = zooming = false;
   }
   function zoom(delta: number) {
@@ -327,6 +371,7 @@ export function controls(
   let facing = 0,
     turnDrag = false;
   function keydown(e: KeyboardEvent) {
+    if (suspended) return;
     if (
       e.altKey ||
       e.metaKey ||
@@ -349,6 +394,12 @@ export function controls(
       turnDrag = false;
       return;
     }
+    if ((e.code === "ControlLeft" || e.code === "ControlRight") && !e.repeat) {
+      e.preventDefault();
+      if (locked()) release();
+      else capture();
+      return;
+    }
     if (e.code === "Space") {
       if (ui.painting) sample();
       else jumpTap = true;
@@ -367,7 +418,12 @@ export function controls(
         command("ready");
       return;
     }
+    if (/^Digit[0-9]$/.test(e.code) && !ui.painting && watchable().length) {
+      watch(Number(e.code.slice(5)));
+      return;
+    }
     if (e.code === "Escape") {
+      look.watch = "";
       ui.painting = look.painting = false;
       look.zoom = 3.75;
       release();
@@ -382,7 +438,6 @@ export function controls(
       KeyM: "mute",
       KeyZ: "undo",
       KeyQ: "sample",
-      KeyC: "reset",
 
       Escape: ui.painting ? "paint" : "",
     };
@@ -435,6 +490,7 @@ export function controls(
     }
     if (next.phase !== v?.phase) {
       reset();
+      look.watch = "";
       if (next.phase === "lobby") look.pitch = -0.44;
       if (next.phase === "portal") {
         keys.clear();
@@ -447,7 +503,7 @@ export function controls(
         audio.play(next.phase);
       if (next.phase === "end")
         audio.play(
-          (next.hits === next.dolls.length) === (id === next.seeker)
+          (next.hits === next.dolls.length) === next.seekers.includes(id)
             ? "win"
             : "lose",
         );
@@ -471,11 +527,11 @@ export function controls(
       const before = moving(v),
         after = moving(next);
       if (before && after && after.vy > 2 && before.vy <= 0) audio.play("jump");
-      if (before && after && before.y > 0.001 && after.y <= 0.001)
-        audio.play("land");
     }
     v = next;
-    if (!editable()) {
+    if (look.watch && !watchable().some((d) => d.id === look.watch))
+      look.watch = "";
+    if (!canPaint()) {
       if (ui.painting) look.zoom = 3.75;
       ui.painting = look.painting = false;
       ui.poseMenu = false;
@@ -483,6 +539,7 @@ export function controls(
   }
   let previousPoll = 0;
   function poll(now: number) {
+    if (suspended) return;
     const dt = Math.min(0.08, Math.max(0, (now - previousPoll) / 1000));
     previousPoll = now;
     if (!v) return;
@@ -492,17 +549,13 @@ export function controls(
     }
     if (
       now >= nextPaint &&
-      editable() &&
-      ink.seq > (v.dolls.find((d) => d.id === id)?.seq ?? 0)
+      canPaint() &&
+      ink.seq > ownSeq()
     ) {
       send({ type: "paint", seq: ink.seq, skin: ink.skin });
       nextPaint = now + 130;
     }
-    if (
-      v.phase === "lobby" ||
-      (editable() && !ui.painting && !ui.poseMenu) ||
-      seeking()
-    ) {
+    if (canMove() && !ui.painting && !ui.poseMenu && !look.watch) {
       const k = (a: string, b: string) =>
         Number(keys.has(a)) - Number(keys.has(b));
       const x = k("KeyD", "KeyA"),
@@ -543,9 +596,18 @@ export function controls(
       focus: look.focus,
       outline: look.outline,
       replay: look.replay,
+      watch: look.watch,
+      saved: ink.seq === ownSeq(),
+      watchable: watchable().map((d) => d.id),
     };
   }
   return {
+    suspend(value: boolean) {
+      suspended = value;
+      keys.clear();
+      if (value) release();
+      else capture();
+    },
     ink,
     look,
     command,

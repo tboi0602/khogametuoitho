@@ -23,7 +23,7 @@ export function chaseCamera(map: MapId) {
         if (visible(mid)) lo = mid;
         else hi = mid;
       }
-      target = Math.max(0, lo - 0.055);
+      target = Math.max(0, lo - 0.12);
     }
     back =
       back === undefined || target < back

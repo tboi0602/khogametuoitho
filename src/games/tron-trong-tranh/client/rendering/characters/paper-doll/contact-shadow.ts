@@ -9,6 +9,9 @@ import {
 import { world } from "../../../../logic/maps/world";
 
 const capacity = Math.max(...poses.map((_, i) => localBones(i).length));
+// Keep both arms inside the projection while remaining tighter than the
+// original half-width used by the wall shadow.
+const shadowExtent = 0.62;
 
 // Project a short-range ambient shadow onto the supporting floor and the
 // nearest wall. Limit it to that face, including on thin freestanding art.
@@ -20,7 +23,12 @@ export function contactShadow(group: T.Group) {
     const material = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { starts: { value: starts }, ends: { value: ends }, count },
+      uniforms: {
+        starts: { value: starts },
+        ends: { value: ends },
+        count,
+        faceNormal: { value: new T.Vector3(0, 1, 0) },
+      },
       vertexShader: `
       varying vec3 worldPoint;
       void main(){
@@ -28,20 +36,31 @@ export function contactShadow(group: T.Group) {
         worldPoint = point.xyz;
         gl_Position = projectionMatrix * viewMatrix * point;
       }`,
+      // Flatten every limb onto the receiving face, then soften and fade it by
+      // how far that limb floats above the face. Taking the strongest limb (not
+      // the nearest surface point in 3D) keeps the silhouette evenly dark
+      // instead of pooling behind whichever part happens to touch the wall.
       fragmentShader: `
       varying vec3 worldPoint;
       uniform vec4 starts[${capacity}],ends[${capacity}];
+      uniform vec3 faceNormal;
       uniform int count;
       void main(){
-        float gap=1.;
+        float shade=0.;
         for(int i=0;i<${capacity};i++){
           if(i>=count)break;
-          vec3 p=worldPoint-starts[i].xyz, d=ends[i].xyz;
-          float t=clamp(dot(p,d)*ends[i].w,0.,1.);
-          gap=min(gap,length(p-t*d)-starts[i].w);
+          vec3 a=starts[i].xyz-worldPoint, d=ends[i].xyz;
+          float ha=dot(a,faceNormal), hd=dot(d,faceNormal);
+          vec3 a2=a-faceNormal*ha, d2=d-faceNormal*hd;
+          float len=dot(d2,d2);
+          float t=len>1e-6?clamp(-dot(a2,d2)/len,0.,1.):0.;
+          float lift=max(0.,ha+t*hd-starts[i].w);
+          float gap=length(a2+t*d2)-starts[i].w;
+          float soft=.07+lift*.45;
+          float limb=(1.-smoothstep(-.02,soft,gap))*(1.-smoothstep(.04,.55,lift));
+          shade=max(shade,limb);
         }
-        float weight=1.-smoothstep(0.,.115,gap);
-        gl_FragColor=vec4(.055,.026,.019,.34*weight*weight);
+        gl_FragColor=vec4(.055,.026,.019,.42*shade);
       }`,
     });
     const mesh = new T.Mesh(new T.PlaneGeometry(1, 1), material);
@@ -72,6 +91,7 @@ export function contactShadow(group: T.Group) {
   ) {
     if (w <= 0 || h <= 0) return;
     q.setFromUnitVectors(up, normal.set(nx, ny, nz));
+    (mesh.material as T.ShaderMaterial).uniforms.faceNormal.value.set(nx, ny, nz);
     rotation.compose(position.set(x, y, z), q, size.set(w, h, 1));
     mesh.matrix.multiplyMatrices(local, rotation);
     mesh.matrixWorldNeedsUpdate = true;
@@ -84,10 +104,10 @@ export function contactShadow(group: T.Group) {
     const center = y + poseCenter(p.crouch ? 1 : p.pose);
     group.updateMatrix();
     local.copy(group.matrix).invert();
-    let leftEdge = p.x - 0.56,
-      rightEdge = p.x + 0.56,
-      frontEdge = p.z - 0.56,
-      backEdge = p.z + 0.56;
+    let leftEdge = p.x - shadowExtent,
+      rightEdge = p.x + shadowExtent,
+      frontEdge = p.z - shadowExtent,
+      backEdge = p.z + shadowExtent;
     let support = 0,
       near = 0.22;
     for (const b of world(p.mapId).nearby(p.x, p.z)) {
@@ -99,10 +119,10 @@ export function contactShadow(group: T.Group) {
       const top = b.y + b.h / 2;
       if (gapX <= 0 && gapZ <= 0 && top <= y + 0.002 && top > support) {
         support = top;
-        leftEdge = Math.max(p.x - 0.56, b.x - b.w / 2);
-        rightEdge = Math.min(p.x + 0.56, b.x + b.w / 2);
-        frontEdge = Math.max(p.z - 0.56, b.z - b.d / 2);
-        backEdge = Math.min(p.z + 0.56, b.z + b.d / 2);
+        leftEdge = Math.max(p.x - shadowExtent, b.x - b.w / 2);
+        rightEdge = Math.min(p.x + shadowExtent, b.x + b.w / 2);
+        frontEdge = Math.max(p.z - shadowExtent, b.z - b.d / 2);
+        backEdge = Math.min(p.z + shadowExtent, b.z + b.d / 2);
       }
       if (Math.abs(center - b.y) > b.h / 2) continue;
       const side = gapX > 0;
@@ -113,10 +133,10 @@ export function contactShadow(group: T.Group) {
       const mid = side ? p.z : p.x,
         face = side ? b.z : b.x,
         half = (side ? b.d : b.w) / 2;
-      const left = Math.max(mid - 0.56, face - half),
-        right = Math.min(mid + 0.56, face + half);
+      const left = Math.max(mid - shadowExtent, face - half),
+        right = Math.min(mid + shadowExtent, face + half);
       const bottom = Math.max(y - 0.11, b.y - b.h / 2),
-        ceiling = Math.min(y + 0.87, top);
+        ceiling = Math.min(y + 1.7, top);
       const along = (left + right) / 2;
       place(
         wall,

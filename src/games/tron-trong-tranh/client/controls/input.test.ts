@@ -3,10 +3,10 @@ import { controls } from "./input";
 import { rules } from "../../logic/rules";
 
 vi.mock("../audio/cues", () => ({
-  sounds: () => ({ play: vi.fn(), dispose: vi.fn() }),
+  sounds: () => ({ play: vi.fn(), stroke: vi.fn(), stop: vi.fn(), dispose: vi.fn() }),
 }));
 afterEach(() => vi.unstubAllGlobals());
-function setup() {
+function setup(others = 0) {
   const win = new EventTarget();
   const doc = Object.assign(new EventTarget(), {
     pointerLockElement: null as EventTarget | null,
@@ -38,7 +38,14 @@ function setup() {
     send,
   );
   const state = rules.create({
-    players: [{ id: "solo", name: "Solo", seat: 0 }],
+    players: [
+      { id: "solo", name: "Solo", seat: 0 },
+      ...Array.from({ length: others }, (_, i) => ({
+        id: "other" + i,
+        name: "Other",
+        seat: i + 1,
+      })),
+    ],
     settings: { round: 0, hide: 90, seek: 120 },
     matchId: "test",
     random: () => 0,
@@ -190,5 +197,16 @@ it("moves during selection but sends no movement or paint during the crossing", 
   input.poll(100);
   expect(send).not.toHaveBeenCalled();
   expect(input.look.painting).toBe(false);
+  input.dispose();
+});
+
+it("lets a seeker in a multiplayer match send movement and aim", () => {
+  const { input, show, press, send } = setup(1);
+  show("seek");
+  press("KeyW");
+  input.poll(100);
+  expect(send).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "move", yaw: 0 }),
+  );
   input.dispose();
 });

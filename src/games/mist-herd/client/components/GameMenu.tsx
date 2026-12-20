@@ -101,7 +101,6 @@ export function GameMenu({
         }}
       >
         {open ? <X size={21} /> : <List size={21} />}
-        <kbd>Ctrl</kbd>
       </button>
       {open && (
         <section className={styles.panel}>

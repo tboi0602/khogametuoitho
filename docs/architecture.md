@@ -37,6 +37,8 @@ Khi build với `NEXT_PUBLIC_FIGHT_SERVER=1`, mỗi trận online mở hai WebSo
 
 ## Authority
 
+Module game có thể đăng ký component `Lounge` qua `GameClientModule`. Sảnh này nhận phòng, transport và callback cập nhật cấu hình/bắt đầu từ shell. Vào sảnh không yêu cầu đủ người; kiểm tra số ghế và chính sách chỉ thực hiện khi bắt đầu trận. Trốn trong tranh dùng `client/components/Lounge.tsx` để giữ sảnh 3D ở trạng thái chờ, đồng bộ di chuyển và nhận người mới qua phòng P2P. Khi bắt đầu mới tạo phiên trận và chạy bước chọn vai có thời hạn. Giả nai đăng ký sảnh hiện có qua cùng hợp đồng. Trong Trốn trong tranh, sảnh và trận dùng chung `client/components/GameDialog.tsx` cho menu Ctrl và máy trạm, cùng `RoomRoster.tsx` cho danh sách người chơi.
+
 Vẽ đoán từ dùng `client/view-sync.ts` để ghép delta nét vẽ và chat ngay khi nhận, gom xác nhận trong 100 ms và bỏ xác nhận trùng (thử lại sau một giây nếu snapshot vẫn yêu cầu). Cleanup hủy xác nhận đang chờ. `cloudflare/pair-room.ts` chỉ phát lại ngay khi hành động làm thay đổi trạng thái; ACK không kích hoạt broadcast. Server vẫn kiểm tra deadline mỗi 250 ms, nhưng snapshot dự phòng khi không có thay đổi giảm còn một lần/giây. Chuyển pha và nét vẽ mới được gửi ngay; ACK/resync vẫn được xử lý ở màn kết quả cuối ván.
 
 Nhịp dự phòng `mist-herd/client/session-clock.ts` còn chạy khi không có khung vẽ hơn 50 ms dù trình duyệt chưa báo tab ẩn. Nhịp vẽ dùng thời gian riêng để camera không bị chậm theo nhịp dự phòng. Snapshot mới trong `core/network/peer-adapter.ts` thử gửi ngay khi hàng đợi đã thông, không đợi timer gửi lại của tab nền. Bộ đệm `mist-herd/client/rendering/motion.ts` tự tăng khoảng đệm theo độ trễ giữa các gói, tối đa 12 tick (200 ms), và giảm dần khi mạng ổn định; không dự đoán vị trí xuyên vật cản.

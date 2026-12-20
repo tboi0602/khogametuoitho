@@ -1,0 +1,31 @@
+.rail {
+  position: absolute;
+  z-index: 4;
+  top: clamp(10px, 2vh, 20px);
+  left: clamp(10px, 2vw, 24px);
+  width: min(276px, 32vw);
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+.rail header, .roster {
+  display: grid;
+  gap: 4px;
+  padding: 9px 12px;
+  background: #142c24d9;
+  color: #fff7df;
+  backdrop-filter: blur(10px);
+  border: 1px solid #fff0bd50;
+  border-radius: 13px;
+  box-shadow: 0 6px 20px #10212338;
+}
+.rail strong, .roster button { color: #ffdf8e; text-transform: uppercase; letter-spacing: 1.3px; font-size: 12px; }
+.roster { padding: 5px 8px; pointer-events: auto; }
+.roster button { width: 100%; display: flex; align-items: center; gap: 5px; padding: 5px; background: transparent; border: 0; box-shadow: none; cursor: pointer; min-height: 28px; }
+.roster b { margin-left: auto; color: #fff7df; }
+.roster ul { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; max-height: 24dvh; overflow: auto; }
+.roster li { display: flex; align-items: center; gap: 6px; padding: 4px 7px; border-radius: 8px; background: #ffffff12; font-size: 13px; }
+.roster li[data-me=true] { background: #ffdf8e26; }
+.roster li span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rail svg { width: 15px; height: 15px; color: #ffdf8e; }
+@media (max-width: 600px) { .rail { width: min(135px, 33vw); } .rail strong, .roster button { font-size: 10px; letter-spacing: .5px; } }

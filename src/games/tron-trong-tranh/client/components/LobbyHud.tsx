@@ -44,19 +44,10 @@ export default function LobbyHud({
                 ? "Đã chọn trốn"
                 : "Đứng ngoài · Có thể làm thợ săn"}
         </strong>
-        <p>
-          {portal
-            ? staying
-              ? "Ở lại sảnh cho đến khi mọi người trốn xong."
-              : v.solo
-                ? "Chuẩn bị tìm chỗ trốn"
-                : "Thợ săn · " + hunter
-            : v.solo
-              ? "WASD di chuyển · Hết giờ bạn sẽ đi trốn trước."
-              : lottery
-                ? "Tất cả đều chọn trốn. Game sẽ bốc thăm thợ săn."
-                : "WASD · Đứng trong vòng xanh để chọn trốn, đứng ngoài để làm thợ săn."}
-        </p>
+        {/* Status only: the controls live in the menu. */}
+        {(lottery || (portal && !staying && !v.solo)) && (
+          <p>{portal ? "Thợ săn · " + hunter : "Tất cả đều chọn trốn. Game sẽ bốc thăm thợ săn."}</p>
+        )}
         {!portal && (
           <div>
             {!v.solo && (

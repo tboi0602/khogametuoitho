@@ -80,16 +80,13 @@ export function useLounge(props: LoungeProps) {
     const input = controls(
       canvas.current!,
       keys,
-      (isFree, show) => {
+      (isFree) => {
         freeMouse = isFree;
         setFree(isFree);
         if (!isFree) {
           menuOpen = false;
           setMenu(false);
           if (props.host) state.panel = false;
-        } else if (show && !(props.host && state.panel)) {
-          menuOpen = true;
-          setMenu(true);
         }
       },
       setZoom,

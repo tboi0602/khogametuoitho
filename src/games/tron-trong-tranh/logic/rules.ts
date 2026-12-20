@@ -1,21 +1,26 @@
 import { mapInfo, type MapId } from "./maps/catalog";
 import { areaHint, practiceSpots } from "./maps/locations";
 import {
-  chooseHunter,
+  chooseHunters,
+  hunterCount,
   moveInLobby,
   lobbySeats,
   lobbySeconds,
   portalSeconds,
+  hiderSpawnX,
+  hiderSpawnZ,
 } from "./lobby";
 import type { RealtimeGameRules, Player } from "@/core/game/contracts";
 import { parseAction, type Action } from "./actions";
 import { blank, uniform } from "./paint/skin";
 import { fits, poses } from "./doll";
-import { movePlayer, spawnMotion, type Motion } from "./movement";
-import { visible, target, type Eye } from "./sight";
+import { canStand, movePlayer, spawnMotion, type Motion } from "./movement";
+import { exposure, target, type Eye } from "./sight";
 import type { settings } from "./settings";
-type Config = Omit<ReturnType<typeof settings>, "map"> & {
+type Config = Omit<ReturnType<typeof settings>, "map" | "mode" | "seekers"> & {
   map?: MapId;
+  mode?: "standard" | "oni" | "double";
+  seekers?: number;
   round: number;
 };
 type Phase = "lobby" | "portal" | "hide" | "sync" | "seek" | "reveal" | "end";
@@ -37,6 +42,19 @@ function doll(mapId: MapId, id: string, x: number, z: number, skin = blank) {
   };
 }
 export type Doll = ReturnType<typeof doll>;
+function hunterEye(mapId: MapId, id: string, x = 0, z = -1.48, yaw = 0) {
+  return {
+    ...spawnMotion(mapId),
+    id,
+    third: true,
+    x,
+    z,
+    yaw,
+    pitch: -0.13,
+    cool: 0,
+  };
+}
+export type Hunter = ReturnType<typeof hunterEye>;
 function create(
   players: readonly Player[],
   config: Config,
@@ -56,17 +74,10 @@ function create(
     dolls: [] as Doll[],
     phase: "lobby" as Phase,
     time: lobbySeconds,
-    eye: {
-      ...spawnMotion(mapId),
-      third: true,
-      x: 0,
-      z: -1.48,
-      yaw: 0,
-      pitch: -0.13,
-    },
+    eye: hunterEye(mapId, ""),
+    eyes: [] as Hunter[],
     shots: 0,
     hits: 0,
-    cool: 0,
     ready: new Set<string>(),
     again: new Set<string>(),
     loungeRequested: false,
@@ -97,7 +108,10 @@ function waiting(s: State, id: string) {
   return s.dolls.find((d) => !s.received.get(id)?.has(d.id));
 }
 function view(s: State, id: string) {
-  const { phase, time, eye, seeker, solo, shots, hits, cool, hint, reason } = s;
+  const { phase, time, solo, shots, hits, hint, reason } = s;
+  const mine = s.eyes.find((e) => e.id === id);
+  const lead = mine ?? s.eyes[0] ?? s.eye;
+  const seeker = mine ? id : s.seeker;
   const atGate = phase === "lobby" || phase === "portal";
   const preparing = phase === "hide" || atGate;
   const results = phase === "reveal" || phase === "end";
@@ -107,12 +121,17 @@ function view(s: State, id: string) {
     time,
     matchId: s.matchId,
     lobby: atGate ? s.lobby.map((p) => ({ ...p })) : [],
-    eye: { ...eye },
+    eye: { ...lead },
     seeker,
+    seekers: s.eyes.map((e) => e.id),
+    others: s.eyes
+      .filter((e) => e !== lead)
+      .map((e) => ({ id: e.id, eye: { ...e } })),
+    mode: s.config.mode ?? "standard",
     solo,
     shots,
     hits,
-    cool,
+    cool: lead.cool,
     hint,
     reason,
     ready: [...s.ready],
@@ -120,9 +139,10 @@ function view(s: State, id: string) {
     loungeRequested: s.loungeRequested,
     update: update && { id: update.id, seq: update.seq, skin: update.skin },
     dolls: s.dolls
-      .filter(() => !atGate && (!preparing || id !== seeker || solo))
+      .filter(() => !atGate && (!preparing || !mine || solo))
       .map((d) => ({
         id: d.id,
+        name: s.players.find((p) => p.id === d.id)?.name ?? d.id,
         x: d.x,
         z: d.z,
         y: d.y,
@@ -134,16 +154,44 @@ function view(s: State, id: string) {
         pose: d.pose,
         turn: d.turn,
         seq: d.seq,
+        skin: d.skin,
         caught: d.caught,
         mark: d.mark,
         running: d.running,
-        points: results || id === d.id ? Math.floor(d.points) : 0,
+        // Hiders share a live scoreboard; seekers only learn scores at the
+        // reveal, so a ticking score can't tell them someone is in view.
+        points:
+          results || !s.eyes.some((e) => e.id === id)
+            ? Math.floor(d.points)
+            : 0,
         closest: results && Number.isFinite(d.closest) ? d.closest : null,
         peek: results ? d.peek : null,
       })),
   };
 }
 export type View = ReturnType<typeof view>;
+// Increasing Oni: a caught hider continues as a seeker from where they fell.
+function recruit(s: State, caught: Doll, by: Hunter) {
+  const eye = hunterEye(s.eye.mapId, caught.id, caught.x, caught.z, by.yaw);
+  eye.y = caught.y;
+  eye.ground = false;
+  const spots = [[0, 0]];
+  for (const r of [0.3, 0.6, 0.9])
+    for (let i = 0; i < 8; i++)
+      spots.push([Math.cos((i * Math.PI) / 4) * r, Math.sin((i * Math.PI) / 4) * r]);
+  const free = spots.find(([dx, dz]) => {
+    eye.x = caught.x + dx;
+    eye.z = caught.z + dz;
+    return canStand(eye);
+  });
+  if (!free) {
+    eye.x = caught.x;
+    eye.z = caught.z;
+  }
+  eye.cool = 1;
+  s.motion.delete(caught.id);
+  s.eyes.push(eye);
+}
 function practice(s: State) {
   const candidates = practiceSpots(s.eye.mapId).map(([id, x, z, shade]) =>
     doll(s.eye.mapId, id, x, z, uniform(shade)),
@@ -162,10 +210,20 @@ function practice(s: State) {
 function advance(s: State) {
   switch (s.phase) {
     case "lobby":
-      s.seeker = chooseHunter(s.lobby, s.config.round, s.random);
+      const ids = s.solo
+        ? [s.lobby[0].id]
+        : chooseHunters(
+            s.lobby,
+            s.config.round,
+            s.random,
+            hunterCount(s.lobby.length, s.config.seekers ?? (s.config.mode === "double" ? 2 : 1)),
+          );
+      s.seeker = ids[0];
+      s.eye.id = ids[0];
+      s.eyes = ids.map((id, i) => (i ? hunterEye(s.eye.mapId, id) : s.eye));
       s.dolls = s.lobby
-        .filter((p) => s.solo || p.id !== s.seeker)
-        .map((p, i) => doll(s.eye.mapId, p.id, [-0.5, 1, 3, -3, -5][i], -4.21));
+        .filter((p) => s.solo || !ids.includes(p.id))
+        .map((p, i) => doll(s.eye.mapId, p.id, hiderSpawnX[i], hiderSpawnZ));
       change(s, "portal", portalSeconds);
       break;
     case "portal":
@@ -177,14 +235,17 @@ function advance(s: State) {
         if (!d.climbing && !d.ground) {
           d.vy = 0;
           for (let i = 0; i < 80 && !d.ground; i++)
-            movePlayer(d, undefined, s.dolls, s.eye, 1 / 60);
+            movePlayer(d, undefined, s.dolls, s.eyes, 1 / 60);
         }
       }
       if (s.solo) practice(s);
       change(s, "sync", 12);
       break;
     case "sync":
-      end(s, "Không đồng bộ được màu vẽ.");
+      // A missing ACK must not abort a round. The host state remains
+      // authoritative and the client can receive the pending skin update
+      // while the seeker phase is already running.
+      change(s, "seek", s.config.seek);
       break;
     case "seek":
       reveal(s);
@@ -203,7 +264,12 @@ export function reconcile(s: State, players: Player[]) {
     if (!s.solo && s.lobby.length < 2) return end(s, "Không đủ người chơi.");
     if (s.phase === "lobby") return;
   }
-  if (!ids.has(s.seeker)) return end(s, "Người tìm đã rời phòng.");
+  s.eyes = s.eyes.filter((e) => ids.has(e.id));
+  if (!s.eyes.length) return end(s, "Người tìm đã rời phòng.");
+  if (!ids.has(s.seeker)) {
+    s.eye = s.eyes[0];
+    s.seeker = s.eye.id;
+  }
   s.dolls = s.dolls.filter((d) => ids.has(d.id));
   s.players = s.players.filter((p) => ids.has(p.id));
   if (s.dolls.every((d) => d.caught)) end(s, "Người trốn cuối đã rời phòng.");
@@ -245,9 +311,11 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
       return true;
     }
     const hiding = s.phase === "hide" && p && !s.ready.has(id);
-    const seeking = s.phase === "seek" && s.seeker === id;
+    const movingHider = s.phase === "seek" && p && !p.caught;
+    const hunter = s.phase === "seek" ? s.eyes.find((e) => e.id === id) : undefined;
+    const seeking = !!hunter;
     const choosing = s.phase === "lobby" && s.lobby.some((p) => p.id === id);
-    if (a.type === "move" && (choosing || hiding || seeking)) {
+    if (a.type === "move" && (choosing || hiding || movingHider || seeking)) {
       s.motion.set(id, {
         dx: a.dx,
         dz: a.dz,
@@ -257,32 +325,43 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
         jump: !!a.jump,
         crouch: !!a.crouch,
       });
-      if (seeking) {
-        s.eye.third = !!a.third;
-        s.eye.yaw = a.yaw;
-        s.eye.pitch = a.pitch;
+      if (hunter) {
+        hunter.third = !!a.third;
+        hunter.yaw = a.yaw;
+        hunter.pitch = a.pitch;
       }
       return true;
     }
-    if (a.type === "fire" && seeking && s.cool <= 0 && s.time > 0) {
-      s.eye.third = !!a.third;
-      s.eye.yaw = a.yaw;
-      s.eye.pitch = a.pitch;
+    if (a.type === "fire" && hunter && hunter.cool <= 0 && s.time > 0) {
+      hunter.third = !!a.third;
+      hunter.yaw = a.yaw;
+      hunter.pitch = a.pitch;
       const hit = target(
-        s.eye,
+        hunter,
         s.dolls.filter((d) => !d.caught),
       );
       s.shots++;
-      s.cool = hit ? 0.6 : 2;
+      hunter.cool = hit ? 0.6 : 2;
       if (hit) {
         hit.caught = true;
-        hit.mark = { ...s.eye };
+        hit.mark = { ...hunter };
         s.hits++;
+        if (s.config.mode === "oni" && !s.solo) recruit(s, hit, hunter);
         if (s.dolls.every((d) => d.caught)) reveal(s);
       }
       return true;
     }
-    if (!hiding || !p) return false;
+    // Everyone may practise painting while waiting in the lobby.
+    const seat = s.phase === "lobby" && s.lobby.find((q) => q.id === id);
+    if (seat && a.type === "paint") {
+      if (a.seq <= seat.seq || now - (s.lastPaint.get(id) ?? -Infinity) < 80)
+        return false;
+      seat.skin = a.skin;
+      seat.seq = a.seq;
+      s.lastPaint.set(id, now);
+      return true;
+    }
+    if (!p || (!hiding && !(movingHider && a.type === "paint"))) return false;
     if (
       a.type === "paint" &&
       a.seq > p.seq &&
@@ -331,7 +410,7 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
     if (s.phase === "end") return;
     if (s.phase === "lobby")
       for (const p of s.lobby)
-        moveInLobby(p, s.motion.get(p.id), Math.min(s.time, dt));
+        moveInLobby(p, s.motion.get(p.id), Math.min(s.time, dt), s.lobby);
     s.time -= dt;
     if (s.phase === "sync" && s.players.every((p) => !waiting(s, p.id)))
       change(s, "seek", s.config.seek);
@@ -346,28 +425,44 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
     if (s.phase === "hide") {
       for (const d of s.dolls)
         if (!s.ready.has(d.id))
-          movePlayer(d, s.motion.get(d.id), s.dolls, s.eye, dt);
-    } else if (s.phase === "seek")
-      movePlayer(s.eye, s.motion.get(s.seeker), s.dolls, s.eye, dt);
+          movePlayer(d, s.motion.get(d.id), s.dolls, s.eyes, dt);
+    } else if (s.phase === "seek") {
+      for (const e of s.eyes) {
+        movePlayer(e, s.motion.get(e.id), s.dolls, s.eyes, dt);
+        e.cool = Math.max(0, e.cool - dt);
+      }
+      for (const d of s.dolls)
+        if (!d.caught)
+          movePlayer(d, s.motion.get(d.id), s.dolls, s.eyes, dt);
+    }
     if (s.phase !== "seek") return;
-    s.cool = Math.max(0, s.cool - dt);
     s.tick += dt;
     if (s.tick < 0.2) return;
     s.tick = 0;
     const alive = s.dolls.filter((d) => !d.caught);
-    if (s.time <= 30 && !s.hint && alive.length) {
+    // The whistle hint comes in the final third (at most the last 30 s).
+    if (s.time <= Math.min(30, s.config.seek / 3) && !s.hint && alive.length) {
       const d = alive[0];
       s.hint = areaHint(s.eye.mapId, d.x, d.z);
     }
-    for (const d of alive)
-      if (visible(s.eye, d, alive)) {
-        const distance = Math.hypot(d.x - s.eye.x, d.z - s.eye.z);
-        d.points += distance < 4 ? 0.4 : 0.2;
+    // A seeker who looks past an uncaught hider pays them in "nerve" points:
+    // faster the more squarely and closely they were looked at.
+    for (const d of alive) {
+      let gain = 0;
+      for (const e of s.eyes) {
+        const distance = Math.hypot(d.x - e.x, d.z - e.z);
+        if (distance > 14) continue;
+        const centred = exposure(e, d, alive);
+        if (!centred) continue;
+        const near = distance < 2.5 ? 1.6 : distance < 5 ? 1 : 0.55;
+        gain = Math.max(gain, (0.08 + 0.52 * centred * centred) * near);
         if (distance < d.closest) {
           d.closest = distance;
-          d.peek = { ...s.eye };
+          d.peek = { ...e };
         }
       }
+      d.points += gain;
+    }
   },
   getResult(s) {
     if (s.phase !== "end") return null;
@@ -379,7 +474,11 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
       standings: s.players.map((p) => ({
         playerId: p.id,
         status: "finished",
-        rank: s.reason ? null : (p.id === s.seeker) === found ? 1 : 2,
+        rank: s.reason
+          ? null
+          : s.eyes.some((e) => e.id === p.id) === found
+            ? 1
+            : 2,
       })),
     };
   },

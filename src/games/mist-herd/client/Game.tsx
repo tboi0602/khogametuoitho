@@ -69,9 +69,9 @@ export default function Game(props: GameViewProps<unknown>) {
       input = controls(
         el,
         keys,
-        (value, show) => {
+        (value) => {
           setFree(value);
-          if (!value || show) setMenu(!!show);
+          if (!value) setMenu(false);
         },
         setZoom,
       ),
@@ -287,7 +287,7 @@ export default function Game(props: GameViewProps<unknown>) {
       )}
       {view && free && !menu && (
         <div className={styles.unlock}>
-          Nhấp vào cảnh chơi hoặc nhấn Ctrl để khóa chuột
+          Nhấp vào cảnh chơi hoặc nhấn Ctrl để hiện chuột
         </div>
       )}
       <GameMenu

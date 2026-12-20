@@ -68,6 +68,9 @@ export default function Game(props: GameViewProps<unknown>) {
         v = next;
         control.update(next);
         if (next.update) skins.set(next.update.id, next.update.skin);
+        // Every snapshot carries the authoritative palette so a late joiner or
+        // a peer that missed an ACK still renders identical colours.
+        for (const doll of next.dolls) skins.set(doll.id, doll.skin);
       },
     });
     const endSession = createEndSession({
@@ -114,7 +117,8 @@ export default function Game(props: GameViewProps<unknown>) {
         if (mode === "host" && v) endSession.update(v);
       }
       if (v) {
-        if (v.phase === "hide") skins.set(id, control.ink.skin);
+        if (v.phase === "hide" || (v.phase === "lobby" && control.ink.seq))
+          skins.set(id, control.ink.skin);
         if (now >= hud) {
           setFrame({ v, ui: control.status() });
           hud = now + (control.look.painting ? 32 : 85);
@@ -183,6 +187,10 @@ export default function Game(props: GameViewProps<unknown>) {
           players={props.players}
           exit={props.onExit}
           openLounge={openLounge}
+          host={mode === "host"}
+          canConfigure={false}
+          rulesConfig={props.rulesConfig}
+          onRulesChange={props.onRulesChange}
           command={(k, n) => {
             if (k === "again" && mode === "local") {
               setFrame(null);

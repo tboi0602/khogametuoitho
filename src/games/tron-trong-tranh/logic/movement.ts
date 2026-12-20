@@ -12,7 +12,7 @@ export type Motion = {
   run: boolean;
   prone?: boolean;
 };
-export function spawnMotion(mapId: MapId = "school") {
+export function spawnMotion(mapId: MapId = "mansion") {
   return {
     mapId,
     steps: 0,
@@ -54,6 +54,9 @@ function hull(p: Actor): Box[] {
     },
   ];
 }
+export function canStand(p: Actor) {
+  return !obstructed(p);
+}
 function obstructed(p: Actor) {
   const blocks = world(p.mapId).nearby(p.x, p.z);
   return hull(p).some((b) => blocks.some((w) => w.y > 0 && overlap(b, w)));
@@ -90,10 +93,13 @@ export function movePlayer(
   p: Actor,
   input: Motion | undefined,
   others: (Body & { caught: boolean })[],
-  eye: Mobile,
+  eye: Mobile | readonly Mobile[],
   dt: number,
 ) {
-  const m = input && (input.ttl -= dt) > 0 ? input : idle;
+  const hunters = Array.isArray(eye) ? (eye as Mobile[]) : [eye as Mobile];
+  // A stale input stops movement but keeps the stance: a late packet must not
+  // stand a prone seeker back up or uncrouch a hider.
+  const m = !input ? idle : (input.ttl -= dt) > 0 ? input : { ...idle, prone: input.prone, crouch: input.crouch };
   const hider = "pose" in p;
   p.running = !!(m.run && (m.dx || m.dz) && !m.crouch && !p.prone);
   if (
@@ -115,7 +121,7 @@ export function movePlayer(
   const bad = () =>
     obstructed(p) ||
     hull(p).some((b) => colliders.some((c) => overlap(b, c))) ||
-    (hider && Math.hypot(p.x - eye.x, p.z - eye.z) < 0.76);
+    (hider && hunters.some((h) => Math.hypot(p.x - h.x, p.z - h.z) < 0.76));
   if (!hider && !p.climbing && !!m.prone !== p.prone) {
     p.prone = !!m.prone;
     if (bad()) p.prone = !p.prone;
