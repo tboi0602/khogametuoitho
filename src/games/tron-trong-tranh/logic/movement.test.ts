@@ -1,6 +1,7 @@
 import { parts, fits } from "./doll";
 import { it, expect } from "vitest";
-import { movePlayer, spawnMotion } from "./movement";
+import { movePlayer, spawnMotion, canStand } from "./movement";
+import { maps } from "./maps/catalog";
 import { origin, target } from "./sight";
 
 const idle = { dx: 0, dz: 0, run: false, jump: false, crouch: false, ttl: 1 };
@@ -57,21 +58,22 @@ it("lets a seeker grip and descend from a wall", () => {
   movePlayer(p, { ...idle, run: true }, [], p, 1 / 60);
   expect(p.climbing).toBe(false);
 });
-it("allows crawling under a reading table but blocks standing until clear", () => {
-  const p = { ...spawnMotion(), x: 10, z: 0.78, yaw: 0, pitch: 0 };
+it("allows crawling under the dining table but blocks standing until clear", () => {
+  // Mansion dining table: top at 0.72-0.78 m, spanning z -12..-7 at x 11.5.
+  const p = { ...spawnMotion(), x: 11.5, z: -6.2, yaw: 0, pitch: 0 };
   for (let i = 0; i < 75; i++)
-    movePlayer(p, { ...idle, prone: true, dz: 1 }, [], p, 1 / 60);
-  expect(p.z).toBeGreaterThan(1.85);
+    movePlayer(p, { ...idle, prone: true, dz: -1 }, [], p, 1 / 60);
+  expect(p.z).toBeLessThan(-7.3);
   movePlayer(p, idle, [], p, 1 / 60);
   expect(p.prone).toBe(true);
   expect(origin(p).y).toBeCloseTo(0.18);
-  for (let i = 0; i < 80; i++) movePlayer(p, { ...idle, dz: 1 }, [], p, 1 / 60);
+  for (let i = 0; i < 120; i++) movePlayer(p, { ...idle, dz: 1 }, [], p, 1 / 60);
   expect(p.prone).toBe(false);
 });
-it.each([-3, 3])("connects both passages to the reading room at z=%i", (z) => {
-  const p = { ...spawnMotion(), x: 6, z, yaw: 0 };
-  for (let i = 0; i < 45; i++) movePlayer(p, { ...idle, dx: 1 }, [], p, 1 / 60);
-  expect(p.x).toBeGreaterThan(8);
+it.each([-1, 1])("walks from the mansion foyer into the wing on side %i", (side) => {
+  const p = { ...spawnMotion(), x: side * 6, z: -2.5, yaw: 0 };
+  for (let i = 0; i < 45; i++) movePlayer(p, { ...idle, dx: side }, [], p, 1 / 60);
+  expect(p.x * side).toBeGreaterThan(8);
 });
 
 it.each([false, true])(
@@ -104,3 +106,26 @@ it("takes up slack after a change of grip and releases when backing away", () =>
   expect(p.climbing).toBe(false);
   expect(p.z).toBeGreaterThan(-4.9);
 });
+it("random walks never end inside solids", () => {
+  const bad: string[] = [];
+  let seed = 7;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const { value } of maps) {
+    for (let k = 0; k < 2; k++) {
+      const doll = { ...spawnMotion(value), x: -0.5, z: -4.21, pose: 0, turn: 0, caught: false } as never as ReturnType<typeof spawnMotion> & { x: number; z: number; pose: number; turn: number; caught: boolean };
+      const eye = { ...spawnMotion(value), x: 0, z: -1.48, yaw: 0, pitch: 0 };
+      let input = { dx: 0, dz: 0, jump: false, crouch: false, run: false, ttl: 1 };
+      for (let i = 0; i < 3000; i++) {
+        if (i % 40 === 0) {
+          const a = r() * Math.PI * 2;
+          input = { dx: Math.cos(a), dz: Math.sin(a), jump: r() < 0.3, crouch: r() < 0.1, run: r() < 0.5, ttl: 1 };
+        }
+        movePlayer(doll as never, { ...input }, [], [], 1 / 60);
+        movePlayer(eye as never, { ...input, dx: -input.dz, dz: input.dx }, [doll as never], [], 1 / 60);
+        if (!fits(doll as never, [])) { bad.push(`${value} doll ${doll.x.toFixed(2)},${doll.y.toFixed(2)},${doll.z.toFixed(2)} pose ${doll.turn}`); break; }
+        if (!canStand(eye as never)) { bad.push(`${value} eye ${eye.x.toFixed(2)},${eye.y.toFixed(2)},${eye.z.toFixed(2)}`); break; }
+      }
+    }
+  }
+  expect(bad).toEqual([]);
+}, 30000);

@@ -21,6 +21,13 @@ it("waits for both votes and starts only once even with repeated result snapshot
   expect(options.nextRound).toHaveBeenCalledOnce();
   expect(options.openLounge).not.toHaveBeenCalled();
 });
+it("allows another unanimous rematch after the server replaces match state",()=>{
+  const {state,options,session,view}=setup();
+  state.again=new Set(["p0","p1"]);session.update(view());
+  state.matchId="next";state.phase="lobby";state.again.clear();session.update(view());
+  state.phase="end";state.again=new Set(["p0","p1"]);session.update(view());
+  expect(options.nextRound).toHaveBeenCalledTimes(2);
+});
 
 it("returns the shared room to the lounge on a guest request instead of starting another match", () => {
   const { state, options, session, view } = setup();

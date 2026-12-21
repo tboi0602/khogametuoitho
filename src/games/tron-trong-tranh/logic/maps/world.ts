@@ -1,14 +1,14 @@
-import { blocks } from "../school";
 import type { Box, Point, Solid } from "./geometry";
 import type { MapId } from "./catalog";
-import { voxel } from "./voxel";
-import { harbor } from "./harbor";
-import { village } from "./village";
-import { gallery } from "./gallery";
+import { mansion } from "./mansion";
+import { farm } from "./farm";
+import { backrooms } from "./backrooms";
+import { sewer } from "./sewer";
+import { hotel } from "./hotel";
 export type { Box, Point } from "./geometry";
-const layouts = { school: () => blocks, voxel, harbor, village, gallery };
+const layouts: Record<MapId, () => Solid[]> = { mansion, farm, backrooms, sewer, hotel };
 const cache = new Map<MapId, ReturnType<typeof index>>();
-export function world(id: MapId = "school") {
+export function world(id: MapId = "mansion") {
   let w = cache.get(id);
   if (!w) {
     w = index(layouts[id]());

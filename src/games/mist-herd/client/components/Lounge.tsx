@@ -150,7 +150,6 @@ export default function Lounge(props: LoungeProps) {
           }}
         >
           {menu ? <X size={20} /> : <List size={20} />}
-          <kbd>Ctrl</kbd>
         </button>
       </div>
 
@@ -163,7 +162,7 @@ export default function Lounge(props: LoungeProps) {
           )}
           {role === "hunter" ? "THỢ SĂN" : "HƯƠU"}
         </span>
-        <small>Nhấn Ctrl để đổi vai &amp; xem phím</small>
+        <small>Nhấn Ctrl để hiện chuột và tiếp tục điều khiển</small>
       </div>
 
       {role === "hunter" && !aiming && !menu && !panel && (
@@ -172,7 +171,7 @@ export default function Lounge(props: LoungeProps) {
 
       {!menu && !panel && free && (
         <button className={styles.resume} onClick={resume}>
-          Nhấp để điều khiển · Ctrl để mở menu
+          Nhấp để điều khiển · Ctrl để hiện chuột
         </button>
       )}
 
@@ -190,7 +189,7 @@ export default function Lounge(props: LoungeProps) {
       {view.panel && !props.host && !menu && (
         <aside className={styles.preview}>
           <small>CHỦ PHÒNG ĐANG CÀI ĐẶT</small>
-          <strong>{map.label}</strong>
+            <strong>{map.label} · {config.mapSize}×{config.mapSize}</strong>
           <span>
             {config.timers.hide}s đi trốn · {config.timers.day}s đi săn ·{" "}
             {config.timers.night}s săn ngược

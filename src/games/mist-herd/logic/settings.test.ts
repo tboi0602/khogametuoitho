@@ -3,7 +3,8 @@ import { expect, it } from "vitest";
 import { settings, sizes } from "./settings";
 import { rules } from "./rules";
 import { herdCodec } from "./herd-codec";
-import { fruit, obstacles, free, limit } from "./forest";
+import { fruit, obstacles, free, limit, inBounds } from "./forest";
+import { moveCharacter } from "./character";
 import { wading, stream } from "./water";
 import { forage } from "./forest";
 import { maps } from "./maps";
@@ -95,7 +96,32 @@ it("allows river crossings, food and the outer forest on all maps", () => {
     expect(obstacles[value].some((p) => Math.abs(p.x) > 30)).toBe(true);
   }
 });
+it.each([48, 64, 80])("shares a %i-wide play area on every map", (mapSize) => {
+  for (const { value: map } of maps) {
+    const s = start(3, { mapSize, map });
+    const edge = mapSize / 2;
+    expect(s.actors.every((a) => inBounds(a, edge - 3))).toBe(true);
+    rules.step(s, 1 / 60, 0);
+    for (const id of ["0", "1"]) {
+      const v = rules.getPlayerView(s, id);
+      expect(herdCodec.decode(herdCodec.encode(v))?.edge).toBe(edge);
+      expect(v.berries).toEqual(forage[map].map((p) => inBounds(p, edge)));
+      expect(v.berries.some(Boolean)).toBe(true);
+    }
+  }
+});
+it("blocks both sprinting and dashing at the small map edge", () => {
+  const s = start(2, { mapSize: 48 });
+  for (const a of s.actors) {
+    Object.assign(a, { x: 23.9, z: 0 });
+    Object.assign(a.input, { yaw: Math.PI / 2, forward: 1, run: true, dash: a.target });
+    moveCharacter(s, a, 0.2, false);
+    expect(a.x).toBeLessThanOrEqual(24);
+  }
+});
 it("bounds roster, duration and simulated group size", () => {
+  expect(settings(null).mapSize).toBe(80);
+  expect(settings({ mapSize: -1 }).mapSize).toBe(80);
   const c = settings({
     capacity: 50,
     practice: 0,

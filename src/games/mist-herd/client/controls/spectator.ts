@@ -9,6 +9,7 @@ export function spectatorCamera() {
     yaw: number,
     pitch: number,
     dt: number,
+    edge = limit,
   ) => {
     if (actor.alive) {
       position = undefined;
@@ -23,7 +24,7 @@ export function spectatorCamera() {
     const step =
       (dt * (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 13 : 6)) /
       Math.max(1, Math.hypot(forward, side, rise));
-    const bound = (n: number) => Math.max(-limit, Math.min(limit, n));
+    const bound = (n: number) => Math.max(-edge, Math.min(edge, n));
     position.x = bound(
       position.x +
         step *

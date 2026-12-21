@@ -34,7 +34,7 @@ export const games: readonly GameCatalogItem[] = [
   {
     id: "tron-trong-tranh", name: "Trốn tìm", shortName: "Tô màu để trốn",
     description: "Leo tường, tô màu ngụy trang trên 5 bản đồ và tìm bạn bằng súng sơn.",
-    players: "2–6 người · Solo", minPlayers: 2, maxPlayers: 6, localPlayers: [1], online: true,
+    players: "2–10 người · Solo", minPlayers: 2, maxPlayers: 10, localPlayers: [1], online: true,
     genre: "Trốn tìm 3D", status: "available", accent: "#ffdf96",
   },
   {

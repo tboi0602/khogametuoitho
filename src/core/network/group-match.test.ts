@@ -87,7 +87,10 @@ it("runs mist-herd, ve-doan-tu and tron-trong-tranh on GroupMatch server-side", 
   expect(parseRoster(tenPlayers, 10)).toHaveLength(10);
   const mist10 = new GroupMatch("mist-herd", tenPlayers, "mh10", {});
   mist10.step(50);
-  expect((mist10.view(9) as { actors: unknown[] }).actors.length).toBeGreaterThan(10);
+  const deer10 = tenPlayers
+    .map((_, i) => mist10.view(i) as { actors: unknown[]; hunter: boolean })
+    .find((v) => !v.hunter)!;
+  expect(deer10.actors.length).toBeGreaterThan(10);
   const draw10 = new GroupMatch("ve-doan-tu", tenPlayers, "vd10", { rounds: 1, choices: "1" });
   expect((draw10.view(0) as { players?: unknown[] }).players).toHaveLength(10);
 });

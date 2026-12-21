@@ -2,11 +2,12 @@ import { stepProgress } from "../../../logic/stride";
 import * as T from "three";
 import { gateway } from "../effects/gateway";
 import { lobbyDeck } from "./lobby-deck";
-import { gatewayZ, portalSeconds, type Seat } from "../../../logic/lobby";
+import { gatewayZ, lobbyStation, maxLobbyPlayers, portalSeconds, type Seat } from "../../../logic/lobby";
 import type { View } from "../../../logic/rules";
 import type { makeDoll } from "../characters/paper-doll/body";
 import type { hunter } from "../characters/hunter/body";
-import { uniform } from "../../../logic/paint/skin";
+import { blank } from "../../../logic/paint/skin";
+import { nameplates } from "../nameplates";
 
 function nightSky(group: T.Group) {
   const sky = new T.Mesh(
@@ -91,15 +92,36 @@ export function lobby() {
   nightSky(group);
   const pulse = lobbyDeck(group),
     gate = gateway(group);
+  // A visible in-world station anchors the host configuration action.
+  const station = new T.Group();
+  station.position.set(lobbyStation.x, 0, lobbyStation.z);
+  const stationBody = new T.Mesh(
+    new T.BoxGeometry(0.9, 0.62, 0.62),
+    new T.MeshStandardMaterial({ color: 0x4b3140, roughness: 0.58 }),
+  );
+  stationBody.position.y = 0.34;
+  station.add(stationBody);
+  const stationTop = new T.Mesh(
+    new T.BoxGeometry(1.08, 0.08, 0.72),
+    new T.MeshStandardMaterial({ color: 0xc58a4e, roughness: 0.42 }),
+  );
+  stationTop.position.y = 0.7;
+  station.add(stationTop);
+  const stationScreen = new T.Mesh(
+    new T.BoxGeometry(0.62, 0.36, 0.045),
+    new T.MeshBasicMaterial({ color: 0x69f1d0 }),
+  );
+  stationScreen.position.set(0, 0.94, -0.13);
+  stationScreen.rotation.x = 0;
+  station.add(stationScreen);
+  const stationLight = new T.PointLight(0x5ff2d0, 1.8, 3.2);
+  stationLight.position.set(0, 1.1, -0.08);
+  station.add(stationLight);
+  group.add(station);
   const sun = new T.DirectionalLight(0xffdfa2, 2.1);
   sun.position.set(6, 8, 4);
   group.add(sun, new T.HemisphereLight(0xb6e5ff, 0xe1acff, 1.85));
-  const marker = new T.Mesh(
-    new T.ConeGeometry(0.077, 0.117, 4),
-    new T.MeshBasicMaterial({ color: 0xffd66a }),
-  );
-  marker.rotation.z = Math.PI;
-  group.add(marker);
+  const labels = nameplates(group);
   const shade = new T.CircleGeometry(0.19, 24),
     shadowInk = new T.MeshBasicMaterial({
       color: 0x050c21,
@@ -107,7 +129,7 @@ export function lobby() {
       opacity: 0.45,
       depthWrite: false,
     });
-  const shadows = Array.from({ length: 6 }, () => {
+  const shadows = Array.from({ length: maxLobbyPlayers }, () => {
     const mesh = new T.Mesh(shade, shadowInk);
     mesh.rotation.x = -Math.PI / 2;
     group.add(mesh);
@@ -123,6 +145,7 @@ export function lobby() {
     look: { yaw: number; pitch: number; zoom: number },
     figure: (id: string) => ReturnType<typeof makeDoll>,
     seeker: ReturnType<typeof hunter>,
+    skins: Map<string, string>,
   ) {
     const now = performance.now() / 1000;
     // Follow host time, filling in the gaps between network updates.
@@ -136,24 +159,31 @@ export function lobby() {
         ? 0
         : Math.min(portalSeconds, now - portalStart);
     gate(elapsed, now);
-    marker.visible = false;
     pulse.visible = v.phase === "lobby";
     pulse.material.opacity = 0.58 + 0.36 * Math.sin(now * 4);
     for (const shadow of shadows) shadow.visible = false;
     const local = v.lobby.find((p) => p.id === id);
+    if (!local || v.phase !== "lobby") labels.hideUnused(new Set());
     if (!local) return;
-    const watching = !v.solo && id === v.seeker;
+    const activeLabels = new Set<string>();
+    const watching = !v.solo && v.seekers.includes(id);
     const target = new T.Vector3();
     for (const [i, seat] of v.lobby.entries()) {
-      const hunting = v.phase === "portal" && !v.solo && v.seeker === seat.id;
+      const staying = v.phase === "portal" && !v.solo && v.seekers.includes(seat.id);
+      // Only the viewer's own hunter model is drawn; fellow hunters stay as plain figures.
+      const hunting = staying && seat.id === id;
       const p =
-        v.phase === "portal" && !hunting
+        v.phase === "portal" && !staying
           ? crossing(seat, elapsed, i)
           : { ...seat, progress: 0 };
       if (p.id === id) target.set(p.x, hunting ? 0.88 : 0.52, p.z);
       const shadow = shadows[i];
       shadow.visible = p.progress < 0.99;
       shadow.position.set(p.x, 0.018, p.z);
+      if (v.phase === "lobby") {
+        activeLabels.add(p.id);
+        labels.update(p.id, p.name, p.x, 0.97 + (i % 2) * 0.24, p.z, true);
+      }
       if (hunting) {
         shadow.visible = watching;
         seeker.group.visible = watching;
@@ -168,7 +198,7 @@ export function lobby() {
       const actor = figure(p.id);
       actor.update(
         { ...p, pose: 0 },
-        uniform(p.id === id ? 0 : [9, 11, 8, 12, 18, 2][i]),
+        skins.get(p.id) ?? p.skin ?? blank,
         false,
         true,
       );
@@ -176,11 +206,8 @@ export function lobby() {
       const scale = 1 - T.MathUtils.smoothstep(p.progress, 0.9, 1);
       actor.group.scale.multiplyScalar(scale);
       actor.group.position.y = (1 - scale) * 1.1;
-      if (p.id === id && v.phase === "lobby") {
-        marker.position.set(p.x, 0.94 + 0.035 * Math.sin(5 * now), p.z);
-        marker.visible = true;
-      }
     }
+    labels.hideUnused(activeLabels);
     const transiting = v.phase === "portal";
     if (!last || now - last > 0.3) camCenter.copy(target);
     else camCenter.lerp(target, 1 - Math.exp(-(now - last) * 22));
@@ -202,5 +229,5 @@ export function lobby() {
     );
     camera.lookAt(camCenter.x, camCenter.y + 0.6 * push, camCenter.z);
   }
-  return { group, update };
+  return { group, update, dispose: labels.dispose };
 }

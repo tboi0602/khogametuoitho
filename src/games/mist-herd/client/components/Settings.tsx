@@ -1,6 +1,6 @@
 import RoomRulesEditor from "@/components/RoomRulesEditor";
 import { schema } from "../../logic/maps";
-import { settings, sizes, timers, type Config } from "../../logic/settings";
+import { mapSizes, mapWidth, settings, sizes, timers, type Config } from "../../logic/settings";
 import styles from "./settings.module.css";
 
 export default function Settings({
@@ -70,10 +70,22 @@ export default function Settings({
         <summary>
           Cài đặt trận đấu{" "}
           <span>
-            {config.rows[active - 2].npc} NPC · {config.timers.day} giây săn
+            {config.mapSize}×{config.mapSize} · {config.rows[active - 2].npc} NPC · {config.timers.day} giây săn
           </span>
         </summary>
         <fieldset disabled={readOnly}>
+          <label>
+            Kích thước bản đồ
+            <select
+              value={config.mapSize}
+              onChange={(e) => update({ mapSize: mapWidth(Number(e.target.value)) })}
+            >
+              {mapSizes.map(({ width, label }) => (
+                <option key={width} value={width}>{label} · {width}×{width}</option>
+              ))}
+            </select>
+          </label>
+          <p>Thu hẹp vùng chơi để dễ tìm nhau khi phòng ít người.</p>
           <label>
             {online ? "Số người tối đa" : "Số người mô phỏng"}
             <select

@@ -70,6 +70,7 @@ export function forestAudio() {
     forest(ctx.currentTime, p, map, night, play);
   }
   function update(v: View) {
+    if(previous && previous.matchId!==v.matchId){previous=undefined;nextHeart=0;sound.clear();}
     const old = previous;
     previous = v;
     const me = v.actors[v.me];

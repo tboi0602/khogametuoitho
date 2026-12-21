@@ -1,21 +1,9 @@
 export const maps = [
-  { value: "school", label: "Trường học", caption: "Lớp học và phòng đọc" },
-  {
-    value: "voxel",
-    label: "Thung lũng khối",
-    caption: "Hang quặng và rừng vuông",
-  },
-  {
-    value: "harbor",
-    label: "Cảng hải tặc",
-    caption: "Thuyền buồm và chợ bến tàu",
-  },
-  { value: "village", label: "Làng ninja", caption: "Cổng đỏ và phố đèn lồng" },
-  {
-    value: "gallery",
-    label: "Phòng tranh",
-    caption: "Ẩn mình trong tranh khổ lớn",
-  },
+  { value: "mansion", label: "Dinh thự", caption: "Sảnh lớn, thư viện và phòng giặt" },
+  { value: "farm", label: "Nông trại", caption: "Chuồng bò, kho cỏ và đồng xanh" },
+  { value: "backrooms", label: "Backrooms", caption: "Mê cung văn phòng vàng vô tận" },
+  { value: "sewer", label: "Cống ngầm", caption: "Đường hầm, ống lớn và kênh nước" },
+  { value: "hotel", label: "Khách sạn cánh cụt", caption: "Sảnh băng, quán cà phê và phòng ngủ" },
 ] as const;
 export type MapId = (typeof maps)[number]["value"];
 export function mapInfo(value: unknown) {

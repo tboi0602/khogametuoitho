@@ -76,6 +76,26 @@ it.each([2, 4, 6])(
     }
   },
 );
+it("keeps hiders mobile after the hiding timer ends", () => {
+  const s = start(2);
+  ready(s);
+  sync(s);
+  const hider = s.dolls.find((d) => d.id !== s.seeker)!;
+  const before = { x: hider.x, z: hider.z };
+  expect(
+    rules.apply(
+      s,
+      hider.id,
+      { type: "move", dx: 1, dz: 0, yaw: 0, pitch: 0 },
+      0,
+    ),
+  ).toBe(true);
+  rules.step(s, 0.2, 0);
+  expect(Math.hypot(hider.x - before.x, hider.z - before.z)).toBeGreaterThan(0);
+  expect(
+    rules.apply(s, hider.id, { type: "paint", skin: uniform(7), seq: 1 }, 100),
+  ).toBe(true);
+});
 it("checks a miss, cooldown, line of sight, score and final hit", () => {
   const s = start(2);
   ready(s);
@@ -103,7 +123,7 @@ it("checks a miss, cooldown, line of sight, score and final hit", () => {
   });
   expect(s.shots).toBe(2);
 });
-it("cannot shoot or score through classroom partition", () => {
+it("cannot shoot or score through the mansion hall partition", () => {
   const s = start(2),
     e = { x: 0, z: 3, yaw: 0, pitch: 0 };
   expect(target(e, s.dolls)).toBeUndefined();
@@ -117,7 +137,7 @@ it("switches roles during practice and keeps the authored skin", () => {
   sync(s);
   expect(s.dolls[0].skin).toBe(uniform(7));
 });
-it("rejects invalid data and aborts on loss of seeker or missing sync", () => {
+it("rejects invalid data and continues when a sync acknowledgement is late", () => {
   expect(
     rules.parseAction({
       type: "paint",
@@ -134,7 +154,8 @@ it("rejects invalid data and aborts on loss of seeker or missing sync", () => {
   const slow = start(2);
   ready(slow);
   rules.step(slow, 13, 0);
-  expect(rules.getResult(slow)?.outcome).toBe("aborted");
+  expect(slow.phase).toBe("seek");
+  expect(rules.getResult(slow)).toBeNull();
 });
 
 it("accepts every wheel slot and keeps the same turn in the player view", () => {

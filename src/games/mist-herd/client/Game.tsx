@@ -38,7 +38,7 @@ export default function Game(props: GameViewProps<unknown>) {
     connectedPlayerIds,
   } = props;
   const vote = useRef<() => void>(() => { });
-  const next = useEffectEvent(async () => onNextRound?.() ?? false);
+  const next = useEffectEvent(async (restart?:()=>Promise<boolean>) => onNextRound?.(restart) ?? false);
   const [round, restart] = useState(0);
   const [view, setView] = useState<View>();
   const [error, setError] = useState("");
@@ -69,9 +69,9 @@ export default function Game(props: GameViewProps<unknown>) {
       input = controls(
         el,
         keys,
-        (value, show) => {
+        (value) => {
           setFree(value);
-          if (!value || show) setMenu(!!show);
+          if (!value) setMenu(false);
         },
         setZoom,
       ),
@@ -86,7 +86,7 @@ export default function Game(props: GameViewProps<unknown>) {
     window.addEventListener("keydown", toggle);
     let latest: View | undefined,
       launching = false;
-    const spectator = spectatorCamera(),
+    let spectator = spectatorCamera(),
       motion = motionBuffer();
     let hud: View | undefined;
     const isRemote = mode === "guest" || (mode !== "local" && usesPairServer("mist-herd", players.length));
@@ -113,6 +113,10 @@ export default function Game(props: GameViewProps<unknown>) {
       },
       random: Math.random,
       onView(v) {
+        if(latest && v.matchId!==latest.matchId){
+          motion=motionBuffer();spectator=spectatorCamera();hud=undefined;
+          input.reset();audio?.clear();launching=false;
+        }
         latest = v;
         audio?.update(v);
         if (isRemote) motion.receive(v);
@@ -205,6 +209,7 @@ export default function Game(props: GameViewProps<unknown>) {
             yaw,
             pitch,
             paintDt,
+            latest.edge,
           );
           const listener = scene.draw(
             motion.sample(latest, runtime.state, acc, paintDt),
@@ -218,7 +223,7 @@ export default function Game(props: GameViewProps<unknown>) {
         }
         if (mode === "host" && latest.rematch.unanimous && !launching && !checkingRound && now >= retryAt) {
           checkingRound = true;
-          void next().then(started => { launching = started; }).catch(() => {
+          void next(runtime.restart).then(started => { launching = started && !runtime.restart; }).catch(() => {
             // Keep drawing the results if the release policy cannot be refreshed.
           }).finally(() => {
             retryAt = performance.now() + 3000;
@@ -283,7 +288,7 @@ export default function Game(props: GameViewProps<unknown>) {
       )}
       {view && free && !menu && (
         <div className={styles.unlock}>
-          Nhấp vào cảnh chơi hoặc nhấn Ctrl để khóa chuột
+          Nhấp vào cảnh chơi hoặc nhấn Ctrl để hiện chuột
         </div>
       )}
       <GameMenu

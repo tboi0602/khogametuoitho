@@ -2,6 +2,17 @@ import type { ComponentType } from "react";
 import type { Transport } from "@/core/network/transport";
 import type { Player } from "./contracts";
 import type { RulesSchema } from "./rules-schema";
+import type { RoomState } from "../room/room";
+
+export type GameLoungeProps = {
+  room: RoomState;
+  playerId: string;
+  host: boolean;
+  transport: Transport | null;
+  onChange: (value: unknown) => void;
+  onStart: () => Promise<void>;
+  onExit: () => void;
+};
 
 export type PlayMode = "local" | "host" | "guest";
 
@@ -22,9 +33,11 @@ export type GameViewProps<O> = {
   getConnectedPlayers?: () => Player[];
   onMatchEnd?: () => void;
   /** Host only. Checks current release rules and connected seats before starting another match. */
-  onNextRound?: () => Promise<boolean>;
+  onNextRound?: (restart?: () => Promise<boolean>) => Promise<boolean>;
   /** Host only. Returns the room to the pre-match lounge / room setup screen. */
   onOpenLounge?: () => void;
+  /** Host only. Updates settings from an in-game configuration station. */
+  onRulesChange?: (value: unknown) => void;
   /** Online only. Live list of currently connected player IDs in the room. */
   connectedPlayerIds?: string[];
 };
@@ -50,6 +63,7 @@ export type GamePreMatchProps<O> = {
 
 // What every game folder default-exports from its index.ts for the /play lobby.
 export type GameClientModule<O = unknown> = {
+  Lounge?: ComponentType<GameLoungeProps>;
   supportsRoundQueue?: boolean;
   /** Reuse the current P2P room for a new match without another ready check. */
   supportsInPlaceRematch?: boolean;

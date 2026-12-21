@@ -45,7 +45,7 @@ export default function Game(props: GameViewProps<unknown>) {
     );
     input.current = control;
     const ring = brushRing.current!;
-    const guests = guestFrames();
+    let guests = guestFrames();
     let previous: View | undefined, current: View | undefined;
     const isRemote =
       mode === "guest" ||
@@ -63,10 +63,14 @@ export default function Game(props: GameViewProps<unknown>) {
       random: Math.random,
       replaceable: true,
       onView(next) {
+        if(v && next.matchId!==v.matchId){skins.clear();guests=guestFrames();previous=undefined;current=undefined;}
         if (isRemote) guests.push(next, performance.now());
         v = next;
         control.update(next);
         if (next.update) skins.set(next.update.id, next.update.skin);
+        // Every snapshot carries the authoritative palette so a late joiner or
+        // a peer that missed an ACK still renders identical colours.
+        for (const doll of next.dolls) skins.set(doll.id, doll.skin);
       },
     });
     const endSession = createEndSession({
@@ -74,7 +78,7 @@ export default function Game(props: GameViewProps<unknown>) {
       openLounge: () => latest.current.onOpenLounge?.(),
       nextRound: () => {
         rounds.set(initial.sessionId, (runtime.state?.config.round ?? 0) + 1);
-        return latest.current.onNextRound?.() ?? Promise.resolve(false);
+        return latest.current.onNextRound?.(runtime.restart) ?? Promise.resolve(false);
       },
       onError: setError,
     });
@@ -113,7 +117,8 @@ export default function Game(props: GameViewProps<unknown>) {
         if (mode === "host" && v) endSession.update(v);
       }
       if (v) {
-        if (v.phase === "hide") skins.set(id, control.ink.skin);
+        if (v.phase === "hide" || (v.phase === "lobby" && control.ink.seq))
+          skins.set(id, control.ink.skin);
         if (now >= hud) {
           setFrame({ v, ui: control.status() });
           hud = now + (control.look.painting ? 32 : 85);
@@ -182,6 +187,10 @@ export default function Game(props: GameViewProps<unknown>) {
           players={props.players}
           exit={props.onExit}
           openLounge={openLounge}
+          host={mode === "host"}
+          canConfigure={false}
+          rulesConfig={props.rulesConfig}
+          onRulesChange={props.onRulesChange}
           command={(k, n) => {
             if (k === "again" && mode === "local") {
               setFrame(null);

@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { rules, reconcile } from "./rules";
-import { inZone, portalSeconds } from "./lobby";
+import { inZone, maxLobbyPlayers, portalSeconds } from "./lobby";
 function create(n = 3, random = () => 0.55) {
   return rules.create({
     players: Array.from({ length: n }, (_, seat) => ({
@@ -49,7 +49,10 @@ it("locks roles at 10 seconds and waits for hiders, not the hunter", () => {
 it("draws one hunter exactly once when all players enter the pad", () => {
   const random = vi.fn(() => 0.96),
     s = create(6, random);
-  for (const p of s.lobby) p.z = 0;
+  for (const p of s.lobby) {
+    p.z = 0;
+    p.x *= 0.5;
+  }
   for (let i = 0; i < 600; i++) rules.step(s, 1 / 60, 0);
   expect(s.phase).toBe("portal");
   for (const p of s.players)
@@ -78,4 +81,40 @@ it("keeps the solo player as a painter after crossing", () => {
   rules.step(s, 10, 0);
   rules.step(s, portalSeconds, 0);
   expect(rules.getPlayerView(s, "0").dolls[0].id).toBe("0");
+});
+
+it("places every hider slot on open ground for each map", async () => {
+  const { maps } = await import("./maps/catalog");
+  const { fits } = await import("./doll");
+  for (const map of maps) {
+    const players = Array.from({ length: maxLobbyPlayers }, (_, i) => ({
+      id: "p" + i,
+      name: "P" + i,
+      seat: i,
+    }));
+    const state = rules.create({
+      players,
+      settings: { round: 0, hide: 90, seek: 120, map: map.value },
+      matchId: "spawn-" + map.value,
+      random: () => 0,
+    });
+    rules.step(state, 10, 0);
+    expect(state.dolls).toHaveLength(maxLobbyPlayers - 1);
+    for (const d of state.dolls)
+      expect(fits(d, state.dolls), map.value + " " + d.id + " x=" + d.x).toBe(true);
+  }
+});
+
+it("keeps players out of the station desk and out of each other on the deck", async () => {
+  const { lobbySeats, lobbyStation, moveInLobby } = await import("./lobby");
+  const [a, b] = lobbySeats([{ id: "a", name: "a" }, { id: "b", name: "b" }]);
+  Object.assign(a, { x: lobbyStation.x, z: lobbyStation.z + 1.2 });
+  for (let i = 0; i < 60; i++)
+    moveInLobby(a, { dx: 0, dz: -1, ttl: 1, jump: false, crouch: false, run: false }, 1 / 60, [a, b]);
+  expect(a.z - lobbyStation.z).toBeGreaterThan(lobbyStation.d / 2);
+  Object.assign(b, { x: 0, z: 2 });
+  Object.assign(a, { x: -1, z: 2 });
+  for (let i = 0; i < 60; i++)
+    moveInLobby(a, { dx: 1, dz: 0, ttl: 1, jump: false, crouch: false, run: false }, 1 / 60, [a, b]);
+  expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(0.47);
 });

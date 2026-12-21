@@ -1,4 +1,5 @@
 import { GroupBudget } from "./group-budget";
+import { hasPersistentMatches } from "../src/core/network/persistent-games";
 import { GroupMatch, groupSettings, type GroupGame } from "./group-match";
 import { pairCheck } from "../src/core/network/pair-check";
 import { DisconnectBudget, type Outcome } from "../src/core/network/reconnect";
@@ -43,6 +44,8 @@ export class PairRoom {
   private beat?:ReturnType<typeof setInterval>;
   private ended?:Outcome|"complete";
   private roster="";
+  private epoch=0;
+  private matchSettings:unknown;
 
   fetch(request:Request) {
     const url=new URL(request.url);
@@ -110,6 +113,7 @@ export class PairRoom {
         if(!this.beat) this.beat=setInterval(()=>this.heartbeat(),500);
         if(!this.match && this.seats.every(s=>s.socket)){
           this.match=grouped ? new GroupMatch(game as GroupGame,players,id,settings,this.previous) : new PairMatch(game as PairGame,players,id);
+          if(hasPersistentMatches(game)) this.matchSettings=settings;
           this.last=now;
           for(const s of this.budget.seats) s.last=now;
           if(game!=="caro") this.loop=setInterval(()=>this.step(),game==="tien-len" || game==="ve-doan-tu"?250:50);
@@ -125,6 +129,23 @@ export class PairRoom {
       if(socket!==seat.socket || this.ended!==undefined) return;
       this.check(now);
       if(socket!==seat.socket || this.ended!==undefined) return;
+      if(msg[0]==="restart" && hasPersistentMatches(game)){
+        if(side!==0 || !Number.isSafeInteger(msg[1]) || !(this.match instanceof GroupMatch)) return;
+        // A retry after a committed transition returns the current epoch only.
+        if(msg[1]<this.epoch){this.publish();return;}
+        if(msg[1]!==this.epoch || !this.match.canRestart || this.budget.paused ||
+          this.seats.some((s,i)=>!s.socket || this.budget.seats[i].missing) || this.expelled.size){
+          this.send(side,["restart-rejected"]);return;
+        }
+        const players=this.match.players;
+        this.match=this.match.next(id+":"+(++this.epoch),this.matchSettings);
+        this.budget=players.length>2?new GroupBudget(players.length):new DisconnectBudget();
+        for(const s of this.budget.seats)s.last=now;
+        this.last=now;
+        this.check(now,true);
+        this.publish();
+        return;
+      }
       if(msg[0]==="pong" && seat.ping && seat.ping===msg[1]){
         this.send(side,["rtt",now-seat.ping]);
         seat.ping=0;
@@ -136,6 +157,9 @@ export class PairRoom {
         return;
       }
       const [,seq,round,action]=msg;
+      // Old clients work in the initial match only. Every later match requires
+      // its epoch, even when its turn/round numbers happen to be identical.
+      if(hasPersistentMatches(game) && (msg[4] ?? 0)!==this.epoch) return;
       if(!this.match || this.budget.paused || msg[0]!=="action" ||
          !Number.isSafeInteger(seq) || seq<=seat.ack || !Number.isSafeInteger(round)) return;
       seat.ack=seq;
@@ -154,7 +178,7 @@ export class PairRoom {
       // an ACK/snapshot feedback loop between players.
       if(game==="caro" || game==="tien-len" || (game==="ve-doan-tu" && changed)) this.publish();
       // The realtime loop stops at the results screen, so send room votes here.
-      if(game==="tron-trong-tranh" && this.match.finished && changed) this.publish();
+      if((game==="tron-trong-tranh" || game==="mist-herd") && this.match.finished && changed) this.publish();
     });
     return new Response(null,{status:101,webSocket:client} as ResponseInit);
   }
@@ -226,7 +250,7 @@ export class PairRoom {
     this.revision++;
 
     const check=this.match instanceof PairMatch && this.seats.length===2 ? pairCheck(this.match.view(0)) : undefined;
-    for(const i of this.seats.keys()) if(this.seats[i].socket) this.send(i,["snapshot",{round:this.match.round,
+    for(const i of this.seats.keys()) if(this.seats[i].socket) this.send(i,["snapshot",{epoch:this.epoch,round:this.match.round,
       revision:this.revision,ack:this.seats[i].ack,check,view:this.match.view(i)
     }]);
   }
