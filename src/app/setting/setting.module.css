@@ -99,24 +99,62 @@
 .item[data-open="true"] {
   border-color: var(--green);
 }
+.lead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.avatar {
+  width: 56px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 2px solid var(--line);
+  background: var(--surface);
+}
 .info {
   display: grid;
   gap: 2px;
+  min-width: 0;
 }
 .info small {
   font-size: 12px;
   color: var(--muted);
 }
-.toggle {
-  min-width: 104px;
-  background: color-mix(in srgb, var(--red) 16%, var(--surface));
-  color: var(--red);
-  border-color: var(--red);
+.switch {
+  position: relative;
+  width: 54px;
+  height: 30px;
+  flex-shrink: 0;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: color-mix(in srgb, var(--muted) 30%, var(--surface));
+  cursor: pointer;
+  transition: background 0.18s ease, opacity 0.18s ease;
 }
-.item[data-open="true"] .toggle {
-  background: color-mix(in srgb, var(--green) 18%, var(--surface));
-  color: var(--green);
-  border-color: var(--green);
+.switch:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  transition: transform 0.18s var(--ease-pop);
+}
+.item[data-open="true"] .switch {
+  background: var(--green);
+}
+.item[data-open="true"] .thumb {
+  transform: translateX(24px);
 }
 .error {
   margin: 0;

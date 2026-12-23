@@ -157,21 +157,32 @@ export default function SettingClient() {
               const loading = busyGame === g.id;
               return (
                 <li key={g.id} className={styles.item} data-open={isOpen}>
-                  <div className={styles.info}>
-                    <strong>{g.name}</strong>
-                    <small>
-                      {g.genre} · {g.players}
-                    </small>
+                  <div className={styles.lead}>
+                    <img
+                      className={styles.avatar}
+                      src={`/games/${g.id}/cover-640.webp`}
+                      alt=""
+                      width={56}
+                      height={42}
+                      loading="lazy"
+                    />
+                    <div className={styles.info}>
+                      <strong>{g.name}</strong>
+                      <small>
+                        {g.genre} · {g.players}
+                      </small>
+                    </div>
                   </div>
                   <button
                     type="button"
                     role="switch"
                     aria-checked={isOpen}
-                    className={styles.toggle}
+                    aria-label={`${isOpen ? "Tắt" : "Bật"} ${g.name}`}
+                    className={styles.switch}
                     disabled={loading}
                     onClick={() => toggleGame(g.id, !isOpen)}
                   >
-                    {loading ? "Đang lưu…" : isOpen ? "Đang bật" : "Đang tắt"}
+                    <span className={styles.thumb} />
                   </button>
                 </li>
               );
