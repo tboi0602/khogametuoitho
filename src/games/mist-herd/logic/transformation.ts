@@ -28,6 +28,7 @@ export function beginChange(s: State): ChangeEvent {
   });
   for (const a of s.actors) {
     a.flight = null;
+    if (!a.hunter && a.target && a.alive) a.stats.reachedNight = true;
     if (a.hunter || a.target) {
       a.moving = a.eating = false;
       a.think = a.prepared = a.cool = a.gas = a.call = 0;

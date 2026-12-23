@@ -7,6 +7,9 @@ import { Rematch } from "./Rematch";
 vi.mock("@phosphor-icons/react", () => ({
   Trophy: () => null,
   ShieldSlash: () => null,
+  Crown: () => null,
+  CaretDown: () => null,
+  CaretUp: () => null,
 }));
 
 it("reports the team result even from free camera and explains all endings", () => {
@@ -43,4 +46,6 @@ it("reports the team result even from free camera and explains all endings", () 
   expect(render("0")).toContain("tìm ra hết hươu giả");
   s.actors[2].food = 0;
   expect(render("0")).toContain("Hươu giả đã bị đói chết");
+  expect(render("0")).toContain("Bảng điểm phòng · Ván 1");
+  expect(render("0")).toContain("MVP");
 });

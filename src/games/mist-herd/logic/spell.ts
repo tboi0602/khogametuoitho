@@ -15,6 +15,7 @@ export function advanceSpell(s: State, dt: number, h: State["actors"][number]) {
   if (h.input.use && !h.cool && !h.flight) {
     h.cool = 1.15;
     s.shot++;
+    h.stats.shots++;
     h.casting = 0.35;
     h.flight = {
       x: h.x,
@@ -53,11 +54,14 @@ export function advanceSpell(s: State, dt: number, h: State["actors"][number]) {
   }
   s.hit++;
   seen.alive = false;
+  seen.stats.cause = "shot";
   if (seen.target) {
+    h.stats.catches++;
     const gained = s.sanity < 3;
     s.sanity = Math.min(3, s.sanity + 1);
     s.feedback = gained ? "Đã bắt hươu giả! +1 tỉnh táo" : "Đã bắt hươu giả!";
   } else {
+    h.stats.wrongShots++;
     s.sanity = Math.max(0, s.sanity - 1);
     s.feedback = "Hươu rừng! −1 tỉnh táo";
   }

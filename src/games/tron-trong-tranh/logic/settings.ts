@@ -2,17 +2,20 @@ import { maps, mapInfo } from "./maps/catalog";
 import type { RulesSchema } from "@/core/game/rules-schema";
 const modes = ["standard", "oni", "double"] as const;
 type Mode = (typeof modes)[number];
+const sizes = ["normal", "petit"] as const;
+type Size = (typeof sizes)[number];
 export function settings(raw: unknown) {
   const v = raw as Record<string, unknown> | null;
   function seconds(key: string, defaultValue: number) {
     const n = v?.[key];
     return typeof n === "number" && Number.isFinite(n)
-      ? Math.max(30, Math.min(240, Math.round(n)))
+      ? Math.max(30, Math.min(Number.MAX_SAFE_INTEGER, Math.round(n)))
       : defaultValue;
   }
   return {
     map: mapInfo(v?.map).value,
     mode: modes.includes(v?.mode as Mode) ? (v?.mode as Mode) : "standard",
+    size: sizes.includes(v?.size as Size) ? (v?.size as Size) : "normal",
     // As in the original: one seeker, except Double which starts with two.
     seekers: v?.mode === "double" ? 2 : 1,
     hide: seconds("hide", 90),
@@ -46,12 +49,20 @@ export const schema: RulesSchema = {
       ],
     },
     {
+      key: "size",
+      label: "Cỡ người trốn",
+      type: "choice",
+      choices: [
+        { value: "normal", label: "Chuẩn 1:1", caption: "Cùng tầm vóc với người tìm (1,48 m)" },
+        { value: "petit", label: "Nhỏ 0,5× (Petit)", caption: "Thu nhỏ một nửa để chui khe hẹp" },
+      ],
+    },
+    {
       key: "hide",
       label: "Thời gian tô màu",
       type: "number",
       min: 30,
-      max: 240,
-      step: 15,
+      step: 1,
       unit: "giây",
     },
     {
@@ -59,8 +70,7 @@ export const schema: RulesSchema = {
       label: "Thời gian tìm",
       type: "number",
       min: 30,
-      max: 240,
-      step: 15,
+      step: 1,
       unit: "giây",
     },
   ],

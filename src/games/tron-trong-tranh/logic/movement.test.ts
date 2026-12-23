@@ -23,7 +23,14 @@ it("clings to a wall, holds height, descends and detaches", () => {
   expect(p.y).toBe(height);
   frames(12, { crouch: true });
   expect(p.y).toBeLessThan(height);
-  frames(75, { run: true });
+  // Holding Shift (run) while climbing descends slowly instead of auto-dropping!
+  const beforeShift = p.y;
+  frames(12, { run: true });
+  expect(p.climbing).toBe(true);
+  expect(p.y).toBeLessThan(beforeShift);
+  expect(p.y).toBeGreaterThan(0);
+  // Continuing to hold Shift reaches the floor and lands cleanly
+  frames(80, { run: true });
   expect(p.climbing).toBe(false);
   expect(p.y).toBe(0);
 });
@@ -33,17 +40,18 @@ it("allows a seeker to jump, crouch and sprint in free space", () => {
   expect(p.y).toBeGreaterThan(0);
   for (let i = 0; i < 70; i++) movePlayer(p, undefined, [], p, 1 / 60);
   movePlayer(p, { ...idle, crouch: true }, [], p, 1 / 60);
-  expect(origin(p).y).toBeCloseTo(0.65);
+  expect(origin(p).y).toBeCloseTo(0.8);
   movePlayer(p, { ...idle, run: true, dz: -1 }, [], p, 1 / 60);
   expect(p.z).toBeLessThan(-0.07);
   expect(p.climbing).toBe(false);
 });
 it("checks hits at the over-shoulder crosshair and through gaps between limbs", () => {
   const eye = { x: 0, z: 0, yaw: 0, pitch: 0, third: true };
-  const p = { ...spawn(), x: origin(eye).x, y: origin(eye).y - 0.648, z: -2 };
+  const p = { ...spawn(), x: origin(eye).x, y: origin(eye).y - 0.8, z: -2 };
   expect(target(eye, [p])).toBe(p);
-  p.y = origin(eye).y - 0.288;
-  p.x += 0.0936;
+  // Shift beside the head (above shoulder, inside overall body width) to verify capsule precision
+  p.y = origin(eye).y - 1.3;
+  p.x += 0.24;
   expect(target(eye, [p])).toBeUndefined();
 });
 
@@ -55,18 +63,23 @@ it("lets a seeker grip and descend from a wall", () => {
   const y = p.y;
   movePlayer(p, { ...idle, crouch: true }, [], p, 1 / 60);
   expect(p.y).toBeLessThan(y);
+  const afterCrouch = p.y;
+  // Holding Shift while climbing descends slowly; backing away (dz = 1) detaches immediately.
   movePlayer(p, { ...idle, run: true }, [], p, 1 / 60);
+  expect(p.climbing).toBe(true);
+  expect(p.y).toBeLessThan(afterCrouch);
+  movePlayer(p, { ...idle, dz: 1 }, [], p, 1 / 60);
   expect(p.climbing).toBe(false);
 });
 it("allows crawling under the dining table but blocks standing until clear", () => {
-  // Mansion dining table: top at 0.72-0.78 m, spanning z -12..-7 at x 11.5.
-  const p = { ...spawnMotion(), x: 11.5, z: -6.2, yaw: 0, pitch: 0 };
-  for (let i = 0; i < 75; i++)
+  // Mansion Library reading table: top at 0.78-0.84 m, spanning z 7.1..10.5 at x -5.2.
+  const p = { ...spawnMotion(), x: -5.2, z: 11.3, yaw: 0, pitch: 0 };
+  for (let i = 0; i < 110; i++)
     movePlayer(p, { ...idle, prone: true, dz: -1 }, [], p, 1 / 60);
-  expect(p.z).toBeLessThan(-7.3);
+  expect(p.z).toBeLessThan(9.8);
   movePlayer(p, idle, [], p, 1 / 60);
   expect(p.prone).toBe(true);
-  expect(origin(p).y).toBeCloseTo(0.18);
+  expect(origin(p).y).toBeCloseTo(0.24);
   for (let i = 0; i < 120; i++) movePlayer(p, { ...idle, dz: 1 }, [], p, 1 / 60);
   expect(p.prone).toBe(false);
 });
@@ -92,7 +105,7 @@ it.each([false, true])(
 it("takes up slack after a change of grip and releases when backing away", () => {
   const p = {
     ...spawn(),
-    z: -4.87,
+    z: -4.78,
     y: 1,
     ground: false,
     climbing: true,
@@ -100,11 +113,11 @@ it("takes up slack after a change of grip and releases when backing away", () =>
   };
   const eye = { ...spawnMotion(), x: 0, z: 0 };
   movePlayer(p, { ...idle }, [p], eye, 1 / 60);
-  expect(p.z).toBeLessThan(-4.93);
+  expect(p.z).toBeLessThan(-4.82);
   expect(fits(p, [])).toBe(true);
   movePlayer(p, { ...idle, dz: 1 }, [p], eye, 1 / 60);
   expect(p.climbing).toBe(false);
-  expect(p.z).toBeGreaterThan(-4.9);
+  expect(p.z).toBeGreaterThan(-4.8);
 });
 it("random walks never end inside solids", () => {
   const bad: string[] = [];
@@ -129,3 +142,36 @@ it("random walks never end inside solids", () => {
   }
   expect(bad).toEqual([]);
 }, 30000);
+
+it("never phases forward through a thin wall when grazing or at large dt, and allows backing away", () => {
+  // Mansion lineup wall sits at z = -5.1 (front face z = -5.0, thickness 0.20 m).
+  const p = { ...spawn(), x: 0, z: -4.8816, scale: 0.5 };
+  // Nudge slightly into the wall face by -1e-5 (grazing drift) and sprint forward at dt = 0.05
+  p.z = -5.0 + 0.0592 - 1e-5;
+  for (let i = 0; i < 10; i++)
+    movePlayer(p, { ...idle, dz: -1, run: true }, [], [], 0.05);
+  expect(p.z).toBeGreaterThan(-5.1);
+  // Backing away from the wall must remain unrestricted
+  const before = p.z;
+  movePlayer(p, { ...idle, dz: 1, run: false }, [], [], 1 / 60);
+  expect(p.z).toBeGreaterThan(before);
+});
+
+it("lands a fast-falling 0.5x Petit lying hider flush on a 0.06 m tabletop without tunneling", () => {
+  // Mansion Library reading table at x = -5.2, z = 8.8, top at y = 0.84 (0.06 m thick slab).
+  const p = {
+    ...spawnMotion("mansion"),
+    x: -5.2,
+    z: 8.8,
+    y: 1.5,
+    vy: -8.5,
+    ground: false,
+    pose: 5,
+    turn: 0,
+    scale: 0.5,
+    caught: false,
+  };
+  for (let i = 0; i < 30; i++) movePlayer(p, undefined, [], [], 1 / 60);
+  expect(p.ground).toBe(true);
+  expect(p.y).toBeCloseTo(0.84, 2);
+});

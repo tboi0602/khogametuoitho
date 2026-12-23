@@ -1,3 +1,4 @@
+import { clock } from "./clock";
 import { PersonSimple } from "@phosphor-icons/react";
 import s from "./match-hud.module.css";
 
@@ -7,11 +8,6 @@ type Props = {
   seekers: string[];
   seconds: number | null;
 };
-
-function clock(seconds: number) {
-  const t = Math.max(0, Math.ceil(seconds));
-  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
-}
 
 /** Top bar: hider figures, the countdown, seeker figures. Nothing else. */
 export default function MatchBar({ hiders, seekers, seconds }: Props) {

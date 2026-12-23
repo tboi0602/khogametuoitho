@@ -54,6 +54,10 @@ export function interpolateView(
           y: mix(a.y, b.y),
           z: mix(a.z, b.z),
           yaw: angle(a.yaw, b.yaw, Math.PI * 2, t),
+          facing:
+            a.facing !== undefined && b.facing !== undefined
+              ? angle(a.facing, b.facing, Math.PI * 2, t)
+              : b.facing,
           pitch: mix(a.pitch, b.pitch),
         };
   return {

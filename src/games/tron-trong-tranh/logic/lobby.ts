@@ -5,14 +5,22 @@ import type { Motion } from "./movement";
 export const lobbySeconds = 10;
 export const portalSeconds = 3.4;
 export const zoneRadius = 1.55;
-export const gatewayZ = -4.25;
+export const deckRadius = 7.5;
+export const walkRadius = deckRadius - 0.65;
+export const gatewayZ = -7.45;
 // Hider start slots along the gateway, ordered from the centre outwards.
-export const hiderSpawnZ = -4.21;
-export const hiderSpawnX = [-0.5, 1, 3, -3, -5, 5, -1.5, 2, -6];
+export const hiderSpawnZ = -4.18;
+export const hiderSpawnX = [-0.5, 0.85, 2.2, -1.85, -3.2, 3.55, -4.55, 4.85, -5.85];
 export const maxLobbyPlayers = hiderSpawnX.length + 1;
 /** The host's settings station on the deck: a solid desk nobody walks through. */
-export const lobbyStation = { x: 3.1, z: 1.2, w: 1.08, d: 0.72 };
-const bodyRadius = 0.24;
+export const lobbyStation = { x: 4.35, z: -1.75, w: 2.28, d: 1.12 };
+export const paintStation = { ...lobbyStation, x: -lobbyStation.x };
+export const stations = [lobbyStation, paintStation];
+export function nearbyStation(p: Pick<Seat, "x" | "z">) {
+  const desk = stations.find((s) => Math.hypot(p.x - s.x, p.z - s.z) < 2);
+  return desk === paintStation ? "paint" : desk ? "settings" : null;
+}
+const bodyRadius = 0.36;
 
 export function lobbySeats(players: readonly { id: string; name: string }[]) {
   // Leave room for name tags while keeping ten players on the deck.
@@ -22,6 +30,7 @@ export function lobbySeats(players: readonly { id: string; name: string }[]) {
     name,
     x: (i - (players.length - 1) / 2) * gap,
     z: 2.65,
+    pose: 0,
     turn: 2,
     running: false,
     steps: 0,
@@ -56,11 +65,18 @@ export function chooseHunters(
 }
 
 // Solid things on the deck: the station desk and the other players.
-function blockedInLobby(p: Seat, x: number, z: number, others: readonly Seat[]) {
-  const s = lobbyStation;
+function blockedInLobby(
+  p: Seat,
+  x: number,
+  z: number,
+  others: readonly Seat[],
+) {
   if (
-    Math.abs(x - s.x) < s.w / 2 + bodyRadius &&
-    Math.abs(z - s.z) < s.d / 2 + bodyRadius
+    stations.some(
+      (s) =>
+        Math.abs(x - s.x) < s.w / 2 + bodyRadius &&
+        Math.abs(z - s.z) < s.d / 2 + bodyRadius,
+    )
   )
     return true;
   return others.some(
@@ -94,7 +110,7 @@ export function moveInLobby(
     [x, p.z],
     [p.x, z],
   ]) {
-    const scale = Math.max(1, Math.hypot(nx, nz) / 3.55);
+    const scale = Math.max(1, Math.hypot(nx, nz) / walkRadius);
     if (blockedInLobby(p, nx / scale, nz / scale, others)) continue;
     p.x = nx / scale;
     p.z = nz / scale;

@@ -62,7 +62,7 @@ function measure(root) {
   return [Math.round(n), c];
 }
 console.log("deer", measure(deer().root));
-const maps = ["oak", "snow", "bloom", "glow", "canyon", "cove"];
+const maps = ["oak", "snow", "bloom", "glow", "canyon", "cove", "mangrove"];
 for (const map of maps) {
   const scene = grove(map, { value: 0 }),
     terrain = valley(map),

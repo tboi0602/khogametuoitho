@@ -31,6 +31,7 @@ export function moveCharacter(
   if (a.hunter && a.moving) s.seated = false;
   const ice = icy(a, s.map);
   const heading = u.yaw + Math.atan2(u.side, u.forward);
+  if (a.moving) a.facing = heading;
   const target = speed * Math.min(1, Math.hypot(u.side, u.forward));
   const blend = ice ? 1 - Math.exp(-dt * (a.moving ? 6 : 4)) : 1;
   a.glideX += (Math.sin(heading) * target - a.glideX) * blend;
@@ -55,7 +56,7 @@ export function moveCharacter(
       s.edge,
     );
   if (a.hunter) return;
-  if (!s.night) keepDeerOutsideCabin(a, u.yaw);
+  if (!s.night) keepDeerOutsideCabin(a, a.facing);
   a.leap = Math.max(0, a.leap - dt);
   if (a.target && u.jump && !a.leap) a.leap = 0.95;
   a.eating = u.use && !s.night && !u.run && a.leap <= 0.25;

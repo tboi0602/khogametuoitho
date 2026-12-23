@@ -1,6 +1,6 @@
 import { reports, type ReportsEnv } from "./reports";
 export { ReportInbox } from "./reports";
-import { releases } from "./releases";
+import { releases, settingsGames } from "./releases";
 export { ReleaseRegistry } from "./releases";
 import { canPlay } from "../src/core/release/policy";
 import { getTurnCredentials, type TurnEnv } from "../src/server/turn-credentials";
@@ -17,6 +17,7 @@ const worker = {
     const path = new URL(request.url).pathname;
     if (path === "/api/reports" || path === "/api/reports/admin") return reports(request, env);
     if (path === "/api/releases" || path === "/api/releases/admin") return releases(request, env);
+    if (path === "/api/settings/games") return settingsGames(request, env);
     if (path.startsWith("/api/pair/") && env.PAIRS) return upgradePair(request, env.PAIRS, true);
     if (path.startsWith("/api/fight/")) {
       if (new URL(request.url).searchParams.get("resume")==="1") return upgradeFight(request, env.FIGHT_ROOMS);

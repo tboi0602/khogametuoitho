@@ -125,7 +125,7 @@ it("checks a miss, cooldown, line of sight, score and final hit", () => {
 });
 it("cannot shoot or score through the mansion hall partition", () => {
   const s = start(2),
-    e = { x: 0, z: 3, yaw: 0, pitch: 0 };
+    e = { x: 0, z: -7, yaw: Math.PI, pitch: 0 };
   expect(target(e, s.dolls)).toBeUndefined();
   expect(visible(e, s.dolls[0], s.dolls)).toBe(false);
 });
@@ -136,6 +136,11 @@ it("switches roles during practice and keeps the authored skin", () => {
   expect(s.dolls).toHaveLength(3);
   sync(s);
   expect(s.dolls[0].skin).toBe(uniform(7));
+  const x = s.dolls[0].x;
+  rules.apply(s, "0", { type: "move", dx: 1, dz: 0, yaw: 0, pitch: 0 }, 0);
+  rules.step(s, 1 / 60, 0);
+  expect(s.eye.x).toBeGreaterThan(0);
+  expect(s.dolls[0].x).toBe(x);
 });
 it("rejects invalid data and continues when a sync acknowledgement is late", () => {
   expect(
@@ -160,13 +165,13 @@ it("rejects invalid data and continues when a sync acknowledgement is late", () 
 
 it("accepts every wheel slot and keeps the same turn in the player view", () => {
   const s = start(2);
-  for (let pose = 0; pose <= 16; pose++) {
+  for (let pose = 0; pose <= 24; pose++) {
     const a = rules.parseAction({ type: "stance", pose })!;
     expect(a).not.toBeNull();
     expect(rules.apply(s, "1", a, 0)).toBe(true);
     expect(rules.getPlayerView(s, "1").dolls[0].pose).toBe(pose);
   }
-  expect(rules.parseAction({ type: "stance", pose: 17 })).toBeNull();
+  expect(rules.parseAction({ type: "stance", pose: 25 })).toBeNull();
   expect(rules.apply(s, "1", { type: "face", turn: 0.75 }, 1)).toBe(true);
   expect(rules.getPlayerView(s, "1").dolls[0].turn).toBe(0.75);
 });

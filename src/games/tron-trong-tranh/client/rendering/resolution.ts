@@ -1,27 +1,40 @@
 import { cameraPadding } from "../../logic/sight";
 import type { PerspectiveCamera, WebGLRenderer } from "three";
+import { qualityTiers, type QualityTier } from "./quality/tiers";
+
 // Use sustained frame times to avoid reallocating on a single slow paint or pose change.
-export function adaptiveRatio() {
+export function adaptiveRatio(initial: QualityTier = "medium") {
   let start = 0,
     frames = 0,
-    scale = 1;
-  return (now: number, w: number, h: number) => {
+    scale = 1,
+    tier: QualityTier = initial;
+  const sample = (now: number, w: number, h: number) => {
+    const cfg = qualityTiers[tier];
     if (!start || now - start > 2200) {
       frames = 0;
       start = now;
     }
     frames++;
-    if (now - start >= 1500) {
+    if (now - start >= 1200) {
       const ms = (now - start) / frames;
-      if (ms > 24) scale = Math.max(0.7, scale - 0.1);
-      else if (ms < 17.6) scale = Math.min(1, scale + 0.05);
+      if (ms > 20) scale = Math.max(cfg.minScale, scale - 0.12);
+      else if (ms < 16.8) scale = Math.min(1, scale + 0.04);
       frames = 0;
       start = now;
     }
+    const maxPixels = tier === "high" ? 2600000 : tier === "low" ? 1100000 : 1850000;
     return (
-      Math.min(devicePixelRatio, 1.25, Math.sqrt(2400000 / (w * h))) * scale
+      Math.min(devicePixelRatio, cfg.maxDpr, Math.sqrt(maxPixels / (w * h))) *
+      scale
     );
   };
+  sample.setTier = (next: QualityTier) => {
+    tier = next;
+    scale = 1;
+    frames = 0;
+    start = 0;
+  };
+  return sample;
 }
 
 // A new round can reuse a canvas whose buffer is already the right size.

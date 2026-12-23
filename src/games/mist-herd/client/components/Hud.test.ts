@@ -16,6 +16,11 @@ vi.mock("@phosphor-icons/react", () => ({
   Skull: () => null,
   CaretUp: () => null,
   CaretDown: () => null,
+  Crosshair: () => null,
+  DoorOpen: () => null,
+  LockKey: () => null,
+  Megaphone: () => null,
+  Wind: () => null,
 }));
 it("shows the claw reticle only in active play, including recovery", () => {
   const s = rules.create({
@@ -129,4 +134,60 @@ it("renders multiplayer left roster with live connected and dead status", () => 
   );
   expect(htmlWin).toContain("An (Bạn)");
   expect(htmlWin).toContain("Đã chết");
+});
+
+it("renders skill cooldowns, night barricade slot, and proximity/hunger tension overlays", () => {
+  const s = rules.create({
+    matchId: "skills",
+    players: ["0", "1"].map((id, seat) => ({ id, seat, name: id })),
+    random: () => 0,
+    settings: { soloDeer: false },
+  });
+  s.hide = 0;
+  Object.assign(s.actors[0], { x: 0, z: 0 });
+  Object.assign(s.actors[1], { x: 0, z: 5, food: 18, gas: 4.2, call: 3.1 });
+  const deerHtml = renderToStaticMarkup(
+    createElement(Hud, {
+      zoom: 2,
+      v: rules.getPlayerView(s, "1"),
+      keys: new Set<string>(),
+    }),
+  );
+  expect(deerHtml).toContain("Thanh kỹ năng");
+  expect(deerHtml).toContain('data-recharging="true"');
+  expect(deerHtml).toContain("5s");
+  expect(deerHtml).toContain("4s");
+  expect(deerHtml).toContain('data-tension="danger"');
+  expect(deerHtml).toContain("Sắp hết độ no");
+
+  // Hunter during day gets mouse icons (no LMB/RMB text) and on-icon bow cooldown countdown.
+  s.actors[0].cool = 0.8;
+  const hunterDayHtml = renderToStaticMarkup(
+    createElement(Hud, {
+      zoom: 2,
+      v: rules.getPlayerView(s, "0"),
+      keys: new Set<string>(),
+    }),
+  );
+  expect(hunterDayHtml).not.toContain("data-tension");
+  expect(hunterDayHtml).not.toContain("LMB");
+  expect(hunterDayHtml).not.toContain("RMB");
+  expect(hunterDayHtml).toContain('data-mouse="left"');
+  expect(hunterDayHtml).toContain('data-mouse="right"');
+  expect(hunterDayHtml).toContain("0.8");
+  expect(hunterDayHtml).toContain("Cung phép");
+
+  // Hunter at night inside closed cabin gets barricade slot.
+  s.night = true;
+  s.open = false;
+  Object.assign(s.actors[0], { x: 0, z: 14 });
+  const hunterNightHtml = renderToStaticMarkup(
+    createElement(Hud, {
+      zoom: 2,
+      v: rules.getPlayerView(s, "0"),
+      keys: new Set<string>(),
+    }),
+  );
+  expect(hunterNightHtml).toContain("Chốt cửa");
+  expect(hunterNightHtml).toContain("Chốt ngay");
 });

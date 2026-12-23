@@ -1,40 +1,67 @@
 import * as T from "three";
+import type { MapId } from "../../logic/maps/catalog";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { qualityTiers, type QualityTier } from "./quality/tiers";
 
 /** Local override for testing or weak machines: "on" keeps AO, "off" drops it. */
 const aoSetting = "tron-trong-tranh:ao";
 
+export function exposureFor(map?: MapId) {
+  if (!map) return 1.08;
+  if (map === "sewer") return 0.96;
+  if (map === "mansion") return 0.95;
+  return 0.92;
+}
+
 // Things that are not solid surfaces must not darken what is behind them:
 // paint decals, contact shadows, name tags, particles and transparent water.
 function notSolid(o: T.Object3D) {
-  if ((o as T.Points).isPoints || (o as T.Line).isLine || (o as T.Sprite).isSprite) return true;
+  if (o.userData.skipAmbientOcclusion) return true;
+  if (
+    (o as T.Points).isPoints ||
+    (o as T.Line).isLine ||
+    (o as T.Sprite).isSprite
+  )
+    return true;
   const m = (o as T.Mesh).material as T.Material | T.Material[] | undefined;
   if (!m) return false;
-  return (Array.isArray(m) ? m : [m]).some((x) => x.transparent || !x.depthWrite);
+  return (Array.isArray(m) ? m : [m]).some(
+    (x) => x.transparent || !x.depthWrite,
+  );
 }
 
 /**
- * Final image: scene, ground-truth ambient occlusion at half resolution (soft
- * darkening in corners, under furniture and where bodies meet walls), then
- * neutral tone mapping. AO switches itself off if frames stay slow.
+ * Final image: scene, tier-scaled GTAO (disabled on Low, half-res on Medium,
+ * full-res on High), then neutral tone mapping. Auto mode can step AO off if
+ * frames stay slow; explicit Low/Medium/High choices are respected.
  */
-export function postProcessing(gl: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera) {
+export function postProcessing(
+  gl: T.WebGLRenderer,
+  scene: T.Scene,
+  camera: T.PerspectiveCamera,
+  initialTier: QualityTier = "medium",
+  locked = false,
+) {
   gl.toneMapping = T.NeutralToneMapping;
-  gl.toneMappingExposure = 1.08;
   const composer = new EffectComposer(gl);
   composer.addPass(new RenderPass(scene, camera));
-  // A short radius and thin assumed thickness: AO only darkens real creases
-  // and the floor right under a body. A thick, wide setting smeared a dirty
-  // halo around a doll standing in front of the floor, and a half-size buffer
-  // left a jagged dark rim along its outline.
   const ao = new GTAOPass(scene, camera, 2, 2);
-  ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 2, thickness: 0.35, scale: 1.1, samples: 8 });
-  ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 4, normalPhi: 6, radius: 4, rings: 2, samples: 8 });
-  ao.blendIntensity = 0.8;
-  const pass = ao as unknown as { _overrideVisibility(): void; _visibilityCache: T.Object3D[] };
+  ao.updatePdMaterial({
+    lumaPhi: 10,
+    depthPhi: 4,
+    normalPhi: 6,
+    radius: 4,
+    rings: 2,
+    samples: 8,
+  });
+  ao.blendIntensity = 0.78;
+  const pass = ao as unknown as {
+    _overrideVisibility(): void;
+    _visibilityCache: T.Object3D[];
+  };
   pass._overrideVisibility = () => {
     scene.traverseVisible((o) => {
       if (notSolid(o)) pass._visibilityCache.push(o);
@@ -44,30 +71,76 @@ export function postProcessing(gl: T.WebGLRenderer, scene: T.Scene, camera: T.Pe
   composer.addPass(ao);
   composer.addPass(new OutputPass());
 
-  const choice = typeof localStorage === "undefined" ? null : localStorage.getItem(aoSetting);
-  ao.enabled = choice !== "off";
+  const choice =
+    typeof localStorage === "undefined"
+      ? null
+      : localStorage.getItem(aoSetting);
+  let tier: QualityTier = initialTier;
+  let isLocked = locked;
   let size = "",
     last = 0,
-    slow = 0;
+    slow = 0,
+    frames = 0;
+
+  function applyTier(next: QualityTier, lock: boolean) {
+    tier = next;
+    isLocked = lock;
+    const cfg = qualityTiers[tier];
+    ao.enabled = choice === "off" ? false : choice === "on" ? true : cfg.aoScale > 0;
+    if (ao.enabled) {
+      ao.updateGtaoMaterial({
+        radius: 0.48,
+        distanceExponent: 2,
+        thickness: 0.35,
+        scale: 1.05,
+        samples: Math.max(4, cfg.aoSamples || 6),
+      });
+    }
+    size = "";
+    slow = frames = 0;
+  }
+
+  applyTier(initialTier, locked);
+
   return {
-    render(width: number, height: number, density: number) {
-      const key = `${width}x${height}@${density}`;
+    setQuality: applyTier,
+    render(
+      width: number,
+      height: number,
+      density: number,
+      map?: MapId,
+      skipAo = false,
+    ) {
+      gl.toneMappingExposure = exposureFor(map);
+      const useAo = ao.enabled && !skipAo;
+      if (!useAo) {
+        gl.render(scene, camera);
+        return;
+      }
+      const aoScale = qualityTiers[tier].aoScale || 0.5;
+      const key = `${width}x${height}@${density}:${aoScale}`;
       if (key !== size) {
         size = key;
         composer.setPixelRatio(density);
         composer.setSize(width, height);
+        ao.setSize(
+          Math.max(2, Math.round(width * density * aoScale)),
+          Math.max(2, Math.round(height * density * aoScale)),
+        );
       }
-      // Drop AO after a few seconds of sustained sub-30 fps.
       const now = performance.now();
-      if (ao.enabled && choice !== "on" && last) {
-        slow = now - last > 34 ? slow + 1 : Math.max(0, slow - 2);
-        if (slow > 90) ao.enabled = false;
+      if (!isLocked && choice !== "on" && last && now - last < 300) {
+        if (now - last > 20) slow++;
+        if (++frames >= 16) {
+          if (slow >= 4) ao.enabled = false;
+          slow = frames = 0;
+        }
       }
       last = now;
       composer.render();
     },
     dispose() {
-      ao.dispose();
+      for (const p of composer.passes) p.dispose();
       composer.dispose();
     },
   };

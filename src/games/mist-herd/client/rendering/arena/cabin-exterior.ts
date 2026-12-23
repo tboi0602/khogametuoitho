@@ -56,7 +56,9 @@ function roof(b: Parts, glow: Parts, map: MapId) {
       ? [0xd9eaf4, 0xeefaff, 0xc2dce9]
       : map === "bloom"
         ? [0x653949, 0x814653, 0x724459]
-        : [0x235052, 0x346662, 0x3e7269];
+        : map === "mangrove"
+          ? [0x2d5948, 0x3d6e56, 0x4c7c5f]
+          : [0x235052, 0x346662, 0x3e7269];
   const pitch = 0.54,
     peak = 6.5;
   for (const side of [-1, 1]) {

@@ -1,7 +1,6 @@
 import * as T from "three";
-import { zoneRadius } from "../../../logic/lobby";
+import { deckRadius as radius, zoneRadius } from "../../../logic/lobby";
 
-const radius = 5.25;
 function dial() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1536;
@@ -23,6 +22,18 @@ function dial() {
     }
   };
   circle(radius, "#18253d");
+  circle(radius - 0.07, gold, 0.05);
+  circle(radius - 0.22, aqua, 0.025);
+  for (let i = 0; i < 24; i++) {
+    c.rotate(Math.PI / 12);
+    c.fillStyle = i % 2 ? "#304170" : "#394e7d";
+    c.beginPath();
+    c.arc(0, 0, 7.18, 0.005, Math.PI / 12 - 0.005);
+    c.arc(0, 0, 5.26, Math.PI / 12 - 0.005, 0.005, true);
+    c.fill();
+    c.fillStyle = ["#ff9279", "#fcd56d", "#5cd8cb", "#aaa3ff"][i % 4];
+    c.fillRect(-0.31, 6.92, 0.62, 0.085);
+  }
   circle(5.18, gold, 0.036);
   circle(5.1, gold, 0.012);
   circle(4.84, "#37495b");
@@ -84,7 +95,7 @@ export function lobbyDeck(group: T.Group) {
   floor.rotation.x = -Math.PI / 2;
   group.add(floor);
   const base = new T.Mesh(
-    new T.CylinderGeometry(radius, 5, 0.32, 96),
+    new T.CylinderGeometry(radius, radius - 0.25, 0.32, 96),
     new T.MeshStandardMaterial({ color: 0x88502c }),
   );
   base.position.y = -0.165;
@@ -96,8 +107,8 @@ export function lobbyDeck(group: T.Group) {
   for (let i = 0; i < 20; i++) {
     if (i === 0 || i === 1 || i === 19) continue;
     const a = (i * Math.PI) / 10,
-      x = 5 * Math.sin(a),
-      z = -5 * Math.cos(a);
+      x = (radius - 0.17) * Math.sin(a),
+      z = -(radius - 0.17) * Math.cos(a);
     const stem = new T.Mesh(post, brass),
       lamp = new T.Mesh(bulb, light);
     stem.position.set(x, 0.23, z);

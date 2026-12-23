@@ -36,6 +36,7 @@ export function gameKeyboard(canvas: HTMLCanvasElement) {
         "KeyD",
         "KeyR",
         "KeyF",
+        "KeyQ",
         "KeyT",
         "KeyZ",
       ]);

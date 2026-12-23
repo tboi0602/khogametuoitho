@@ -1,7 +1,11 @@
 import { supported, type Policy } from "../src/core/release/policy";
 import type { FightNamespace } from "./fight-room";
 
-type Env = { RELEASES?: FightNamespace; RELEASE_ADMIN_TOKEN?: string };
+type Env = {
+  RELEASES?: FightNamespace;
+  RELEASE_ADMIN_TOKEN?: string;
+  SETTINGS_PASSWORD?: string;
+};
 type Entry = { open: boolean; version: string; evidence: string; updated: string };
 type Ledger = Record<string, Record<string, Entry>>;
 interface Storage {
@@ -10,14 +14,43 @@ interface Storage {
 }
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
+// Server-side only password (never bundled into client JS). Can be overridden via Worker secret.
+const DEFAULT_SETTINGS_PASSWORD = "Tai@2005";
+
+function safeEqual(a: string, b: string): boolean {
+  const max = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < max; i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
 // One durable registry. Only Worker-internal requests reach this object.
 export class ReleaseRegistry {
   constructor(private state: { storage: Storage }) {}
   async fetch(request: Request) {
-    const admin = new URL(request.url).pathname === "/admin";
-    const body = request.method === "PUT" && admin ? await request.json().catch(() => null) : null;
+    const pathname = new URL(request.url).pathname;
+    const admin = pathname === "/admin";
+    const toggleGame = pathname === "/toggle-game";
+    const body =
+      request.method === "PUT" && (admin || toggleGame)
+        ? await request.json().catch(() => null)
+        : null;
     const ledger = await this.state.storage.get("ledger") ?? {};
-    if (request.method === "PUT") {
+    if (request.method === "PUT" && toggleGame) {
+      const { game, open } = body ?? {};
+      const keys = supported(game);
+      if (!keys.length || typeof open !== "boolean")
+        return json({ error: "Invalid game or open flag" }, 400);
+      const entries = ledger[game] ??= {};
+      const now = new Date().toISOString();
+      const evidence = open ? "Bật từ /setting" : "Tắt từ /setting";
+      for (const key of keys) {
+        entries[key] = { open, version: "setting", evidence, updated: now };
+      }
+      await this.state.storage.put("ledger", ledger);
+    } else if (request.method === "PUT") {
       const { game, key, open, version, evidence } = body ?? {};
       if (!supported(game).includes(key) || typeof open !== "boolean" ||
           ![version, evidence].every(v => typeof v === "string" && v.trim() && v.length <= 250))
@@ -32,6 +65,46 @@ export class ReleaseRegistry {
       policy[id] = supported(id).filter(key => entries[key]?.open);
     return json(policy);
   }
+}
+
+export async function settingsGames(request: Request, env: Env) {
+  if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  const raw = await request.text();
+  if (raw.length > 2048) return json({ error: "Payload too large" }, 413);
+  let body: { password?: unknown; action?: unknown; game?: unknown; open?: unknown } | null = null;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return json({ error: "Invalid JSON" }, 400);
+  }
+  const expected = env.SETTINGS_PASSWORD || DEFAULT_SETTINGS_PASSWORD;
+  if (typeof body?.password !== "string" || !safeEqual(body.password, expected)) {
+    return json({ error: "Mật khẩu không đúng" }, 403);
+  }
+  const ns = env.RELEASES;
+  if (!ns) return json({ error: "Chưa cấu hình lưu trữ" }, 503);
+  const stub = ns.get(ns.idFromName("registry"));
+
+  if (body.action === "verify") {
+    const res = await stub.fetch(new Request("https://internal/public"));
+    const policy = res.ok ? await res.json() : {};
+    return json({ ok: true, policy });
+  }
+  if (body.action === "toggle") {
+    if (typeof body.game !== "string" || typeof body.open !== "boolean") {
+      return json({ error: "Dữ liệu không hợp lệ" }, 400);
+    }
+    const res = await stub.fetch(
+      new Request("https://internal/toggle-game", {
+        method: "PUT",
+        body: JSON.stringify({ game: body.game, open: body.open }),
+      }),
+    );
+    if (!res.ok) return res;
+    const policy = await res.json();
+    return json({ ok: true, policy });
+  }
+  return json({ error: "Hành động không hợp lệ" }, 400);
 }
 
 export async function releases(request: Request, env: Env) {

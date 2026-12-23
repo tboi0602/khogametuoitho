@@ -142,17 +142,60 @@ export function cabin(map: MapId) {
   seat.position.z = lodge.z - hunterSeat.z - 1.72;
   const decor = furnishings();
   group.add(decor.group);
+  const barricadePlanks = [0, 1, 2].map((tier) => {
+    const plank = shapes(true);
+    const tone = [0x7e462a, 0x8e5130, 0x6f3c23][tier];
+    const y = [0.95, 2.02, 1.48][tier];
+    const roll = [0.04, -0.05, 0.38][tier];
+    const width = tier === 2 ? 2.68 : 2.58;
+    // Place heavy timber bars across both sides of the closed doorway.
+    for (const z of [2.84, 3.16]) {
+      plank.box(tone, 0, y, z, width, 0.22, 0.09, 0, roll);
+      for (const sx of [-1.05, 1.05])
+        plank.box(0x374045, sx, y + sx * Math.sin(roll) * 0.45, z + (z > 3 ? 0.05 : -0.05), 0.12, 0.12, 0.04);
+    }
+    const mesh = plank.mesh();
+    mesh.visible = false;
+    mesh.castShadow = false;
+    return mesh;
+  });
+  const barricadeGroup = new T.Group();
+  barricadeGroup.add(...barricadePlanks);
   const walls = wood.mesh();
-  group.add(panel, seat, walls, windows, embers, lamp);
+  group.add(panel, seat, walls, windows, embers, lamp, barricadeGroup);
+  let lastHit = -1;
+  let shake = 0;
+  let lastT = 0;
   return {
     group,
     seat,
     panel,
     walls,
-    animate(t: number, open: boolean) {
+    animate(
+      t: number,
+      open: boolean,
+      dark = 0,
+      barricade?: { hp: number; hit: number },
+    ) {
+      const dt = Math.min(0.08, Math.max(0, t - lastT));
+      lastT = t;
       decor.animate(t);
+      const hp = barricade?.hp ?? 0;
+      const hit = barricade?.hit ?? 0;
+      if (lastHit >= 0 && hit !== lastHit) shake = 0.36;
+      lastHit = hit;
+      shake = Math.max(0, shake - dt);
+      const rattle = shake > 0 ? Math.sin(t * 78) * (shake / 0.36) : 0;
       panel.rotation.y += ((open ? -2.94 : 0) - panel.rotation.y) * 0.24;
-      lamp.intensity = 12 + Math.sin(t * 15) + Math.cos(t * 9);
+      if (!open && shake > 0) panel.rotation.y += rattle * 0.032;
+      barricadeGroup.visible = hp > 0;
+      if (hp > 0) {
+        barricadeGroup.position.x = rattle * 0.045;
+        barricadeGroup.position.y = Math.abs(rattle) * 0.015;
+        for (let i = 0; i < 3; i++) barricadePlanks[i].visible = i < hp;
+      }
+      lamp.intensity = 12 + dark * 5.2 + Math.sin(t * 15) + Math.cos(t * 9);
+      windows.material.emissiveIntensity = 1 + dark * 0.55;
       embers.scale.y = 1 + Math.sin(t * 9) * 0.08;
     },
   };

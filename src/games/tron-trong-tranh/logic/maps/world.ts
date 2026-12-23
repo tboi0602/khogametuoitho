@@ -1,3 +1,5 @@
+import { contactShapes } from "./contact-shapes";
+import { rayIndex } from "./ray-index";
 import type { Box, Point, Solid } from "./geometry";
 import type { MapId } from "./catalog";
 import { mansion } from "./mansion";
@@ -6,7 +8,13 @@ import { backrooms } from "./backrooms";
 import { sewer } from "./sewer";
 import { hotel } from "./hotel";
 export type { Box, Point } from "./geometry";
-const layouts: Record<MapId, () => Solid[]> = { mansion, farm, backrooms, sewer, hotel };
+const layouts: Record<MapId, () => Solid[]> = {
+  mansion,
+  farm,
+  backrooms,
+  sewer,
+  hotel,
+};
 const cache = new Map<MapId, ReturnType<typeof index>>();
 export function world(id: MapId = "mansion") {
   let w = cache.get(id);
@@ -18,13 +26,14 @@ export function world(id: MapId = "mansion") {
 }
 export function overlap(a: Box, b: Box) {
   return (
-    Math.abs(a.x - b.x) * 2 < a.w + b.w &&
-    Math.abs(a.z - b.z) * 2 < a.d + b.d &&
-    Math.abs(a.y - b.y) * 2 < a.h + b.h
+    Math.abs(a.x - b.x) * 2 < a.w + b.w - 1e-9 &&
+    Math.abs(a.z - b.z) * 2 < a.d + b.d - 1e-9 &&
+    Math.abs(a.y - b.y) * 2 < a.h + b.h - 1e-9
   );
 }
 // A whole model fits inside a cell plus the one-unit margin.
-function index(blocks: Solid[]) {
+function index(visuals: Solid[]) {
+  const blocks = visuals.flatMap(contactShapes);
   const grid = new Map<number, Solid[]>();
   const cell = (x: number) => Math.floor(x / 3);
   const key = (x: number, z: number) => x + 64 * z;
@@ -41,6 +50,8 @@ function index(blocks: Solid[]) {
   }
   return {
     blocks,
+    visuals,
+    cast: rayIndex(blocks, ray),
     nearby(x: number, z: number) {
       return grid.get(key(cell(x), cell(z))) ?? blocks;
     },
@@ -70,8 +81,5 @@ export function ray(o: Point, v: Point, b: Box, padding = 0) {
   return near;
 }
 export function wall(o: Point, v: Point, padding = 0, mapId?: MapId) {
-  let limit = Infinity;
-  for (const b of world(mapId).blocks)
-    limit = Math.min(limit, ray(o, v, b, padding));
-  return limit;
+  return world(mapId).cast(o, v, padding, Infinity);
 }

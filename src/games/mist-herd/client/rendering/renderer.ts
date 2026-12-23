@@ -4,6 +4,7 @@ import { escapeHands } from "./characters/hunter/escape-hands";
 import { claws } from "./characters/demon/claws";
 import type { MapId } from "../../logic/maps";
 import { weather } from "./atmosphere/weather";
+import { atmosphereTargets } from "./atmosphere/dusk";
 import { lighting } from "./atmosphere/lighting";
 import { sky } from "./atmosphere/sky";
 import { haze } from "./atmosphere/haze";
@@ -30,12 +31,16 @@ import { instancedHerd } from "./characters/deer/herd";
 import { valley } from "./arena/valley";
 import { demon } from "./characters/demon/body";
 import { hunter } from "./characters/hunter/body";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { firstPerson } from "./characters/hunter/bow";
+import {
+  preloadMistHerdModels,
+  type LoadProgress,
+} from "./asset-cache";
 export function renderer(
   canvas: HTMLCanvasElement,
   map: MapId,
   label: HTMLElement,
+  onProgress?: (progress: LoadProgress) => void,
 ) {
   const marker = nameplates(label),
     escape = escapeHands(),
@@ -93,26 +98,7 @@ export function renderer(
     });
   stylized(scene, wind);
   let disposed = false;
-  void new GLTFLoader()
-    .loadAsync("/games/mist-herd/hunter.glb")
-    .then((asset) => {
-      if (disposed) return;
-      for (const scout of scouts) {
-        scout.attach(asset);
-        stylized(scout.root, wind);
-      }
-    })
-    .catch((error) =>
-      console.warn("Không tải được thợ săn, dùng mẫu dự phòng.", error),
-    );
-  void batch
-    .load()
-    .then((ready) => {
-      if (ready) stylized(batch.group, wind);
-    })
-    .catch((error) => {
-      console.warn("Không tải được hươu 3D, dùng mẫu dự phòng.", error);
-    });
+  let warmup = 0;
   const hands = new T.Scene(),
     rig = firstPerson(),
     arms = rig.group,
@@ -146,12 +132,54 @@ export function renderer(
     gait = 0,
     phase = 0,
     rise = 0,
-    lightBlend = 0;
-  // Start shader compilation without compileAsync's readiness timers, which
-  // can outlive the materials after a Strict Mode remount or a quick exit.
-  const warmup = requestAnimationFrame(() => {
-    gl.compile(scene, camera);
-    gl.compile(hands, lens);
+    lightBlend = 0,
+    duskBlend = 0,
+    bloodBlend = 0;
+  // Preload all cached GLB models first, then warm up all outdoor & character
+  // shaders in one clean pass before dismissing the loading overlay.
+  void preloadMistHerdModels(onProgress).then(({ fawn, fawnFar, hunter: hunterAsset }) => {
+    if (disposed) return;
+    if (hunterAsset) {
+      for (const scout of scouts) {
+        scout.attach(hunterAsset);
+        stylized(scout.root, wind);
+      }
+    }
+    if (fawn && fawnFar && batch.applyLoaded([fawn, fawnFar])) {
+      stylized(batch.group, wind);
+    }
+    onProgress?.({
+      loaded: 3,
+      total: 3,
+      percent: 96,
+      stage: "Đang biên dịch đồ họa…",
+      done: false,
+    });
+    warmup = requestAnimationFrame(() => {
+      if (disposed) return;
+      const prevWoods = woods.group.visible;
+      const prevLand = landscape.group.visible;
+      const prevPos = camera.position.clone();
+      const prevRot = camera.rotation.clone();
+      camera.position.set(0, 2, 10);
+      camera.lookAt(0, 1, -10);
+      volume.update(camera);
+      woods.group.visible = landscape.group.visible = true;
+      woods.update(camera, volume, "high", 65, Array(27).fill(true));
+      gl.compile(scene, camera);
+      gl.compile(hands, lens);
+      camera.position.copy(prevPos);
+      camera.rotation.copy(prevRot);
+      woods.group.visible = prevWoods;
+      landscape.group.visible = prevLand;
+      onProgress?.({
+        loaded: 3,
+        total: 3,
+        percent: 100,
+        stage: "Sẵn sàng",
+        done: true,
+      });
+    });
   });
   return {
     select: quality.select,
@@ -173,7 +201,11 @@ export function renderer(
       last = t;
       gait += ((me.moving ? 1 : 0) - gait) * blend;
       phase += dt * (me.running ? 13 : 8) * gait;
-      lightBlend += ((v.night ? 1 : 0) - lightBlend) * dt * 3;
+      const atmos = atmosphereTargets(v);
+      const atmosRate = Math.min(1, dt * 3);
+      lightBlend += (atmos.night - lightBlend) * atmosRate;
+      duskBlend += (atmos.dusk - duskBlend) * atmosRate;
+      bloodBlend += (atmos.blood - bloodBlend) * Math.min(1, dt * 4.5);
       const waiting = !!v.hide && v.hunter;
       rise = v.seated ? 0 : Math.min(1, rise + dt / 0.52);
       const standing = rise * rise * (3 - 2 * rise);
@@ -203,13 +235,20 @@ export function renderer(
           ? 1 - T.MathUtils.smoothstep(camera.position.y, 1.6, 4.5)
           : Number(indoors);
       volume.update(camera);
-      illumination.update(camera, t, lightBlend, indoorWeight);
-      skybox.update(camera, fog, t, lightBlend);
+      illumination.update(
+        camera,
+        t,
+        lightBlend,
+        indoorWeight,
+        duskBlend,
+        bloodBlend,
+      );
+      skybox.update(camera, fog, t, lightBlend, duskBlend, bloodBlend);
       particles.mesh.visible = !indoors;
       particles.update(t, tier);
-      mist.update(t, tier, map === "glow" ? 1 : lightBlend);
+      mist.update(t, tier, map === "glow" ? 1 : lightBlend, duskBlend);
       mist.group.visible &&= outdoors;
-      fx.update(v, t);
+      fx.update(v, t, tier);
       splashes.update(v, t);
       splashes.group.visible = outdoors;
       dust.update(v, t, camera);
@@ -218,7 +257,7 @@ export function renderer(
       if (outdoors) woods.update(camera, volume, tier, fog.far, v.berries);
       landscape.animate(t);
       legs.visible = v.hunter && standing < 1;
-      room.animate(t, v.open);
+      room.animate(t, v.open, Math.max(duskBlend * 0.7, lightBlend), v.barricade);
       beasts.forEach((d) => (d.root.visible = false));
       let n = 0;
       let ownModel: T.Group | undefined, ownDeer: T.Group | undefined;
@@ -245,9 +284,8 @@ export function renderer(
         const local = i + v.hunters === v.me;
         actor.position.x = p.x;
         actor.position.z = p.z;
-        const angle = -(local ? yaw : p.yaw) - actor.rotation.y;
-        actor.rotation.y +=
-          Math.atan2(Math.sin(angle), Math.cos(angle)) * (local ? 1 : blend);
+        const angle = -p.yaw - actor.rotation.y;
+        actor.rotation.y += Math.atan2(Math.sin(angle), Math.cos(angle)) * blend;
         if (form) {
           const body = animateChange(herd[i], form, p, age, t + i, dt, map);
           if (local) ownModel = body;

@@ -1,0 +1,140 @@
+.page {
+  min-height: 100dvh;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 20px 16px 48px;
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.card,
+.panel {
+  border-radius: var(--radius);
+  padding: 22px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  box-shadow: var(--shadow);
+  display: grid;
+  gap: 14px;
+}
+.card h1,
+.panel h1 {
+  margin: 0;
+  font-size: 22px;
+  color: var(--ink);
+}
+.sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.form input {
+  flex: 1 1 200px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--ink);
+  font: inherit;
+}
+.form input::placeholder {
+  color: var(--muted);
+}
+.primary,
+.lockBtn,
+.toggle {
+  padding: 9px 16px;
+  border-radius: 10px;
+  border: 2px solid var(--line);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 3px 3px 0 var(--shadow-color);
+}
+.lockBtn {
+  background: var(--surface-strong);
+  color: var(--ink);
+}
+.panelHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface-strong);
+  border: 2px solid var(--line-soft);
+}
+.item[data-open="true"] {
+  border-color: var(--green);
+}
+.info {
+  display: grid;
+  gap: 2px;
+}
+.info small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.toggle {
+  min-width: 104px;
+  background: color-mix(in srgb, var(--red) 16%, var(--surface));
+  color: var(--red);
+  border-color: var(--red);
+}
+.item[data-open="true"] .toggle {
+  background: color-mix(in srgb, var(--green) 18%, var(--surface));
+  color: var(--green);
+  border-color: var(--green);
+}
+.error {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--red) 14%, var(--surface));
+  border: 1.5px solid var(--red);
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 600;
+}
+.notice {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--green) 14%, var(--surface));
+  border: 1.5px solid var(--green);
+  color: var(--green);
+  font-size: 13px;
+  font-weight: 600;
+}

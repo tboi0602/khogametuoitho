@@ -31,7 +31,7 @@ export function createPose(mesh: T.SkinnedMesh, clips: T.AnimationClip[]) {
           : actor.jump > 0
             ? "Jump"
             : actor.calling
-              ? "Call"
+              ? "Run"
               : actor.eating
                 ? "Graze"
                 : actor.running
@@ -53,6 +53,7 @@ export function createPose(mesh: T.SkinnedMesh, clips: T.AnimationClip[]) {
         next.time = Math.max(0, 0.9 - actor.boost);
       }
       mixer.update(dt);
+      if (head) head.rotation.z = actor.calling ? Math.sin(time * 12) * 0.22 : 0;
       const targetPitch = actor.eating
         ? 0
         : T.MathUtils.clamp(actor.pitch ?? 0, -0.65, 0.65);

@@ -4,6 +4,8 @@ import type { Point } from "./forest";
 export const bridges = [-24, 0, 21];
 export const stream = (x: number) =>
   -10 + Math.sin(x * 0.17) * 2.6 + Math.sin(x * 0.33) * 0.8;
+export const mangroveStream = (x: number) =>
+  -8 + Math.sin(x * 0.15 + 0.6) * 3.8 + Math.cos(x * 0.29) * 1.1;
 export const pools = lakes.oak;
 export const decks = bridges.map((x) => ({
   x,
@@ -11,6 +13,13 @@ export const decks = bridges.map((x) => ({
   halfWidth: 1.4,
   halfLength: 3.51,
   height: 0.185,
+}));
+export const mangroveDecks = [-22, -6, 11, 26].map((x) => ({
+  x,
+  z: mangroveStream(x),
+  halfWidth: 1.45,
+  halfLength: 3.3,
+  height: 0.16,
 }));
 export const rails = decks.flatMap((d) =>
   [-1, 1].map((side) => ({
@@ -30,7 +39,11 @@ const smooth = (n: number) => {
 // Positive depth is the vertical distance below the shoreline, independent of the deck.
 export function depth(p: Point, map: MapId = "oak") {
   let value =
-    map === "oak" ? 0.69 * smooth(1 - Math.abs(p.z - stream(p.x)) / 1.72) : 0;
+    map === "oak"
+      ? 0.69 * smooth(1 - Math.abs(p.z - stream(p.x)) / 1.72)
+      : map === "mangrove"
+        ? 0.58 * smooth(1 - Math.abs(p.z - mangroveStream(p.x)) / 2.15)
+        : 0;
   for (const l of lakes[map]) {
     const dx = (p.x - l.x) / l.rx,
       dz = (p.z - l.z) / l.rz;
@@ -43,8 +56,10 @@ export function depth(p: Point, map: MapId = "oak") {
 }
 export const water = (p: Point, map: MapId = "oak") => depth(p, map) > 0;
 export function deckHeight(p: Point, map: MapId = "oak") {
-  if (map !== "oak") return 0;
-  for (const d of decks) {
+  const list =
+    map === "oak" ? decks : map === "mangrove" ? mangroveDecks : null;
+  if (!list) return 0;
+  for (const d of list) {
     const end = d.halfLength - Math.abs(p.z - d.z);
     if (Math.abs(p.x - d.x) <= d.halfWidth && end >= -0.65)
       return (

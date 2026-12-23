@@ -20,6 +20,8 @@ import {
 import type { View } from "../../logic/rules";
 import { Binoculars } from "./Binoculars";
 import { Roster } from "./Roster";
+import { SkillBar } from "./SkillBar";
+import { TensionOverlay } from "./TensionOverlay";
 import styles from "../game.module.css";
 
 export function Hud({
@@ -45,6 +47,8 @@ export function Hud({
           .filter((_, i) => v.berries[i])
           .sort((a, b) => distance(a, me) - distance(b, me))[0];
   const waiting = hunter && !!v.hide;
+  const nearBerry =
+    !hunter && !v.night && !!goal && distance(me, goal) <= 2.4;
   const buttons = [
     ["ArrowLeft", "↶"],
     ["KeyW", "↑"],
@@ -54,46 +58,49 @@ export function Hud({
   ];
   if (!me.alive) buttons.push(["Space", "Lên"], ["KeyC", "Xuống"]);
   else if (!waiting) {
-    if (atDoor) buttons.push(["KeyE", v.open ? "Đóng" : "Mở"]);
-    if (!hunter && !v.night) buttons.push(["KeyR", "Xì hơi"]);
+    if (atDoor) {
+      if (v.barricade.hp > 0) {
+        if (hunter && inside(me)) buttons.push(["KeyE", "Tháo chốt"]);
+      } else {
+        buttons.push(["KeyE", v.open ? "Đóng" : "Mở"]);
+      }
+    }
+    if (hunter && v.night && v.barricade.canSet)
+      buttons.push(["KeyF", "Chốt cửa"]);
+    if (!hunter && !v.night)
+      buttons.push([
+        "KeyR",
+        v.cooldown > 0 ? `Xì (${v.cooldown}s)` : "Xì hơi",
+      ]);
     if (!hunter) buttons.push(["Space", "Nhảy"]);
     if ((hunter && !v.night) || (!hunter && v.night))
-      buttons.push(["KeyF", hunter ? "Bắn" : "Vồ"]);
+      buttons.push([
+        "KeyF",
+        hunter ? "Bắn" : atDoor && v.barricade.hp > 0 ? "Phá chốt" : "Vồ",
+      ]);
     if (!hunter && !v.night) buttons.push(["KeyE", "Ăn"]);
-    if (!hunter && !v.night) buttons.push(["KeyQ", "Trêu"]);
+    if (!hunter && !v.night)
+      buttons.push([
+        "KeyQ",
+        v.callCooldown > 0 ? `Trêu (${v.callCooldown}s)` : "Trêu",
+      ]);
   }
   const seconds = v.hide || v.time;
   const role = !me.alive
-    ? "Camera tự do"
+    ? "Quan sát"
     : hunter
       ? "Thợ săn"
       : v.night
         ? "Quỷ hươu"
         : "Hươu";
-  const mission =
-    v.change && me.alive
-      ? v.change.phase === "warning"
-        ? "Trăng máu đang lên"
-        : hunter
-          ? "Quỷ hươu thức tỉnh"
-          : v.change.phase === "morph"
-            ? "Đang biến hình"
-            : "Chuẩn bị săn ngược"
-      : !me.alive
-        ? "Đang quan sát"
-        : v.hide
-          ? hunter
-            ? "Chờ đàn hươu đi trốn"
-            : "Tìm chỗ trốn"
-          : v.night
-            ? hunter
-              ? "Thoát khỏi bầy quỷ"
-              : "Vồ thợ săn"
-            : hunter
-              ? inside(me) && !v.open
-                ? "Đến gần cửa và nhấn E"
-                : "Tìm hươu giả dạng"
-              : "Hòa vào đàn";
+  const timerNote =
+    v.change && me.alive && v.change.phase === "warning"
+      ? "Trăng máu"
+      : me.alive &&
+          !v.change &&
+          v.edge - Math.max(Math.abs(me.x), Math.abs(me.z)) < 1.5
+        ? "Sát rìa bản đồ"
+        : "";
   return (
     <>
       {hunter && v.aim && <Binoculars zoom={zoom} />}
@@ -102,9 +109,9 @@ export function Hud({
           <div className={styles.stats}>
             <div className={styles.profile}>
               {hunter ? (
-                <Compass size={35} weight="duotone" />
+                <Compass size={20} weight="duotone" />
               ) : (
-                <Footprints size={32} weight="duotone" />
+                <Footprints size={19} weight="duotone" />
               )}
               <div>
                 <small>{maps.find((m) => m.value === v.map)?.label}</small>
@@ -150,20 +157,16 @@ export function Hud({
           >
             <div>
               {v.night ? (
-                <MoonStars size={21} weight="fill" />
+                <MoonStars size={18} weight="fill" />
               ) : (
-                <SunHorizon size={22} weight="fill" />
+                <SunHorizon size={19} weight="fill" />
               )}
               <strong className={seconds <= 5 ? styles.urgent : undefined}>
                 {String(Math.floor(seconds / 60)).padStart(2, "0")}:
                 {String(seconds % 60).padStart(2, "0")}
               </strong>
             </div>
-            <span>
-              {me.alive && !v.change && v.edge - Math.max(Math.abs(me.x), Math.abs(me.z)) < 1.5
-                ? "Sát rìa bản đồ · Quay lại"
-                : mission}
-            </span>
+            {timerNote && <span>{timerNote}</span>}
           </div>
           <div className={styles.tracker}>
             <span>{v.remaining} hươu còn lại</span>
@@ -238,12 +241,36 @@ export function Hud({
       ) : (
         atDoor && (
           <div className={styles.notice}>
-            <kbd>E</kbd>
-            {v.open ? "Đóng cửa" : "Mở cửa"}
+            {v.barricade.hp > 0 ? (
+              hunter && inside(me) ? (
+                <>
+                  <kbd>E</kbd>
+                  Tháo chốt ({v.barricade.hp}/{v.barricade.max})
+                </>
+              ) : (
+                <>
+                  <kbd>F</kbd>
+                  Vồ phá chốt ({v.barricade.hp}/{v.barricade.max})
+                </>
+              )
+            ) : (
+              <>
+                <kbd>E</kbd>
+                {v.open ? "Đóng cửa" : "Mở cửa"}
+                {v.barricade.canSet && (
+                  <>
+                    {" · "}
+                    <kbd>F</kbd> Chốt cửa
+                  </>
+                )}
+              </>
+            )}
           </div>
         )
       )}
       {v.night && <div className={styles.dusk} />}
+      <TensionOverlay v={v} />
+      <SkillBar v={v} zoom={zoom} atDoor={atDoor} nearBerry={nearBerry} />
       <div className={styles.pad} hidden={!!v.change && me.alive}>
         {buttons.map(([code, label]) => (
           <button

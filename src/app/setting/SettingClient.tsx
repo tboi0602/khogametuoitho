@@ -1,0 +1,184 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { games } from "@/games/catalog";
+import { available, type Policy } from "@/core/release/policy";
+import { refreshPolicy } from "@/core/release/client";
+import styles from "./setting.module.css";
+
+export default function SettingClient() {
+  const [password, setPassword] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
+  const [policy, setPolicy] = useState<Policy>({});
+  const [busy, setBusy] = useState(false);
+  const [busyGame, setBusyGame] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function handleUnlock(e: FormEvent) {
+    e.preventDefault();
+    if (!password.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/settings/games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "verify", password }),
+      });
+      if (res.status === 404) {
+        setError(
+          "API xác thực chỉ chạy trên Cloudflare Worker (npm run preview:cloudflare hoặc bản production).",
+        );
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error || "Mật khẩu không đúng.");
+        return;
+      }
+      setPolicy(data?.policy ?? {});
+      setUnlocked(true);
+      setNotice("Đã mở khóa quản trị.");
+    } catch {
+      setError("Không kết nối được tới máy chủ.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleGame(id: string, nextOpen: boolean) {
+    if (busyGame) return;
+    setBusyGame(id);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/settings/games", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "toggle",
+          password,
+          game: id,
+          open: nextOpen,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        if (res.status === 403) {
+          setUnlocked(false);
+          setPassword("");
+        }
+        setError(data?.error || "Không thể cập nhật trạng thái game.");
+        return;
+      }
+      setPolicy(data?.policy ?? {});
+      void refreshPolicy();
+      const name = games.find((g) => g.id === id)?.name ?? id;
+      setNotice(nextOpen ? `Đã bật ${name}.` : `Đã tắt ${name}.`);
+    } catch {
+      setError("Mất kết nối tới máy chủ.");
+    } finally {
+      setBusyGame(null);
+    }
+  }
+
+  function lock() {
+    setUnlocked(false);
+    setPassword("");
+    setPolicy({});
+    setError("");
+    setNotice("");
+  }
+
+  return (
+    <main className={styles.page}>
+      <header className={styles.header}>
+        <Link href="/">← Kho game</Link>
+        <span>Cài đặt</span>
+      </header>
+
+      {!unlocked ? (
+        <section className={styles.card}>
+          <h1>Khu vực quản trị</h1>
+          <p className={styles.sub}>
+            Nhập mật khẩu quản trị để mở khóa.
+          </p>
+          <form onSubmit={handleUnlock} className={styles.form}>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Nhập mật khẩu..."
+              autoComplete="current-password"
+              required
+              disabled={busy}
+            />
+            <button type="submit" className={styles.primary} disabled={busy}>
+              {busy ? "Đang kiểm tra…" : "Mở khóa"}
+            </button>
+          </form>
+          {error && (
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+          )}
+        </section>
+      ) : (
+        <section className={styles.panel}>
+          <div className={styles.panelHead}>
+            <div>
+              <h1>Bật / tắt game</h1>
+              <p className={styles.sub}>
+                Thay đổi có hiệu lực ngay trên toàn bộ kho game.
+              </p>
+            </div>
+            <button type="button" className={styles.lockBtn} onClick={lock}>
+              Khóa lại
+            </button>
+          </div>
+
+          {error && (
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p role="status" className={styles.notice}>
+              {notice}
+            </p>
+          )}
+
+          <ul className={styles.list}>
+            {games.map((g) => {
+              const isOpen = available(policy, g.id).keys.length > 0;
+              const loading = busyGame === g.id;
+              return (
+                <li key={g.id} className={styles.item} data-open={isOpen}>
+                  <div className={styles.info}>
+                    <strong>{g.name}</strong>
+                    <small>
+                      {g.genre} · {g.players}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isOpen}
+                    className={styles.toggle}
+                    disabled={loading}
+                    onClick={() => toggleGame(g.id, !isOpen)}
+                  >
+                    {loading ? "Đang lưu…" : isOpen ? "Đang bật" : "Đang tắt"}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </main>
+  );
+}

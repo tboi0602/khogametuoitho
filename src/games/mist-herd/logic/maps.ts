@@ -22,6 +22,11 @@ export const maps = [
     label: "Vịnh Dừa",
     caption: "Sống đồi chia đôi hai vịnh cạn",
   },
+  {
+    value: "mangrove",
+    label: "Rừng Ngập Mặn",
+    caption: "Lạch nước uốn lượn và cầu ván qua rễ đước",
+  },
 ] as const;
 export type MapId = (typeof maps)[number]["value"];
 export function selectedMap(raw: unknown): MapId {

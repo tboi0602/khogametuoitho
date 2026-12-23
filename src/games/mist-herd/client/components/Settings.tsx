@@ -157,6 +157,20 @@ export default function Settings({
               })}
             </tbody>
           </table>
+          <h3>Tương tác bản đồ</h3>
+          <div className={styles.toggles}>
+            <label className={styles.toggle}>
+              <input
+                type="checkbox"
+                checked={config.barricade}
+                onChange={(e) => update({ barricade: e.target.checked })}
+              />
+              <span>
+                Chốt cửa nhà gỗ ban đêm
+                <small>Thợ săn chốt cửa 1 lần/ván; Quỷ phải vồ 3 lần mới phá vỡ.</small>
+              </span>
+            </label>
+          </div>
           <h3>Thời gian · giây</h3>
           <div className={styles.times}>
             {timers.map(([key, label, , min, max]) => (

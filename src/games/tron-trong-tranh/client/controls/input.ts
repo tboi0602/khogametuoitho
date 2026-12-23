@@ -1,12 +1,15 @@
+import { whistles } from "../audio/whistle";
 import { footsteps } from "../audio/footsteps";
 import { gameKeyboard } from "./game-keyboard";
 import { poseWheel } from "./pose-wheel";
 import type { stage } from "../rendering/renderer";
 import type { Action } from "../../logic/actions";
 import type { View } from "../../logic/rules";
+import { paintSender } from "../painting/paint-channel";
 import { brush } from "../painting/brush";
 import { sounds } from "../audio/cues";
 import { practiceTarget, target } from "../../logic/sight";
+import { activePose } from "../../logic/doll";
 
 export function controls(
   canvas: HTMLCanvasElement,
@@ -15,9 +18,11 @@ export function controls(
   send: (a: Action) => void,
 ) {
   const wheelMenu = poseWheel();
+  const calls = whistles();
   let suspended = false;
   const keys = new Set<string>(),
     ink = brush(),
+    sender = paintSender(),
     audio = sounds();
   const look = {
     yaw: 0,
@@ -58,21 +63,28 @@ export function controls(
     v?.phase === "hide" && (v.solo || v.seeker !== id) && !v.ready.includes(id);
   const inLobby = () =>
     v?.phase === "lobby" && v.lobby.some((p) => p.id === id);
-  const canPaint = () =>
-    editable() ||
-    inLobby() ||
-    (v?.phase === "seek" && !!v.dolls.find((d) => d.id === id && !d.caught));
-  // The authoritative paint revision for this player's own body.
+  const activeHider = () =>
+    v?.phase === "seek" && !v.seekers.includes(id)
+      ? v.dolls.find((d) => d.id === id && !d.caught)
+      : undefined;
+  const canPose = () => inLobby() || editable() || !!activeHider()?.climbing;
+  const canPaint = () => editable() || inLobby() || !!activeHider();
+  // The authoritative paint revision, pose and facing for this player's own body.
   const ownSeq = () =>
     (v?.phase === "lobby"
       ? v.lobby.find((p) => p.id === id)?.seq
       : v?.dolls.find((d) => d.id === id)?.seq) ?? 0;
+  const ownPose = () =>
+    (v?.phase === "lobby"
+      ? v.lobby.find((p) => p.id === id)?.pose
+      : v?.dolls.find((d) => d.id === id)?.pose) ?? 0;
+  const ownTurn = () =>
+    (v?.phase === "lobby"
+      ? v.lobby.find((p) => p.id === id)?.turn
+      : v?.dolls.find((d) => d.id === id)?.turn) ?? 0;
   const seeking = () => v?.phase === "seek" && v.seeker === id;
   const canMove = () =>
-    v?.phase === "lobby" ||
-    editable() ||
-    seeking() ||
-    (v?.phase === "seek" && !!v.dolls.find((d) => d.id === id && !d.caught));
+    v?.phase === "lobby" || editable() || seeking() || !!activeHider();
   const training = () => v?.phase === "hide" && v.seeker === id && !v.solo;
   // Hiders (alive or caught) may look at where their teammates are hiding.
   const watchable = () =>
@@ -101,6 +113,7 @@ export function controls(
   const keyboard = gameKeyboard(canvas);
   let prone = false,
     nextPaint = 0;
+  let lobbyReturnLook: { yaw: number; pitch: number; zoom: number } | null = null;
   function reset() {
     look.yaw = 0;
     look.pitch = -0.15;
@@ -110,6 +123,7 @@ export function controls(
     look.painting = false;
     ui.poseMenu = false;
     look.replay = false;
+    lobbyReturnLook = null;
   }
   function command(key: string, n = 0) {
     if (key === "menu-open" || key === "menu-close") {
@@ -120,7 +134,12 @@ export function controls(
       return;
     }
     if (key === "fullscreen") void keyboard.toggle();
-    if (key === "mute") ui.muted = audio.toggle();
+    if (key === "mute") {
+      ui.muted = audio.toggle();
+      if (ui.muted) calls.stop();
+    }
+    if (key === "whistle" && activeHider() && !look.watch && !ui.painting)
+      send({ type: "whistle" });
     if (suspended) return;
     if (key === "next" && v) {
       look.focus = (look.focus + 1) % v.dolls.length;
@@ -160,11 +179,35 @@ export function controls(
       ui.painting = !ui.painting;
       look.painting = ui.painting;
       ui.poseMenu = false;
-      look.zoom = ui.painting ? 1.06 : 3.75;
+      if (inLobby()) {
+        if (ui.painting) {
+          lobbyReturnLook = {
+            yaw: look.yaw,
+            pitch: look.pitch,
+            zoom: look.zoom,
+          };
+          // Swing camera directly in front of the player's face in the Lobby instead of behind their back
+          const seat = v?.lobby.find((p) => p.id === id);
+          look.yaw = -(((seat?.turn ?? 2) * Math.PI) / 2);
+          look.pitch = -0.14;
+          look.zoom = 1.65;
+        } else if (lobbyReturnLook) {
+          look.yaw = lobbyReturnLook.yaw;
+          look.pitch = lobbyReturnLook.pitch;
+          look.zoom = lobbyReturnLook.zoom;
+          lobbyReturnLook = null;
+        } else {
+          look.zoom = 3.75;
+        }
+      } else {
+        look.zoom = ui.painting ? 1.06 : 3.75;
+      }
       if (ui.painting) {
         release();
         send({ type: "move", dx: 0, dz: 0, yaw: look.yaw, pitch: look.pitch });
-      } else capture();
+      } else {
+        capture();
+      }
       ui.picker = false;
       drawing = false;
       return;
@@ -174,16 +217,13 @@ export function controls(
       if (key === "color") choose(n);
       if (key === "size") ui.size = Math.max(1, Math.min(80, Math.round(n)));
       if (key === "undo") ink.undo();
-      if (
-        key === "fill" ||
-        (key === "clear" && confirm("Xóa toàn bộ màu đã tô?"))
-      ) {
+      if (key === "fill" || key === "clear") {
         if (key === "fill") saveColor();
         if (key === "clear") ink.clear();
         else ink.fill(ui.color);
       }
     }
-    if (!editable()) return;
+    if (!canPose()) return;
     if (key === "stance") {
       send({ type: "stance", pose: n });
       audio.play("pose");
@@ -294,7 +334,7 @@ export function controls(
       scene.contact(id, x, y, ui.size),
       ui.color,
       ui.size,
-      me?.crouch ? 1 : (me?.pose ?? 0),
+      me ? activePose(me) : ownPose(),
     );
   }
 
@@ -315,7 +355,7 @@ export function controls(
       }
       return;
     }
-    if (keys.has("KeyT") && editable() && !ui.painting) {
+    if (keys.has("KeyT") && canPose() && !ui.painting) {
       facing = (((facing + dx * 0.008) % 4) + 4) % 4;
       turnDrag = true;
       prevX = x;
@@ -389,8 +429,8 @@ export function controls(
       e.preventDefault();
     keys.add(e.code);
     if (e.repeat) return;
-    if (e.code === "KeyT" && editable() && !ui.painting) {
-      facing = v?.dolls.find((d) => d.id === id)?.turn ?? 0;
+    if (e.code === "KeyT" && canPose() && !ui.painting) {
+      facing = ownTurn();
       turnDrag = false;
       return;
     }
@@ -405,12 +445,10 @@ export function controls(
       else jumpTap = true;
       return;
     }
-    if (e.code === "KeyR" && editable()) {
+    if (e.code === "KeyR" && canPose()) {
       ui.poseMenu = true;
-      wheelMenu.open(v?.dolls.find((p) => p.id === id)?.pose ?? 0);
+      wheelMenu.open(ownPose());
       up();
-      keys.clear();
-      jumpTap = false;
       return;
     }
     if (v && e.code === "Enter" && (editable() || v.phase === "reveal")) {
@@ -425,7 +463,14 @@ export function controls(
     if (e.code === "Escape") {
       look.watch = "";
       ui.painting = look.painting = false;
-      look.zoom = 3.75;
+      if (inLobby() && lobbyReturnLook) {
+        look.yaw = lobbyReturnLook.yaw;
+        look.pitch = lobbyReturnLook.pitch;
+        look.zoom = lobbyReturnLook.zoom;
+        lobbyReturnLook = null;
+      } else {
+        look.zoom = 3.75;
+      }
       release();
       ui.poseMenu = false;
       return;
@@ -437,7 +482,7 @@ export function controls(
 
       KeyM: "mute",
       KeyZ: "undo",
-      KeyQ: "sample",
+      KeyQ: ui.painting ? "sample" : "whistle",
 
       Escape: ui.painting ? "paint" : "",
     };
@@ -445,9 +490,21 @@ export function controls(
   }
   const controller = new AbortController(),
     opts = { signal: controller.signal };
+  window.addEventListener("keydown", calls.unlock, opts);
+  window.addEventListener("pointerdown", calls.unlock, opts);
   canvas.addEventListener("contextmenu", (e) => e.preventDefault(), opts);
 
   canvas.addEventListener("mousedown", down, opts);
+  window.addEventListener(
+    "mousedown",
+    (e) => {
+      if (ui.poseMenu && e.target !== canvas && e.button === 0) {
+        e.preventDefault();
+        wheelMenu.next();
+      }
+    },
+    opts,
+  );
   document.addEventListener("mousemove", move, opts);
   window.addEventListener("mouseup", up, opts);
   document.addEventListener(
@@ -484,15 +541,24 @@ export function controls(
     opts,
   );
   function update(next: View) {
-    if(next.matchId!==v?.matchId){
-      ink.reset();keys.clear();nextPaint=0;prone=false;
-      ui.seq=0;ui.practice="";look.focus=0;look.kick=0;v=undefined;
+    if (next.matchId !== v?.matchId) {
+      ink.reset();
+      sender.reset();
+      keys.clear();
+      nextPaint = 0;
+      prone = false;
+      ui.seq = 0;
+      ui.practice = "";
+      look.focus = 0;
+      look.kick = 0;
+      v = undefined;
     }
     if (next.phase !== v?.phase) {
       reset();
       look.watch = "";
       if (next.phase === "lobby") look.pitch = -0.44;
       if (next.phase === "portal") {
+        sender.reset();
         keys.clear();
         audio.play("pose");
       }
@@ -528,6 +594,25 @@ export function controls(
         after = moving(next);
       if (before && after && after.vy > 2 && before.vy <= 0) audio.play("jump");
     }
+    if (next.phase === "seek") {
+      const ear = next.dolls.find((d) => d.id === (look.watch || id));
+      calls.listen(
+        (!look.watch && next.seekers.includes(id)) || !ear
+          ? { ...next.eye, y: next.eye.y + 1.1 }
+          : { ...ear, y: ear.y + 0.6 },
+        look.yaw,
+      );
+      if (!ui.muted)
+        for (const d of next.dolls) {
+          if (
+            d.whistle &&
+            d.whistle.at - next.time < 1 &&
+            v?.dolls.find((old) => old.id === d.id)?.whistle?.at !==
+              d.whistle.at
+          )
+            void calls.play(d.whistle);
+        }
+    } else if (v?.phase === "seek") calls.stop();
     v = next;
     if (look.watch && !watchable().some((d) => d.id === look.watch))
       look.watch = "";
@@ -543,19 +628,16 @@ export function controls(
     const dt = Math.min(0.08, Math.max(0, (now - previousPoll) / 1000));
     previousPoll = now;
     if (!v) return;
-    if (editable() && turnDrag) {
+    if (canPose() && turnDrag) {
       send({ type: "face", turn: facing });
       if (!keys.has("KeyT")) turnDrag = false;
     }
-    if (
-      now >= nextPaint &&
-      canPaint() &&
-      ink.seq > ownSeq()
-    ) {
-      send({ type: "paint", seq: ink.seq, skin: ink.skin });
+    if (now >= nextPaint && canPaint() && ink.seq > ownSeq()) {
+      const packet = sender.send(ink.skin, ink.seq, ownSeq(), v.upload);
+      if (packet) send(packet);
       nextPaint = now + 130;
     }
-    if (canMove() && !ui.painting && !ui.poseMenu && !look.watch) {
+    if (canMove() && !ui.painting && !look.watch) {
       const k = (a: string, b: string) =>
         Number(keys.has(a)) - Number(keys.has(b));
       const x = k("KeyD", "KeyA"),
@@ -585,7 +667,6 @@ export function controls(
   function status() {
     return {
       ...ui,
-      full: ink.full,
       keyboard: keyboard.status,
       page: wheelMenu.page,
       selection: wheelMenu.selection,
@@ -639,6 +720,7 @@ export function controls(
     },
     dispose() {
       release();
+      calls.dispose();
       keyboard.dispose();
       controller.abort();
       audio.dispose();

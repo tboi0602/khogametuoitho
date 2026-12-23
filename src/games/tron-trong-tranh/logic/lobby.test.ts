@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { rules, reconcile } from "./rules";
-import { inZone, maxLobbyPlayers, portalSeconds } from "./lobby";
+import { walkRadius, inZone, maxLobbyPlayers, portalSeconds } from "./lobby";
 function create(n = 3, random = () => 0.55) {
   return rules.create({
     players: Array.from({ length: n }, (_, seat) => ({
@@ -14,6 +14,25 @@ function create(n = 3, random = () => 0.55) {
   });
 }
 const walk = { type: "move" as const, dx: 0, dz: -1, yaw: 0, pitch: 0 };
+it("lets players reach both counters without passing through them", async () => {
+  const { stations, nearbyStation, moveInLobby, lobbySeats } = await import(
+    "./lobby"
+  );
+  for (const [i, desk] of stations.entries()) {
+    const [p] = lobbySeats([{ id: "a", name: "a" }]);
+    expect(nearbyStation(p)).toBeNull();
+    const move = (dx: number, dz: number) =>
+      moveInLobby(
+        p,
+        { dx, dz, run: true, ttl: 1, jump: false, crouch: false },
+        1 / 60,
+      );
+    for (let step = 0; step < 56; step++) move(Math.sign(desk.x), 0);
+    for (let step = 0; step < 90; step++) move(0, -1);
+    expect(nearbyStation(p)).toBe(i === 0 ? "settings" : "paint");
+    expect(p.z - desk.z).toBeGreaterThan(desk.d / 2);
+  }
+});
 it("locks roles at 10 seconds and waits for hiders, not the hunter", () => {
   const s = create();
   expect(s.time).toBe(10);
@@ -68,7 +87,7 @@ it("uses the final position, bounds movement, and drops disconnected candidates"
     rules.apply(s, "1", walk, 0);
     rules.step(s, 0.25, 0);
   }
-  expect(Math.hypot(s.lobby[1].x, s.lobby[1].z)).toBeCloseTo(3.55);
+  expect(Math.hypot(s.lobby[1].x, s.lobby[1].z)).toBeCloseTo(walkRadius);
   reconcile(s, s.players.slice(0, 2));
   rules.step(s, 7.5, 0);
   expect(s.seeker).toBe("1");
@@ -101,20 +120,35 @@ it("places every hider slot on open ground for each map", async () => {
     rules.step(state, 10, 0);
     expect(state.dolls).toHaveLength(maxLobbyPlayers - 1);
     for (const d of state.dolls)
-      expect(fits(d, state.dolls), map.value + " " + d.id + " x=" + d.x).toBe(true);
+      expect(fits(d, state.dolls), map.value + " " + d.id + " x=" + d.x).toBe(
+        true,
+      );
   }
 });
 
 it("keeps players out of the station desk and out of each other on the deck", async () => {
   const { lobbySeats, lobbyStation, moveInLobby } = await import("./lobby");
-  const [a, b] = lobbySeats([{ id: "a", name: "a" }, { id: "b", name: "b" }]);
+  const [a, b] = lobbySeats([
+    { id: "a", name: "a" },
+    { id: "b", name: "b" },
+  ]);
   Object.assign(a, { x: lobbyStation.x, z: lobbyStation.z + 1.2 });
   for (let i = 0; i < 60; i++)
-    moveInLobby(a, { dx: 0, dz: -1, ttl: 1, jump: false, crouch: false, run: false }, 1 / 60, [a, b]);
+    moveInLobby(
+      a,
+      { dx: 0, dz: -1, ttl: 1, jump: false, crouch: false, run: false },
+      1 / 60,
+      [a, b],
+    );
   expect(a.z - lobbyStation.z).toBeGreaterThan(lobbyStation.d / 2);
   Object.assign(b, { x: 0, z: 2 });
   Object.assign(a, { x: -1, z: 2 });
   for (let i = 0; i < 60; i++)
-    moveInLobby(a, { dx: 1, dz: 0, ttl: 1, jump: false, crouch: false, run: false }, 1 / 60, [a, b]);
+    moveInLobby(
+      a,
+      { dx: 1, dz: 0, ttl: 1, jump: false, crouch: false, run: false },
+      1 / 60,
+      [a, b],
+    );
   expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(0.47);
 });

@@ -6,6 +6,17 @@ import {
   type ChangeEvent,
 } from "./transformation";
 import { strike, inReach } from "./wendigo";
+import {
+  BARRICADE_MAX_HP,
+  applyBarricade,
+  canBarricade,
+} from "./barricade";
+import {
+  buildSummary,
+  emptyStats,
+  type MatchSummary,
+  type SeriesCarry,
+} from "./scoring";
 import { settings as normalize, type Config } from "./settings";
 import type { Mark } from "./contacts";
 import type { MapId } from "./maps";
@@ -51,6 +62,7 @@ type Settings = {
   soloDeer: boolean;
   map?: MapId;
   hunterId?: string;
+  series?: SeriesCarry;
   connected?: () => readonly { id: string }[];
 };
 type Winner = "hunter" | "herd" | null;
@@ -117,8 +129,11 @@ function create({
       glideX: 0,
       glideZ: 0,
       input: { ...idle, yaw: hunter ? Math.PI : random() * 6.28 },
+      facing: hunter ? Math.PI : random() * 6.28,
       moving: false,
       eating: false,
+      barricaded: false,
+      stats: emptyStats(),
     };
   });
   const slots = actors.slice(hunters);
@@ -131,6 +146,12 @@ function create({
     actors,
     hunters,
     timers: config.timers,
+    features: {
+      barricade: config.barricade,
+    },
+    barricadeHp: 0,
+    barricadeUsed: false,
+    barricadeHit: 0,
     tick: 0,
     votes: new Set<string>(),
     participants: players.map((p) => p.id),
@@ -158,6 +179,9 @@ function create({
     change: null as ChangeEvent | null,
     sanity: 3,
     winner: null as Winner,
+    series: settings.series ?? null,
+    summary: null as MatchSummary | null,
+    summaryWinner: null as Winner,
     flash: 0,
     feedback: "",
     // Keep bush indices stable. Out-of-bounds berries never ripen.
@@ -227,6 +251,13 @@ function automate(s: State, a: Actor, dt: number) {
       u.run = true;
       u.forward = 1;
       a.think = 0.25;
+      return;
+    }
+    if (s.night && inside(h) && !s.open && s.barricadeHp > 0 && nearDoor(a)) {
+      u.yaw = bearing(a, doorway);
+      u.forward = 0;
+      u.use = true;
+      a.think = 0.45;
       return;
     }
     u.door = s.night && inside(h) && !s.open && nearDoor(a);
@@ -342,6 +373,15 @@ function view(s: State, id: string) {
     },
     map: s.map,
     edge: s.edge,
+    dayDuration: s.timers.day,
+    features: s.features,
+    barricade: {
+      hp: s.barricadeHp,
+      max: BARRICADE_MAX_HP,
+      used: s.barricadeUsed,
+      hit: s.barricadeHit,
+      canSet: !!meActor && canBarricade(s, meActor),
+    },
     time: Math.ceil(s.time),
     open: s.open,
     shot: s.shot,
@@ -355,10 +395,20 @@ function view(s: State, id: string) {
     draw:
       !s.night && !s.hide && !focus.cool && !focus.flight && !!focus.input.draw,
     cooldown: Math.ceil(s.actors[me]?.gas ?? 0),
+    dashMax: s.timers.dash,
+    callCooldown: Math.ceil(s.actors[me]?.call ?? 0),
+    callMax: s.timers.call,
+    bowCooldown:
+      hunter && meActor ? +Math.min(1, Math.max(0, meActor.cool / 1.15)).toFixed(2) : 0,
     hide: Math.ceil(s.hide),
     night: s.night,
     sanity: s.sanity,
     winner: s.winner,
+    summary: s.winner
+      ? s.summary && s.summaryWinner === s.winner
+        ? s.summary
+        : ((s.summaryWinner = s.winner), (s.summary = buildSummary(s)))
+      : null,
     starved:
       s.actors.some((a) => a.target) &&
       s.actors.every((a) => !a.target || (!a.alive && a.food <= 0)),
@@ -390,7 +440,7 @@ function view(s: State, id: string) {
           : {}),
         x: +a.x.toFixed(2),
         z: +a.z.toFixed(2),
-        yaw: +a.input.yaw.toFixed(3),
+        yaw: +a.facing.toFixed(3),
         pitch: +(a.input.pitch ?? 0).toFixed(2),
         alive: a.alive,
         eating: a.eating,
@@ -508,7 +558,19 @@ export const rules: RealtimeGameRules<State, Input, View, Settings> = {
         !s.latch &&
         nearDoor(a)
       ) {
-        if (
+        if (s.barricadeHp > 0) {
+          if (a.hunter && inside(a)) {
+            a.doorAction = 0.55;
+            s.barricadeHp = 0;
+            s.open = true;
+            s.latch = 1.15;
+            s.flash = 0.9;
+            s.feedback = "Đã tháo chốt mở cửa";
+          } else if (a.target && s.night) {
+            s.flash = 0.85;
+            s.feedback = `Cửa đã chốt · Vồ để phá (${s.barricadeHp}/${BARRICADE_MAX_HP})`;
+          }
+        } else if (
           !s.open ||
           !s.actors.some(
             (p) =>
@@ -523,9 +585,13 @@ export const rules: RealtimeGameRules<State, Input, View, Settings> = {
         }
       }
       u.door = false;
+      if (!hiding && !s.winner && (a.owner !== null || a.hunter || a.target))
+        a.stats.survivedSec += dt;
       moveCharacter(s, a, dt, hiding);
       if (a.hunter) {
         if (!hiding && !s.night && !s.winner) advanceSpell(s, dt, a);
+        else if (s.night && !s.change && !s.winner && u.use)
+          applyBarricade(s, a);
         u.use = false;
         continue;
       }
@@ -545,22 +611,36 @@ export const rules: RealtimeGameRules<State, Input, View, Settings> = {
         if (i >= 0) {
           s.berries[i] = s.timers.respawn;
           a.food = Math.min(100, a.food + fruit[i].nutrition);
+          a.stats.berries++;
         }
       }
-      if (!a.food) a.alive = false;
+      if (!a.food) {
+        a.alive = false;
+        a.stats.cause = "starved";
+      }
     }
     if (!s.hide) s.seated = false;
     if (s.winner) return;
     if (!s.actors.some((a) => a.alive && a.target)) {
       s.winner = "hunter";
       for (const a of s.actors) a.flight = null;
+      s.summaryWinner = s.winner;
+      s.summary = buildSummary(s);
     } else if (!s.night && (s.time <= 0 || !s.sanity)) {
       s.night = true;
       s.change = beginChange(s);
       for (const a of s.actors)
         a.input = { ...idle, yaw: a.input.yaw, pitch: a.input.pitch };
       s.time = s.timers.night;
-    } else if (s.night && s.time <= 0 && !s.winner) s.winner = "hunter";
+    } else if (s.night && s.time <= 0 && !s.winner) {
+      s.winner = "hunter";
+      s.summaryWinner = s.winner;
+      s.summary = buildSummary(s);
+    }
+    if (s.winner && s.summaryWinner !== s.winner) {
+      s.summaryWinner = s.winner;
+      s.summary = buildSummary(s);
+    }
   },
   getResult(s) {
     if (!s.winner) return null;

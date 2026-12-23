@@ -24,6 +24,13 @@ export const lakes: Record<MapId, Oval[]> = {
     oval(25, 33, 13, 15),
     oval(-36, 34, 16, 10),
   ],
+  mangrove: [
+    oval(-26, -22, 10.5, 8.2),
+    oval(26, 6, 9.5, 8.8),
+    oval(-24, 16, 8.4, 7.2),
+    oval(22, -25, 9.2, 6.8),
+    oval(-4, -27, 8.5, 5.4),
+  ],
 };
 export const iceFields = [
   oval(0, -6, 13, 11),
@@ -66,6 +73,12 @@ const hills: Record<MapId, number[][]> = {
     [-16, 14, 10, 9, 1.6],
     [22, 9, 14, 7, 1.3],
   ],
+  mangrove: [
+    [-14, 4, 7.5, 7, 1.35],
+    [16, -21, 9, 7, 1.6],
+    [18, 26, 9, 7, 1.3],
+    [-13, -31, 10, 6.5, 1.45],
+  ],
 };
 export function relief(p: Point, map: MapId) {
   let height = 0;
@@ -97,6 +110,8 @@ export function pathDistance(x: number, z: number, map: MapId = "oak") {
       return Math.abs(x - 5 * Math.sin((z - 12) * 0.195)) - 2.3;
     case "cove":
       return Math.abs(Math.abs(x) - Math.max(0, 10 - z) * 0.25) - 1.05;
+    case "mangrove":
+      return Math.abs(x + 3.5 * Math.sin((z - 14) * 0.14)) - 1.15;
     default:
       return (
         Math.abs(x - 2 * Math.sin(z * 0.33)) -

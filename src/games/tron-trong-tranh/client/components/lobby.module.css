@@ -1,3 +1,17 @@
+.status .seats {
+  gap: 4px;
+  margin: 8px auto;
+}
+.seats i {
+  height: 5px;
+  width: 24px;
+  border-radius: 5px;
+  background: #8da2b9;
+}
+.seats i[data-inside="true"] {
+  background: #7deacb;
+  box-shadow: 0 0 8px #65d9bc80;
+}
 .status {
   position: absolute;
   bottom: 5%;
@@ -14,7 +28,7 @@
   display: inline-block;
   padding: 7px 20px;
   border-radius: 40px;
-  background: #271e39ed;
+  background: #11233af5;
   border: 1px solid #f8c472;
   color: #ffda91;
   font-size: clamp(14px, 1.6vw, 21px);

@@ -1,5 +1,14 @@
 import { it, expect } from "vitest";
-import { decks, depth, pools, elevation, stream, bridgeBlocked } from "./water";
+import {
+  decks,
+  depth,
+  pools,
+  elevation,
+  stream,
+  bridgeBlocked,
+  mangroveDecks,
+  mangroveStream,
+} from "./water";
 import { travel, free } from "./forest";
 import { maps } from "./maps";
 
@@ -43,3 +52,15 @@ it.each(maps.filter((m) => m.value === "oak"))(
     }
   },
 );
+it("supports mangrove creek wading and open boardwalk crossings", () => {
+  const creek = { x: 2, z: mangroveStream(2) };
+  expect(depth(creek, "mangrove")).toBeCloseTo(0.58);
+  expect(elevation(creek, "mangrove")).toBeLessThan(0);
+  for (const d of mangroveDecks) {
+    expect(depth(d, "mangrove")).toBeGreaterThan(0);
+    expect(elevation(d, "mangrove")).toBeCloseTo(d.height);
+    const p = { x: d.x, z: d.z + 4.1 };
+    travel(p, 0, 8.2, false, "mangrove");
+    expect(p.z).toBeCloseTo(d.z - 4.1);
+  }
+});

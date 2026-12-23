@@ -25,8 +25,8 @@ export const side = 384,
   rows = 384,
   area = side * rows;
 // RGB base, then strokes with pose, radius, RGB and packed XYZ samples.
-// Leave room for the view and transport envelope within the 16 KiB queue.
-export const maxSkin = 11200;
+// Legacy single-message uploads only. Segmented drawings use transfer.ts.
+export const legacyPacketLimit = 11200;
 // Bare material and a deliberate white fill have different lighting.
 export const blank = "------";
 export const hex = (rgb: number) => rgb.toString(16).padStart(6, "0");
@@ -34,13 +34,13 @@ export function uniform(index: number) {
   return colors[index].slice(1);
 }
 export function validSkin(s: unknown): s is string {
-  if (typeof s !== "string" || s.length > maxSkin) return false;
+  if (typeof s !== "string") return false;
   const [base, ...lines] = s.split(".");
   return (
     (base === blank || /^[0-9a-f]{6}$/.test(base)) &&
     lines.every(
       (line) =>
-        /^[0-9a-g][0-9a-f]{8}[a-zA-Z0-9_-]+$/.test(line) &&
+        /^[0-9a-o][0-9a-f]{8}[a-zA-Z0-9_-]+$/.test(line) &&
         (line.length - 9) % 6 === 0 &&
         parseInt(line.slice(1, 3), 16) > 0 &&
         parseInt(line.slice(1, 3), 16) <= 80,

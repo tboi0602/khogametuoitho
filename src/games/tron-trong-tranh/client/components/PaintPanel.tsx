@@ -25,23 +25,29 @@ export default function PaintPanel({
 }) {
   return (
     <aside className={s.paint}>
-      <strong>
-        <PaintBrush /> Hộp màu
-      </strong>
+      <div className={s.paintHeader}>
+        <strong>
+          <PaintBrush /> Hộp màu
+        </strong>
+        <small>{saved ? "Đã lưu" : "Đang lưu…"}</small>
+      </div>
       <PaintControls ui={ui} pose={pose} command={c} />
-      <button aria-pressed={ui.picker} onClick={() => c("sample")}>
-        <Eyedropper /> Hút màu · Q
-      </button>
-      <button onClick={() => c("fill")}>
-        <PaintBucket /> Phủ toàn thân
-      </button>
-      <button onClick={() => c("undo")}>
-        <ArrowCounterClockwise /> Hoàn tác · Z
-      </button>
-      <button onClick={() => c("clear")}>Xóa hết</button>
-      <small>{saved ? "Đã lưu" : "Đang lưu…"}</small>
-      <button onClick={() => c("paint")}>Đóng · F</button>
-      {children}
+      <div className={s.paintActions}>
+        <button aria-pressed={ui.picker} onClick={() => c("sample")}>
+          <Eyedropper /> Hút màu · Q
+        </button>
+        <button onClick={() => c("fill")}>
+          <PaintBucket /> Phủ toàn thân
+        </button>
+        <button onClick={() => c("undo")}>
+          <ArrowCounterClockwise /> Hoàn tác · Z
+        </button>
+        <button onClick={() => c("clear")}>Xóa hết</button>
+      </div>
+      <div className={s.paintFooter}>
+        <button onClick={() => c("paint")}>Đóng · F</button>
+        {children}
+      </div>
     </aside>
   );
 }

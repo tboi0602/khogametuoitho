@@ -1,4 +1,4 @@
-import { bones, poseCenter, type Body } from "../../logic/doll";
+import { activePose, bones, poseCenter, type Body } from "../../logic/doll";
 import { wall, type Point } from "../../logic/maps/world";
 import { cameraPadding } from "../../logic/sight";
 
@@ -17,9 +17,10 @@ export function cameraReach(
 const up = { x: 0, y: 1, z: 0 };
 
 function focus(body: Body, painting: boolean) {
+  const scale = body.scale ?? 1;
   const center = {
     x: body.x,
-    y: (body.y ?? 0) + poseCenter(body.crouch ? 1 : body.pose),
+    y: (body.y ?? 0) + poseCenter(activePose(body), scale),
     z: body.z,
   };
   const ceiling = wall(center, up, cameraPadding, body.mapId);
@@ -29,7 +30,8 @@ function focus(body: Body, painting: boolean) {
     const head = bones(body)[0];
     return { x: head.x, y: head.y, z: head.z };
   }
-  if (!painting) center.y += Math.max(0, Math.min(0.17, ceiling - 0.003));
+  if (!painting)
+    center.y += Math.max(0, Math.min(0.24 * scale, ceiling - 0.003));
   return center;
 }
 

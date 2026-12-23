@@ -3,10 +3,15 @@ import { controls } from "./input";
 import { rules } from "../../logic/rules";
 
 vi.mock("../audio/cues", () => ({
-  sounds: () => ({ play: vi.fn(), stroke: vi.fn(), stop: vi.fn(), dispose: vi.fn() }),
+  sounds: () => ({
+    play: vi.fn(),
+    stroke: vi.fn(),
+    stop: vi.fn(),
+    dispose: vi.fn(),
+  }),
 }));
 afterEach(() => vi.unstubAllGlobals());
-function setup(others = 0) {
+function setup(others = 0, round = 0) {
   const win = new EventTarget();
   const doc = Object.assign(new EventTarget(), {
     pointerLockElement: null as EventTarget | null,
@@ -33,6 +38,9 @@ function setup(others = 0) {
       contact: () => undefined,
       pick: () => 7,
       draw: vi.fn(),
+      warmup: vi.fn(async () => {}),
+      setQuality: vi.fn(async () => "medium" as const),
+      qualityTier: () => "medium" as const,
       dispose: vi.fn(),
     },
     send,
@@ -46,7 +54,7 @@ function setup(others = 0) {
         seat: i + 1,
       })),
     ],
-    settings: { round: 0, hide: 90, seek: 120 },
+    settings: { round, hide: 90, seek: 120 },
     matchId: "test",
     random: () => 0,
   });
@@ -99,11 +107,16 @@ it("separates mouse capture, perspective, paint shots and jumping", () => {
   expect(doc.pointerLockElement).toBeNull();
 });
 
-it("holds R to choose a pose on the second page without rotating the camera", () => {
+it("holds R to choose a pose on the second page without rotating the camera while still allowing WASD movement", () => {
   const { input, doc, show, press, click, send } = setup();
   show("hide");
   click(0);
+  press("KeyW");
   press("KeyR");
+  input.poll(50);
+  expect(send).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "move", dz: -1 }),
+  );
   doc.dispatchEvent(
     Object.assign(new Event("mousemove"), { movementX: 100, movementY: 0 }),
   );
@@ -191,6 +204,20 @@ it("moves during selection but sends no movement or paint during the crossing", 
   press("KeyW");
   input.poll(0);
   expect(send.mock.calls[0][0]).toMatchObject({ type: "move", dz: -1 });
+  // Pressing F in the lobby focuses the camera in front of the player's face, allows holding R for the pose wheel, and auto-locks cursor on close
+  press("KeyF");
+  expect(input.status().painting).toBe(true);
+  expect(Math.abs(input.look.yaw)).toBeCloseTo(Math.PI);
+  expect(input.look.zoom).toBeLessThan(2);
+  press("KeyR");
+  expect(input.status().poseMenu).toBe(true);
+  window.dispatchEvent(Object.assign(new Event("keyup"), { code: "KeyR" }));
+  expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: "stance" }));
+  expect(input.status().painting).toBe(true);
+  press("KeyF");
+  expect(input.status().painting).toBe(false);
+  expect(input.look.yaw).toBeCloseTo(0);
+  expect(input.status().locked).toBe(true);
   send.mockClear();
   show("portal");
   press("KeyF");
@@ -200,6 +227,28 @@ it("moves during selection but sends no movement or paint during the crossing", 
   input.dispose();
 });
 
+it.each([0, 1])(
+  "blocks F and Q for the active hunter with %i other players",
+  (others) => {
+    const { input, press, show, send } = setup(others);
+    show("seek");
+    press("KeyF");
+    press("KeyQ");
+    expect(input.look.painting).toBe(false);
+    expect(send).not.toHaveBeenCalled();
+    input.dispose();
+  },
+);
+it("binds Q to the living hider during search", () => {
+  const { input, press, show, send } = setup(1, 1);
+  show("hide");
+  press("KeyQ");
+  expect(send).not.toHaveBeenCalled();
+  show("seek");
+  press("KeyQ");
+  expect(send).toHaveBeenCalledWith({ type: "whistle" });
+  input.dispose();
+});
 it("lets a seeker in a multiplayer match send movement and aim", () => {
   const { input, show, press, send } = setup(1);
   show("seek");

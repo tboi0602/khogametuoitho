@@ -69,8 +69,8 @@ export function firstContact(s: State, f: Flight, step: number) {
     if (!upright) {
       const reach = a.eating ? 1.32 : 0.97;
       cylinder(
-        a.x + reach * Math.sin(a.input.yaw),
-        a.z - reach * Math.cos(a.input.yaw),
+        a.x + reach * Math.sin(a.facing),
+        a.z - reach * Math.cos(a.facing),
         0.36,
         lift + (a.eating ? 0 : 0.93),
         lift + (a.eating ? 1.32 : 2.26),
@@ -118,7 +118,9 @@ export function firstContact(s: State, f: Flight, step: number) {
             : 0.65
           : s.map === "snow"
             ? 0.53
-            : 0.59;
+            : s.map === "mangrove"
+              ? 0.56
+              : 0.59;
         cylinder(
           t.x + (plain ? 0.02 * f.y : 0),
           t.z,

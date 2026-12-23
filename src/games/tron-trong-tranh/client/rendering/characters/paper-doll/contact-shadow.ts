@@ -1,6 +1,7 @@
 import { shadowRig } from "./gait";
 import * as T from "three";
 import {
+  activePose,
   poses,
   localBones,
   poseCenter,
@@ -9,9 +10,8 @@ import {
 import { world } from "../../../../logic/maps/world";
 
 const capacity = Math.max(...poses.map((_, i) => localBones(i).length));
-// Keep both arms inside the projection while remaining tighter than the
-// original half-width used by the wall shadow.
-const shadowExtent = 0.62;
+// Sized for the unified 1.48 m clay figure (scales down automatically in Petit).
+const baseShadowExtent = 1.08;
 
 // Project a short-range ambient shadow onto the supporting floor and the
 // nearest wall. Limit it to that face, including on thin freestanding art.
@@ -19,7 +19,7 @@ export function contactShadow(group: T.Group) {
   const ends = Array.from({ length: capacity }, () => new T.Vector4());
   const starts = ends.map(() => new T.Vector4());
   const count = { value: 0 };
-  function plane() {
+  function plane(opacity: number) {
     const material = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -27,6 +27,7 @@ export function contactShadow(group: T.Group) {
         starts: { value: starts },
         ends: { value: ends },
         count,
+        opacity: { value: opacity },
         faceNormal: { value: new T.Vector3(0, 1, 0) },
       },
       vertexShader: `
@@ -45,6 +46,7 @@ export function contactShadow(group: T.Group) {
       uniform vec4 starts[${capacity}],ends[${capacity}];
       uniform vec3 faceNormal;
       uniform int count;
+      uniform float opacity;
       void main(){
         float shade=0.;
         for(int i=0;i<${capacity};i++){
@@ -56,11 +58,11 @@ export function contactShadow(group: T.Group) {
           float t=len>1e-6?clamp(-dot(a2,d2)/len,0.,1.):0.;
           float lift=max(0.,ha+t*hd-starts[i].w);
           float gap=length(a2+t*d2)-starts[i].w;
-          float soft=.07+lift*.45;
-          float limb=(1.-smoothstep(-.02,soft,gap))*(1.-smoothstep(.04,.55,lift));
+          float soft=.025+lift*.18;
+          float limb=(1.-smoothstep(-.015,soft,gap))*(1.-smoothstep(.01,.12,lift));
           shade=max(shade,limb);
         }
-        gl_FragColor=vec4(.055,.026,.019,.42*shade);
+        gl_FragColor=vec4(.055,.026,.019,opacity*shade);
       }`,
     });
     const mesh = new T.Mesh(new T.PlaneGeometry(1, 1), material);
@@ -69,8 +71,9 @@ export function contactShadow(group: T.Group) {
     group.add(mesh);
     return mesh;
   }
-  const floor = plane(),
-    wall = plane();
+  // Keep feet grounded without drawing a dark outline around a hidden player.
+  const floor = plane(0.17),
+    wall = plane(0.08);
   const local = new T.Matrix4();
   const rotation = new T.Matrix4();
   const normal = new T.Vector3();
@@ -101,7 +104,9 @@ export function contactShadow(group: T.Group) {
     floor.visible = wall.visible = false;
     if (!p.mapId) return;
     const y = p.y ?? 0;
-    const center = y + poseCenter(p.crouch ? 1 : p.pose);
+    const scale = p.scale ?? 1;
+    const shadowExtent = baseShadowExtent * scale;
+    const center = y + poseCenter(activePose(p), scale);
     group.updateMatrix();
     local.copy(group.matrix).invert();
     let leftEdge = p.x - shadowExtent,
@@ -109,7 +114,7 @@ export function contactShadow(group: T.Group) {
       frontEdge = p.z - shadowExtent,
       backEdge = p.z + shadowExtent;
     let support = 0,
-      near = 0.22;
+      near = 0.34 * scale;
     for (const b of world(p.mapId).nearby(p.x, p.z)) {
       if (b.finish === "boundary") continue;
       const dx = p.x - b.x,

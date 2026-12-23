@@ -4,7 +4,14 @@ import { seeded } from "../arena/chunks";
 import type { Tier } from "../quality/tiers";
 export function weather(map: MapId) {
   const random = seeded(915),
-    count = map === "snow" ? 1600 : map === "oak" ? 340 : 590;
+    count =
+      map === "snow"
+        ? 1600
+        : map === "oak"
+          ? 340
+          : map === "mangrove"
+            ? 460
+            : 590;
   const g = new T.BufferGeometry(),
     data = new Float32Array(count * 3);
   for (let i = 0; i < count; i++)
@@ -22,6 +29,7 @@ export function weather(map: MapId) {
           bloom: 0xff97b4,
           snow: 0xf3fcff,
           glow: 0xb6ff78,
+          mangrove: 0xd8f59a,
         }[map],
       ),
     },

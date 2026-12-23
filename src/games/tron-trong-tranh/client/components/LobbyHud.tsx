@@ -44,9 +44,19 @@ export default function LobbyHud({
                 ? "Đã chọn trốn"
                 : "Đứng ngoài · Có thể làm thợ săn"}
         </strong>
-        {/* Status only: the controls live in the menu. */}
+        {!portal && !v.solo && (
+          <div className={s.seats} aria-hidden="true">
+            {v.lobby.map((p) => (
+              <i key={p.id} data-inside={inZone(p)} />
+            ))}
+          </div>
+        )}
         {(lottery || (portal && !staying && !v.solo)) && (
-          <p>{portal ? "Thợ săn · " + hunter : "Tất cả đều chọn trốn. Game sẽ bốc thăm thợ săn."}</p>
+          <p>
+            {portal
+              ? "Thợ săn · " + hunter
+              : "Tất cả đều chọn trốn. Game sẽ bốc thăm thợ săn."}
+          </p>
         )}
         {!portal && (
           <div>

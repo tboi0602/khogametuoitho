@@ -1,0 +1,184 @@
+.card {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: clamp(14px, 3vh, 32px);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  background: #1c2043f5;
+  border: 2px solid #8879b7;
+  border-radius: 22px;
+  box-shadow:
+    0 5px #111733,
+    0 12px 28px #11132c70;
+  color: #fff6db;
+  padding: 8px 16px 8px 8px;
+  width: max-content;
+  max-width: calc(100vw - 22px);
+  box-sizing: border-box;
+}
+.card .cover {
+  position: relative;
+  display: grid;
+  align-content: end;
+  justify-content: start;
+  gap: 2px;
+  text-align: left;
+  background-size: cover;
+  background-position: center;
+  width: clamp(224px, 21vw, 314px);
+  height: 92px;
+  border-radius: 14px;
+  color: #fff;
+  padding: 10px 13px;
+  text-shadow: 0 2px 4px #11132c;
+}
+.cover span {
+  font-size: 10px;
+  color: #ffda84;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+}
+.cover strong {
+  font-size: 18px;
+  line-height: 1.1;
+}
+.cover svg {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: #1c2043e0;
+  padding: 6px;
+  border-radius: 9px;
+  box-sizing: content-box;
+}
+.times {
+  display: grid;
+  gap: 6px;
+  color: #dddaf9;
+  font-size: 13px;
+  min-width: 110px;
+}
+.times span {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+.times b {
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
+.actions {
+  display: flex;
+  gap: 12px;
+}
+.actions button {
+  border-radius: 14px;
+  background: #534896;
+  color: white;
+  min-height: 52px;
+  box-shadow:
+    0 4px #342970,
+    inset 0 2px #ffffff42;
+  transition: transform 0.16s;
+}
+.actions svg {
+  width: 20px;
+  height: 20px;
+}
+.actions button:last-child {
+  background: #ffcb58;
+  color: #35253f;
+  box-shadow:
+    0 4px #ce753e,
+    inset 0 2px #fff4af;
+  font-size: 17px;
+  padding-inline: 22px;
+}
+.actions kbd {
+  border-radius: 6px;
+  border: 1px solid #dddaf9;
+  padding: 2px 5px;
+  font-size: 12px;
+}
+.card button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.1);
+}
+.card button:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.card button:focus-visible {
+  outline: 3px solid #8ff1dc;
+  outline-offset: 2px;
+}
+.card small {
+  position: absolute;
+  bottom: 110%;
+  right: 0;
+  background: #702448;
+  border-radius: 10px;
+  padding: 8px;
+}
+@media (max-width: 880px), (max-height: 550px) {
+  .card {
+    gap: 10px;
+    padding: 6px 10px 6px 6px;
+    bottom: 10px;
+    border-radius: 16px;
+  }
+  .card .cover {
+    height: 62px;
+    width: 180px;
+    padding: 6px 9px;
+  }
+  .cover span {
+    font-size: 9px;
+  }
+  .cover strong {
+    font-size: 14px;
+  }
+  .cover svg {
+    width: 12px;
+    height: 12px;
+    padding: 3px;
+  }
+  .actions {
+    gap: 7px;
+  }
+  .actions button,
+  .actions button:last-child {
+    min-height: 40px;
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  .actions span {
+    display: none;
+  }
+  .times {
+    font-size: 11px;
+    min-width: 88px;
+  }
+}
+@media (max-width: 560px) {
+  .card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    width: min(355px, 95vw);
+    padding: 8px 10px 12px;
+    gap: 8px;
+  }
+  .card .cover {
+    width: 100%;
+  }
+  .actions {
+    grid-column: 1/-1;
+  }
+  .actions span {
+    display: inline;
+  }
+  .actions button:last-child {
+    flex: 1;
+  }
+}

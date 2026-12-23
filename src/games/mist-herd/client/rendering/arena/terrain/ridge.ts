@@ -7,18 +7,29 @@ import { seeded } from "../chunks";
 export function ridge(map: MapId, distant: boolean) {
   const rand = seeded(distant ? 413 : 817);
   const snow = map === "snow",
-    coast = map === "cove";
+    coast = map === "cove",
+    wetland = map === "mangrove";
   const base = new T.Color(
     distant
       ? 0x74879e
       : coast
         ? 0x669588
-        : map === "glow"
-          ? 0x605876
-          : 0x827975,
+        : wetland
+          ? 0x5c726c
+          : map === "glow"
+            ? 0x605876
+            : 0x827975,
   );
   const cover = new T.Color(
-    snow ? 0xf0f7ff : map === "glow" ? 0x357a77 : coast ? 0x5eae52 : 0x899447,
+    snow
+      ? 0xf0f7ff
+      : map === "glow"
+        ? 0x357a77
+        : coast
+          ? 0x5eae52
+          : wetland
+            ? 0x4b8751
+            : 0x899447,
   );
   const steps = distant ? 144 : 256;
   const profile = distant
@@ -47,7 +58,7 @@ export function ridge(map: MapId, distant: boolean) {
       0.13 * Math.cos(7 * a + 1);
     const height = distant
       ? 10 + peak * 16 + rand() * 6
-      : (coast ? 0.62 : 1) * (4 + peak * 10 + rand() * 2);
+      : (coast ? 0.62 : wetland ? 0.72 : 1) * (4 + peak * 10 + rand() * 2);
     const bend = 1.35 * Math.sin(19 * a) + rand() * 0.9;
     vertices.push(
       profile.map(([radius, rise], j) => {

@@ -5,4 +5,5 @@ export const seasons = {
   snow: { sky: 0xb5d7f3, ground: 0xe4f3ff, sun: 0xfff8ea, grass: 0xabc8d8 },
   bloom: { sky: 0xffddca, ground: 0x9bae63, sun: 0xffe2ca, grass: 0xffe6b4 },
   glow: { sky: 0x364978, ground: 0x244347, sun: 0x8ecbfa, grass: 0x48a9ab },
+  mangrove: { sky: 0x89d6c8, ground: 0x455c3b, sun: 0xffe4a8, grass: 0x6fa84b },
 };

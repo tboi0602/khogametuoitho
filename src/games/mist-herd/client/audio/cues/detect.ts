@@ -26,6 +26,24 @@ export function detectCues(prev: View | undefined, v: View): Cue[] {
       },
     );
   }
+  if (v.barricade.hit !== prev.barricade.hit) {
+    if (v.barricade.hp === v.barricade.max) {
+      out.push(
+        { kind: "close", group: "action", at: doorway, range: hearing.door, speed: 0.85, volume: 0.85 },
+        { kind: "wood", group: "action", at: doorway, range: 24, speed: 0.82, volume: 0.75 },
+      );
+    } else if (v.barricade.hp > 0) {
+      out.push(
+        { kind: "wood", group: "action", at: doorway, range: 30, speed: 0.74, volume: 1.0 },
+        { kind: "strike", group: "action", at: doorway, range: 28, speed: 0.9, volume: 0.85 },
+      );
+    } else {
+      out.push(
+        { kind: "wood", group: "action", at: doorway, range: 34, speed: 0.62, volume: 1.1 },
+        { kind: "roar", group: "action", at: doorway, range: 30, speed: 0.76, volume: 0.72 },
+      );
+    }
+  }
   if (!prev.winner) {
     bowCues(prev, v, out);
     if (!(v.hide && v.hunter)) {

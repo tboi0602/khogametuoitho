@@ -1,11 +1,14 @@
 import { poses } from "./doll";
-import { validSkin } from "./paint/skin";
+import { isUpload, type Upload } from "./paint/transfer";
+import { validSkin, legacyPacketLimit } from "./paint/skin";
+export const whistleCooldown = 3;
 export type Action =
+  | Upload
   | { type: "face"; turn: number }
   | { type: "stance"; pose: number }
-  | { type: "pose" | "rotate" | "ready" | "again" | "lounge" }
+  | { type: "pose" | "rotate" | "whistle" | "ready" | "again" | "lounge" }
   | { type: "paint"; skin: string; seq: number }
-  | { type: "received"; id: string; seq: number }
+  | { type: "received"; id: string; seq: number; offset?: number }
   | {
       type: "move" | "fire";
       jump?: boolean;
@@ -28,18 +31,29 @@ export function parseAction(raw: unknown): Action | null {
       return Number.isInteger(a.pose) && a.pose >= 0 && a.pose < poses.length
         ? a
         : null;
+    case "whistle":
     case "ready":
     case "pose":
     case "rotate":
     case "again":
     case "lounge":
       return { type: a.type };
+    case "paintPart":
+      return isUpload(a) ? a : null;
     case "paint":
-      return validSkin(a.skin) && Number.isSafeInteger(a.seq) && a.seq > 0
+      return typeof a.skin === "string" &&
+        a.skin.length <= legacyPacketLimit &&
+        validSkin(a.skin) &&
+        Number.isSafeInteger(a.seq) &&
+        a.seq > 0
         ? a
         : null;
     case "received":
-      return typeof a.id === "string" && Number.isSafeInteger(a.seq) ? a : null;
+      return typeof a.id === "string" &&
+        (a.offset === undefined || Number.isSafeInteger(a.offset)) &&
+        Number.isSafeInteger(a.seq)
+        ? a
+        : null;
     case "move":
     case "fire":
       return [a.jump, a.prone, a.run, a.crouch, a.third].every(

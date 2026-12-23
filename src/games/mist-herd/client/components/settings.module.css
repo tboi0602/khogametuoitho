@@ -81,6 +81,38 @@
   margin: 18px 0 12px;
   font-size: 16px;
 }
+.toggles {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.settings label.toggle {
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ffffff0a;
+  cursor: pointer;
+}
+.settings label.toggle input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: #ffd36c;
+}
+.settings label.toggle span {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.settings label.toggle small {
+  font-weight: 500;
+  font-size: 12px;
+  color: #cdd2e0;
+}
 .times {
   display: grid;
   grid-template-columns: 1fr 1fr;
