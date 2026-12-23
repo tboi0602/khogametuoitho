@@ -1,5 +1,6 @@
 import { clearPath } from "./forest";
 import { elevation, crossesRail } from "./water";
+import { damageBarricade } from "./barricade";
 import type { State } from "./rules";
 type Actor = State["actors"][number];
 export const recovery = 0.8;
@@ -48,7 +49,12 @@ export function strike(s: State, a: Actor) {
   if (s.change || !s.night || s.winner || a.cool) return;
   a.cool = recovery;
   const h = inReach(s, a);
-  if (!h) return;
+  if (!h) {
+    damageBarricade(s, a);
+    return;
+  }
   h.alive = h.moving = false;
+  h.stats.cause = "mauled";
+  a.stats.kills++;
   if (!s.actors.some((p) => p.hunter && p.alive)) s.winner = "herd";
 }

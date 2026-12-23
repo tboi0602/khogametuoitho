@@ -19,7 +19,9 @@ export function grass(map: MapId, wind: Wind) {
         ? 4900
         : map === "cove"
           ? 15500
-          : 54000);
+          : map === "mangrove"
+            ? 28000
+            : 54000);
     i++
   ) {
     const x = random() * 80 - 40,
@@ -93,7 +95,9 @@ export function grass(map: MapId, wind: Wind) {
             ? [0x145e65, 0x5cddc2]
             : map === "bloom"
               ? [0x44702b, 0xe5ed72]
-              : [0x44782e, 0xbade68];
+              : map === "mangrove"
+                ? [0x2e643a, 0x99cc5b]
+                : [0x44782e, 0xbade68];
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       uWind: wind,

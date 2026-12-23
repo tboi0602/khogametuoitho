@@ -1,0 +1,204 @@
+.bar {
+  position: absolute;
+  left: 50%;
+  bottom: max(10px, calc(var(--gap) * 0.55));
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: #0b2020c4;
+  border: 1px solid #ffefbd2e;
+  pointer-events: none;
+  z-index: 1;
+}
+.slot {
+  position: relative;
+  padding: 3px 7px 3px 4px;
+  border-radius: 8px;
+  background: #ffffff0c;
+  border: 1px solid transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition:
+    border-color 0.16s,
+    background 0.16s,
+    opacity 0.16s;
+}
+.slot[data-state="active"] {
+  border-color: #ffdb8b99;
+  background: #ffdb8b1a;
+}
+.slot[data-state="hot"] {
+  border-color: #ff7c68cc;
+  background: #ff5b4524;
+}
+.slot[data-state="spent"] {
+  opacity: 0.52;
+}
+.iconBox {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #061314b8;
+  border: 1px solid #ffefbd2b;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.iconBox[data-recharging="true"] {
+  border-color: #ffdb8b66;
+}
+.icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  transition: opacity 0.14s;
+}
+.slot[data-state="hot"] .icon {
+  color: #ff9988;
+}
+.iconBox[data-recharging="true"] .icon {
+  opacity: 0.25;
+}
+.cdFill {
+  position: absolute;
+  inset: 0;
+  background: #040a0da8;
+  transform-origin: bottom;
+  pointer-events: none;
+}
+.cdText {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff9e6;
+  text-shadow: 0 1px 2px #000d;
+  font-variant-numeric: tabular-nums;
+}
+.slot .keycap {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.1;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid #fff4;
+  border-bottom-width: 1px;
+  background: #fffcdd16;
+  color: var(--gold);
+}
+.mouseIcon {
+  display: block;
+  flex-shrink: 0;
+  color: #fff6dcbb;
+}
+.slot strong {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.slot small {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--gold);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.slot[data-state="hot"] small {
+  color: #ffb2a6;
+}
+.tensionWrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dangerRing,
+.hungerRing {
+  position: absolute;
+  inset: -4%;
+  pointer-events: none;
+}
+.dangerRing {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 52%,
+    #78122466 80%,
+    #a81629c8 100%
+  );
+  will-change: opacity, transform;
+  animation: tensionBeat var(--beat-ms, 900ms) ease-in-out infinite;
+}
+.hungerRing {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 60%,
+    #8c4a124d 84%,
+    #b53b1ba8 100%
+  );
+  will-change: opacity;
+  animation: hungerPulse 1.5s ease-in-out infinite alternate;
+}
+.hungerHint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(max(10px, calc(var(--gap) * 0.55)) + 40px);
+  translate: -50% 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #441c13dd;
+  border: 1px solid #ffaa7566;
+  color: #ffe2b8;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@keyframes tensionBeat {
+  0%,
+  100% {
+    opacity: calc(var(--danger, 0) * 0.42);
+    transform: scale(1);
+  }
+  26% {
+    opacity: calc(var(--danger, 0) * 0.92);
+    transform: scale(0.985);
+  }
+  52% {
+    opacity: calc(var(--danger, 0) * 0.56);
+    transform: scale(0.996);
+  }
+}
+@keyframes hungerPulse {
+  from {
+    opacity: calc(var(--starve, 0) * 0.35);
+  }
+  to {
+    opacity: calc(var(--starve, 0) * 0.85);
+  }
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .bar {
+    display: none;
+  }
+  .hungerHint {
+    bottom: 120px;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dangerRing,
+  .hungerRing {
+    animation: none !important;
+    opacity: calc(max(var(--danger, 0), var(--starve, 0)) * 0.55);
+  }
+}

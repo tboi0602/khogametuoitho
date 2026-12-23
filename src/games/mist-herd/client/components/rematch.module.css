@@ -1,78 +1,214 @@
 .banner {
   --accent: #ffdc82;
-  --base: #092d29;
+  --base: #092d29ec;
   position: absolute;
   z-index: 2;
-  pointer-events: none;
+  pointer-events: auto;
   top: var(--gap);
   left: 50%;
   translate: -50% 0;
-  width: min(340px, 92vw);
+  width: min(460px, 94vw);
   text-align: center;
-  font-size: clamp(13px, 1.6vw, 16px);
+  font-size: clamp(13px, 1.5vw, 15px);
   border-radius: 20px;
   border: 1px solid var(--accent);
-  padding: 10px 8px;
+  padding: 12px 14px;
   background:
     radial-gradient(ellipse at 50% 0%, #ffffff18, transparent 75%), var(--base);
   box-shadow:
-    0 8px 32px #08121655,
-    inset 0 0 0 4px #ffffff0a;
+    0 10px 36px #08121670,
+    inset 0 0 0 3px #ffffff0a;
 }
 .banner[data-won="false"] {
   --accent: #ffa49b;
-  --base: #381c29;
+  --base: #381c29ec;
+}
+.head {
+  display: grid;
+  gap: 2px;
 }
 .banner strong {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
   color: var(--accent);
-  font-size: clamp(22px, 3vw, 30px);
+  font-size: clamp(20px, 2.7vw, 27px);
   font-weight: 900;
   text-transform: uppercase;
-  letter-spacing: 0.035em;
-  margin-bottom: 2px;
+  letter-spacing: 0.03em;
 }
-.banner small {
-  display: inline-block;
-  margin-top: 7px;
-  padding: 3px 12px;
-  border-radius: 20px;
-  background: #ffffff12;
+.board {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #ffffff1c;
+  text-align: left;
+}
+.boardToggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffffff10;
   color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.list {
+  list-style: none;
+  margin: 7px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  max-height: min(34vh, 260px);
+  overflow-y: auto;
+}
+.list li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: #00000033;
+  border: 1px solid #ffffff12;
+  font-size: 12px;
+}
+.list li[data-me="true"] {
+  border-color: #ffdb8b66;
+  background: #ffffff14;
+}
+.list li[data-mvp="true"] {
+  box-shadow: inset 2px 0 0 #ffdc82;
+}
+.rank {
+  font-weight: 800;
+  color: var(--accent);
+  font-size: 12px;
+}
+.who {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.nameRow b {
   font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 150px;
+}
+.mvp,
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.mvp {
+  background: #ffdc8230;
+  color: #ffe394;
+  border: 1px solid #ffdc8266;
+}
+.badge {
+  background: #ffffff16;
+  color: #e6f4ee;
+}
+.meta {
+  font-size: 11px;
+  color: #dce2dfcc;
+}
+.points {
+  display: grid;
+  justify-items: end;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.gain {
+  font-size: 11px;
+  font-weight: 800;
+  color: #9bf0a9;
+}
+.points strong {
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+  gap: 4px;
+}
+.points em {
+  font-style: normal;
+  font-size: 10px;
+  color: #ffffffa8;
+  font-weight: 700;
+}
+.footer {
+  margin-top: 9px;
+}
+.banner small,
+.voteBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 14px;
+  border-radius: 20px;
+  background: #ffffff16;
+  border: 1px solid #ffffff2a;
+  color: var(--accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+}
+.voteBtn {
+  cursor: pointer;
+}
+.voteBtn[aria-pressed="true"] {
+  background: #2f6c4f;
+  border-color: #8bf0b3;
+  color: #effff5;
 }
 @media (max-width: 620px) {
   .banner {
-    top: 66px;
+    top: 58px;
+    padding: 9px 10px;
   }
 }
 @media (max-height: 450px) {
   .banner {
-    padding-block: 4px;
+    padding-block: 6px;
   }
-  .banner small {
-    margin-top: 2px;
+  .list {
+    max-height: 110px;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .banner {
-    animation: announce 2.6s cubic-bezier(0.22, 0.8, 0.3, 1);
+    animation: announce 0.55s cubic-bezier(0.22, 0.8, 0.3, 1);
   }
 }
 @keyframes announce {
   0% {
     opacity: 0;
-    transform: translateY(24dvh) scale(0.88);
-  }
-  12%,
-  77% {
-    opacity: 1;
-    transform: translateY(22dvh) scale(1.06);
+    transform: translateY(20px) scale(0.96);
   }
   100% {
+    opacity: 1;
     transform: translateY(0) scale(1);
   }
 }

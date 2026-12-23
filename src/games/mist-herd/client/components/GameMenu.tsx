@@ -33,7 +33,9 @@ function Shortcuts({ v }: { v: View }) {
           ["Shift", "Chạy"],
           ...(hunter
             ? v.night
-              ? []
+              ? v.features.barricade
+                ? [["F", "Chốt cửa"]]
+                : []
               : [
                   ["Chuột phải", "Ống nhòm"],
                   ["Lăn chuột", "Thu phóng 2×–8×"],

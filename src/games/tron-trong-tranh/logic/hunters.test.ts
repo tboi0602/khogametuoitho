@@ -167,3 +167,52 @@ it("keeps a seeker prone when their input goes stale", () => {
   for (let i = 0; i < 10; i++) rules.step(s, 0.1, 0);
   expect(s.eyes[0].prone).toBe(true);
 });
+
+it("keeps hunter body facing movement direction instead of mouse camera yaw, and snaps toward aim when firing", () => {
+  const s = start(3);
+  const id = s.eyes[0].id;
+  // Rotating camera yaw without moving does not spin the hunter's body facing.
+  rules.apply(
+    s,
+    id,
+    { type: "move", dx: 0, dz: 0, yaw: 1.9, pitch: 0.1, third: true },
+    0,
+  );
+  rules.step(s, 0.1, 0);
+  expect(s.eyes[0].yaw).toBeCloseTo(1.9);
+  expect(s.eyes[0].facing).toBeCloseTo(0);
+  // Moving with WASD turns hunter body facing to match movement direction (+x => +PI/2).
+  rules.apply(
+    s,
+    id,
+    { type: "move", dx: 1, dz: 0, yaw: 1.9, pitch: 0.1, third: true },
+    0,
+  );
+  rules.step(s, 0.1, 0);
+  expect(s.eyes[0].facing).toBeCloseTo(Math.PI / 2);
+  // Rotating mouse again while stopped preserves the last movement facing.
+  rules.apply(
+    s,
+    id,
+    { type: "move", dx: 0, dz: 0, yaw: -1.2, pitch: 0, third: true },
+    0,
+  );
+  rules.step(s, 0.1, 0);
+  expect(s.eyes[0].yaw).toBeCloseTo(-1.2);
+  expect(s.eyes[0].facing).toBeCloseTo(Math.PI / 2);
+  // Firing snaps hunter body facing to aim direction.
+  rules.apply(s, id, shot(-1.2, 0), 0);
+  expect(s.eyes[0].facing).toBeCloseTo(-1.2);
+});
+
+it("lets players preview poses in the lobby via stance actions", () => {
+  const s = rules.create({
+    matchId: "lobby-pose",
+    players: [{ seat: 0, id: "p1", name: "Tester" }],
+    settings: { round: 0, hide: 90, seek: 120 },
+    random: () => 0.5,
+  });
+  expect(s.phase).toBe("lobby");
+  expect(rules.apply(s, "p1", { type: "stance", pose: 5 }, 0)).toBe(true);
+  expect(rules.getPlayerView(s, "p1").lobby[0].pose).toBe(5);
+});

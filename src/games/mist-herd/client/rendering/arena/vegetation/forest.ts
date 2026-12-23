@@ -9,6 +9,7 @@ import { oak } from "./trees/oak";
 import { cactus } from "./trees/cactus";
 import { palm } from "./trees/coastal";
 import { pine } from "./trees/pine";
+import { mangrove } from "./trees/mangrove";
 export function placements(map: MapId) {
   return [...obstacles[map], ...border].map((p, i) => ({
     ...p,
@@ -21,9 +22,11 @@ export function placements(map: MapId) {
           ? "cactus"
           : map === "snow"
             ? "pine"
-            : i % 4 === 2
-              ? "birch"
-              : "oak",
+            : map === "mangrove"
+              ? "mangrove"
+              : i % 4 === 2
+                ? "birch"
+                : "oak",
     matrix: new T.Matrix4()
       .makeRotationY(i * 2.4)
       .scale(new T.Vector3().setScalar(p.rock ? p.radius : 1))
@@ -49,7 +52,9 @@ export function forest(map: MapId, atlas: T.Texture) {
             ? cactus(k, far)
             : p.kind === "pine"
               ? pine(k, far)
-              : oak(map, k, far, p.kind === "birch", atlas);
+              : p.kind === "mangrove"
+                ? mangrove(k, far, atlas)
+                : oak(map, k, far, p.kind === "birch", atlas);
       mesh = new T.InstancedMesh(
         source.geometry,
         source.material,

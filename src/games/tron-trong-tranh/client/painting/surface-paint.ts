@@ -70,6 +70,19 @@ function stroke(
 }
 export function surfacePaint(geometry: (pose: number) => BufferGeometry) {
   const data = new Uint8Array(area * 6 * 4);
+  // One lossless RGBA checkpoint per large drawing. Never re-rasterize
+  // its prefix on ordinary undos. Keep the last sample for continuous lines.
+  const interval = 11200;
+  let base:
+    | {
+        pixels: Uint8Array;
+        prefix: string;
+        pose: number;
+        color: number;
+        r: number;
+        previous: Sample;
+      }
+    | undefined;
   let last = "",
     pose = 0,
     color = 0,
@@ -78,7 +91,13 @@ export function surfacePaint(geometry: (pose: number) => BufferGeometry) {
   function sync(skin: string) {
     if (last === skin) return false;
     let i = last.length;
-    if (!last || !skin.startsWith(last)) {
+    const append = last.length > 0 && skin.startsWith(last);
+    if (!append && base && skin.startsWith(base.prefix)) {
+      data.set(base.pixels);
+      i = base.prefix.length;
+      ({ pose, color, r, previous } = base);
+    } else if (!append) {
+      base = undefined;
       const bare = skin.startsWith(blank);
       const rgb = bare ? 0xffffff : parseInt(skin.slice(0, 6), 16);
       for (i = 0; i < data.length; i += 4) {
@@ -92,7 +111,7 @@ export function surfacePaint(geometry: (pose: number) => BufferGeometry) {
     }
     while (i < skin.length) {
       if (skin[i] === ".") {
-        pose = parseInt(skin[i + 1], 17);
+        pose = parseInt(skin[i + 1], 36);
         r = brushRadius(parseInt(skin.slice(i + 2, i + 4), 16));
         color = parseInt(skin.slice(i + 4, i + 10), 16);
         previous = undefined;
@@ -102,6 +121,18 @@ export function surfacePaint(geometry: (pose: number) => BufferGeometry) {
       stroke(geometry(pose), data, previous ?? point, point, r, color);
       previous = point;
       i += 6;
+      if (i - (base?.prefix.length ?? 0) >= interval) {
+        const pixels = base?.pixels ?? new Uint8Array(data.length);
+        pixels.set(data);
+        base = {
+          pixels,
+          prefix: skin.slice(0, i),
+          pose,
+          color,
+          r,
+          previous: point,
+        };
+      }
     }
     last = skin;
     return true;

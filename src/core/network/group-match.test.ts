@@ -94,3 +94,25 @@ it("runs mist-herd, ve-doan-tu and tron-trong-tranh on GroupMatch server-side", 
   const draw10 = new GroupMatch("ve-doan-tu", tenPlayers, "vd10", { rounds: 1, choices: "1" });
   expect((draw10.view(0) as { players?: unknown[] }).players).toHaveLength(10);
 });
+
+it("carries mist-herd room scores across GroupMatch rematches", () => {
+  const pair = players.slice(0, 2);
+  const m1 = new GroupMatch("mist-herd", pair, "mh-s1", {
+    timers: { hide: 1, day: 10, night: 5 },
+  });
+  for (let i = 0; i < 100 && !m1.finished; i++) m1.step(250);
+  expect(m1.finished).toBe(true);
+  const v1 = m1.view(0) as {
+    summary: { round: number; players: Array<{ id: string; totalPoints: number }> } | null;
+  };
+  expect(v1.summary?.round).toBe(1);
+  const m2 = m1.next("mh-s2", { timers: { hide: 1, day: 10, night: 5 } });
+  for (let i = 0; i < 100 && !m2.finished; i++) m2.step(250);
+  expect(m2.finished).toBe(true);
+  const v2 = m2.view(0) as {
+    summary: { round: number; players: Array<{ id: string; totalPoints: number }> } | null;
+  };
+  expect(v2.summary?.round).toBe(2);
+  const totalSum = v2.summary!.players.reduce((sum, p) => sum + p.totalPoints, 0);
+  expect(totalSum).toBeGreaterThanOrEqual(6);
+});

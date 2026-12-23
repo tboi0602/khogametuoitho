@@ -31,15 +31,30 @@ export function haze() {
     rays = layer(true),
     matrix = new T.Matrix4(),
     group = new T.Group();
+  const dayMist = new T.Color(0xacc8ef),
+    duskMist = new T.Color(0xe8a482),
+    nightMist = new T.Color(0x7c86b8),
+    dayRays = new T.Color(0xffdf8b),
+    duskRays = new T.Color(0xff8e4b);
   group.add(mist, rays);
   return {
     group,
-    update(t: number, tier: Tier, dark: number) {
+    update(t: number, tier: Tier, dark: number, dusk = 0) {
       group.visible = tiers[tier].mist;
       if (!group.visible) return;
+      const warmDusk = dusk * (1 - dark);
       rays.visible = tier === "high" && dark < 0.98;
-      mist.material.uniforms.alpha.value = 0.089 + 0.049 * dark;
-      rays.material.uniforms.alpha.value = 0.095 * (1 - dark);
+      mist.material.uniforms.alpha.value =
+        0.089 + 0.025 * warmDusk + 0.049 * dark;
+      mist.material.uniforms.tint.value
+        .copy(dayMist)
+        .lerp(duskMist, warmDusk * 0.85)
+        .lerp(nightMist, dark * 0.65);
+      rays.material.uniforms.alpha.value =
+        (0.095 + 0.03 * warmDusk) * (1 - dark);
+      rays.material.uniforms.tint.value
+        .copy(dayRays)
+        .lerp(duskRays, warmDusk * 0.85);
       for (const layer of [mist, rays])
         if (layer.visible) {
           for (let i = 0; i < layer.count; i++) {

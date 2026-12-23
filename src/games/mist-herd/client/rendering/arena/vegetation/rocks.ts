@@ -5,7 +5,14 @@ import { shapes } from "../../shapes";
 import type { MapId } from "../../../../logic/maps";
 export function rock(map: MapId, variant: number, far: boolean) {
   const b = shapes(true),
-    slate = map === "glow" ? 0x596580 : map === "snow" ? 0x788395 : 0x948d82;
+    slate =
+      map === "glow"
+        ? 0x596580
+        : map === "snow"
+          ? 0x788395
+          : map === "mangrove"
+            ? 0x626b68
+            : 0x948d82;
   if (map === "canyon") {
     b.coloredPart(sandstone(variant, far));
     if (!far) {
@@ -45,7 +52,9 @@ export function rock(map: MapId, variant: number, far: boolean) {
         ? 0xf5fcff
         : map === "glow"
           ? 0x4ab4ac
-          : 0x84964b;
+          : map === "mangrove"
+            ? 0x5c8f4c
+            : 0x84964b;
   b.coloredPart(outcrop(variant, far, slate, cap));
   if (!far)
     b.coloredPart(

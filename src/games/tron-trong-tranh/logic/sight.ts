@@ -1,5 +1,5 @@
 import type { MapId } from "./maps/catalog";
-import { bones, surface, parts, type Body } from "./doll";
+import { bones, bodyScale, surface, parts, type Body } from "./doll";
 import { wall, type Point } from "./maps/world";
 // Allow space for the full near plane, including the corners.
 export const cameraPadding = 0.04;
@@ -13,9 +13,10 @@ export type Eye = {
   x: number;
   z: number;
   yaw: number;
+  facing?: number;
   pitch: number;
 };
-export const practiceTarget = { x: 1.28, z: -4.25, pose: 2, turn: 0 };
+export const practiceTarget = { x: 1.28, z: -4.25, pose: 9, turn: 0 };
 export function forward({ yaw, pitch }: Pick<Eye, "yaw" | "pitch">) {
   return {
     x: Math.sin(yaw) * Math.cos(pitch),
@@ -24,17 +25,18 @@ export function forward({ yaw, pitch }: Pick<Eye, "yaw" | "pitch">) {
   };
 }
 export function origin(e: Eye) {
+  // Eyes match the 1.48 m standing / 0.96 m crouch / 0.36 m prone clay hunter.
   const eyes = {
     x: e.x,
-    y: (e.y ?? 0) + (e.prone ? 0.18 : e.crouch ? 0.65 : 1.13),
+    y: (e.y ?? 0) + (e.prone ? 0.24 : e.crouch ? 0.8 : 1.28),
     z: e.z,
   };
   if (!e.third) return eyes;
-  const shoulder = { x: Math.cos(e.yaw), y: 0.35, z: Math.sin(e.yaw) };
+  const shoulder = { x: Math.cos(e.yaw), y: 0.32, z: Math.sin(e.yaw) };
   const offset = Math.max(
     0,
     Math.min(
-      e.prone ? 0.18 : 0.39,
+      e.prone ? 0.22 : 0.46,
       wall(eyes, shoulder, cameraPadding, e.mapId) - 0.003,
     ),
   );
@@ -56,9 +58,16 @@ export function target<T extends Body>(
   if (!len) return;
   for (const p of people) {
     const rig = bones(p);
+    const scale = bodyScale(p);
     let t = 0;
     for (let i = 0; i < 72 && t < best; i++) {
-      const gap = surface(rig, o.x + t * v.x, o.y + t * v.y, o.z + t * v.z);
+      const gap = surface(
+        rig,
+        o.x + t * v.x,
+        o.y + t * v.y,
+        o.z + t * v.z,
+        scale,
+      );
       if (gap < 0.0015) {
         best = t;
         hit = p;

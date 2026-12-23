@@ -1,6 +1,10 @@
+.item[aria-disabled="true"] {
+  opacity: 0.35;
+}
 .layer {
   position: absolute;
   inset: 0;
+  z-index: 25;
   display: grid;
   align-content: center;
   justify-items: center;
@@ -40,7 +44,7 @@
 }
 .item i {
   background-image: url("/games/tron-trong-tranh/poses.webp");
-  background-size: 400% 400%;
+  background-size: 600% 400%;
   width: 70%;
   aspect-ratio: 1;
   filter: drop-shadow(0 3px 3px #0005);

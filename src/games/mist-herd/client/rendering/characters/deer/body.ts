@@ -129,7 +129,7 @@ export function deer(root = model()) {
       if (poseRig) {
         root.position.y =
           4.2 * p.jump * (1 - p.jump) +
-          (p.calling ? Math.abs(Math.sin(t * 9)) * 0.45 : 0) +
+          (p.calling ? Math.abs(Math.sin(t * 11)) * 0.58 : 0) +
           poseRig.update(t, p, tail);
         return;
       }
@@ -146,7 +146,7 @@ export function deer(root = model()) {
       const leap = 4 * p.jump * (1 - p.jump);
       root.position.y =
         leap * 1.05 +
-        (p.calling ? Math.abs(Math.sin(t * 9)) * 0.45 : 0) +
+        (p.calling ? Math.abs(Math.sin(t * 11)) * 0.58 : 0) +
         stride * bounce * (0.05 + 0.11 * pose);
       eyes.scale.y = 1 - 0.95 * Math.pow(Math.max(0, Math.cos(1.54 * t)), 180);
       tail.rotation.y = Math.sin(t * 5) * (0.18 + 0.47 * stride);

@@ -67,12 +67,12 @@ it("paints through the shoulder and hip without losing the edge between samples"
 it("uses painted colours for splashes, including white but excluding blank skin and covered paint", () => {
   const doll = makeDoll();
   const ink = brush();
-  const hit = { x: 0, y: 0.52, z: 0.063 };
-  ink.dab(hit, 0x881133, 18);
+  const hit = { x: 0, y: 0.54, z: 0.072 };
+  ink.dab(hit, 0x881133, 24);
   expect(doll.palette(ink.skin, 0)).toEqual([0x881133]);
-  ink.dab(hit, 0xffcc11, 43);
+  ink.dab(hit, 0xffcc11, 48);
   expect(doll.palette(ink.skin, 0)).toEqual([0xffcc11]);
-  ink.dab({ x: 0, y: 0.9, z: 0.096 }, 0x113399, 32);
+  ink.dab({ x: 0, y: 0.9, z: 0.095 }, 0x113399, 36);
   expect(doll.palette(ink.skin, 0).sort()).toEqual([0xffcc11, 0x113399].sort());
   ink.fill(0xffffff);
   doll.update({ x: 0, z: 0, turn: 0, pose: 0 }, ink.skin, false);
@@ -81,4 +81,43 @@ it("uses painted colours for splashes, including white but excluding blank skin 
   ink.clear();
   doll.update({ x: 0, z: 0, turn: 0, pose: 0 }, ink.skin, false);
   expect(bytes[3]).toBe(0);
+});
+
+it("paints 100% of visible body regions including shoulders, armpits, legs and head even at minimum brush size 1", () => {
+  const doll = makeDoll();
+  const pose = { x: 0, z: 0, turn: 0, pose: 0 };
+  doll.update(pose, blank, false);
+  doll.group.updateMatrixWorld(true);
+  const cast = new Raycaster();
+  const dirs: [Vector3, Vector3][] = [
+    [new Vector3(0, 0, 2), new Vector3(0, 0, -1)],
+    [new Vector3(0, 0, -2), new Vector3(0, 0, 1)],
+    [new Vector3(2, 0, 0), new Vector3(-1, 0, 0)],
+    [new Vector3(-2, 0, 0), new Vector3(1, 0, 0)],
+  ];
+  const ink = brush();
+  const checked: number[] = [];
+  for (const [base, dir] of dirs) {
+    for (let y = 0.05; y <= 1.42; y += 0.07) {
+      for (let u = -0.34; u <= 0.34; u += 0.05) {
+        const o = base.clone();
+        o.y = y;
+        if (Math.abs(dir.z) > 0.5) o.x = u;
+        else o.z = u;
+        cast.set(o, dir);
+        const hit = cast.intersectObjects(doll.meshes, false)[0];
+        if (!hit?.uv) continue;
+        const texIdx =
+          Math.floor(hit.uv.y * rows * 6) * side + Math.floor(hit.uv.x * side);
+        checked.push(texIdx);
+        ink.remember();
+        ink.dab(doll.group.worldToLocal(hit.point.clone()), 0x12abef, 1, 0);
+      }
+    }
+  }
+  doll.update(pose, ink.skin, false);
+  const bytes = doll.meshes[0].material.map!.image.data as Uint8Array;
+  const missed = checked.filter((i) => bytes[i * 4 + 3] === 0);
+  expect(checked.length).toBeGreaterThan(200);
+  expect(missed.length).toBe(0);
 });

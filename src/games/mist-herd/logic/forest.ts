@@ -1,6 +1,6 @@
 import { fullWidth } from "./settings";
 import { icy, pathDistance } from "./landforms";
-import { water, elevation, bridgeBlocked, decks } from "./water";
+import { water, elevation, bridgeBlocked, decks, mangroveDecks } from "./water";
 import type { MapId } from "./maps";
 export type Point = { x: number; z: number };
 export const distance = (a: Point, b: Point) =>
@@ -70,6 +70,7 @@ export const forage = {
   glow: placeFruit("glow"),
   canyon: placeFruit("canyon"),
   cove: placeFruit("cove"),
+  mangrove: placeFruit("mangrove"),
 };
 function layout(id: MapId, count: number) {
   return Array.from({ length: count }, (_, i) => {
@@ -122,6 +123,12 @@ function expanded(core: typeof oakCore, phase: number, map: MapId = "oak") {
             Math.abs(t.x - d.x) < d.halfWidth + t.radius + 0.6 &&
             Math.abs(t.z - d.z) < d.halfLength + 1.3 + t.radius,
         )) &&
+      (map !== "mangrove" ||
+        !mangroveDecks.some(
+          (d) =>
+            Math.abs(t.x - d.x) < d.halfWidth + t.radius + 0.7 &&
+            Math.abs(t.z - d.z) < d.halfLength + 1.3 + t.radius,
+        )) &&
       !(
         Math.abs(t.x - lodge.x) < 7 + t.radius &&
         t.z > lodge.z - 8 - t.radius &&
@@ -166,6 +173,7 @@ export const obstacles = {
     1.46,
     "cove",
   ),
+  mangrove: expanded(layout("mangrove", 52), 1.18, "mangrove"),
 };
 export const border = Array.from({ length: 108 }, (_, i) => {
   const angle = (i * Math.PI * 2) / 108,

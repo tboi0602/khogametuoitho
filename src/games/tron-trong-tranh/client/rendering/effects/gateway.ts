@@ -47,10 +47,10 @@ export function gateway(parent: T.Group) {
   const aura = new T.PointLight(0x38eaff, 5, 4);
   aura.position.z = 0.55;
   group.add(aura);
-  return (elapsed: number, now: number) => {
-    group.visible = elapsed > 0;
+  return (elapsed: number, now: number, idle = false) => {
+    group.visible = idle || elapsed > 0;
     if (!group.visible) return;
-    const open = T.MathUtils.smoothstep(elapsed, 0, 0.82);
+    const open = 0.96 + 0.04 * T.MathUtils.smoothstep(elapsed, 0, 0.82);
     group.scale.set(open * 1.25, 0.02 + open * 1.29, 1);
     field.uniforms.clock.value = now;
     sparks.rotation.z = now * 0.56;

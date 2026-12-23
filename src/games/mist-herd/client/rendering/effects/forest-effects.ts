@@ -1,8 +1,10 @@
 import { contactLight } from "./contact-light";
 import { forageTells } from "./forage-tells";
+import { barricadeSplinters } from "./barricade-splinters";
 import { gasTrails } from "./gas";
 import * as T from "three";
 import type { View } from "../../../logic/rules";
+import type { Tier } from "../quality/tiers";
 import { arrowLength, rangerArrow } from "../characters/hunter/archery";
 import { embeddedArrows } from "./embedded-arrows";
 export function forestEffects(land: T.Object3D, walls: T.Mesh, panel: T.Mesh) {
@@ -13,6 +15,7 @@ export function forestEffects(land: T.Object3D, walls: T.Mesh, panel: T.Mesh) {
   arrow.material.emissive.setHex(0x261105);
   const sparks = contactLight(root);
   const rustle = forageTells(root);
+  const splinters = barricadeSplinters(root);
   const marks = embeddedArrows(arrow, root, land, walls, panel);
   const trail = new T.Mesh(
     new T.ConeGeometry(0.061, 2.3, 6),
@@ -46,9 +49,10 @@ export function forestEffects(land: T.Object3D, walls: T.Mesh, panel: T.Mesh) {
   return {
     gas: gasTrails(root),
     root,
-    update(v: View, t: number) {
+    update(v: View, t: number, tier: Tier = "medium") {
       sparks(v, t);
       rustle(v, t);
+      splinters(v, t, tier);
       marks(v.marks);
       arrows.forEach((arrow, i) => {
         const f = v.flights[i];

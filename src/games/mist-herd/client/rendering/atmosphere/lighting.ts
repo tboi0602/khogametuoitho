@@ -27,28 +27,61 @@ export function lighting(gl: T.WebGLRenderer, scene: T.Scene, map: MapId) {
   const nightSky = new T.Color(0x42365f),
     nightLight = new T.Color(0x939aff),
     nightSun = new T.Color(0x9eb6ff),
+    duskSky = new T.Color(0xe88454),
+    duskLight = new T.Color(0xffb67e),
+    duskSun = new T.Color(0xff8e4a),
+    bloodSky = new T.Color(0x882840),
+    bloodSun = new T.Color(0xff5a66),
     fire = new T.Color(0xffab62);
   let last = -1;
   return {
     sun,
     fog,
-    update(camera: T.Camera, t: number, night: number, indoor: number) {
+    update(
+      camera: T.Camera,
+      t: number,
+      night: number,
+      indoor: number,
+      dusk = 0,
+      blood = 0,
+    ) {
       const season = seasons[map];
-      fog.color.setHex(season.sky).lerp(nightSky, night);
-      fog.far = 65 - night * 28;
-      light.color.setHex(0xfff5dc).lerp(fire, indoor).lerp(nightLight, night);
-      light.intensity = T.MathUtils.lerp(1.57 - 0.33 * night, 0.6, indoor);
-      sun.color.setHex(season.sun).lerp(nightSun, night);
+      const warmDusk = dusk * (1 - night);
+      fog.color
+        .setHex(season.sky)
+        .lerp(duskSky, warmDusk * 0.82)
+        .lerp(bloodSky, blood * 0.72)
+        .lerp(nightSky, night);
+      fog.far = 65 - warmDusk * 11 - night * 28;
+      light.color
+        .setHex(0xfff5dc)
+        .lerp(duskLight, warmDusk * 0.7)
+        .lerp(fire, indoor)
+        .lerp(nightLight, night);
+      light.intensity = T.MathUtils.lerp(
+        1.57 - 0.16 * warmDusk - 0.33 * night,
+        0.6,
+        indoor,
+      );
+      sun.color
+        .setHex(season.sun)
+        .lerp(duskSun, warmDusk * 0.85)
+        .lerp(bloodSun, blood * 0.75)
+        .lerp(nightSun, night);
       sun.intensity =
-        (1 - indoor) * (map === "glow" ? 1.16 : 2.42 - 1.61 * night);
+        (1 - indoor) *
+        (map === "glow" ? 1.16 : 2.42 - 0.52 * warmDusk - 1.61 * night);
       gl.toneMappingExposure =
-        (map === "glow" ? 1.16 : map === "snow" ? 0.94 : 1.06) + night * 0.14;
+        (map === "glow" ? 1.16 : map === "snow" ? 0.94 : 1.06) +
+        warmDusk * 0.04 +
+        night * 0.14;
       if (indoor < 1 && t - last >= 1 / 30 - 0.001) {
         const grid = 64 / sun.shadow.mapSize.width;
         const x = Math.round(camera.position.x / grid) * grid,
           z = Math.round(camera.position.z / grid) * grid;
         sun.target.position.set(x, 0, z);
-        sun.position.set(x - 28, 48, z - 18);
+        const sunY = T.MathUtils.lerp(48, 22, warmDusk);
+        sun.position.set(x - 28 - warmDusk * 10, sunY, z - 18);
         gl.shadowMap.needsUpdate = true;
         last = t;
       }

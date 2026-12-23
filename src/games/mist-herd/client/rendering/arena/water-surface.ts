@@ -32,7 +32,9 @@ export function basin(
             ? 0xb76137
             : map === "cove"
               ? 0xf8dd97
-              : 0xb78252,
+              : map === "mangrove"
+                ? 0x9c825c
+                : 0xb78252,
     );
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i),

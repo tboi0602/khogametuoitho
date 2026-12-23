@@ -71,6 +71,10 @@ export function instancedHerd() {
   return {
     group,
     models,
+    applyLoaded(assets: [GLTF, GLTF]) {
+      rigged = install(assets);
+      return !!rigged;
+    },
     async load(loader = new GLTFLoader()) {
       const assets = await Promise.all(
         ["fawn", "fawn-far"].map((name) =>

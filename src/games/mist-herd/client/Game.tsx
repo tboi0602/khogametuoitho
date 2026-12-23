@@ -9,7 +9,12 @@ import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
 import { usesPairServer } from "@/core/network/pair-runtime";
 import { selectedMap, maps } from "../logic/maps";
-import { hunterForRound } from "./rounds";
+import {
+  hunterForRound,
+  recordRoomSeries,
+  seriesForRoom,
+} from "./rounds";
+import { exportSeries, type SeriesCarry } from "../logic/scoring";
 import { rules, type View } from "../logic/rules";
 import { tickSeconds, publishEvery, motionBuffer } from "./rendering/motion";
 import { renderer } from "./rendering/renderer";
@@ -41,6 +46,11 @@ export default function Game(props: GameViewProps<unknown>) {
   const next = useEffectEvent(async (restart?:()=>Promise<boolean>) => onNextRound?.(restart) ?? false);
   const [round, restart] = useState(0);
   const [view, setView] = useState<View>();
+  const [loading, setLoading] = useState<{
+    percent: number;
+    stage: string;
+    done: boolean;
+  }>({ percent: 0, stage: "Đang vào rừng…", done: false });
   const [error, setError] = useState("");
   const marker = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -54,6 +64,9 @@ export default function Game(props: GameViewProps<unknown>) {
   const [levels, setLevels] = useState(readLevels);
   const [muted, setMuted] = useState(false);
   const sound = useRef<ReturnType<typeof forestAudio>>(undefined);
+  const localSeries = useRef<{ key: string; carry: SeriesCarry } | undefined>(
+    undefined,
+  );
   const configKey = JSON.stringify(settings(props.rulesConfig));
   const map = selectedMap(props.rulesConfig);
   const soloDeer = options === "deer";
@@ -65,7 +78,8 @@ export default function Game(props: GameViewProps<unknown>) {
       );
       return () => cancelAnimationFrame(warning);
     }
-    const scene = renderer(el, map, marker.current!),
+    setLoading({ percent: 0, stage: "Đang vào rừng…", done: false });
+    const scene = renderer(el, map, marker.current!, (p) => setLoading(p)),
       input = controls(
         el,
         keys,
@@ -110,12 +124,36 @@ export default function Game(props: GameViewProps<unknown>) {
           mode === "host" && transport
             ? hunterForRound(transport, matchId, players, Math.random)
             : undefined,
+        series:
+          mode === "local"
+            ? localSeries.current?.carry
+            : mode === "host" && !isRemote
+              ? seriesForRoom(transport)
+              : undefined,
       },
       random: Math.random,
       onView(v) {
         if(latest && v.matchId!==latest.matchId){
           motion=motionBuffer();spectator=spectatorCamera();hud=undefined;
           input.reset();audio?.clear();launching=false;
+        }
+        if (v.winner && v.summary) {
+          const lastHunter = v.roster.find((p) => p.hunter)?.id;
+          if (mode === "host" && transport && !isRemote) {
+            recordRoomSeries(transport, v.matchId, v.summary, lastHunter);
+          } else if (mode === "local") {
+            const key = `${v.matchId}#${round}`;
+            if (localSeries.current?.key !== key) {
+              localSeries.current = {
+                key,
+                carry: exportSeries(
+                  v.summary,
+                  localSeries.current?.carry ?? null,
+                  lastHunter,
+                ),
+              };
+            }
+          }
         }
         latest = v;
         audio?.update(v);
@@ -131,6 +169,14 @@ export default function Game(props: GameViewProps<unknown>) {
           v.hide !== hud.hide ||
           v.aim !== hud.aim ||
           v.open !== hud.open ||
+          v.barricade.hp !== hud.barricade.hp ||
+          v.barricade.hit !== hud.barricade.hit ||
+          v.barricade.canSet !== hud.barricade.canSet ||
+          v.cooldown !== hud.cooldown ||
+          v.callCooldown !== hud.callCooldown ||
+          v.ready !== hud.ready ||
+          (v.bowCooldown > 0) !== (hud.bowCooldown > 0) ||
+          (v.attackCooldown > 0) !== (hud.attackCooldown > 0) ||
           v.shot !== hud.shot ||
           v.remaining !== hud.remaining ||
           v.actors[v.me].alive !== hud.actors[hud.me].alive ||
@@ -277,13 +323,24 @@ export default function Game(props: GameViewProps<unknown>) {
           connectedIds={connectedPlayerIds}
         />
       )}
-      {view?.winner && <Rematch view={view} local={mode === "local"} />}
-      {(!view || error) && (
+      {view?.winner && (
+        <Rematch
+          view={view}
+          local={mode === "local"}
+          onVote={() => vote.current()}
+        />
+      )}
+      {(!view || !loading.done || error) && (
         <div className={styles.result}>
           <small>
             {maps.find((m) => m.value === map)?.label} · Giả nai
           </small>
-          <h1>{error || "Đang vào rừng…"}</h1>
+          <h1>{error || loading.stage}</h1>
+          {!error && (
+            <div className={styles.loadBar} aria-label="Tiến trình tải">
+              <i style={{ transform: `scaleX(${loading.percent / 100})` }} />
+            </div>
+          )}
         </div>
       )}
       {view && free && !menu && (

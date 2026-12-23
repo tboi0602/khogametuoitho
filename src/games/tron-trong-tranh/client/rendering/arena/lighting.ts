@@ -1,34 +1,45 @@
 import type { MapId } from "../../../logic/maps/catalog";
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { qualityTiers, type QualityTier } from "../quality/tiers";
+import { mansionLighting } from "./maps/mansion/lighting";
+import { farmLighting } from "./maps/farm/lighting";
+import { hotelLighting } from "./maps/hotel/lighting";
+import { sewerLighting } from "./maps/sewer/lighting";
+import { backroomsLighting } from "./maps/backrooms/lighting";
 
-// Every stage is indoors: an image-based room fill for soft bounce light and
-// reflections, a weaker hemisphere tint, one shadow-casting key light and a
-// few warm point lights, placed at the map lamps nearest the view.
-const moods: Record<
-  MapId,
-  { sky: number; ground: number; fill: number; key: number; lamp: number; lamps: [number, number, number][] }
-> = {
-  mansion: {
-    sky: 0xfff4e0, ground: 0x6b4a33, fill: 1.7, key: 1.5, lamp: 0xffd98a,
-    lamps: [[0, 3.6, -6.5], [0, 3.6, -1.6], [-11.5, 3.6, -9], [11.5, 3.6, -9], [-11.5, 3.6, 6], [11.5, 3.6, 6], [0, 3.6, 7]],
-  },
-  farm: {
-    sky: 0xeafcff, ground: 0x6f8f4a, fill: 2.1, key: 2.0, lamp: 0xfff1d0,
-    lamps: [[11, 3.8, -10], [-15, 2.6, -10]],
-  },
-  backrooms: {
-    sky: 0xfff6cf, ground: 0xb3a26e, fill: 1.9, key: 1.1, lamp: 0xfff3c0,
-    lamps: [[-14, 2.9, -11], [-2, 2.9, -11], [10, 2.9, -11], [-14, 2.9, 9], [-2, 2.9, 9], [10, 2.9, 9], [-14, 2.9, -1], [14, 2.9, -1]],
-  },
-  sewer: {
-    sky: 0xc9e0d8, ground: 0x4a4d40, fill: 1.35, key: 1.25, lamp: 0xffd27a,
-    lamps: [[-4, 3.7, -11.5], [8, 3.7, -11.5], [0, 3.7, -3], [-12, 3.7, -3], [12, 3.7, -3], [-8, 3.7, 7.4], [6, 3.7, 7.4]],
-  },
-  hotel: {
-    sky: 0xf2fbff, ground: 0x7fa6b8, fill: 1.9, key: 1.4, lamp: 0xdff3ff,
-    lamps: [[0, 3.4, -2.6], [-13, 3.4, -6], [13, 3.4, -6], [-12.75, 3.4, 9], [-4.25, 3.4, 9], [4.25, 3.4, 9], [12.75, 3.4, 9]],
-  },
+export type RoomLightZone = {
+  /** Axis-aligned room volume [x0, x1, z0, z1, y0, y1] */
+  bounds: [number, number, number, number, number, number];
+  sky: number;
+  ground: number;
+  fill: number;
+};
+
+export type LampSpec = {
+  pos: [number, number, number];
+  color: number;
+  intensity: number;
+  distance?: number;
+  decay?: number;
+};
+
+export type MapMood = {
+  sky: number;
+  ground: number;
+  fill: number;
+  key: number;
+  keyColor?: number;
+  lamps: LampSpec[];
+  zones?: RoomLightZone[];
+};
+
+const moods: Record<MapId, MapMood> = {
+  mansion: mansionLighting,
+  farm: farmLighting,
+  backrooms: backroomsLighting,
+  sewer: sewerLighting,
+  hotel: hotelLighting,
 };
 
 export function lightArena(
@@ -36,58 +47,148 @@ export function lightArena(
   arena: T.Group,
   renderer: T.WebGLRenderer,
   id: MapId,
+  initialTier: QualityTier = "medium",
 ) {
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.type = T.PCFShadowMap;
   const mood = moods[id];
-  // A neutral studio room, prefiltered once: gives every material soft
-  // directional bounce and glossy highlights instead of a flat ambient wash.
+
   const pmrem = new T.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   const environment = pmrem.fromScene(room, 0.04).texture;
   room.dispose();
   pmrem.dispose();
   scene.environment = environment;
-  scene.environmentIntensity = 0.55;
-  arena.add(new T.HemisphereLight(mood.sky, mood.ground, mood.fill * 0.5));
-  const sun = new T.DirectionalLight(0xfff1d6, mood.key * 1.15);
-  // The shadow box follows the view instead of covering the whole map, so the
-  // bigger maps keep crisp shadows from the same 2048 map.
-  const toSun = new T.Vector3(-5.9, id === "farm" ? 7.5 : 3.6, 3.4).setLength(26);
+
+  const hemi = new T.HemisphereLight(mood.sky, mood.ground, mood.fill * 0.5);
+  arena.add(hemi);
+
+  const sun = new T.DirectionalLight(
+    mood.keyColor ?? 0xfff1d6,
+    mood.key * 1.1,
+  );
+  const toSun = new T.Vector3(-5.9, id === "farm" ? 7.5 : 4.2, 3.4).setLength(
+    26,
+  );
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -15, right: 15, bottom: -13, top: 13, near: 1, far: 60 });
+  Object.assign(sun.shadow.camera, {
+    left: -15,
+    right: 15,
+    bottom: -13,
+    top: 13,
+    near: 1,
+    far: 60,
+  });
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.00032;
-  sun.shadow.normalBias = 0.016;
+  sun.shadow.normalBias = 0.018;
   sun.shadow.radius = 3;
   arena.add(sun, sun.target);
-  // Light-space axes of the shadow camera: the box moves in whole steps of
-  // 64 texels across them so shadow edges never crawl as the camera moves.
+
   const probe = new T.OrthographicCamera();
   probe.position.copy(toSun);
   probe.lookAt(0, 0, 0);
   const spin = probe.quaternion.clone(),
     unspin = spin.clone().invert();
-  const step = (30 / 2048) * 64;
   const focus = new T.Vector3(),
     snapped = new T.Vector3(Infinity, 0, 0);
-  // A fixed pool of point lights moved to the lamps nearest the view: the
-  // shader light count never changes, and far lamps cost nothing.
-  const pool = Array.from({ length: Math.min(6, mood.lamps.length) }, () => {
-    const lamp = new T.PointLight(mood.lamp, 12, 11, 1.6);
+
+  // Fixed pool of 6 point lights; tier controls how many stay active (2 / 4 / 6).
+  const maxPool = 6;
+  const pool = Array.from({ length: maxPool }, () => {
+    const lamp = new T.PointLight(0xffe6b8, 0, 12, 1.6);
     arena.add(lamp);
     return lamp;
   });
-  const lamps = mood.lamps.map(([x, y, z]) => new T.Vector3(x, y, z));
+
+  const lamps = mood.lamps.map((l) => ({
+    ...l,
+    vec: new T.Vector3(...l.pos),
+  }));
+  const sortedLamps = [...lamps];
+  const lastLampPos = new T.Vector3(Infinity, 0, 0);
+
+  let tier: QualityTier = initialTier;
+  let activeCount = qualityTiers[tier].maxLights;
+  // Coarse 2.0 m shadow snapping anchored strictly to camera.position so
+  // rotating the camera in place NEVER triggers shadow-map re-renders!
+  const shadowGrid = 2.0;
+
+  function applyQuality(next: QualityTier) {
+    tier = next;
+    const cfg = qualityTiers[tier];
+    activeCount = cfg.maxLights;
+    scene.environmentIntensity = cfg.envScale * 0.72;
+    lastLampPos.set(Infinity, 0, 0);
+    if (sun.shadow.mapSize.width !== cfg.shadowSize) {
+      sun.shadow.mapSize.set(cfg.shadowSize, cfg.shadowSize);
+      sun.shadow.map?.dispose();
+      sun.shadow.map = null;
+      snapped.set(Infinity, 0, 0);
+      renderer.shadowMap.needsUpdate = true;
+    }
+  }
+
+  applyQuality(initialTier);
+
+  const targetSky = new T.Color(mood.sky);
+  const targetGround = new T.Color(mood.ground);
+  let targetFill = mood.fill * 0.5;
+  let lastBlend = performance.now();
+
   return {
-    /** Re-centre the shadow box and lamp pool; true when shadows must re-render. */
+    setQuality: applyQuality,
+    /** Re-centre shadow box, point light pool and smooth room-zone fill light. */
     update(camera: T.Camera) {
-      camera.getWorldDirection(focus).setY(0).setLength(7).add(camera.position).setY(0);
-      const nearest = [...lamps].sort((a, b) => a.distanceToSquared(focus) - b.distanceToSquared(focus));
-      pool.forEach((lamp, i) => lamp.position.copy(nearest[i]));
-      focus.applyQuaternion(unspin);
-      focus.set(Math.round(focus.x / step) * step, Math.round(focus.y / step) * step, focus.z).applyQuaternion(spin);
+      const p = camera.position;
+      // Smoothly adapt ambient fill/tint to the room containing the camera.
+      const zones = mood.zones;
+      if (zones && zones.length) {
+        const hit = zones.find(
+          ({ bounds: [x0, x1, z0, z1, y0, y1] }) =>
+            p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1 && p.y >= y0 && p.y <= y1,
+        );
+        targetSky.setHex(hit ? hit.sky : mood.sky);
+        targetGround.setHex(hit ? hit.ground : mood.ground);
+        targetFill = (hit ? hit.fill : mood.fill) * 0.5;
+        const now = performance.now();
+        const alpha = 1 - Math.exp(-Math.min(0.15, (now - lastBlend) / 1000) * 5);
+        lastBlend = now;
+        hemi.color.lerp(targetSky, alpha);
+        hemi.groundColor.lerp(targetGround, alpha);
+        hemi.intensity += (targetFill - hemi.intensity) * alpha;
+      }
+
+      // Only re-rank point lights when camera translates > 0.75 m (zero work during rotation!)
+      if (p.distanceToSquared(lastLampPos) > 0.56) {
+        lastLampPos.copy(p);
+        sortedLamps.sort(
+          (a, b) => a.vec.distanceToSquared(p) - b.vec.distanceToSquared(p),
+        );
+        for (let i = 0; i < maxPool; i++) {
+          const lamp = pool[i];
+          const src = i < activeCount ? sortedLamps[i] : undefined;
+          if (!src) {
+            lamp.intensity = 0;
+            continue;
+          }
+          lamp.position.copy(src.vec);
+          lamp.color.setHex(src.color);
+          lamp.distance = src.distance ?? 12;
+          lamp.decay = src.decay ?? 1.6;
+          lamp.intensity = src.intensity;
+        }
+      }
+
+      // Anchor shadow box strictly to camera position on a 2 m grid
+      focus.copy(p).applyQuaternion(unspin);
+      focus
+        .set(
+          Math.round(focus.x / shadowGrid) * shadowGrid,
+          Math.round(focus.y / shadowGrid) * shadowGrid,
+          Math.round(focus.z / shadowGrid) * shadowGrid,
+        )
+        .applyQuaternion(spin);
       if (focus.distanceToSquared(snapped) < 1e-6) return false;
       snapped.copy(focus);
       sun.target.position.copy(focus);

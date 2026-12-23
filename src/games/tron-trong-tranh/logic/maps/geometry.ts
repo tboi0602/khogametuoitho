@@ -7,6 +7,29 @@ export type Finish =
   | "paper"
   | "crate"
   | "damask"
+  | "damask_green"
+  | "damask_red"
+  | "damask_blue"
+  | "mahogany"
+  | "parquet"
+  | "marble_dot"
+  | "tile_emerald"
+  | "tile_kitchen"
+  | "hex_blue"
+  | "brick_aged"
+  | "concrete_raw"
+  | "ceiling_coffer"
+  | "grass_turf"
+  | "barn_red"
+  | "hay_bale"
+  | "checker_navy"
+  | "hotel_blue"
+  | "pool_tile"
+  | "backrooms_wall"
+  | "backrooms_carpet"
+  | "sewer_brick"
+  | "fabric"
+  | "brass"
   | "checker"
   | "marble"
   | "carpet"
@@ -30,4 +53,13 @@ export type Finish =
  */
 export type Shape = "barrel" | "pipe" | "column" | "sack";
 /** Collision and visual box. Colours are sRGB hex values. */
-export type Solid = Box & { finish?: Finish; shape?: Shape };
+export type Solid = Box & {
+  finish?: Finish;
+  step?: boolean;
+  legHeight?: number;
+  model?: string;
+  shape?: Shape;
+  yaw?: number;
+  variant?: string;
+  emissive?: number;
+};

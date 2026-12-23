@@ -6,6 +6,11 @@ import { normalizeSettings as tienLenSettings } from "../src/games/tien-len/logi
 import { forfeitSeat } from "../src/games/tien-len/logic/match";
 import { rules as mist } from "../src/games/mist-herd/logic/rules";
 import { settings as mistSettings } from "../src/games/mist-herd/logic/settings";
+import {
+  buildSummary,
+  exportSeries,
+  type SeriesCarry,
+} from "../src/games/mist-herd/logic/scoring";
 import { veDoanTuRules as draw } from "../src/games/ve-doan-tu/logic/rules";
 import { normalizeSettings as drawSettings } from "../src/games/ve-doan-tu/logic/settings";
 import { buildPool } from "../src/games/ve-doan-tu/logic/words/pool";
@@ -49,6 +54,7 @@ export class GroupMatch {
     raw: unknown,
     previous?: { number: number; winner: string },
     paintRound?: number,
+    mistSeries?: SeriesCarry,
   ) {
     const word = new Uint32Array(1);
     const random = () => crypto.getRandomValues(word)[0] / 2 ** 32;
@@ -70,6 +76,10 @@ export class GroupMatch {
       } as const;
     } else if (game === "mist-herd") {
       const cfg = mistSettings(raw);
+      const hunterId =
+        players.length === 2 && mistSeries?.lastHunterId
+          ? players.find((p) => p.id !== mistSeries.lastHunterId)?.id
+          : undefined;
       this.state = {
         game,
         value: mist.create({
@@ -78,6 +88,8 @@ export class GroupMatch {
             config: cfg,
             soloDeer: false,
             map: cfg.map,
+            hunterId,
+            series: mistSeries,
             connected,
           },
         }),
@@ -146,8 +158,17 @@ export class GroupMatch {
   next(matchId:string, settings:unknown) {
     const s=this.state;
     const previous=s.game==="tien-len" ? s.value.match.result ?? undefined : undefined;
+    const mistSeries =
+      s.game === "mist-herd"
+        ? exportSeries(
+            s.value.summary ?? buildSummary(s.value),
+            s.value.series,
+            s.value.actors[0]?.owner ?? undefined,
+          )
+        : undefined;
     return new GroupMatch(this.game,this.players,matchId,settings,previous,
-      s.game==="tron-trong-tranh" ? s.value.config.round+1 : undefined);
+      s.game==="tron-trong-tranh" ? s.value.config.round+1 : undefined,
+      mistSeries);
   }
 
   get round() {

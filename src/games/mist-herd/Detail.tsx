@@ -86,16 +86,20 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
         </p>
         <p>
           <strong>Săn ngược</strong> bắt đầu khi hết giờ hoặc thợ săn bắn nhầm
-          ba lần. Khi hóa quỷ, bạn nhìn từ góc thứ nhất và mất dấu chỉ vị trí
-          thợ săn. Bạn có 25 giây để áp sát rồi nhấn chuột trái hoặc F để vồ thợ
-          săn. Thợ săn có thể trở về nhà gỗ. Nhấn E gần cửa để mở hoặc đóng. Quỷ
-          cũng mở được cửa. Nếu thoát được, thợ săn thắng.
+          ba lần (trong 30 giây cuối ngày trời chuyển dần sang hoàng hôn báo hiệu
+          trăng máu sắp lên). Khi hóa quỷ, bạn nhìn từ góc thứ nhất và mất dấu
+          chỉ vị trí thợ săn. Bạn có 25 giây để áp sát rồi nhấn chuột trái hoặc F
+          để vồ thợ săn. Thợ săn có thể chạy về nhà gỗ, nhấn E để mở hoặc đóng
+          cửa, và nhấn <strong>F hoặc chuột trái</strong> bên trong cửa đóng để{" "}
+          <strong>chốt cửa 1 lần/ván</strong> (quỷ phải vồ 3 lần mới phá vỡ).
+          Nếu thoát được, thợ săn thắng.
         </p>
         <p>
-          <strong>Cài đặt trận đấu</strong> cho phép chỉnh đội hình và số NPC
-          theo từng quy mô phòng, cùng thời lượng các giai đoạn. Khi chơi đơn,
-          máy đảm nhận các vai còn lại. Lội nước làm chậm bước, hãy tìm cầu gỗ
-          để qua sông nhanh hơn.
+          <strong>Cài đặt trận đấu & Bảng điểm phòng</strong> cho phép chỉnh đội
+          hình, số NPC, thời lượng các giai đoạn và bật/tắt{" "}
+          <em>Chốt cửa ban đêm</em>. Điểm phòng được cộng dồn qua các ván chơi
+          lại và đặt lại khi về sảnh. Khi chơi đơn, máy đảm nhận các vai còn
+          lại. Lội nước làm chậm bước, hãy tìm cầu gỗ để qua sông nhanh hơn.
         </p>
         <p>
           <strong>Khi bị loại</strong>, dùng chuột và WASD để bay tự do, Space

@@ -12,6 +12,7 @@ import { detectCues } from "./cues/detect";
 import { footsteps } from "./cues/footsteps";
 import type { Cue } from "./cues/cue";
 import { hearing } from "./cues/hearing";
+import { computeTension } from "../tension";
 
 export function forestAudio() {
   const context = audioContext();
@@ -105,10 +106,14 @@ export function forestAudio() {
         if (cue.owner === v.me && !v.change) cue.at = undefined;
         sound.play(cue);
       }
-    if (v.inReach && ctx.currentTime >= nextHeart) {
-      const d = distance(me, v.actors[v.focus]);
-      nextHeart = ctx.currentTime + 0.39 + Math.min(0.31, d * 0.132);
-      sound.play({ kind: "heartbeat", group: "ui", volume: 0.52 });
+    const tension = computeTension(v);
+    if (tension.danger > 0.08 && ctx.currentTime >= nextHeart) {
+      nextHeart = ctx.currentTime + tension.beatSeconds;
+      sound.play({
+        kind: "heartbeat",
+        group: "ui",
+        volume: 0.18 + tension.danger * 0.44,
+      });
     }
     const nearby = steps(old, v, levels.others).filter(
       (c) => c.at && distance(c.at, p) < c.range!,

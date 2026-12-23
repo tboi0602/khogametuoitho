@@ -105,7 +105,14 @@ export function undergrowth(map: MapId, atlas: T.Texture) {
   }
   for (
     let i = 0;
-    i < (map === "canyon" ? 140 : map === "snow" ? 220 : 880);
+    i <
+    (map === "canyon"
+      ? 140
+      : map === "snow"
+        ? 220
+        : map === "mangrove"
+          ? 520
+          : 880);
     i++
   )
     plant(

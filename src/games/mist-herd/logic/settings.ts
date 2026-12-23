@@ -29,6 +29,7 @@ export function settings(raw: unknown) {
   return {
     map: selectedMap(raw),
     mapSize: mapWidth(config.mapSize),
+    barricade: config.barricade !== false,
     capacity: integer(config.capacity, 10, 2, 10),
     practice: integer(config.practice, 2, 2, 10),
     rows: sizes.map((size, i) => ({

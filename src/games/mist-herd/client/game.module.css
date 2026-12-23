@@ -101,11 +101,11 @@
 .leftRail {
   left: var(--gap);
   display: grid;
-  gap: 10px;
-  width: clamp(180px, 17vw, 232px);
+  gap: 8px;
+  width: clamp(148px, 14vw, 184px);
 }
 .stats {
-  padding: 15px 18px 17px;
+  padding: 9px 12px 11px;
   animation: appear 0.48s ease-out;
 }
 .roster {
@@ -217,36 +217,36 @@
   color: #ffb2a6;
 }
 .profile {
-  gap: 12px;
+  gap: 8px;
   color: var(--gold);
 }
 .profile small,
 .result small {
   display: block;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  font-size: 11px;
+  font-size: 10px;
   color: var(--gold);
 }
 .profile strong {
   display: block;
-  font-size: 20px;
+  font-size: 16px;
   color: #fff9eb;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 .vital {
-  margin: 13px 0 5px;
-  font-size: 13px;
+  margin: 8px 0 4px;
+  font-size: 12px;
 }
 .vital b {
   margin-left: auto;
   color: var(--gold);
 }
 .meter {
-  height: 6px;
+  height: 5px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 5px;
   background: #ffffff29;
 }
 .meter i {
@@ -266,22 +266,23 @@
   text-align: center;
 }
 .timer {
-  padding: 9px 26px 13px;
+  padding: 5px 15px 6px;
   animation: appear 0.55s ease-out;
-  border-radius: 15px 15px 26px 26px;
+  border-radius: 14px;
 }
 .timer div {
   justify-content: center;
   color: var(--gold);
+  gap: 6px;
 }
 .timer strong {
-  font-size: 30px;
-  line-height: 1.14;
-  letter-spacing: 0.015em;
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
 }
 .timer span,
 .tracker span {
-  font-size: 13px;
+  font-size: 11px;
 }
 .urgent {
   color: #ff917e;
@@ -289,11 +290,10 @@
 }
 .tracker {
   right: var(--gap);
-}
-.tracker {
-  bottom: var(--gap);
-  padding: 10px 16px;
+  bottom: max(10px, calc(var(--gap) * 0.55));
+  padding: 6px 11px;
   text-align: right;
+  font-size: 12px;
 }
 .tracker strong {
   color: var(--gold);
@@ -376,6 +376,22 @@
 }
 .result button:hover {
   color: white;
+}
+.loadBar {
+  width: min(260px, 72vw);
+  height: 7px;
+  border-radius: 999px;
+  background: #ffffff24;
+  overflow: hidden;
+  border: 1px solid #ffefbd36;
+}
+.loadBar i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left;
+  background: linear-gradient(90deg, #8be39c, var(--gold));
+  transition: transform 0.18s ease-out;
 }
 @keyframes fade {
   from {

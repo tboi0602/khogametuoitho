@@ -14,23 +14,13 @@ export default function PaintControls({
   const color = "#" + hex(ui.color);
   return (
     <>
-      <label>
-        Tư thế · Giữ R
-        <select
-          value={pose}
-          onChange={(e) => {
-            command("stance", +e.target.value);
-            e.target.blur();
-          }}
-        >
-          {poses.map((name, i) => (
-            <option key={name} value={i}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div>
+      <div className={s.poseHint}>
+        <span>
+          Tư thế: <b>{poses[pose] ?? poses[0]}</b>
+        </span>
+        <kbd>Giữ R</kbd>
+      </div>
+      <div className={s.colorRow}>
         <input
           type="color"
           aria-label="Chọn màu"
@@ -104,7 +94,6 @@ export default function PaintControls({
         />
         {ui.size}
       </label>
-      {ui.full && <small>Đã đầy nét vẽ · Z để hoàn tác</small>}
     </>
   );
 }

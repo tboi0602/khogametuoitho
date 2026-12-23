@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { resetRoomSeries } from "../rounds";
 import {
   CaretDown,
   CaretUp,
@@ -43,6 +44,9 @@ export default function Lounge(props: LoungeProps) {
     map = maps.find((m) => m.value === config.map)!;
   const panel = props.host && view.panel;
   const [rosterOpen, setRosterOpen] = useState(true);
+  useEffect(() => {
+    resetRoomSeries(props.transport);
+  }, [props.transport]);
   const onlineMembers = props.room.members.filter((m) => m.connected);
   const onlineCount = onlineMembers.length;
   const actorById = new Map(view.actors.map((a) => [a.id, a]));

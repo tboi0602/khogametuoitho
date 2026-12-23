@@ -1,16 +1,18 @@
 import { distance, inside, lodge, type Point } from "../../../logic/forest";
 import { lakes } from "../../../logic/landforms";
-import { stream } from "../../../logic/water";
+import { stream, mangroveStream } from "../../../logic/water";
 import type { MapId } from "../../../logic/maps";
 import type { Cue } from "./cue";
 export const fireplace = { x: lodge.x, z: lodge.z + 2.56 };
 export function nearestWater(p: Point, map: MapId) {
   const pools = lakes[map];
-  if (map !== "oak" && !pools.length) return null;
-  let best: Point = map === "oak" ? { x: p.x, z: stream(p.x) } : pools[0];
-  if (map === "oak")
+  const hasStream = map === "oak" || map === "mangrove";
+  if (!hasStream && !pools.length) return null;
+  const creek = map === "mangrove" ? mangroveStream : stream;
+  let best: Point = hasStream ? { x: p.x, z: creek(p.x) } : pools[0];
+  if (hasStream)
     for (const dx of [-5, -2, 2, 5]) {
-      const q = { x: p.x + dx, z: stream(p.x + dx) };
+      const q = { x: p.x + dx, z: creek(p.x + dx) };
       if (distance(p, q) < distance(p, best)) best = q;
     }
   for (const l of pools) {
@@ -61,6 +63,7 @@ export function ambience() {
       scatter("chime", 7, 0.15);
       scatter("drop", 3, 0.21);
     }
+    if (map === "mangrove") scatter("drop", 4.6, 0.17);
     if (map === "bloom" && !night) scatter("bee", 9, 0.1);
     if (distance(p, fireplace) < 11) {
       scatter("fire", 0.94, 0.45, fireplace);
