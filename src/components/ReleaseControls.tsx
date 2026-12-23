@@ -33,3 +33,10 @@ export function GameBadge({ id }: { id: string }) {
   const open = available(policy, id).keys.length > 0;
   return <span className={open ? "status-badge available" : "status-badge planned"}>{open ? "Chơi ngay" : policyStatus(policy) ?? lockedText}</span>;
 }
+
+/** Hides catalog entries the release policy has switched off; keeps them while the policy is still loading or unreachable. */
+export function ReleasedOnly({ id, children }: { id: string; children: React.ReactNode }) {
+  const policy = usePolicy();
+  const hidden = policyStatus(policy) === null && available(policy, id).keys.length === 0;
+  return hidden ? null : children;
+}

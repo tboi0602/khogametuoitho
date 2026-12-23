@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
-import { GameBadge } from "@/components/ReleaseControls";
+import { GameBadge, ReleasedOnly } from "@/components/ReleaseControls";
 import { games } from "@/games/catalog";
 import { SiteHeader } from "@/components/SiteHeader";
 
@@ -15,10 +15,10 @@ export default function HomePage() {
           <div className="game-grid">
             {games.map((game, index) => {
               return (
+                <ReleasedOnly id={game.id} key={game.id}>
                 <article
                   className="game-card reveal"
                   style={{ animationDelay: `${index * 90}ms` }}
-                  key={game.id}
                 >
                   <Link prefetch={false} href={`/games/${game.id}/`} aria-label={`Mở trang ${game.name}`}>
                     <div className={`game-card-media game-card-media--${game.id}`}>
@@ -44,6 +44,7 @@ export default function HomePage() {
                     </div>
                   </Link>
                 </article>
+                </ReleasedOnly>
               );
             })}
           </div>
