@@ -22,7 +22,7 @@ Chơi ngay trên trình duyệt với giao diện tiếng Việt. Bạn có th�
 | Tiến Lên            | —        | 2–4          | Chơi bài theo luật miền Nam.                               |
 | Naruto vs One Piece | 2        | 2            | Chọn đấu sĩ và trợ thủ cho trận đối kháng.                 |
 
-Để chơi online, một người chọn **Tạo phòng** rồi gửi liên kết mời hoặc mã phòng bốn chữ số. Những người còn lại vào phòng và bấm **Tôi đã sẵn sàng**. Chủ phòng bắt đầu trận và giữ tab mở trong suốt ván chơi. Trong phòng, bấm nút mic ở giữa cạnh trái hoặc phím `` ` `` để nói chuyện với cả phòng.
+Để chơi online, một người chọn **Tạo phòng** rồi gửi liên kết mời hoặc mã phòng bốn chữ số. Những người còn lại chỉ cần vào phòng. Chủ phòng bắt đầu trận lúc nào cũng được khi đủ số người tối thiểu và giữ tab mở trong suốt ván chơi. Trong phòng, bấm nút mic ở giữa cạnh trái hoặc phím `` ` `` để nói chuyện với cả phòng.
 
 ## Nguồn game tham khảo
 
@@ -58,7 +58,7 @@ Mở [localhost:3000](http://localhost:3000/) và chọn một trò hỗ trợ c
 | `pnpm build`              | Xuất trang tĩnh vào `out/` và đóng gói tài nguyên trò chơi. |
 | `pnpm preview:cloudflare` | Chạy thử bản đã build với Cloudflare Worker trên máy.       |
 
-Website dùng Next.js, React và TypeScript. Phòng online dùng WebRTC qua PeerJS. Cloudflare Worker phục vụ trang tĩnh và cấp thông tin kết nối TURN khi cần.
+Website dùng Next.js, React và TypeScript. Phòng online dùng WebRTC qua PeerJS. Cloudflare Worker phục vụ trang tĩnh, cấp thông tin kết nối TURN khi cần và chạy trận online của Caro, Tiến Lên, Vẽ Đoán Từ.
 
 Đọc [kiến trúc dự án](docs/architecture.md) và [hướng dẫn thêm game](docs/add-game.md) trước khi đóng góp. Khi thêm trò mới, cập nhật [danh mục](src/games/catalog.ts), [nguồn ở chân trang](src/components/SiteFooter.tsx) và bảng trong README.
 

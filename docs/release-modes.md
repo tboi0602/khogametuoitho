@@ -16,7 +16,7 @@ Mỗi khóa online-N cấp đúng N ghế. Ví dụ mở online-4 vẫn cho phé
 
 ## Vận hành
 
-1. Dùng `npm run dev` để kiểm thử nội bộ với các chế độ khả dụng. Để kiểm tra khóa thật cục bộ, đặt RELEASE_ADMIN_TOKEN thử nghiệm riêng trong .dev.vars, dùng NEXT_PUBLIC_MATCH_TRANSPORT=p2p khi build và chạy `npm run preview:cloudflare`. Chỉ dùng bản Worker để kiểm tra phát hành.
+1. Dùng `npm run dev` để kiểm thử nội bộ với các chế độ khả dụng. Để kiểm tra khóa thật cục bộ, đặt RELEASE_ADMIN_TOKEN thử nghiệm riêng trong .dev.vars, dùng NEXT_PUBLIC_MATCH_TRANSPORT=mixed khi build và chạy `npm run preview:cloudflare`. Chỉ dùng bản Worker để kiểm tra phát hành.
 2. Khi triển khai lần đầu, cấu hình secret RELEASE_ADMIN_TOKEN trên Worker bằng `pnpm exec wrangler secret put RELEASE_ADMIN_TOKEN`. Chọn chuỗi ngẫu nhiên dài, không đưa vào bundle hoặc lịch sử lệnh. CLI đọc biến môi trường cùng tên từ máy quản trị.
 3. Chạy các lệnh dưới đây từ thư mục dự án, thay địa chỉ bằng Worker cần quản lý. Mẫu chỉ dành cho dữ liệu cục bộ.
 

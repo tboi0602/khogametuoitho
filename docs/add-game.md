@@ -38,4 +38,4 @@ Game mới không cần tự subscribe/send message hoặc sửa `PlayClient`. P
 
 Để cấu hình luật trước trận, module khai báo `defaultRulesConfig` (dữ liệu JSON) và `rulesSchema` theo `src/core/game/rules-schema.ts`. Component chung `RoomRulesEditor` tự hiển thị trường số (có lựa chọn vô hạn), danh sách chọn và checkbox nhiều lựa chọn. Schema gồm `fields`, `normalize(raw)` và mô tả tùy chọn; `enabledWhen` cho phép khóa trường tùy điều kiện. Không cần viết component nhập luật cho từng game.
 
-Lobby hiển thị editor khi tạo phòng/local và trong phòng chờ. Chỉ host sửa được luật trong phòng chờ; thay đổi được broadcast và hủy ready của mọi người. Guest xem chỉ đọc. Khi bắt đầu trận, game nhận `rulesConfig` qua props, kiểm tra dữ liệu rồi chuyển thành settings cho runtime. Không trộn luật chung với `options` điều khiển cá nhân.
+Lobby hiển thị editor khi tạo phòng/local và trong phòng chờ. Chỉ host sửa được luật trong phòng chờ; thay đổi được broadcast cho mọi người. Guest xem chỉ đọc. Khi bắt đầu trận, game nhận `rulesConfig` qua props, kiểm tra dữ liệu rồi chuyển thành settings cho runtime. Không trộn luật chung với `options` điều khiển cá nhân.

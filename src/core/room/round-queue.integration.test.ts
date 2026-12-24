@@ -3,8 +3,8 @@ import type { Transport } from "../network/transport";
 import { createGameRuntime } from "../game/runtime";
 import { tankMazeRules } from "@/games/tank-maze/logic/rules";
 import { setRoundPlayers } from "@/games/tank-maze/logic/round-roster";
-import { admitReadyQueue, disconnectRoomMember, enqueueForNextRound } from "./round-queue";
-import { roomPlayers, setReady, type RoomState } from "./room";
+import { admitQueue, disconnectRoomMember, enqueueForNextRound } from "./round-queue";
+import { roomPlayers, type RoomState } from "./room";
 
 describe("host round admission and new guest synchronization", () => {
   it("keeps the match/score, replaces a disconnected seat, and accepts the admitted guest's input", () => {
@@ -21,18 +21,17 @@ describe("host round admission and new guest synchronization", () => {
       subscribe: listener => { receiveGuest = listener; return () => {}; }, subscribeStatus: () => () => {},
     };
     let room: RoomState = { code: "0427", sessionId: "session", gameId: "tank-maze", phase: "playing", minPlayers: 2, maxPlayers: 2, members: [
-      { id: "host", name: "Host", seat: 0, ready: true, host: true, connected: true, character: "luffy" },
-      { id: "old", name: "Old", seat: 1, ready: true, host: false, connected: true },
+      { id: "host", name: "Host", seat: 0, host: true, connected: true, character: "luffy" },
+      { id: "old", name: "Old", seat: 1, host: false, connected: true },
     ] };
     const base = { matchId: "unchanged-match", sessionId: "session", settings: { seed: 42, roundSeconds: 0 }, random: Math.random, rules: tankMazeRules };
     const host = createGameRuntime({ ...base, players: room.members, mode: "host", playerId: "host", transport: hostTransport, onView: vi.fn() });
     const state = host.state!;
     state.round = 3; state.scores.host = 5; state.scores.old = 2;
-    room = enqueueForNextRound(room, { id: "new", name: "New", seat: -1, ready: false, host: false, connected: true });
-    room = setReady(room, "new", true);
+    room = enqueueForNextRound(room, { id: "new", name: "New", seat: -1, host: false, connected: true });
     expect(state.players.map(p => p.id)).toEqual(["host", "old"]);
     room = disconnectRoomMember(room, "old");
-    const admission = admitReadyQueue(room);
+    const admission = admitQueue(room);
     expect(admission.admitted.map(p => p.id)).toEqual(["new"]);
     state.phase = "round-end"; state.nextRoundIn = 0;
     const nextPlayers = roomPlayers(admission.room.members);

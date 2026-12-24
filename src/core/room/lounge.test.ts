@@ -6,11 +6,11 @@ it("keeps the room and connected players when returning to configuration", () =>
     code: "1234", sessionId: "session", gameId: "mist-herd",
     phase: "playing", minPlayers: 2, maxPlayers: 3, rulesConfig: { map: "oak" },
     members: [
-      { id: "host", name: "Host", seat: 0, host: true, connected: true, ready: true },
-      { id: "guest", name: "Guest", seat: 1, host: false, connected: true, ready: true },
-      { id: "gone", name: "Gone", seat: 2, host: false, connected: false, ready: true },
+      { id: "host", name: "Host", seat: 0, host: true, connected: true },
+      { id: "guest", name: "Guest", seat: 1, host: false, connected: true },
+      { id: "gone", name: "Gone", seat: 2, host: false, connected: false },
     ],
-    queue: [{ id: "queued", name: "Queued", seat: -1, host: false, connected: true, ready: false }],
+    queue: [{ id: "queued", name: "Queued", seat: -1, host: false, connected: true }],
   };
   const next = returnToLounge(room);
   expect(next.code).toBe(room.code);
@@ -20,6 +20,5 @@ it("keeps the room and connected players when returning to configuration", () =>
   expect(next.inLounge).toBe(true);
   expect(next.members.map(m => m.id)).toEqual(["host", "guest", "queued"]);
   expect(next.members.map(m => m.seat)).toEqual([0, 1, 2]);
-  expect(next.members.every(m => !m.ready)).toBe(true);
   expect(room.phase).toBe("playing");
 });

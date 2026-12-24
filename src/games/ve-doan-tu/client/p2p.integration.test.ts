@@ -6,6 +6,9 @@ import { DEFAULT_RULES } from "../logic/settings";
 import type { View } from "../logic/types";
 import { createViewSync } from "./view-sync";
 
+// The connection type is read when the module loads.
+vi.hoisted(() => { process.env.NEXT_PUBLIC_MATCH_TRANSPORT = "p2p"; });
+
 afterEach(() => {
   vi.clearAllTimers();
   vi.useRealTimers();
@@ -14,7 +17,6 @@ afterEach(() => {
 
 it.each([30, 200, 3200])("plays both seats and rematches over the same P2P link at %i ms RTT", rtt => {
   vi.useFakeTimers();
-  vi.stubEnv("NEXT_PUBLIC_MATCH_TRANSPORT", "p2p");
   const socket = vi.fn();
   vi.stubGlobal("WebSocket", socket);
   const players = ["Minh", "Lan"].map((name, seat) => ({ id: String(seat), name, seat }));

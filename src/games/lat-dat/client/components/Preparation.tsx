@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle, Copy, Play, Users } from "@phosphor-icons/react
 import type { PreparationProps } from "@/core/game/client";
 import s from "./customizer.module.css";
 
-export default function Preparation({ options, rules, room, playerId, inviteUrl, canStart, onReady, onStart, onExit, localName, onName }: PreparationProps) {
+export default function Preparation({ options, rules, room, playerId, inviteUrl, canStart, onStart, onExit, localName, onName }: PreparationProps) {
   const [copy, setCopy] = useState("Mời bạn");
   const me = room?.members.find(m => m.id === playerId);
   async function invite() {
@@ -27,14 +27,13 @@ export default function Preparation({ options, rules, room, playerId, inviteUrl,
         {rules}
         {room && <div className={s.players}>
           <b><Users weight="fill" /> {room.members.length}/{room.maxPlayers}</b>
-          {room.members.map(m => <span key={m.id} title={m.name} data-ready={m.ready}>
+          {room.members.map(m => <span key={m.id} title={m.name} data-connected={m.connected}>
             <CheckCircle weight="fill" />{m.name}{m.host ? " ★" : ""}{!m.connected && " (mất kết nối)"}
           </span>)}
         </div>}
         <div className={s.actions}>
-          {room && <button onClick={onReady}>{me?.ready ? "Hủy sẵn sàng" : "Tôi đã sẵn sàng"}</button>}
           {(!room || me?.host) && <button className={s.start} disabled={!canStart} onClick={onStart}><Play weight="fill" />{room ? "Bắt đầu trận" : "Vào chơi"}</button>}
-          {room && !canStart && <small>{room.members.length < room.minPlayers ? "Chờ thêm người chơi" : "Chờ cả nhóm sẵn sàng"}</small>}
+          {room && !canStart && <small>{room.members.length < room.minPlayers ? "Chờ thêm người chơi" : "Số người này chưa được mở"}</small>}
           {room && canStart && !me?.host && <small>Chờ chủ phòng bắt đầu</small>}
         </div>
       </section>
