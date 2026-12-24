@@ -1,12 +1,13 @@
-import { matchTransport } from "./match-transport";
+import { isTurnGame, matchTransport } from "./match-transport";
 import { pairCheck } from "./pair-check";
 import { hasPersistentMatches } from "./persistent-games";
 import type { Player } from "../game/contracts";
 import { fightSample } from "../diagnostics/monitor";
 import { reconnectingSocket } from "./reconnecting-socket";
-import { drawingDuelTimeout } from "./reconnect";
+import { silenceTimeout } from "./reconnect";
 
 const GROUP_LIMITS: Record<string, number> = {
+  caro: 2,
   "tien-len": 4,
   "tron-trong-tranh": 6,
   "tank-maze": 10,
@@ -16,9 +17,9 @@ const GROUP_LIMITS: Record<string, number> = {
 
 export function usesPairServer(game:string,count:number) {
   const max = GROUP_LIMITS[game];
-  if(matchTransport==="preview-groups" && max && count>=2 && count<=max) return true;
-  return (matchTransport==="preview-pair" || matchTransport==="preview-groups") && count===2 &&
-    game==="caro";
+  if(!max || count<2 || count>max) return false;
+  if(matchTransport==="mixed") return isTurnGame(game);
+  return matchTransport==="preview-groups" || (matchTransport==="preview-pair" && game==="caro");
 }
 
 export function createPairRuntime<V>(
@@ -93,7 +94,7 @@ export function createPairRuntime<V>(
       round=snapshot.round ?? (snapshot.view as {round:number}).round;
       fightSample({revision,...(sent===undefined?{}:{inputDelay:performance.now()-sent})});
       onView(snapshot.view);
-    },status,group?{...group,players:roster}:roster,drawingDuelTimeout(game,roster.length));
+    },status,group?{...group,players:roster}:roster,silenceTimeout(game));
     // The server announces the first snapshot after all seats join.
   }).catch(()=>status("Không kết nối được máy chủ. Hãy rời trận và thử lại."));
   return {

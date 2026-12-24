@@ -185,7 +185,7 @@ export default function TankMazeGame({ mode: originalMode, players, playerId, se
           if (nextPlayers && setRoundPlayers(state, nextPlayers)) {
             runtime.setPlayers(nextPlayers);
           } else {
-            // Wait for a ready replacement instead of repeatedly awarding a solo player.
+            // Wait for a replacement instead of repeatedly awarding a solo player.
             state.nextRoundIn = .1;
             accumulator -= 1 / 60;
             continue;

@@ -7,7 +7,7 @@ import { outfits } from "./wardrobe";
 const room: RoomState = {
   gameId: "lat-dat", code: "1234", sessionId: "test", inLounge: true, phase: "waiting",
   minPlayers: 2, maxPlayers: 4,
-  members: ["host", "guest"].map((id, seat) => ({ id, name: id, host: seat === 0, seat, ready: true, connected: true })),
+  members: ["host", "guest"].map((id, seat) => ({ id, name: id, host: seat === 0, seat, connected: true })),
 };
 
 it("shares only validated cosmetics for the sending seat and preserves readiness", () => {

@@ -4,7 +4,7 @@
 
 ## Handshake
 
-1. Guest kết nối tới `kgt-prod-p2p-<room-code>`. Tiền tố theo chế độ kết nối tách bản P2P khỏi các bản thử Worker và tab cũ, tránh ghép hai máy dùng giao thức khác nhau.
+1. Guest kết nối tới `kgt-prod-mixed-<room-code>` (`kgt-prod-p2p-` ở bản toàn P2P). Tiền tố theo chế độ kết nối tách các bản dùng giao thức khác và tab cũ, tránh ghép hai máy dùng giao thức khác nhau.
 2. Guest gửi `HELLO` với tên và game ID.
 3. Host kiểm tra chỗ trống và trả `WELCOME` với player ID, session ID, resume token và room state.
 4. Mọi message sau handshake mang session ID.
@@ -19,7 +19,7 @@ Trước signaling, cả host và guest lấy ICE từ `/api/ice-servers/` (ch�
 
 ## Phòng
 
-`SET_READY` là yêu cầu từ guest. Host cập nhật và phát `ROOM_STATE`. Chỉ host gửi `START`, kèm match ID và seed mê cung.
+Phòng không có bước sẵn sàng. Host bắt đầu được khi đủ số người đang kết nối (`canStartRoom`). Chỉ host gửi `START`, kèm match ID và seed mê cung.
 
 ## Trận
 

@@ -2,7 +2,7 @@ import { GroupBudget } from "./group-budget";
 import { hasPersistentMatches } from "../src/core/network/persistent-games";
 import { GroupMatch, groupSettings, type GroupGame } from "./group-match";
 import { pairCheck } from "../src/core/network/pair-check";
-import { DisconnectBudget, drawingDuelTimeout, type Outcome } from "../src/core/network/reconnect";
+import { DisconnectBudget, silenceTimeout, type Outcome } from "../src/core/network/reconnect";
 import type { FightNamespace } from "./fight-room";
 import { PairMatch, parseRoster, type PairGame } from "./pair-match";
 
@@ -31,8 +31,8 @@ export function upgradePair(request:Request, rooms:FightNamespace, groups=false)
 }
 
 function matchBudget(game:string, count:number) {
-  return count>2 ? new GroupBudget(count) :
-    new DisconnectBudget(drawingDuelTimeout(game,count));
+  return count>2 ? new GroupBudget(count,silenceTimeout(game)) :
+    new DisconnectBudget(silenceTimeout(game));
 }
 
 export class PairRoom {
@@ -94,8 +94,8 @@ export class PairRoom {
         if(!this.roster){
           while(this.seats.length<players.length)this.seats.push({key:"",socket:undefined,ping:0,ack:0});
           this.budget=matchBudget(game,players.length);
-          // Keep a slow drawing player's ping valid until the room checks for silence.
-          this.pingRetryMs=drawingDuelTimeout(game,players.length) ?? 1500;
+          // Keep a slow player's ping valid until the room checks for silence.
+          this.pingRetryMs=silenceTimeout(game) ?? 1500;
         }
         if(!this.match && side===0 && game==="tien-len" && Number.isSafeInteger(meta.previous?.number) &&
            meta.previous.number>0 && meta.previous.number<100000 && typeof meta.previous.winner==="string" && players.some(p=>p.id===meta.previous.winner))

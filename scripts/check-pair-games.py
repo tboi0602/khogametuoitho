@@ -38,8 +38,7 @@ def run(game, browser):
         b.goto(url+"join&room="+code)
         b.locator("input[autocomplete=nickname]").fill("Beta")
         click(b,"Vào phòng")
-        click(b,"Tôi đã sẵn sàng")
-        click(a,"Tôi đã sẵn sàng")
+        click(a,"Vô game luôn anh em")
         click(a,"Bắt đầu trận")
         for p in pages:
             p.wait_for_function("snapshot?.phase==='playing'")
