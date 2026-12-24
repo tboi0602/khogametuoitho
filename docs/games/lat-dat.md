@@ -35,7 +35,7 @@ Game giải đố vật lý ragdoll, cùng thể loại với Human: Fall Flat. 
 
 Ở các màn có cầu cân bằng, một người có thể giữ cần nghiêng hơn 20,6° thay cho đứng trên nút gần. Nút gần giúp ván bớt nghiêng và kích hoạt đệm phóng bên trái. Nếu rơi xuống sàn hứng, đi theo bậc thang trở về đầu cầu. Sau khi khóa, cầu nằm ngang cho cả đội đi qua. Ba màn có cầu cân bằng dùng chung đoạn cuối gồm cổng, khối nặng và xà đu.
 
-Trong phòng online, vào sảnh game để chủ phòng chọn màn trước khi cả nhóm sẵn sàng. Ở ba màn dùng cờ chung, mỗi trình duyệt lưu cờ đã nhận từ chủ phòng vào `localStorage` theo màn, phiên bản và mã trận. Nếu chủ phòng rời mạng, một thành viên tạo phòng mới trên cùng trình duyệt, chọn đúng màn, chọn **Tiếp tục từ cờ …** rồi mời lại nhóm. Cả đội xuất hiện tại cờ, các cầu trước cờ đã khóa. Vật rời, vận tốc và tay bám được đặt lại. Chơi lại bắt đầu từ đầu. Nếu bộ nhớ bị chặn hoặc gói cờ chưa tới, máy khách có thể thiếu cờ mới nhất.
+Trong phòng online, vào sảnh game để chủ phòng chọn màn rồi bắt đầu trận. Ở ba màn dùng cờ chung, mỗi trình duyệt lưu cờ đã nhận từ chủ phòng vào `localStorage` theo màn, phiên bản và mã trận. Nếu chủ phòng rời mạng, một thành viên tạo phòng mới trên cùng trình duyệt, chọn đúng màn, chọn **Tiếp tục từ cờ …** rồi mời lại nhóm. Cả đội xuất hiện tại cờ, các cầu trước cờ đã khóa. Vật rời, vận tốc và tay bám được đặt lại. Chơi lại bắt đầu từ đầu. Nếu bộ nhớ bị chặn hoặc gói cờ chưa tới, máy khách có thể thiếu cờ mới nhất.
 
 ### Trở lại Đảo Mây
 

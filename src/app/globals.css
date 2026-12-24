@@ -180,7 +180,7 @@ kbd { min-width: 34px; height: 34px; padding: 0 9px; display: inline-grid; place
 .member > div { display: flex; flex-direction: column; gap: 3px; }
 .member > div span { color: var(--muted); font-size: 12px; }
 .member > b { min-width: 26px; color: var(--muted); text-align: center; }
-.member > b.ready { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 50%; background: var(--green); color: #fff; }
+.member > b.connected { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 50%; background: var(--green); color: #fff; }
 .member.empty { border-style: dashed; opacity: .7; }
 .host-start { margin-top: 12px; background: var(--ink); color: var(--bg); }
 .host-start:disabled { opacity: .35; cursor: not-allowed; transform: none; }

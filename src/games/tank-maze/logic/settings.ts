@@ -23,7 +23,7 @@ export function parseRoomRules(raw: unknown): RoomRules {
 
 export const RULES_SCHEMA: RulesSchema = {
   normalize: parseRoomRules,
-  description: "Đổi luật trong phòng chờ sẽ hủy sẵn sàng của mọi người. Hết giờ còn nhiều xe: hòa vòng. Tắt tất cả vũ khí để chỉ dùng đạn thường. Chọn Tùy chỉnh trước khi nhập tốc độ riêng.",
+  description: "Hết giờ còn nhiều xe: hòa vòng. Tắt tất cả vũ khí để chỉ dùng đạn thường. Chọn Tùy chỉnh trước khi nhập tốc độ riêng.",
   fields: [
     { key: "roundSeconds", type: "number", label: "Thời gian mỗi vòng", unit: "giây", min: 10, max: 1800, step: 1, unlimited: "Không giới hạn thời gian" },
     { key: "winningScore", type: "number", label: "Điểm thắng", min: 1, max: 100, step: 1, unlimited: "Chơi vô hạn" },

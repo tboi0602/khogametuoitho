@@ -20,7 +20,6 @@ it("matches a returning player in a full room, binds proofs to the room and reje
       id,
       seat,
       name: "Same",
-      ready: false,
       host: seat === 0,
       connected: seat !== 3,
     })),

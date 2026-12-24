@@ -1,6 +1,6 @@
 # Tiến Lên Miền Nam
 
-Chạy `npm run dev`, mở `/games/tien-len/` và tạo phòng. Dùng mã 4 số hoặc link mời của sảnh chung để vào cùng phòng với 2–4 người. Cấu hình kết nối giống các game P2P khác, xem [thiết lập TURN](../turn-setup.md).
+Chạy `npm run dev`, mở `/games/tien-len/` và tạo phòng. Dùng mã 4 số hoặc link mời của sảnh chung để vào cùng phòng với 2–4 người. Sảnh dùng P2P như các game khác, xem [thiết lập TURN](../turn-setup.md). Trận online chạy trên Cloudflare, riêng `npm run dev` không có Worker nên chạy trận qua P2P. Xem [kết nối trận](../architecture.md#kết-nối-trận).
 
 Trình duyệt chủ phòng xáo bài, quản lý đồng hồ và xử lý hành động theo thứ tự. Runtime gửi riêng cho từng ghế bài trên tay của họ, số lá còn lại của đối thủ và bài công khai trên bàn. Số ván và phiên bản lượt giúp chủ phòng từ chối thao tác gửi cho bàn đã thay đổi. Chủ phòng giữ toàn bộ trạng thái nên người chơi cần tin cậy chủ phòng và giữ tab chủ phòng mở trong lúc chơi. Lịch sử điểm được lưu trong trình duyệt theo phiên phòng.
 

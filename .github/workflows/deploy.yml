@@ -15,8 +15,8 @@ permissions:
   contents: read
 
 env:
-  # Production matches reuse the lobby WebRTC channels, including rematches.
-  NEXT_PUBLIC_MATCH_TRANSPORT: "p2p"
+  # Turn-based games run on the Worker; realtime games reuse the lobby WebRTC channels.
+  NEXT_PUBLIC_MATCH_TRANSPORT: "mixed"
 
 jobs:
   check:

@@ -8,7 +8,7 @@ import {
 } from "./lounge";
 import { loungeCountdown } from "./lounge-countdown";
 import {
-  admitReadyQueue,
+  admitQueue,
   disconnectRoomMember,
   enqueueForNextRound,
 } from "@/core/room/round-queue";
@@ -64,7 +64,6 @@ it("keeps a returning guest queued until the next match roster is prepared", () 
     seat,
     host: seat === 0,
     connected: true,
-    ready: false,
   });
   let room: RoomState = {
     code: "1234",
@@ -77,9 +76,9 @@ it("keeps a returning guest queued until the next match roster is prepared", () 
     members: [member("host", 0), member("old", 1)],
   };
   room = disconnectRoomMember(room, "old");
-  room = enqueueForNextRound(room, member("returning", -1), true);
+  room = enqueueForNextRound(room, member("returning", -1));
   expect(room.members.map((m) => m.id)).toEqual(["host", "old"]);
-  const next = getRematchRoom(admitReadyQueue(room).room)!;
+  const next = getRematchRoom(admitQueue(room).room)!;
   expect(next.members.map((m) => m.id)).toEqual(["host", "returning"]);
   expect(next.members[1].seat).toBe(1);
   expect(next.sessionId).toBe("same");

@@ -44,14 +44,12 @@ def run(game, browser, count):
             guest.locator("input[autocomplete=nickname]").fill(["Beta","Gamma","Delta"][i])
             click(guest,"Vào phòng")
             guest.locator(".room-code-block strong").wait_for()
-        for guest in pages[1:]:
-            click(guest,"Tôi đã sẵn sàng")
-        click(a,"Tôi đã sẵn sàng")
+        click(a,"Vô game luôn anh em")
         click(a,"Bắt đầu trận")
         if game=="tank-maze":
             for i,p in enumerate(pages):
                 p.get_by_role("option",name=["Tank xanh","Tank đỏ","Luffy","Zoro"][i]).click()
-                click(p,"Xác nhận nhân vật")
+            click(a,"Bắt đầu trận")
         for p in pages:
             p.wait_for_function("!!snapshot")
         if game=="tank-maze":
