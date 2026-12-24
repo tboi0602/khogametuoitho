@@ -4,6 +4,7 @@ import type { View } from "../../../logic/rules";
 import type { Kit } from "./props";
 import { INTERACTIVE } from "../arena/palette";
 import { buildPad } from "./pad";
+import { gateLights } from "./gate-lights";
 
 export function buildCrossings(level: Level, kit: Kit, group: T.Group, moving: T.Group[]) {
   const ice = level.decks.some((d) => d.kind === "ice");
@@ -69,23 +70,12 @@ export function buildCrossings(level: Level, kit: Kit, group: T.Group, moving: T
       pads[1].setPressed(latch.locked || latch.far);
     };
   });
-  for(const gate of level.route?.gates??[]){
-    for(const [i,pad] of [gate.blue,gate.gold].entries()){
-      const tint=i?"#ffac37":"#39cde1";
-      const light=kit.material({color:tint,emissive:tint,emissiveIntensity:0.2});
-      const outline=kit.mesh(new T.RingGeometry(0.86,1.08,24).rotateX(-Math.PI/2),light);
-      outline.position.set(pad[0],pad[1]+0.177,pad[2]);outline.castShadow=false;
-      const lamp=kit.mesh(new T.SphereGeometry(0.38,12,8),light);
-      lamp.position.set(pad[0],pad[1]+2.4,gate.blue[2]+3.4);
-      group.add(outline,lamp);
-      signals.push((view:View)=>{
-        const latch=view.latches[gate.id];
-        const on=i?latch.locked||latch.far:latch.near;
-        light.color.set(on?"#abef88":tint);
-        light.emissive.copy(light.color);
-        light.emissiveIntensity=on?1.2:0.2;
-      });
-    }
+  let dispose = () => {};
+  if (level.route) {
+    const lights = gateLights(kit, level.route.gates);
+    group.add(...lights.meshes);
+    signals.push(lights.update);
+    dispose = lights.dispose;
   }
-  return (view: View) => signals.forEach((update) => update(view));
+  return { update: (view: View) => signals.forEach((update) => update(view)), dispose };
 }

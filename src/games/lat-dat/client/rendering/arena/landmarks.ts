@@ -1,8 +1,11 @@
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Level } from "../../../logic/levels/cloud-isle";
 
 const IDLE = new T.Color("#ece7dc");
 const LIT = new T.Color("#e0b13a");
+/** Farther than the sun's shadow box (lighting.ts) plus the camera boom. */
+const SHADOW_REACH = 40;
 const FLAG_W = 0.95, FLAG_H = 0.6;
 
 /** Checkpoint flags (ivory, turning mustard once reached) on wooden poles, and the glowing ring goal with sparkles. */
@@ -11,8 +14,11 @@ export function buildLandmarks(level: Level) {
   const disposables: { dispose(): void }[] = [];
   const keep = <D extends { dispose(): void }>(d: D) => (disposables.push(d), d);
 
-  const pole = keep(new T.CylinderGeometry(0.045, 0.05, 2.5, 12));
-  const knob = keep(new T.SphereGeometry(0.09, 16, 12));
+  const stem = new T.CylinderGeometry(0.045, 0.05, 2.5, 12).translate(0, 1.25, 0);
+  const knob = new T.SphereGeometry(0.09, 16, 12).translate(0, 2.52, 0);
+  const pole = keep(mergeGeometries([stem, knob]));
+  stem.dispose();
+  knob.dispose();
   const poleMat = keep(new T.MeshStandardMaterial({ color: "#8e6a43", roughness: 0.8 }));
   const flags = level.checkpoints.slice(1).map((cp) => {
     const material = keep(new T.MeshStandardMaterial({ color: IDLE.clone(), side: T.DoubleSide, roughness: 0.6, emissive: new T.Color("#000000") }));
@@ -21,15 +27,12 @@ export function buildLandmarks(level: Level) {
     const holder = new T.Group();
     holder.position.set(cp.spawn[0] + 2.2, cp.spawn[1], cp.spawn[2] - 0.5);
     const stick = new T.Mesh(pole, poleMat);
-    stick.position.y = 1.25;
-    const top = new T.Mesh(knob, poleMat);
-    top.position.y = 2.52;
     const flag = new T.Mesh(cloth, material);
     flag.position.y = 2.15;
-    stick.castShadow = flag.castShadow = top.castShadow = true;
-    holder.add(stick, top, flag);
+    stick.castShadow = flag.castShadow = true;
+    holder.add(stick, flag);
     group.add(holder);
-    return { material, cloth, rest };
+    return { holder, material, cloth, rest };
   });
 
   const { min, max } = level.goal;
@@ -39,10 +42,12 @@ export function buildLandmarks(level: Level) {
   const ring = new T.Mesh(keep(new T.TorusGeometry(radius, 0.3, 24, 64)), ringMat);
   ring.position.copy(centre);
   ring.castShadow = true;
-  const glowMat = keep(new T.MeshBasicMaterial({ color: "#fff6e6", transparent: true, opacity: 0.4, side: T.DoubleSide, depthWrite: false }));
+  const glowMat = keep(new T.MeshBasicMaterial({ color: "#fff6e6", transparent: true, opacity: 0.4, side: T.DoubleSide, forceSinglePass: true, depthWrite: false }));
   const glow = new T.Mesh(keep(new T.CircleGeometry(radius - 0.2, 48)), glowMat);
   glow.position.copy(centre);
   group.add(ring, glow);
+
+  const frustum = new T.Frustum(), clip = new T.Matrix4(), reach = new T.Sphere(new T.Vector3(), 4);
 
   const sparkCount = 60;
   const sparkGeo = keep(new T.BufferGeometry());
@@ -55,12 +60,17 @@ export function buildLandmarks(level: Level) {
 
   return {
     group,
-    update(reached: number, time: number, visited?: number, cameraZ?: number) {
-      flags.forEach(({ material, cloth, rest }, i) => {
-        if(cameraZ!==undefined&&Math.abs(level.checkpoints[i+1].spawn[2]-cameraZ)>184)return;
+    update(reached: number, time: number, camera: T.PerspectiveCamera, visited?: number, playerZ?: number) {
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      flags.forEach(({ holder, material, cloth, rest }, i) => {
+        if(playerZ!==undefined&&Math.abs(level.checkpoints[i+1].spawn[2]-playerZ)>184)return;
         const on = visited===undefined?i+1<=reached:!!(visited & (1<<(i+1)));
         material.color.lerp(on ? LIT : IDLE, 0.08);
         material.emissive.set(on ? "#3a2800" : "#000000");
+        // The cloth only has to wave where it, or its shadow, can be seen.
+        reach.center.copy(holder.position);
+        if (camera.position.distanceTo(holder.position) > SHADOW_REACH && !frustum.intersectsSphere(reach)) return;
         const pos = cloth.attributes.position as T.BufferAttribute;
         for (let v = 0; v < pos.count; v++) {
           const x = rest[v * 3];

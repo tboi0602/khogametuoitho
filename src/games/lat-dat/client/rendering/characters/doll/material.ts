@@ -7,6 +7,7 @@ import * as T from "three";
  */
 export function clayMaterial(params: T.MeshStandardMaterialParameters = {}, rim = 0.18) {
   const material = new T.MeshStandardMaterial({ roughness: 0.82, metalness: 0, ...params });
+  material.userData.rim = rim;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.rimStrength = { value: rim };
     shader.fragmentShader = shader.fragmentShader

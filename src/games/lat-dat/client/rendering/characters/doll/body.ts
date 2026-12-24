@@ -6,6 +6,8 @@ import { buildFace } from "./face";
 import { buildHat } from "./hats";
 import { buildOutfitExtras, outfitMaterial, outfitPalette } from "./outfit";
 import { clayMaterial, disposeTree } from "./material";
+import { mergeClay } from "./merge-clay";
+import { shadowMaterial } from "../../shadow-materials";
 import type { DollMesh } from "./doll-mesh";
 import { createRig, fitSleeve } from "./skeleton";
 
@@ -18,6 +20,8 @@ import { createRig, fitSleeve } from "./skeleton";
 
 /** Falling faster than this (m/s, from the drawn pelvis) shows the scared face. */
 const SCARED_FALL_SPEED = 5.5;
+/** No fingertip or toe gets farther than this (m) from the pelvis, however the doll is stretched. */
+const REACH = 2.5;
 
 export type DollModel = {
   /** One target per physics part, in `PARTS` order: write each part's world transform here. */
@@ -48,8 +52,9 @@ export function buildDoll(look: Look, mesh: DollMesh): DollModel {
   const { material, setPalette } = outfitMaterial();
   const body = new T.SkinnedMesh(geometry, material);
   body.castShadow = body.receiveShadow = true;
-  // Bones move far from the bind pose; the cached bounds would cull the doll wrongly.
-  body.frustumCulled = false;
+  body.customDepthMaterial = shadowMaterial();
+  // Bones move far from the bind pose, so the bounds follow the pelvis (see `update`).
+  body.boundingSphere = new T.Sphere(new T.Vector3(), REACH);
   root.add(body);
   root.updateMatrixWorld(true);
   body.bind(new T.Skeleton(rig.bones), body.matrixWorld);
@@ -83,18 +88,13 @@ export function buildDoll(look: Look, mesh: DollMesh): DollModel {
   head.add(face.mesh);
   const skinMaterial = clayMaterial();
   const nose = new T.Mesh(mesh.noses[0], skinMaterial);
-  nose.castShadow = true;
-  head.add(nose);
 
   const hairMaterial = clayMaterial({ roughness: 0.75 });
-  let hair: T.Object3D | null = null;
-  let hat: T.Object3D | null = null;
-  let extras: T.Object3D | null = null;
+  // What is worn, baked per socket (merge-clay.ts).
+  let worn: T.Object3D[] = [];
   const drop = () => {
-    if (hair) { head.remove(hair); hair.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose(); }); }
-    if (hat) { head.remove(hat); disposeTree(hat); }
-    if (extras) { chest.remove(extras); disposeTree(extras); }
-    hair = hat = extras = null;
+    for (const pieces of worn) { pieces.removeFromParent(); disposeTree(pieces); }
+    worn = [];
   };
 
   function setLook(next: Look) {
@@ -105,12 +105,17 @@ export function buildDoll(look: Look, mesh: DollMesh): DollModel {
     nose.geometry = mesh.noses[next.nose] ?? mesh.noses[0];
     face.setStyle(next.face);
     drop();
-    hat = buildHat(next.hat, c.shirt);
-    hair = buildHair(c.style, hairMaterial, hat !== null);
-    extras = buildOutfitExtras(next.outfit, c, mesh);
-    if (hair) head.add(hair);
-    if (hat) head.add(hat);
-    if (extras) chest.add(extras);
+    const hat = buildHat(next.hat, c.shirt);
+    const hair = buildHair(c.style, hairMaterial, hat !== null);
+    const extras = buildOutfitExtras(next.outfit, c, mesh);
+    const onHead = mergeClay([nose, hair, hat]), onChest = mergeClay([extras]);
+    head.add(onHead);
+    chest.add(onChest);
+    worn = [onHead, onChest];
+    // Only the baked copies are drawn. The nose geometry belongs to the model cache.
+    hair?.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose(); });
+    if (hat) disposeTree(hat);
+    if (extras) disposeTree(extras);
   }
   setLook(look);
 
@@ -122,6 +127,7 @@ export function buildDoll(look: Look, mesh: DollMesh): DollModel {
     update(dt: number) {
       rig.pose(targets, dt);
       for (const fit of sleeves) fit();
+      body.boundingSphere!.center.copy(targets[PART_INDEX.pelvis].position);
       const y = targets[PART_INDEX.pelvis].position.y;
       const fallSpeed = lastY !== null && dt > 0 ? (lastY - y) / dt : 0;
       lastY = y;
@@ -135,6 +141,7 @@ export function buildDoll(look: Look, mesh: DollMesh): DollModel {
       material.dispose();
       hairMaterial.dispose();
       skinMaterial.dispose();
+      body.customDepthMaterial?.dispose();
       body.skeleton.dispose();
     },
   };

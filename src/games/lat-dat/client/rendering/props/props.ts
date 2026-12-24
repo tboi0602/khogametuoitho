@@ -1,4 +1,5 @@
-import { flyingGear,machinery } from "./cloud-gear";
+import { machinery } from "./cloud-gear";
+import { sailFleet } from "./sail-fleet";
 import * as T from "three";
 import type { Level } from "../../../logic/levels/cloud-isle";
 import { kitMaterial, type Kit as Art } from "../assets/kit";
@@ -13,6 +14,8 @@ import { buildPad } from "./pad";
 export type Kit = {
   mesh(geometry: T.BufferGeometry, material: T.Material): T.Mesh;
   material(params: T.MeshStandardMaterialParameters): T.MeshStandardMaterial;
+  /** Painted in the vertices; shared by all flying gear and machines. */
+  gear: T.MeshStandardMaterial;
 };
 
 /**
@@ -24,8 +27,10 @@ export type Kit = {
 export function buildProps(level: Level, art: Art) {
   const group = new T.Group();
   const baked = kitMaterial();
-  const disposables: { dispose(): void }[] = [baked];
+  const gear = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, side: T.DoubleSide });
+  const disposables: { dispose(): void }[] = [baked, gear];
   const kit: Kit = {
+    gear,
     mesh(geometry, material) {
       disposables.push(geometry);
       const out = new T.Mesh(geometry, material);
@@ -39,17 +44,22 @@ export function buildProps(level: Level, art: Art) {
     },
   };
 
-  const nodes: T.Group[] = level.props.map((spec) => spec.wing ? flyingGear(kit,spec.wing) : (spec.tone === "crate" ? buildCrate(art, baked) : buildWeight(art, baked)));
+  const sails = sailFleet(kit);
+  disposables.push(sails);
+  const nodes: T.Group[] = level.props.map((spec) => spec.wing ? sails.node(spec.wing) : (spec.tone === "crate" ? buildCrate(art, baked) : buildWeight(art, baked)));
   nodes.push(buildSwing(kit, level.swing), buildDoor(art, baked));
-  const updateCrossings = buildCrossings(level,kit,group,nodes);
+  const crossings = buildCrossings(level,kit,group,nodes);
+  disposables.push(crossings);
   for(const m of level.route?.machines??[])nodes.push(machinery(kit,m));
-  group.add(...nodes);
+  group.add(...nodes, sails.group);
   const pad = buildPad(kit, level.plate);
   group.add(pad.group);
 
   return {
     group,
-    nodes, updateCrossings,
+    nodes, updateCrossings: crossings.update,
+    /** Call once the nodes are placed and shown or hidden. */
+    drawSails: sails.update,
     setPlate: pad.setPressed,
     dispose: () => disposables.forEach((d) => d.dispose()),
   };
