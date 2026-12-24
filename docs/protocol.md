@@ -21,6 +21,10 @@ Trước signaling, cả host và guest lấy ICE từ `/api/ice-servers/` (ch�
 
 Phòng không có bước sẵn sàng. Host bắt đầu được khi đủ số người đang kết nối (`canStartRoom`). Chỉ host gửi `START`, kèm match ID và seed mê cung.
 
+## Giọng nói
+
+`VOICE` mang `to`, `from` và một tín hiệu `state`, `offer`, `answer`, `ice` hoặc `reset`. Khách gửi cho chủ phòng; chủ phòng chỉ chuyển tới người còn trong phòng và luôn đặt lại `from` theo kênh nhận được. Tín hiệu được kiểm tra kích thước và cấu trúc ở `core/voice/voice-signal.ts`.
+
 ## Trận
 
 Guest gửi `INPUT` có sequence. Host bỏ input cũ, chạy rules và gửi `STATE` khoảng 20 lần mỗi giây. Snapshot mang match ID để client bỏ dữ liệu từ trận trước.

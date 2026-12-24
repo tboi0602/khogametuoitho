@@ -1,7 +1,7 @@
 "use client";
-import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { monitorPing } from "@/core/network/ping";
+import { FullscreenPortal } from "./FullscreenPortal";
 import { QUEUE_LIMIT, type LinkHealth, type Transport } from "@/core/network/transport";
 
 export function NetworkPing({ transport, sessionId, matchId, host, peers }: { transport: Transport; sessionId: string; matchId: string; host: boolean; peers: readonly string[] }) {
@@ -35,12 +35,6 @@ export function NetworkPing({ transport, sessionId, matchId, host, peers }: { tr
     });
     return () => { version++; stop(); };
   }, [transport, sessionId, matchId, host, peers]);
-  const [fullscreen, setFullscreen] = useState<Element | null>(null);
-  useEffect(() => {
-    const sync = () => setFullscreen(document.fullscreenElement);
-    document.addEventListener("fullscreenchange", sync);
-    return () => document.removeEventListener("fullscreenchange", sync);
-  }, []);
   const badge = serverPing !== null ? <span className="network-ping"
     data-quality={serverPing < 100 ? "good" : serverPing < 200 ? "fair" : "poor"}
     title="Độ trễ khứ hồi tới máy chủ trận đấu">Ping server: <b>{serverPing} ms</b></span> : <span className="network-ping" data-quality={ping === null ? "unknown" : ping < 100 ? "good" : ping < 200 ? "fair" : "poor"} title={(host ? "Ping cao nhất tới người chơi trong phòng" : "Ping tới chủ phòng") +
@@ -49,5 +43,5 @@ export function NetworkPing({ transport, sessionId, matchId, host, peers }: { tr
     {health && health.jitter !== null && <span> · Δ {health.jitter} ms</span>}
     {health && health.queued > QUEUE_LIMIT && <span> · Nghẽn {Math.ceil(health.queued / 1024)} KB</span>}
   </span>;
-  return fullscreen ? createPortal(badge, fullscreen) : badge;
+  return <FullscreenPortal>{badge}</FullscreenPortal>;
 }

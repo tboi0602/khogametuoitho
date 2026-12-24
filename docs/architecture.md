@@ -22,6 +22,15 @@ Chỉ dùng `NEXT_PUBLIC_MATCH_TRANSPORT=preview-pair`, `preview-groups` hoặc 
 - `logic/checkpoints.ts` đối chiếu thời gian, HP, năng lượng và vị trí trên hai máy trước mỗi khung thứ 10. Nếu lệch, server hẹn một khung tương lai, lấy số liệu mới đúng tại khung đó và ghép trạng thái từng đấu sĩ từ máy điều khiển tương ứng. Server gửi kết quả cho cả hai cùng cặp phím. Engine áp dụng gói 10 rồi chạy gói 9. Nếu thiếu dữ liệu sau 350 ms, bỏ lần sửa đó. Đây là cơ chế đồng bộ cho hai người chơi tin cậy nhau. Nó không chống gian lận, không lưu toàn bộ hoạt ảnh hoặc vật thể và không tua lại trận.
 - WebRTC lo sảnh. Sau ghép trận, WebSocket chuyển lệnh chọn nhân vật và bản đồ. 1P chọn bản đồ và engine 1P còn phát sự kiện kết thúc hiệp qua server. Server điều phối lệnh, chưa mô phỏng Flash hay phân xử kết quả độc lập. Giữ tab để tự nối lại trong ngân sách 20 giây cộng dồn mỗi ghế.
 
+## Trò chuyện bằng giọng nói
+
+`src/core/voice/` dùng chung cho mọi phòng online và không phụ thuộc game. `use-voice.ts` giữ một `VoiceRoom` xuyên suốt sảnh, chọn nhân vật và trận; `components/VoicePanel.tsx` là nút và danh sách.
+
+- Tiếng đi thẳng giữa từng cặp máy, không qua chủ phòng. Kênh dữ liệu của phòng chỉ mang message `VOICE` để thiết lập; chủ phòng chuyển tiếp và ghi lại người gửi thật.
+- Một cặp chỉ mở kết nối khi có người trong cặp bật mic. Máy có player ID nhỏ hơn gửi offer. Tắt mic giữ kết nối nhưng trả thiết bị cho trình duyệt.
+- Tiếng giới hạn 24 kbps mỗi hướng, gần như không gửi khi im lặng. Cặp không nối thẳng được sẽ dùng TURN và tính vào hạn mức chung.
+- Kết nối tiếng lỗi được thử lại tối đa bốn lần và không ảnh hưởng kết nối của trận. Khi chủ phòng rời, các đường tiếng đã mở vẫn giữ nhưng không mở thêm được.
+
 ## Ranh giới
 
 - `src/core/game`: hợp đồng rules (`contracts.ts`) và hợp đồng module client mà sảnh `/play/` dùng (`client.ts`).

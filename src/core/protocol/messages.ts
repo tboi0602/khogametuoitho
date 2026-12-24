@@ -1,5 +1,6 @@
 import type { RoomState } from "@/core/room/room";
 import type { Player } from "@/core/game/contracts";
+import type { VoiceSignal } from "@/core/voice/voice-signal";
 
 export const PROTOCOL_VERSION = 2;
 
@@ -14,10 +15,11 @@ export type ProtocolMessage =
   | { type: "GAME_ACTION" | "GAME_SYNC"; protocol: number; sessionId: string; matchId: string; payload: unknown }
   | { type: "GAME_STATE"; protocol: number; sessionId: string; matchId: string; payload: { seq: number; view: unknown } }
   | { type: "PING" | "PONG"; protocol: number; sessionId: string; matchId: string; payload: { sentAt: number } }
+  | { type: "VOICE"; protocol: number; sessionId: string; to: string; from?: string; payload: VoiceSignal }
   | { type: "LEAVE"; protocol: number; sessionId: string; payload: Record<string, never> }
   | { type: "ERROR"; protocol: number; sessionId?: string; payload: { code: string; message: string } };
 
-const allowedTypes = new Set(["HELLO", "WELCOME", "ROOM_STATE", "SET_APPEARANCE", "SET_CHARACTER", "START", "ROUND_JOIN", "GAME_ACTION", "GAME_STATE", "GAME_SYNC", "PING", "PONG", "LEAVE", "ERROR"]);
+const allowedTypes = new Set(["HELLO", "WELCOME", "ROOM_STATE", "SET_APPEARANCE", "SET_CHARACTER", "START", "ROUND_JOIN", "GAME_ACTION", "GAME_STATE", "GAME_SYNC", "PING", "PONG", "VOICE", "LEAVE", "ERROR"]);
 
 export function parseProtocolMessage(raw: unknown): ProtocolMessage | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;

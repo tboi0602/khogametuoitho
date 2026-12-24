@@ -22,7 +22,7 @@ Chơi ngay trên trình duyệt với giao diện tiếng Việt. Bạn có th�
 | Tiến Lên            | —        | 2–4          | Chơi bài theo luật miền Nam.                               |
 | Naruto vs One Piece | 2        | 2            | Chọn đấu sĩ và trợ thủ cho trận đối kháng.                 |
 
-Để chơi online, một người chọn **Tạo phòng** rồi gửi liên kết mời hoặc mã phòng bốn chữ số. Những người còn lại chỉ cần vào phòng. Chủ phòng bắt đầu trận lúc nào cũng được khi đủ số người tối thiểu và giữ tab mở trong suốt ván chơi.
+Để chơi online, một người chọn **Tạo phòng** rồi gửi liên kết mời hoặc mã phòng bốn chữ số. Những người còn lại chỉ cần vào phòng. Chủ phòng bắt đầu trận lúc nào cũng được khi đủ số người tối thiểu và giữ tab mở trong suốt ván chơi. Trong phòng, bấm nút mic ở giữa cạnh trái hoặc phím `` ` `` để nói chuyện với cả phòng.
 
 ## Nguồn game tham khảo
 
