@@ -26,7 +26,7 @@ export function sliceDelta<T>(list: readonly T[], acked: number): Delta<T> {
  * - If `delta.base <= local.length`, appends only the unseen suffix (idempotent against duplicates).
  */
 export function applyDelta<T>(
-  local: readonly T[],
+  local: T[],
   delta: Delta<T>,
 ): { next: T[]; needsResync: boolean } {
   // New turn / log reset
@@ -38,11 +38,11 @@ export function applyDelta<T>(
   }
   // Gap detected
   if (delta.base > local.length) {
-    return { next: [...local], needsResync: true };
+    return { next: local, needsResync: true };
   }
   const overlap = local.length - delta.base;
   if (overlap >= delta.items.length) {
-    return { next: [...local], needsResync: false };
+    return { next: local, needsResync: false };
   }
   return {
     next: [...local, ...delta.items.slice(overlap)],

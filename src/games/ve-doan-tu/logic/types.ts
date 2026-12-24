@@ -23,6 +23,7 @@ export type RuntimeSettings = {
   pool: readonly WordEntry[];
   now: () => number;
   connected?: () => Player[];
+  roundPlayers?: () => Player[];
   onWordUsed?: (entry: WordEntry) => void;
 };
 
@@ -79,6 +80,7 @@ export type State = {
   random: () => number;
   now: () => number;
   connected?: () => Player[];
+  roundPlayers?: () => Player[];
   onWordUsed?: (entry: WordEntry) => void;
 
   phase: Phase;

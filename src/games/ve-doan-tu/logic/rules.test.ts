@@ -20,6 +20,30 @@ const POOL: WordEntry[] = [
 ];
 
 describe("ve-doan-tu rules", () => {
+  it("admits a queued peer before assigning the next round's drawers and guesses", () => {
+    const initial = PLAYERS.slice(0, 2);
+    let connected = initial;
+    const state = veDoanTuRules.create({
+      matchId: "queued", players: initial, random: () => 0,
+      settings: {
+        rules: { ...DEFAULT_RULES, rounds: 2, choices: "1" },
+        pool: POOL, now: () => 0,
+        connected: () => connected, roundPlayers: () => (connected = PLAYERS),
+      },
+    });
+    if (veDoanTuRules.mode !== "turn-based") throw new Error("Expected turn-based rules");
+    for (let turn = 0; turn < 2; turn++) {
+      expect(state.turnOrder).toEqual(["p0", "p1"]);
+      veDoanTuRules.onDeadline!(state, state.phaseEndsAt!);
+      veDoanTuRules.onDeadline!(state, state.phaseEndsAt!);
+    }
+    expect(state.turnOrder).toEqual(["p0", "p1", "p2"]);
+    expect(state.eligibleGuessers.has("p2")).toBe(true);
+    expect(veDoanTuRules.getPlayerView(state, "p2").players).toHaveLength(3);
+    expect(veDoanTuRules.apply(state, "p2", { type: "guess", text: state.secretWord!.t }, state.phaseStartedAt + 10)).toBe(true);
+    expect(state.scores.p2).toBeGreaterThan(0);
+  });
+
   it("hides secret word and correct guesses from unsolved guessers, and awards points cleanly", () => {
     let clock = 1000;
     const used: string[] = [];

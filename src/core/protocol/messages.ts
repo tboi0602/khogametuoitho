@@ -7,6 +7,7 @@ export type ProtocolMessage =
   | { type: "HELLO"; protocol: number; roomCode: string; payload: { name: string; gameId: string; character?: string; resumeToken?: string } }
   | { type: "WELCOME"; protocol: number; sessionId: string; payload: { playerId: string; resumeToken: string; room: RoomState } }
   | { type: "ROOM_STATE"; protocol: number; sessionId: string; payload: RoomState }
+  | { type: "SET_APPEARANCE"; protocol: number; sessionId: string; payload: { appearance: unknown } }
   | { type: "SET_READY"; protocol: number; sessionId: string; payload: { ready: boolean } }
   | { type: "SET_CHARACTER"; protocol: number; sessionId: string; payload: { character: string } }
   | { type: "START"; protocol: number; sessionId: string; matchId: string; payload: { countdownMs: number; seed: number } }
@@ -17,7 +18,7 @@ export type ProtocolMessage =
   | { type: "LEAVE"; protocol: number; sessionId: string; payload: Record<string, never> }
   | { type: "ERROR"; protocol: number; sessionId?: string; payload: { code: string; message: string } };
 
-const allowedTypes = new Set(["HELLO", "WELCOME", "ROOM_STATE", "SET_READY", "SET_CHARACTER", "START", "ROUND_JOIN", "GAME_ACTION", "GAME_STATE", "GAME_SYNC", "PING", "PONG", "LEAVE", "ERROR"]);
+const allowedTypes = new Set(["HELLO", "WELCOME", "ROOM_STATE", "SET_READY", "SET_APPEARANCE", "SET_CHARACTER", "START", "ROUND_JOIN", "GAME_ACTION", "GAME_STATE", "GAME_SYNC", "PING", "PONG", "LEAVE", "ERROR"]);
 
 export function parseProtocolMessage(raw: unknown): ProtocolMessage | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;

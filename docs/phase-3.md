@@ -19,6 +19,6 @@ WebRTC qua PeerJS và TURN dùng cho sảnh và gửi thông tin bắt đầu. S
 
 ## Dựng bản thử
 
-Dùng `pnpm exec wrangler deploy --config wrangler.phase3.jsonc --dry-run` để kiểm tra trước. scripts/build-phase3.mjs bật NEXT_PUBLIC_PAIR_SERVER=1 và tạo thư mục riêng cho tài nguyên thử. Binding HUB gọi dịch vụ cấp TURN có giới hạn sẵn. Binding NARUTO phục vụ tài nguyên nặng từ Worker Naruto. Không bật biến NEXT_PUBLIC_PAIR_SERVER trên trang chính cho tới khi có binding PAIRS, quy tắc khóa chế độ và đường dẫn tương ứng.
+Dùng `pnpm exec wrangler deploy --config wrangler.phase3.jsonc --dry-run` để kiểm tra trước. scripts/build-phase3.mjs bật NEXT_PUBLIC_MATCH_TRANSPORT=preview-pair và tạo thư mục riêng cho tài nguyên thử. Binding HUB gọi dịch vụ cấp TURN có giới hạn sẵn. Binding NARUTO phục vụ tài nguyên nặng từ Worker Naruto. Không bật biến NEXT_PUBLIC_PAIR_SERVER trên trang chính cho tới khi có binding PAIRS, quy tắc khóa chế độ và đường dẫn tương ứng.
 
 Trước khi mở chính thức, áp dụng [kiểm định thực tế từng chế độ](release-modes.md). Hai trình duyệt trên một máy không thay thế hai mạng thật.

@@ -2,7 +2,7 @@ type Packet = unknown[];
 import { budget } from "./reconnect";
 
 export function reconnectingSocket(url:string, side:number, receive:(packet:unknown[])=>void,
-  status:(message:string)=>void, metadata?:unknown) {
+  status:(message:string)=>void, metadata?:unknown, timeoutMs?:number) {
   const key=crypto.randomUUID();
   const multi=(Array.isArray(metadata)?metadata:(metadata as {players?:unknown[]}|undefined)?.players ?? []).length>2;
   const controls=new Map<number,Packet>();
@@ -50,7 +50,7 @@ export function reconnectingSocket(url:string, side:number, receive:(packet:unkn
     retry=undefined;
     if(stopped) return;
     const ws=socket=new WebSocket(url+(joined?"?resume=1":""));
-    watchdog=setTimeout(reconnect,3000);
+    watchdog=setTimeout(reconnect,timeoutMs ?? 3000);
     ws.onopen=()=>{if(ws===socket) ws.send(JSON.stringify(["hello",key,seq,metadata]));};
     ws.onerror=()=>{if(ws===socket&&!stopped) reconnect();};
     ws.onclose=e=>{
@@ -61,7 +61,7 @@ export function reconnectingSocket(url:string, side:number, receive:(packet:unkn
     ws.onmessage=event=>{
       if(ws!==socket||stopped) return;
       clearTimeout(watchdog);
-      watchdog=setTimeout(reconnect,2800);
+      watchdog=setTimeout(reconnect,timeoutMs ?? 2800);
       const [kind,arg,data]=JSON.parse(event.data);
       if(kind==="removed")return end("Bạn đã hết 20 giây kết nối lại và bị loại khỏi trận này.");
       if(kind==="complete") return end("Trận đã kết thúc. Kết quả được giữ nguyên.");

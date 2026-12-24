@@ -132,6 +132,7 @@ export function useLounge(props: LoungeProps) {
       protocol: PROTOCOL_VERSION,
       sessionId: latest.current.room.sessionId,
       matchId: "lounge",
+      ...(type === "GAME_STATE" && { replaceable: true }),
       payload,
     });
     const stop = props.transport?.subscribe((raw) => {

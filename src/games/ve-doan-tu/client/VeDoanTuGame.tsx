@@ -5,6 +5,7 @@ import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
 import { usesPairServer } from "@/core/network/pair-runtime";
 import type { Op } from "../logic/canvas-ops";
+import { checkDisconnects } from "../logic/phases";
 import { veDoanTuRules } from "../logic/rules";
 import { normalizeSettings } from "../logic/settings";
 import type { Action, LogItem, PlayerRow, View } from "../logic/types";
@@ -80,19 +81,22 @@ export default function VeDoanTuGame({
 
       const randomWord = new Uint32Array(1);
       let deadlineTimer: number | undefined;
+      let scheduledAt: number | null = null;
       let heartbeatTimer: number | undefined;
       let localPlayers: PlayerRow[] = [];
-      let lastRound = 1;
       let endedNotified = false;
       let viewedMatch = "";
 
       const scheduleDeadline = () => {
+        if (cancelled || !runtime.state || veDoanTuRules.mode !== "turn-based") return;
+        const nextAt = veDoanTuRules.getNextDeadline?.(runtime.state) ?? null;
+        if (scheduledAt === nextAt) return;
+        scheduledAt = nextAt;
         window.clearTimeout(deadlineTimer);
-        if (!runtime.state || veDoanTuRules.mode !== "turn-based") return;
-        const nextAt = veDoanTuRules.getNextDeadline?.(runtime.state);
         if (nextAt == null) return;
         const delay = Math.max(15, Math.ceil(nextAt - performance.now()));
         deadlineTimer = window.setTimeout(() => {
+          scheduledAt = null;
           const now = performance.now();
           if (now < nextAt) scheduleDeadline();
           else runtime.step(0, now);
@@ -103,6 +107,9 @@ export default function VeDoanTuGame({
       const runtime = createGameRuntime({
         group: { game: "ve-doan-tu", settings: rules },
         rules: veDoanTuRules,
+        // Ink and chat contain every item since each guest's last ACK.
+        // A newer view can supersede an unsent one on a slow channel.
+        replaceable: "cumulative",
         mode,
         players,
         playerId,
@@ -114,6 +121,11 @@ export default function VeDoanTuGame({
           pool,
           now: () => performance.now(),
           connected: mode === "host" ? () => connectedRef.current?.() ?? players : undefined,
+          roundPlayers: mode === "host" ? () => {
+            const roster = roundPlayersRef.current?.() ?? players;
+            runtime.setPlayers(roster);
+            return roster;
+          } : undefined,
           onWordUsed: (entry) => {
             markWordUsed(entryId(entry), Date.now());
           },
@@ -123,16 +135,7 @@ export default function VeDoanTuGame({
           if (cancelled) return;
           if(view.matchId!==viewedMatch){
             viewedMatch=view.matchId;
-            endedNotified=false;lastRound=1;localPlayers=[];
-          }
-
-          // Admit queued players at round boundary (host only)
-          if (mode === "host" && view.round > lastRound) {
-            lastRound = view.round;
-            const nextRoster = roundPlayersRef.current?.();
-            if (nextRoster && nextRoster.length > 0) {
-              runtime.setPlayers(nextRoster);
-            }
+            endedNotified=false;localPlayers=[];
           }
 
           if (view.players) {
@@ -170,8 +173,10 @@ export default function VeDoanTuGame({
       if (mode === "host" && runtime.state) {
         heartbeatTimer = window.setInterval(() => {
           if (!runtime.state || runtime.state.phase === "final") return;
-          runtime.step(0, performance.now());
-          runtime.publish();
+          const now = performance.now();
+          if (checkDisconnects(runtime.state, now)) runtime.publish();
+          else if (runtime.state.phaseEndsAt !== null && now >= runtime.state.phaseEndsAt) runtime.step(0, now);
+          else runtime.publish();
         }, 1000);
       }
 
@@ -277,7 +282,7 @@ export default function VeDoanTuGame({
 
         <div className={styles.stageWrap}>
           <Whiteboard
-            key={view.matchId}
+            key={view.matchId + ":" + view.turn}
             ops={ops}
             canDraw={view.phase === "drawing" && isDrawer}
             drawerName={drawerRow?.name ?? "Người chơi"}

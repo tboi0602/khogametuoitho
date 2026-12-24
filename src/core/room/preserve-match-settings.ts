@@ -4,12 +4,13 @@ import type { RoomState } from "./room";
 export function preserveMatchSettings(
   current: RoomState | null,
   incoming: RoomState,
-  activeServerMatch: boolean,
+  activeMatch: boolean,
 ): RoomState {
   const active = (room: RoomState) => room.phase === "playing" || room.phase === "finished";
-  if (!activeServerMatch || !current || current.sessionId !== incoming.sessionId ||
+  if (!activeMatch || !current || current.sessionId !== incoming.sessionId ||
       current.gameId !== incoming.gameId || !active(current) || !active(incoming)) return incoming;
+  if (JSON.stringify(current.rulesConfig ?? null) !== JSON.stringify(incoming.rulesConfig ?? null)) return incoming;
   // Keep the same object reference through repeated final-screen updates too.
-  // Otherwise a game effect can reopen the old match with a different seat key.
+  // A fresh object here would restart the guest runtime mid-turn.
   return { ...incoming, rulesConfig: current.rulesConfig };
 }

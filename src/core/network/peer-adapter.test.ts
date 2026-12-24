@@ -33,6 +33,66 @@ describe("PeerJS connection lifecycle", () => {
     expect(vi.getTimerCount()).toBe(0);
     transport.close();
   });
+  it("flushes the newest snapshot on WebRTC drain and releases the listener on close", () => {
+    vi.useFakeTimers();
+    const channel = Object.assign(new EventTarget(), { bufferedAmount: 32000, bufferedAmountLowThreshold: 0 });
+    const wire = Object.assign(new FakeConnection(), { open: true, dataChannel: channel });
+    const peer = new FakePeer();
+    const transport = new PeerTransport(wire as unknown as DataConnection, peer as unknown as Peer);
+    const send = (seq: number) => transport.send({ type: "GAME_STATE", replaceable: true, payload: { seq } });
+    for (let n = 0; n < 50; n++) send(n);
+    expect(vi.getTimerCount()).toBe(1);
+    expect(wire.send).not.toHaveBeenCalled();
+    channel.bufferedAmount = 0;
+    channel.dispatchEvent(new Event("bufferedamountlow"));
+    expect(wire.send).toHaveBeenCalledOnce();
+    expect(JSON.parse(new TextDecoder().decode(wire.send.mock.calls[0][0] as ArrayBuffer)).payload.seq).toBe(49);
+    expect(vi.getTimerCount()).toBe(0);
+    channel.bufferedAmount = 64000;
+    send(50);
+    transport.close();
+    channel.dispatchEvent(new Event("bufferedamountlow"));
+    expect(wire.send).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(channel.bufferedAmountLowThreshold).toBe(0);
+  });
+
+  it("keeps established data channels usable if signaling or a different guest fails", () => {
+    const peer = new FakePeer();
+    const wire = Object.assign(new FakeConnection(), { open: true });
+    const transport = new PeerTransport(wire as unknown as DataConnection, peer as unknown as Peer);
+    for (const type of ["network", "socket-error", "peer-unavailable", "webrtc"]) peer.emit("error", { type });
+    expect(transport.status).toBe("connected");
+    transport.send({ type: "GAME_ACTION" });
+    expect(wire.send).toHaveBeenCalledOnce();
+    wire.emit("close");
+    expect(transport.status).toBe("closed");
+    transport.close();
+  });
+
+  it("allows transient ICE loss, then releases a vanished guest even if its channel stays open", () => {
+    vi.useFakeTimers();
+    const pc = { iceConnectionState: "connected" };
+    const wire = Object.assign(new FakeConnection(), { open: true, peerConnection: pc });
+    const transport = new PeerTransport(wire as unknown as DataConnection, new FakePeer() as unknown as Peer);
+    const ice = (state: string) => wire.emit("iceStateChanged", pc.iceConnectionState = state);
+    vi.advanceTimersByTime(30000);
+    expect(wire.close).not.toHaveBeenCalled();
+    ice("disconnected");
+    vi.advanceTimersByTime(9999);
+    ice("connected");
+    vi.advanceTimersByTime(15000);
+    expect(transport.status).toBe("connected");
+    ice("disconnected");
+    vi.advanceTimersByTime(5000);
+    ice("disconnected");
+    vi.advanceTimersByTime(5000);
+    expect(wire.close).toHaveBeenCalledOnce();
+    expect(transport.status).toBe("closed");
+    transport.close();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it("explains when the requested host no longer exists", () => {
     const peer = new FakePeer();
     const wire = new FakeConnection();

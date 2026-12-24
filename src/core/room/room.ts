@@ -1,3 +1,4 @@
+import { matchTransport } from "../network/match-transport";
 import type { Player } from "@/core/game/contracts";
 
 // One color per seat, shared by every game lobby and in-game HUD.
@@ -6,7 +7,7 @@ export const SEAT_COLORS = ["#e31c17", "#20c51a", "#153ddb", "#f08a0c", "#8e2fd0
 
 export type RoomPhase = "waiting" | "character-select" | "synchronizing" | "countdown" | "playing" | "paused" | "finished" | "closed";
 
-export type RoomMember = Player & { ready: boolean; host: boolean; connected: boolean };
+export type RoomMember = Player & { ready: boolean; host: boolean; connected: boolean; appearance?: unknown };
 
 export type RoomState = {
   code: string;
@@ -56,7 +57,7 @@ export function normalizeRoomCode(value: string) {
 }
 
 export function hostPeerId(roomCode: string) {
-  return `kgt-prod-${normalizeRoomCode(roomCode).toLowerCase()}`;
+  return `kgt-prod-${matchTransport}-${normalizeRoomCode(roomCode).toLowerCase()}`;
 }
 
 export function canStartRoom(room: RoomState) {
@@ -78,6 +79,16 @@ export function setReady(room: RoomState, playerId: string, ready: boolean): Roo
   if (room.phase === "playing") return { ...room, queue: room.queue?.map(member => member.id === playerId && member.connected ? { ...member, ready } : member) };
   if (room.phase !== "waiting" && room.phase !== "character-select") return room;
   return { ...room, members: room.members.map((member) => member.id === playerId ? { ...member, ready } : member) };
+}
+
+/** Only the authenticated seat can update its public cosmetics. Preserve ready flags. */
+export function setAppearance(room: RoomState, playerId: string, raw: unknown, parse?: (value: unknown) => unknown): RoomState {
+  if (!parse || room.phase !== "waiting" || !room.inLounge) return room;
+  const member = room.members.find(m => m.id === playerId && m.connected);
+  if (!member) return room;
+  const appearance = parse(raw);
+  if (appearance == null || JSON.stringify(member.appearance) === JSON.stringify(appearance)) return room;
+  return { ...room, members: room.members.map(m => m === member ? { ...m, appearance } : m) };
 }
 
 export function setCharacter(room: RoomState, playerId: string, character: string): RoomState {

@@ -1,9 +1,13 @@
 export const budget = 20000;
 export const silence = 2200;
+export function drawingDuelTimeout(game:string, count:number) {
+  return game==="ve-doan-tu" && count===2 ? 5000 : undefined;
+}
 export type Outcome = "cancel" | 0 | 1;
 
 // A number denotes the forfeiting seat. Times come exclusively from the room.
 export class DisconnectBudget {
+  constructor(readonly silenceMs = silence) {}
   readonly seats = [0,1].map(()=>({last:0, left:budget, missing:false}));
   result: Outcome | undefined;
 
@@ -14,7 +18,7 @@ export class DisconnectBudget {
 
   check(now:number) {
     if (this.result!==undefined) return;
-    for (const s of this.seats) if (now-s.last>=silence) s.missing=true;
+    for (const s of this.seats) if (now-s.last>=this.silenceMs) s.missing=true;
     const lost=this.seats.findIndex((s,i)=>s.missing && !this.remaining(i,now));
     if (lost<0) return;
     const other=this.seats[1-lost];

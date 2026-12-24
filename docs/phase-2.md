@@ -10,11 +10,11 @@ Mỗi máy mở WebSocket sau khi game của mình tải xong. Server đợi đ�
 
 Mỗi người có 20 giây cộng dồn cho một phiên trận, tính từ tín hiệu hợp lệ cuối. Mất socket hoặc im lặng 2,2 giây sẽ dừng phát bước mới. Giữ nguyên tab để giữ game và khóa ghế trong bộ nhớ. Máy chủ phát lại các sự kiện thiếu theo thứ tự và xác nhận các lệnh chọn nhân vật, chuyển vòng để tránh gửi trùng. Hết hạn một bên thì bên đó thua. Khi cả hai mất mạng đến hạn hoặc không đủ dữ liệu xác nhận bên còn lại, hủy trận. Kết quả chỉ áp dụng phiên hiện tại. Tải lại trang hoặc khởi động lại Worker không phục hồi được mô phỏng.
 
-Chạy `node scripts/check-fight-timeout.mjs` với Worker local cổng 8796 để thử mất mạng hai lần, hết giờ theo từng ghế, hủy trận và từ chối khóa sai. Bản test sử dụng wrangler.naruto.jsonc và cloudflare/naruto-preview.ts, chỉ mở online-2 Naruto. Dùng NEXT_PUBLIC_FIGHT_SERVER=1 khi build rồi triển khai đúng cấu hình test. Binding HUB chuyển yêu cầu TURN tới dịch vụ chính. Không dùng cấu hình test để phát hành trang chính.
+Chạy `node scripts/check-fight-timeout.mjs` với Worker local cổng 8796 để thử mất mạng hai lần, hết giờ theo từng ghế, hủy trận và từ chối khóa sai. Bản test sử dụng wrangler.naruto.jsonc và cloudflare/naruto-preview.ts, chỉ mở online-2 Naruto. Dùng NEXT_PUBLIC_MATCH_TRANSPORT=preview-fight khi build rồi triển khai đúng cấu hình test. Binding HUB chuyển yêu cầu TURN tới dịch vụ chính. Không dùng cấu hình test để phát hành trang chính.
 
 Game nhận tối đa 12 bước chờ. Với client mới còn gửi tín hiệu, JavaScript giữ thêm tối đa 10 bước theo đúng thứ tự. Khi ngừng nhận phím trong 200 ms, server dùng lại giới hạn 12 bước. Mẫu trạng thái đến trễ quá 12 bước bị loại để tránh sửa trận theo dữ liệu cũ.
 
-Chạy từ thư mục dự án với pnpm, Python Playwright và Edge. Dùng Worker local cổng 8796, bật NEXT_PUBLIC_FIGHT_SERVER=1 lúc build và mở riêng online-2 cho bleach-vs-naruto trên máy thử. Chạy lần lượt và sao lưu .wrangler/duo.json trước lượt tiếp theo.
+Chạy từ thư mục dự án với pnpm, Python Playwright và Edge. Dùng Worker local cổng 8796, bật NEXT_PUBLIC_MATCH_TRANSPORT=preview-fight lúc build và mở riêng online-2 cho bleach-vs-naruto trên máy thử. Chạy lần lượt và sao lưu .wrangler/duo.json trước lượt tiếp theo.
 
 ```powershell
 python scripts/check-naruto.py

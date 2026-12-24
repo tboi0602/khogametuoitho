@@ -67,7 +67,7 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
     if (ops.length < paintedCountRef.current || (ops.length > 0 && prev.length > 0 && ops[0] !== prev[0])) {
       cursorRef.current = replayOps(ctx, ops);
       paintedCountRef.current = ops.length;
-      localAppliedRef.current = 0;
+      localAppliedRef.current = ops.length;
       return;
     }
 
@@ -88,7 +88,7 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
     if (needsReplay) {
       cursorRef.current = replayOps(ctx, ops);
       paintedCountRef.current = ops.length;
-      localAppliedRef.current = 0;
+      localAppliedRef.current = ops.length;
       return;
     }
 
@@ -110,6 +110,7 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
     if (deltas.length === 0) return;
     pendingDeltas.current = [];
 
+    overlayRef.current?.getContext("2d")?.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
     const out: Op[] = [];
     for (let i = 0; i < deltas.length; i += MAX_POINTS_PER_OP * 2) {
       out.push(["p", ...deltas.slice(i, i + MAX_POINTS_PER_OP * 2)]);
@@ -272,11 +273,18 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
     if (dx * dx + dy * dy < 4) return;
     strokeLast.current = pt;
     pendingDeltas.current.push(dx, dy);
+    // Preview the unflushed tail on the overlay immediately. Commit the same
+    // batched operation on both boards so their final pixels stay identical.
+    const overlay = overlayRef.current?.getContext("2d");
+    if (overlay) {
+      overlay.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      applySingleOp(overlay, ["p", ...pendingDeltas.current], localAppliedRef.current, cursorRef.current);
+    }
 
     if (pendingDeltas.current.length >= MAX_POINTS_PER_OP * 2) {
       flushPendingDeltas();
     } else if (flushTimer.current === undefined) {
-      flushTimer.current = window.setTimeout(flushPendingDeltas, 40);
+      flushTimer.current = window.setTimeout(flushPendingDeltas, 32);
     }
   };
 
