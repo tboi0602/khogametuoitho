@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   background: #b9cfe0;
-  font-family: var(--font-body), system-ui, sans-serif;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
   color: #fff;
   user-select: none;
 }
@@ -12,7 +12,12 @@
   display: block;
   width: 100%;
   height: 100%;
-  cursor: pointer;
+  cursor: auto;
+}
+
+.shell[data-playing="true"],
+.shell[data-playing="true"] .canvas {
+  cursor: none;
 }
 
 .toast {
@@ -59,4 +64,35 @@
   color: #fff;
   font: 600 0.8rem/1.45 ui-monospace, monospace;
   pointer-events: none;
+}
+
+.area {
+  pointer-events:none;
+  position:absolute;
+  top: 18px;
+  right: 18px;
+  color:#fff;
+  background:#173e4dda;
+  font-weight:700;
+  border-radius:22px;
+  padding:6px 15px 6px 6px;
+  box-shadow:0 3px 0 #14374a38;
+}
+.area strong {
+  display:inline-block;
+  background:#ffda75;
+  color:#243946;
+  padding:3px 9px;
+  border-radius:16px;
+  margin-right:6px;
+}
+
+.area small {
+  display:block;
+  max-width:min(74vw, 320px);
+  margin:4px 0 3px 9px;
+  color:#fff2d0;
+  font-size:0.8rem;
+  font-weight:600;
+  line-height:1.5;
 }

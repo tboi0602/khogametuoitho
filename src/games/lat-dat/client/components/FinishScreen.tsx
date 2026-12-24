@@ -6,7 +6,8 @@ export type Finisher = { id: string; name: string; fin: number | null; falls: nu
 const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
 
 /** End of the course: the group's time very large, then each player's row (yours highlighted). */
-export default function FinishScreen({ racers, total, selfId, onReplay, waiting, onExit }: {
+export default function FinishScreen({ racers, total, selfId, onReplay, waiting, onExit, onLounge }: {
+  onLounge?: () => void;
   racers: Finisher[]; total: number; selfId: string; onReplay?: () => void; waiting: boolean; onExit: () => void;
 }) {
   const order = [...racers].sort((a, b) => (a.fin ?? Infinity) - (b.fin ?? Infinity));
@@ -28,6 +29,7 @@ export default function FinishScreen({ racers, total, selfId, onReplay, waiting,
         <nav className={styles.options}>
           {onReplay && <button className={styles.option} data-main="true" type="button" onClick={onReplay}>Chơi lại</button>}
           {waiting && <p className={styles.note}>Chờ chủ phòng bắt đầu lại…</p>}
+          {onLounge && <button className={styles.option} type="button" onClick={onLounge}>Về sảnh</button>}
           <button className={styles.option} type="button" onClick={onExit}>Thoát</button>
         </nav>
       </div>

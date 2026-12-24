@@ -34,6 +34,7 @@ SHOULDER_L, ELBOW_L = pivot['upperArmL'], pivot['lowerArmL']
 HIP_L, KNEE_L = pivot['thighL'], pivot['shinL']
 HEAD_SOCKET = part_at['head']
 WRIST_Y = ELBOW_L.y - 0.29
+WRIST_SPREAD = 0.085
 ANKLE_Y = 0.13
 
 
@@ -60,18 +61,24 @@ def body_plan():
     ]
     labels, limbs = list(torso), []
     for side, arm, leg in ((1, 'armL', 'legL'), (-1, 'armR', 'legR')):
+        # Spread the forearms for the voxel union. Bring the skin back to
+        # the straight bind pose only after Blender has computed the weights.
         ax = side * SHOULDER_L.x
+        wx = ax + side * WRIST_SPREAD
         lx = side * HIP_L.x
-        shoulder, elbow, wrist = Vector((ax, SHOULDER_L.y - 0.1, 0)), Vector((ax, ELBOW_L.y, 0)), Vector((ax, WRIST_Y, 0.005))
+        shoulder, elbow, wrist = Vector((ax, SHOULDER_L.y - 0.1, 0)), Vector((ax, ELBOW_L.y, 0)), Vector((wx, WRIST_Y, 0.005))
         hip, knee, ankle = Vector((lx, HIP_L.y - 0.02, 0)), Vector((lx, KNEE_L.y, 0)), Vector((lx, ANKLE_Y, 0.008))
         # Slim enough to leave ARM_GAP to the flank (arm centre at the physics shoulder, x 0.36).
-        r_shoulder, r_elbow, r_wrist = 0.105, 0.097, 0.086
-        r_hip, r_knee, r_ankle = 0.145, 0.125, 0.1
+        r_shoulder, r_elbow, r_wrist = 0.093, 0.093, 0.086
+        r_hip, r_knee, r_ankle = 0.132, 0.119, 0.1
+        # Keep the legs separate through voxel remeshing, even above the knees.
+        assert HIP_L.x - max(r_hip, r_knee, r_ankle, 0.11) >= 3 * VOXEL
         hand = [
             # Paddle mitten: flat across the palm (which faces the body), carrying on from the wrist.
-            ('hand', arm, 'ellipsoid', Vector((ax, WRIST_Y - 0.085, 0.015)), Vector((0.072, 0.14, 0.108))),
-            ('hand', arm, 'ellipsoid', Vector((ax - side * 0.035, WRIST_Y - 0.03, 0.08)), Vector((0.04, 0.056, 0.04))),
+            ('hand', arm, 'ellipsoid', Vector((wx, WRIST_Y - 0.085, 0.015)), Vector((0.072, 0.14, 0.108))),
+            ('hand', arm, 'ellipsoid', Vector((wx - side * 0.035, WRIST_Y - 0.03, 0.08)), Vector((0.04, 0.056, 0.04))),
         ]
+        assert abs(wx) - max(r_wrist, hand[0][4].x, 0.035 + hand[1][4].x) > HIP_L.x + r_hip + ARM_GAP
         foot = [('foot', leg, 'ellipsoid', Vector((lx, 0.075, 0.045)), Vector((0.11, 0.08, 0.15)))]
         labels += [
             ('upperArm', arm, 'cone', shoulder, elbow, r_shoulder, r_elbow),
@@ -293,6 +300,11 @@ def label(body, plan):
     bm.to_mesh(mesh)
     bm.free()
     mesh.color_attributes.active_color = mesh.color_attributes['Color']
+    groups = mesh.attributes['_group']
+    for face in mesh.polygons:
+        if max(mesh.vertices[i].co.z for i in face.vertices) < 1.2:
+            regions = {GROUPS[round(groups.data[i].value)] for i in face.vertices}
+            assert not (regions & {'armL', 'armR'} and regions & {'legL', 'legR', 'torso'}), 'hand fused to hip'
 
 
 def head_front(body):
@@ -376,10 +388,28 @@ labels, limbs = body_plan()
 body = fused_body(limbs)
 fillet(body)
 decimate(body)
+# Repair any collapsed faces before assigning skin weights and baking AO.
+body.data.validate()
+body.data.update()
 label(body, labels)
 front = head_front(body)
 bounds = [body.matrix_world @ Vector(c) for c in body.bound_box]
 print(f'doll: {len(body.data.polygons)} triangles, height {max(v.z for v in bounds):.3f} m, '
       f'face front z {front:.3f} m at the head socket')
 rig = skeleton(body)
+# Straighten the forearms without welding the previously separated surfaces.
+# Leave a little clearance for the hips in the neutral preview pose.
+regions = body.data.attributes['_group']
+for v in body.data.vertices:
+    group = GROUPS[round(regions.data[v.index].value)]
+    if group in ('armL', 'armR'):
+        t = min(1.0, max(0.0, (ELBOW_L.y - v.co.z) / (ELBOW_L.y - WRIST_Y)))
+        v.co.x -= (1 if group == 'armL' else -1) * t * (WRIST_SPREAD - 0.035)
+body.data.update()
+# Keep the same four influences as the runtime skinning attributes.
+bpy.context.view_layer.objects.active = body
+bpy.ops.object.vertex_group_limit_total(group_select_mode='BONE_DEFORM', limit=4)
+bpy.ops.object.vertex_group_normalize_all(group_select_mode='BONE_DEFORM', lock_active=False)
+body.data.validate()
+assert not body.data.validate(), 'invalid mesh after rigging'
 export_glb(OUT, [body, rig] + noses(front), attributes=True)

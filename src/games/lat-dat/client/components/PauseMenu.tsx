@@ -9,23 +9,26 @@ const KEYS: [string[], string][] = [
   [["Trái"], "Giữ để bám tay trái"],
   [["Phải"], "Giữ để bám tay phải"],
   [["Kéo xuống"], "Đu người lên khi đang bám"],
+  [["E"], "Thoát khi bị giữ"],
   [["Esc"], "Tạm dừng"],
   [["F3"], "Xem FPS"],
 ];
 
 /** Start and pause screen: big title and options on the left, controls and graphics on the right. */
-export default function PauseMenu({ first, quality, onQuality, onResume, onRespawn, onExit }: {
-  first: boolean; quality: Quality; onQuality: (q: Quality) => void; onResume: () => void; onRespawn: () => void; onExit: () => void;
+export default function PauseMenu({ name, first, quality, onQuality, onResume, onRespawn, onExit, onLounge }: {
+  onLounge?: () => void;
+  name: string; first: boolean; quality: Quality; onQuality: (q: Quality) => void; onResume: () => void; onRespawn: () => void; onExit: () => void;
 }) {
   return (
     <div className={styles.overlay}>
       <div className={styles.main}>
         <p className={styles.kicker}>{first ? "Lật Đật" : "Tạm dừng"}</p>
-        <h2 className={styles.title}>Đảo Mây</h2>
+        <h2 className={styles.title}>{name}</h2>
         {first && <p className={styles.lead}>Đưa cả nhóm tới cổng ở cuối đảo. Rơi xuống thì quay lại cờ gần nhất.</p>}
         <nav className={styles.options}>
           <button className={styles.option} data-main="true" type="button" onClick={onResume}>{first ? "Bắt đầu" : "Tiếp tục"}</button>
           {!first && <button className={styles.option} type="button" onClick={onRespawn}>Về cờ gần nhất</button>}
+          {onLounge && <button className={styles.option} type="button" onClick={onLounge}>Về sảnh</button>}
           <button className={styles.option} type="button" onClick={onExit}>Thoát</button>
         </nav>
       </div>

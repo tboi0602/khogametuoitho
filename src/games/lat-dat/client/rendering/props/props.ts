@@ -1,3 +1,4 @@
+import { flyingGear,machinery } from "./cloud-gear";
 import * as T from "three";
 import type { Level } from "../../../logic/levels/cloud-isle";
 import { kitMaterial, type Kit as Art } from "../assets/kit";
@@ -5,6 +6,7 @@ import { buildCrate } from "./crate";
 import { buildWeight } from "./weight";
 import { buildSwing } from "./swing";
 import { buildDoor } from "./door";
+import { buildCrossings } from "./crossing";
 import { buildPad } from "./pad";
 
 /** Tracks what a prop allocates so the whole layer frees it in one go. */
@@ -37,15 +39,17 @@ export function buildProps(level: Level, art: Art) {
     },
   };
 
-  const nodes: T.Group[] = level.props.map((spec) => (spec.tone === "crate" ? buildCrate(art, baked) : buildWeight(art, baked)));
+  const nodes: T.Group[] = level.props.map((spec) => spec.wing ? flyingGear(kit,spec.wing) : (spec.tone === "crate" ? buildCrate(art, baked) : buildWeight(art, baked)));
   nodes.push(buildSwing(kit, level.swing), buildDoor(art, baked));
+  const updateCrossings = buildCrossings(level,kit,group,nodes);
+  for(const m of level.route?.machines??[])nodes.push(machinery(kit,m));
   group.add(...nodes);
   const pad = buildPad(kit, level.plate);
   group.add(pad.group);
 
   return {
     group,
-    nodes,
+    nodes, updateCrossings,
     setPlate: pad.setPressed,
     dispose: () => disposables.forEach((d) => d.dispose()),
   };

@@ -1,12 +1,35 @@
 // "Đảo Mây": a chain of floating islands along +Z. All numbers are metres; boxes are centre + full size.
 export type Vec = [number, number, number];
-export type Block = { at: Vec; size: Vec; tone: "grass" | "stone" | "wood" | "gate" };
+export type Block = { yaw?: number; pitch?: number; paint?: string; at: Vec; size: Vec; tone: "grass" | "stone" | "wood" | "gate" };
 export type Region = { min: Vec; max: Vec };
 export type Checkpoint = { spawn: Vec; yaw: number; zone: Region };
-export type PropSpec = { id: string; kind: "box"; at: Vec; size: Vec; mass: number; tone: "crate" | "weight" };
+export type Wing = "kite" | "parasol" | "glider";
+export type PropSpec = { wing?: Wing; id: string; kind: "box"; at: Vec; size: Vec; mass: number; tone: "crate" | "weight" };
 export type Sign = { at: Vec; yaw: number; lines: string[] };
 
+export type Deck = { id: string; kind: "lever" | "balance" | "ice" | "catch" | "step" | "launch"; at: Vec; size: Vec; pitch?: number };
+export type Station = { id: string; near: Vec; far: Vec; board: string; lever: string; launcher: string; unlock: number; supply: string };
+export type Machine = {
+  id: string; kind: "raft" | "wheel" | "basket" | "ferry" | "sink" | "ring" | "shutter" | "cart" | "lock" | "ram" | "sweeper";
+  section?: number; yaw?: number; pitch?: number;
+  at: Vec; size: Vec; travel: number;
+};
+export type Breeze = { at: Vec; radius: number; height: number; flow: Vec };
+export type RelayGate = {id:string; section:number; blue:Vec; gold:Vec; supply:string};
+export type CloudRoute = {
+  gates: RelayGate[];
+  names: string[];
+  wind: Breeze[];
+  machines: Machine[];
+  marks: Vec[];
+};
 export type Level = {
+  route?: CloudRoute;
+  id: string;
+  revision: number;
+  coop: boolean;
+  decks: Deck[];
+  stations: Station[];
   name: string;
   killY: number;
   blocks: Block[];
@@ -22,7 +45,10 @@ export type Level = {
 // Checkpoint zones test the pelvis, which floats ~1 m above the feet.
 const zone = (x: number, floor: number, z0: number, z1: number): Region => ({ min: [-x, floor - 0.5, z0], max: [x, floor + 3, z1] });
 
+// Original kit reference and shared geometry for the three revision-1 courses.
+// The playable cloud course is assembled separately in cloud-route.ts.
 export const cloudIsle: Level = {
+  id: "cloud", revision: 1, coop: false, decks: [], stations: [],
   name: "Đảo Mây",
   killY: -10,
   blocks: [

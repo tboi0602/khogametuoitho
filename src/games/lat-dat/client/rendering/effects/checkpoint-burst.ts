@@ -8,7 +8,7 @@ export function checkpointBurst(pool: ReturnType<typeof particlePool>, level: Le
   let reached: number | null = null;
   return {
     update(checkpoint: number) {
-      if (reached !== null && checkpoint > reached) {
+      if (reached !== null && checkpoint !== reached) {
         const cp = level.checkpoints[checkpoint];
         if (cp) {
           const [x, y, z] = [cp.spawn[0] + 2.2, cp.spawn[1] + 2.4, cp.spawn[2] - 0.5];

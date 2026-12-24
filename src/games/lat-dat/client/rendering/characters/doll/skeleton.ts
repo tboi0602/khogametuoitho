@@ -1,5 +1,5 @@
 import * as T from "three";
-import { JOINTS, PARTS, PART_INDEX, type PartName } from "../../../../logic/ragdoll/anatomy";
+import { BIND_JOINTS as JOINTS, BIND_PARTS as PARTS, PART_INDEX, type PartName } from "../../../../logic/ragdoll/anatomy";
 import type { Group, Kind } from "./sculpt";
 
 /**
@@ -30,8 +30,30 @@ export type Rig = {
   /** Per part, a frame at the physics body's centre (where hats, faces and outfit pieces were designed). */
   sockets: T.Object3D[];
   /** Copies the physics parts' transforms (world, in `PARTS` order) onto the skeleton. */
-  pose(targets: readonly T.Object3D[]): void;
+  pose(targets: readonly T.Object3D[], dt: number): void;
 };
+
+/**
+ * The sloped sleeve sits below the physics pivot. Rotate its root around
+ * the cap of the sleeve, keeping the elbow and the entire forearm in place.
+ * Only the upper arm skin changes, never the bone inherited by the hand.
+ */
+export function fitSleeve(skeleton: T.Skeleton, side: "L" | "R") {
+  const upper = PART_INDEX[`upperArm${side}`];
+  const elbow = skeleton.bones[PART_INDEX[`lowerArm${side}`]].position;
+  const bind = skeleton.boneInverses[upper];
+  const fromElbow = bind.clone().premultiply(new T.Matrix4().makeTranslation(0, -elbow.y, 0));
+  const axis = new T.Vector3(0, 1, 0), direction = new T.Vector3();
+  const rotation = new T.Quaternion(), stretch = new T.Vector3();
+  const drop = 0.105;
+  return () => {
+    rotation.copy(skeleton.bones[upper].quaternion).invert();
+    direction.set(0, -drop, 0).applyQuaternion(rotation).sub(elbow);
+    stretch.set(1, direction.length() / (-elbow.y - drop), 1);
+    rotation.setFromUnitVectors(axis, direction.normalize());
+    bind.compose(elbow, rotation, stretch).multiply(fromElbow);
+  };
+}
 
 export function createRig(): Rig {
   const bones = PARTS.map(() => new T.Bone());
@@ -51,17 +73,45 @@ export function createRig(): Rig {
     bone.add(sockets[i]);
   });
   const inverse = new T.Quaternion();
+  const up = new T.Vector3(0, 1, 0);
+  const targetAxis = new T.Vector3(), previousAxis = new T.Vector3();
+  const shortest = new T.Quaternion(), transport = new T.Quaternion();
+  const visual = PARTS.map(() => new T.Quaternion());
+  const limbs = PARTS.map(({name}) => name.includes("Arm") || name.startsWith("thigh") || name.startsWith("shin"));
   return {
     bones,
     sockets,
-    pose(targets) {
-      // The root follows the pelvis body; every other bone only turns relative to its parent.
+    pose(targets, dt) {
+      // PARTS is ordered parent first. Use the corrected parent frame so each
+      // segment still points at its physical endpoint, including a planted hand.
       bones[PART_INDEX.pelvis].position.copy(targets[PART_INDEX.pelvis].position);
       PARTS.forEach((spec, i) => {
         const parent = PARENT[spec.name];
-        if (!parent) { bones[i].quaternion.copy(targets[i].quaternion); return; }
-        inverse.copy(targets[PART_INDEX[parent]].quaternion).invert();
-        bones[i].quaternion.copy(inverse).multiply(targets[i].quaternion);
+        const local = bones[i].quaternion;
+        if (!parent) {
+          visual[i].copy(targets[i].quaternion).normalize();
+          local.copy(visual[i]);
+          return;
+        }
+        const base = visual[PART_INDEX[parent]];
+        inverse.copy(base).invert();
+        if (limbs[i]) {
+          // Capsules can spin freely around Y. Carry only their swing onto
+          // the skin. Near an overhead reach the shortest arc is ambiguous,
+          // so transport the previous frame through the pole instead.
+          targetAxis.copy(up).applyQuaternion(targets[i].quaternion).applyQuaternion(inverse).normalize();
+          shortest.setFromUnitVectors(up, targetAxis);
+          previousAxis.copy(up).applyQuaternion(local);
+          transport.setFromUnitVectors(previousAxis, targetAxis);
+          local.premultiply(transport).normalize();
+          // Only relax roll, never lag behind the grip. Cap the rate on
+          // the way out of an overhead swing to avoid a one-frame flip.
+          const ease = T.MathUtils.smoothstep(targetAxis.y, -0.98, -0.72);
+          local.rotateTowards(shortest, Math.min(dt, 0.05) * 8 * ease);
+        } else {
+          local.copy(inverse).multiply(targets[i].quaternion).normalize();
+        }
+        visual[i].multiplyQuaternions(base, local);
       });
     },
   };

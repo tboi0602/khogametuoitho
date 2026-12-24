@@ -12,7 +12,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const game = resolve(root, "src/games/lat-dat");
 const { SCENERY, INTERACTIVE } = await import(`file://${game}/client/rendering/arena/palette.ts`);
 const { cloudIsle } = await import(`file://${game}/logic/levels/cloud-isle.ts`);
-const { PARTS, JOINTS } = await import(`file://${game}/logic/ragdoll/anatomy.ts`);
+const { BIND_PARTS: PARTS, BIND_JOINTS: JOINTS } = await import(`file://${game}/logic/ragdoll/anatomy.ts`);
 const { kitSizes } = await import(`file://${game}/client/rendering/assets/kit-sizes.ts`);
 
 const blender = process.argv[2] || "blender";

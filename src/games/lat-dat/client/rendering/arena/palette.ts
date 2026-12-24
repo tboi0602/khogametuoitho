@@ -6,6 +6,7 @@
 // and the pieces drawn in code always match. Keep them plain "#rrggbb" strings.
 
 export const SCENERY = {
+  snow: "#e3f5ff", iceEdge: "#90c5e1",
   lawn: "#9dbb72",
   lawnEdge: "#86a660",
   soil: "#8f7a5f",
@@ -33,6 +34,7 @@ export const SCENERY = {
 } as const;
 
 export const INTERACTIVE = {
+  beam: "#ce8542", beamEdge: "#643d30", ice: "#9bddea", iceEdge: "#285677", brass: "#ffc547",
   crate: "#c8743a",
   crateTrim: "#8f5128",
   weight: "#3f5fa8",

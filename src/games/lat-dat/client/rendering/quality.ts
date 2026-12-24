@@ -37,6 +37,3 @@ export function saveQuality(quality: Quality) {
     localStorage.setItem(KEY, quality);
   } catch { /* Private mode: the choice just isn't remembered. */ }
 }
-
-/** One step down, used when frames stay slow. */
-export const lowerQuality = (q: Quality): Quality => (q === "high" ? "medium" : "low");

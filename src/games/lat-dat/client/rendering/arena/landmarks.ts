@@ -50,13 +50,15 @@ export function buildLandmarks(level: Level) {
   const seeds = Array.from({ length: sparkCount }, (_, i) => ({ a: (i / sparkCount) * Math.PI * 2, s: 0.3 + ((i * 37) % 11) / 11, o: (i * 0.618) % 1 }));
   sparkGeo.setAttribute("position", new T.BufferAttribute(sparkPos, 3));
   const sparkMat = keep(new T.PointsMaterial({ color: "#fffbe0", size: 0.09, transparent: true, opacity: 0.9, depthWrite: false }));
+  sparkGeo.boundingSphere=new T.Sphere(centre.clone(),radius+1);
   group.add(new T.Points(sparkGeo, sparkMat));
 
   return {
     group,
-    update(reached: number, time: number) {
+    update(reached: number, time: number, visited?: number, cameraZ?: number) {
       flags.forEach(({ material, cloth, rest }, i) => {
-        const on = i + 1 <= reached;
+        if(cameraZ!==undefined&&Math.abs(level.checkpoints[i+1].spawn[2]-cameraZ)>184)return;
+        const on = visited===undefined?i+1<=reached:!!(visited & (1<<(i+1)));
         material.color.lerp(on ? LIT : IDLE, 0.08);
         material.emissive.set(on ? "#3a2800" : "#000000");
         const pos = cloth.attributes.position as T.BufferAttribute;

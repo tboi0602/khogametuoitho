@@ -47,6 +47,59 @@ describe("ragdoll controller", () => {
     expect(up(doll)).toBeGreaterThan(0.9);
   });
 
+  it("keeps the knees and ankles apart while standing and waddling", () => {
+    const { world, doll, pilot } = flat();
+    try {
+      run(world, doll, pilot, 1);
+      let minGap = Infinity;
+      let minRoll = 0, maxRoll = 0;
+      for (let i = 0; i < 180; i++) {
+        if (i === 30) pilot.input = { ...pilot.input, mz: 1 };
+        steer(world, doll, pilot, DT, 1 + i * DT);
+        world.step();
+        const roll = rotate(doll.part("pelvis").rotation(), v3(0, 1, 0)).x;
+        minRoll = Math.min(minRoll, roll);
+        maxRoll = Math.max(maxRoll, roll);
+        for (const part of ["thigh", "shin"] as const) {
+          const separation = doll.part(`${part}L`).translation().x - doll.part(`${part}R`).translation().x;
+          minGap = Math.min(minGap, separation);
+        }
+      }
+      expect(minGap).toBeGreaterThan(0.23);
+      expect(maxRoll - minRoll).toBeGreaterThan(0.12);
+    } finally {
+      world.free();
+    }
+  });
+
+  it.each([2, 5, 9])("stays grounded without spinning through WASD every %i ticks", (ticks) => {
+    const { world, doll, pilot } = flat();
+    try {
+      run(world, doll, pilot, 1);
+      const directions = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+      let peak = 0, turn = 0, overlap = 0;
+      for (let i = 0; i < 360; i++) {
+        const [mx, mz] = directions[Math.floor(i / ticks) % 4];
+        pilot.input = { ...pilot.input, mx, mz };
+        steer(world, doll, pilot, DT, 1 + i * DT);
+        world.step();
+        peak = Math.max(peak, doll.part("pelvis").translation().y - STAND_HEIGHT);
+        turn = Math.max(turn, Math.abs(yawOf(doll.part("chest").rotation())));
+        for (const arm of ["upperArmL", "upperArmR", "lowerArmL", "lowerArmR"] as const) {
+          for (const torso of ["chest", "pelvis"] as const) {
+            const hit = doll.part(arm).collider(0).contactCollider(doll.part(torso).collider(0), 0);
+            if (hit) overlap = Math.max(overlap, -hit.distance);
+          }
+        }
+      }
+      expect(turn).toBeLessThan(1.4);
+      expect(peak).toBeLessThan(0.18);
+      expect(overlap).toBeLessThan(0.025);
+    } finally {
+      world.free();
+    }
+  });
+
   it("walks where the camera looks", () => {
     const { world, doll, pilot } = flat();
     run(world, doll, pilot, 1);

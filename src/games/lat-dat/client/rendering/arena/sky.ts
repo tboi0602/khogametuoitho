@@ -1,5 +1,5 @@
 import * as T from "three";
-import { seeded } from "./noise";
+import { seeded } from "../../../logic/levels/seeded";
 import { SCENERY } from "./palette";
 
 /** Exponential fog: the far ruins fade to the horizon colour over 100–250 m. */
@@ -33,7 +33,7 @@ function mistLayer(y: number, size: number, opacity: number, seed: number) {
  * Pale grey-blue sky with a faint sun glow, a sea of clouds below the islands with haze
  * drifting over it, and slow clouds around. Cloud lumps are one instanced mesh.
  */
-export function buildSky(scene: T.Scene, sunDirection: T.Vector3) {
+export function buildSky(scene: T.Scene, sunDirection: T.Vector3, route=false) {
   const group = new T.Group();
   const dome = new T.SphereGeometry(450, 32, 16);
   const domeMat = new T.ShaderMaterial({
@@ -53,8 +53,11 @@ export function buildSky(scene: T.Scene, sunDirection: T.Vector3) {
         #include <colorspace_fragment>
       }`,
   });
-  group.add(new T.Mesh(dome, domeMat));
-  scene.fog = new T.FogExp2(SCENERY.horizon, FOG_DENSITY);
+  const sky = new T.Mesh(dome, domeMat);
+  // Draw behind opaque surfaces after their depth is available.
+  sky.renderOrder = 100;
+  group.add(sky);
+  scene.fog = route ? new T.Fog(SCENERY.horizon, 44, 168) : new T.FogExp2(SCENERY.horizon, FOG_DENSITY);
 
   type Lump = { cloud: number; x: number; y: number; z: number; sx: number; sy: number; sz: number };
   type Cloud = { x: number; y: number; z: number; speed: number };
@@ -81,20 +84,36 @@ export function buildSky(scene: T.Scene, sunDirection: T.Vector3) {
   // Low-detail puffs: a few hundred of them, soft enough under fog and emissive white.
   const puff = new T.IcosahedronGeometry(1, 1);
   const cloudMat = new T.MeshLambertMaterial({ color: "#ffffff", emissive: "#f4f7fa", emissiveIntensity: 0.38 });
+  if(route)for(let i=0;i<115;i++){
+    const z=rand()*540;
+    makeCloud((i%2?-1:1)*(51+rand()*32),z*0.12-10+rand()*22,z,3+rand()*3,0.48,0.1+rand()*0.15);
+  }
+  // Keep entire banks outside the corridor. Dropping individual lobes at the
+  // boundary caused visible popping and wrapping through the level.
+  if(route)for(const c of clouds){
+    if(c.y>c.z*0.12-15)c.x=(c.x<0?-1:1)*Math.max(56,Math.abs(c.x));
+  }
+  const initialX=clouds.map(c=>c.x);
   const puffs = new T.InstancedMesh(puff, cloudMat, lumps.length);
   puffs.frustumCulled = false;
   const o = new T.Object3D();
-  const placeLumps = () => {
-    lumps.forEach((l, i) => {
+  const frustum = new T.Frustum(), clip = new T.Matrix4(), sphere = new T.Sphere();
+  const placeLumps = (camera: T.Camera) => {
+    let visible = 0;
+    for (const l of lumps) {
       const c = clouds[l.cloud];
       o.position.set(c.x + l.x, c.y + l.y, c.z + l.z);
+
+      if(route && Math.abs(o.position.z-camera.position.z)>182)continue;
+      sphere.set(o.position, Math.max(l.sx, l.sy, l.sz));
+      if (!frustum.intersectsSphere(sphere)) continue;
       o.scale.set(l.sx, l.sy, l.sz);
       o.updateMatrix();
-      puffs.setMatrixAt(i, o.matrix);
-    });
+      puffs.setMatrixAt(visible++, o.matrix);
+    }
+    puffs.count = visible;
     puffs.instanceMatrix.needsUpdate = true;
   };
-  placeLumps();
   group.add(puffs);
 
   const mists = [mistLayer(-11, 260, 0.55, 1.3), mistLayer(-7, 220, 0.3, 7.1)];
@@ -103,13 +122,21 @@ export function buildSky(scene: T.Scene, sunDirection: T.Vector3) {
   scene.add(group);
   let time = 0;
   return {
-    update(dt: number) {
+    update(dt: number, camera: T.PerspectiveCamera) {
+      if(route){
+        sky.position.copy(camera.position);
+        for(const [i,m] of mists.entries())m.mesh.position.set(camera.position.x,Math.max(-12,camera.position.z*0.12-16)-4*i,camera.position.z);
+      }
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       time += dt;
-      for (const cloud of clouds) {
+      for (let i=0;i<clouds.length;i++) {
+        const cloud=clouds[i];
+        if(route){cloud.x=initialX[i]+Math.sin(time*cloud.speed*0.15)*6;continue;}
         cloud.x += cloud.speed * dt;
         if (cloud.x > 85) cloud.x = -85;
       }
-      placeLumps();
+      placeLumps(camera);
       for (const m of mists) m.material.uniforms.time.value = time;
     },
     dispose() {

@@ -1,4 +1,4 @@
-import type { Level, Vec } from "../../../logic/levels/cloud-isle";
+import { cloudIsle, type Level, type Vec } from "../../../logic/levels/cloud-isle";
 
 /** Tutorial board: width, height and centre height of the painted face, in the sign's frame. */
 export const SIGN_BOARD = { w: 2.1, h: 1.1, y: 1.65 } as const;
@@ -9,6 +9,7 @@ export const SIGN_BOARD = { w: 2.1, h: 1.1, y: 1.65 } as const;
  * by the code-drawn fallback kit and by the layers that place the pieces.
  */
 export function kitSizes(level: Level) {
+  if (level.route) level = cloudIsle;
   const gate = level.blocks.filter((b) => b.tone === "gate");
   const wood = level.blocks.filter((b) => b.tone === "wood");
   const post = wood.find((b) => b.size[1] >= b.size[0])!;

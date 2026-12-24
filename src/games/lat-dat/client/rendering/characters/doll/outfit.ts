@@ -1,5 +1,5 @@
 import * as T from "three";
-import { PARTS, PART_INDEX } from "../../../../logic/ragdoll/anatomy";
+import { BIND_PARTS as PARTS, PART_INDEX } from "../../../../logic/ragdoll/anatomy";
 import { clayMaterial } from "./material";
 import type { DollMesh } from "./doll-mesh";
 
@@ -27,11 +27,12 @@ int clothingRegion(vec3 p, float group) {
   if (p.y < 0.135 && group > 1.5) return 8;
   if (p.y < 1.06) return 7;
   if (p.y > 1.665) return 0;
+  if (striped && p.y < 1.54 && mod(p.y - 1.06, 0.12) < 0.052) return 5;
   float ax = abs(p.x);
   bool front = p.z > 0.05;
   if (front && ax < 0.05 && p.y < 1.6) return 6;
   if (front && ax < 0.17 && p.y < 1.42) return 4;
-  if (ax > 0.085 && ax < 0.15 && p.y >= 1.42) return 5;
+  if (!striped && ax > 0.085 && ax < 0.15 && p.y >= 1.42) return 5;
   return 1;
 }`;
 
@@ -41,21 +42,24 @@ export function outfitMaterial() {
   const material = clayMaterial({ vertexColors: true });
   const clay = material.onBeforeCompile;
   const colors = REGIONS.map(() => new T.Color());
+  const striped = { value: false };
   material.onBeforeCompile = (shader, renderer) => {
     clay(shader, renderer);
     shader.uniforms.regionColor = { value: colors };
+    shader.uniforms.striped = striped;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute float faceGroup;\nflat varying float vGroup;\nvarying vec3 vRest;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest = position;\nvGroup = faceGroup;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nflat varying float vGroup;\nvarying vec3 vRest;\nuniform vec3 regionColor[${REGIONS.length}];\n${REGION_GLSL}`)
+      .replace("#include <common>", `#include <common>\nflat varying float vGroup;\nvarying vec3 vRest;\nuniform bool striped;\nuniform vec3 regionColor[${REGIONS.length}];\n${REGION_GLSL}`)
       // After <color_fragment>, so the baked occlusion in the vertex colours still darkens the creases.
       .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= regionColor[clothingRegion(vRest, vGroup)];");
   };
   material.customProgramCacheKey = () => "lat-dat-outfit";
   return {
     material,
-    setPalette(palette: Record<Region, T.Color>) {
+    setPalette(palette: Record<Region, T.Color>, outfit: number) {
+      striped.value = outfit === 4;
       REGIONS.forEach((region, i) => colors[i].copy(palette[region]));
     },
   };
@@ -67,6 +71,8 @@ export function outfitPalette(outfit: number, colors: Colors): Record<Region, T.
   const skin = new T.Color(colors.skin), shirt = new T.Color(colors.shirt), pants = new T.Color(colors.pants);
   const tee: Record<Region, T.Color> = { skin, shirt, sleeve: shirt, forearm: skin, bib: shirt, strap: shirt, placket: shirt, pants, shoe: SHOE };
   if (outfit === 1) return { ...tee, bib: pants, strap: pants };
+  if (outfit === 4) return { ...tee, strap: WHITE };
+  if (outfit === 5) return { ...tee, shirt: WHITE, bib: WHITE, strap: WHITE, placket: pants };
   if (outfit === 3) {
     const jacket = shirt.clone().multiplyScalar(0.84);
     return { ...tee, shirt: jacket, sleeve: jacket, forearm: jacket, bib: jacket, strap: jacket, placket: shirt.clone().lerp(WHITE, 0.72) };

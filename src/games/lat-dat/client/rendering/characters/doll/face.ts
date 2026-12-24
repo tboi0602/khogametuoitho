@@ -1,5 +1,5 @@
 import * as T from "three";
-import { PARTS, PART_INDEX } from "../../../../logic/ragdoll/anatomy";
+import { BIND_PARTS as PARTS, PART_INDEX } from "../../../../logic/ragdoll/anatomy";
 import type { DollMesh } from "./doll-mesh";
 import { HEAD_CENTER, HEAD_R } from "./proportions";
 

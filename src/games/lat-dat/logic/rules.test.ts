@@ -1,7 +1,8 @@
+import { cloudIsle as original } from "./levels/cloud-isle";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { initPhysics } from "./physics";
 import { v3 } from "./math";
-import { disposeState, latDatRules, removeRacer, type State } from "./rules";
+import { createState, disposeState, latDatRules, removeRacer, type State } from "./rules";
 import { placeRagdoll } from "./ragdoll/body";
 import { STAND_HEIGHT } from "./ragdoll/anatomy";
 
@@ -12,7 +13,8 @@ let state: State | null = null;
 afterEach(() => { if (state) disposeState(state); state = null; });
 
 function start(n = 2) {
-  state = latDatRules.create({ matchId: "m", players: players(n), settings: {}, random: Math.random });
+  // Regression coverage of the original ledges and shared kit gate.
+  state = createState("m", players(n), original);
   return state;
 }
 function run(s: State, seconds: number) {

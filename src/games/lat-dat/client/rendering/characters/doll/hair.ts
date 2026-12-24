@@ -14,7 +14,7 @@ function cap(material: T.Material, cover = 0.6, puff = 1.09) {
   const m = mesh(g, material);
   // Tilted back so it covers the nape and leaves the forehead clear.
   m.rotation.x = -0.62;
-  m.position.set(0, 0.01, -0.012);
+  m.position.set(0, 0.012, 0.012);
   return m;
 }
 

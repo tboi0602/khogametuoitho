@@ -21,12 +21,12 @@ export function buildEffects(level: Level) {
   return {
     group,
     setScale: pool.setScale,
-    update(view: View | null, dt: number, camera: T.Camera) {
+    update(view: View | null, dt: number, camera: T.Camera, selfId: string) {
       time += dt;
       if (view) {
         dust.update(view.racers, dt);
         grips.update(view.racers, time, camera);
-        burst.update(view.checkpoint);
+        burst.update(view.racers.find(r=>r.id===selfId)?.flag ?? view.checkpoint);
       }
       pool.update(dt);
     },

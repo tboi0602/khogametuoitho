@@ -1,61 +1,21 @@
 import * as T from "three";
 import type { Level } from "../../../logic/levels/cloud-isle";
 import { kitInstances, kitMaterial, merged, placed, plain, transform, type Kit, type KitPiece, type Spot } from "../assets/kit";
-import { seeded } from "./noise";
-import { blocked, TOWER_SPOT } from "./placement";
+import { seeded } from "../../../logic/levels/seeded";
+import { decorLayout } from "../../../logic/levels/scenery";
 import { SCENERY } from "./palette";
 
 /**
- * Visual-only set dressing from the kit, kept off the lane: pebbles and boulders, standing
+ * Scenery from the kit, kept off the lane: pebbles and boulders, standing
  * stones and broken walls, barrels and sacks by the start, a small watchtower on the spawn
  * island, and rocky islets bobbing in the cloud sea far from the path.
- * `density` (0–1) thins the scattered pieces on low quality.
+ * `density` (0–1) thins only the distant islets on low quality.
  */
 export function buildDecor(level: Level, kit: Kit, density = 1) {
   const group = new T.Group();
   const rand = seeded(97);
   const material = kitMaterial();
-  const lists: Partial<Record<KitPiece, Spot[]>> = {};
-  const put = (name: KitPiece, x: number, y: number, z: number, scale = 1, yaw = rand() * Math.PI * 2) =>
-    (lists[name] ??= []).push({ x, y, z, yaw, scale });
-
-  level.blocks.forEach((block, index) => {
-    if (block.tone !== "grass") return;
-    const [bx, by, bz] = block.at;
-    const [w, h, d] = block.size;
-    const top = by + h / 2;
-    const free = (margin: number, tries = 30) => {
-      for (let t = 0; t < tries; t++) {
-        const x = bx + (rand() - 0.5) * (w - margin * 2), z = bz + (rand() - 0.5) * (d - margin * 2);
-        if (!blocked(level, x, z)) return [x, z] as const;
-      }
-      return null;
-    };
-    for (let i = 0; i < Math.round((w * d) / 7 * density); i++) {
-      const at = free(0.4);
-      if (at) put("pebble", at[0], top, at[1], 0.6 + rand() * 1.2);
-    }
-    for (let i = 0; i < Math.round(1 + density * 1.5); i++) {
-      const at = free(1);
-      if (at) put(rand() < 0.5 ? "boulder_0" : "boulder_1", at[0], top, at[1], 0.7 + rand() * 0.7);
-    }
-    // Every other island gets an old stone: a standing stone or a broken wall at the edge.
-    if (index % 2 === 1) {
-      const at = free(1.2);
-      if (at) put(rand() < 0.5 ? "standing_stone" : "ruin_wall", at[0], top, at[1], 0.85 + rand() * 0.3, Math.PI / 2 + (rand() - 0.5) * 0.6);
-    }
-  });
-
-  // The spawn island: a watchtower with barrels and sacks at its foot.
-  const spawn = level.blocks[0];
-  const spawnTop = spawn.at[1] + spawn.size[1] / 2;
-  put("watchtower", TOWER_SPOT.x, spawnTop, TOWER_SPOT.z, 1, -0.35);
-  const stores: [KitPiece, number, number][] = [["barrel", -1.4, 1.1], ["barrel", -1.2, 1.75], ["sack", -0.6, 1.5], ["sack", 1.3, 1.2]];
-  for (const [name, dx, dz] of stores) {
-    const x = TOWER_SPOT.x + dx * 0.9, z = TOWER_SPOT.z + dz;
-    if (Math.abs(x) > 2.6) put(name, x, spawnTop, z, 0.9 + rand() * 0.2);
-  }
-
+  const lists = decorLayout(level);
   for (const [name, spots] of Object.entries(lists) as [KitPiece, Spot[]][]) {
     group.add(kitInstances(kit, name, spots, material, name !== "pebble"));
   }
@@ -76,8 +36,8 @@ export function buildDecor(level: Level, kit: Kit, density = 1) {
     // Islets sit far outside the shadow camera: no shadow work for them.
     const mesh = new T.Mesh(geometry, material);
     const side = i % 2 === 0 ? -1 : 1;
-    const base = -4 + rand() * 14;
-    mesh.position.set(side * (26 + rand() * 24), base, -10 + rand() * 80);
+    const base = (level.route? i*59*0.115-8:-4) + rand()*14;
+    mesh.position.set(side * ((level.route?58:26) + rand() * 24), base, level.route ? i*59 : -10 + rand() * 80);
     mesh.rotation.y = rand() * Math.PI * 2;
     group.add(mesh);
     islets.push({ mesh, base, phase: rand() * Math.PI * 2 });

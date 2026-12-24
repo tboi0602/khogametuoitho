@@ -94,10 +94,40 @@ function bucketHat(color: T.Color) {
   return group;
 }
 
-/** `color` tints the fabric hats (the doll's shirt colour); the straw hat and crown keep their own. */
+function headband(kind: number, color: T.Color) {
+  const group = new T.Group();
+  const leaf = kind === 7;
+  const outer = clayMaterial({ color: leaf ? "#73cc63" : color });
+  const lining = clayMaterial({ color: "#ffb9ac" });
+  for (const side of [-1, 1]) {
+    const ear = new T.Group();
+    if (leaf) {
+      const blade = mesh(new T.SphereGeometry(R, 20, 12).scale(0.42, 0.17, 0.23), outer);
+      blade.rotation.z = side * 0.52;
+      ear.add(blade);
+    } else {
+      const shape = kind === 5 ? new T.SphereGeometry(R * 0.37, 24, 16) : new T.ConeGeometry(R * 0.41, R * 0.79, 12);
+      shape.scale(1, 1, 0.52);
+      const inside = mesh(shape.clone().scale(0.63, 0.65, 0.55), lining);
+      inside.position.z = R * 0.125;
+      ear.add(mesh(shape, outer), inside);
+      ear.rotation.z = -side * 0.33;
+    }
+    ear.position.set(side * R * (leaf ? 0.3 : 0.72), R * (leaf ? 1.29 : 0.88), 0);
+    group.add(ear);
+  }
+  if (leaf) {
+    lining.dispose();
+    const stem = mesh(new T.CylinderGeometry(0.014, 0.018, R * 0.38), outer);
+    stem.position.y = R * 1.05;
+    group.add(stem);
+  }
+  return group;
+}
+
 export function buildHat(hat: number, color: string): T.Object3D | null {
   const tint = new T.Color(color);
-  const built = hat === 1 ? beanie(tint) : hat === 2 ? strawHat() : hat === 3 ? paperCrown() : hat === 4 ? bucketHat(tint) : null;
+  const built = hat === 1 ? beanie(tint) : hat === 2 ? strawHat() : hat === 3 ? paperCrown() : hat === 4 ? bucketHat(tint) : hat >= 5 ? headband(hat, tint) : null;
   if (!built) return null;
   const holder = new T.Group();
   holder.position.set(...HEAD_CENTER);

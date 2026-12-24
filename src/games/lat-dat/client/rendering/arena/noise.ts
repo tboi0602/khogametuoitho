@@ -1,4 +1,4 @@
-// Deterministic value noise and a seeded PRNG for procedural rock shapes and placement (no assets needed).
+// Deterministic value noise for procedural surfaces.
 function hash(x: number, y: number, z: number) {
   let h = (x * 374761393 + y * 668265263 + z * 1274126177) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -29,10 +29,4 @@ export function fbm(x: number, y: number, z: number, octaves = 4) {
     freq *= 2;
   }
   return sum / norm;
-}
-
-/** Small seeded PRNG for placing decorations the same way on every machine. */
-export function seeded(seed: number) {
-  let s = seed % 2147483647 || 1;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }

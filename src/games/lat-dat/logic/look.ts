@@ -7,8 +7,8 @@ export const PANTS = ["#4d5b7c", "#8fb8de", "#6b4f3f", "#2d3142", "#b8e0d2", "#f
 export const HAIR_STYLES = ["Trọc", "Tóc ngắn", "Búi tó", "Tóc xù"] as const;
 export const FACES = ["Vui", "Tròn mắt", "Tinh nghịch", "Ngái ngủ", "Mắt to", "Cười tươi"] as const;
 export const NOSES = ["Mũi nút", "Mũi cao", "Mũi bè"] as const;
-export const HATS = ["Không", "Mũ len", "Nón lá", "Vương miện giấy", "Mũ tai bèo"] as const;
-export const OUTFITS = ["Áo thun", "Quần yếm", "Khăn quàng", "Áo khoác"] as const;
+export const HATS = ["Không", "Mũ len", "Nón lá", "Vương miện", "Mũ tai bèo", "Tai gấu", "Tai mèo", "Mầm cây"] as const;
+export const OUTFITS = ["Áo thun", "Quần yếm", "Khăn quàng", "Áo khoác", "Áo sọc", "Áo bóng chày"] as const;
 
 export type Look = { skin: number; hair: number; shirt: number; pants: number; style: number; face: number; hat: number; outfit: number; nose: number };
 

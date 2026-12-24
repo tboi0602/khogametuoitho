@@ -40,9 +40,19 @@ export function buildLighting(renderer: T.WebGLRenderer, scene: T.Scene, { shado
   const rim = new T.DirectionalLight(LIGHT.rim, LIGHT.rimIntensity);
   scene.add(hemi, sun, sun.target, rim, rim.target);
 
+  // Stabilise the light in shadow-map texels as the ragdoll sways.
+  const across=new T.Vector3().crossVectors(new T.Vector3(0,1,0),SUN_DIRECTION).normalize();
+  const vertical=new T.Vector3().crossVectors(SUN_DIRECTION,across);
+  const center=new T.Vector3();
   const follow = (x: number, y: number, z: number) => {
-    sun.target.position.set(x, y, z);
-    sun.position.set(x + SUN_DIRECTION.x * 30, y + SUN_DIRECTION.y * 30, z + SUN_DIRECTION.z * 30);
+    const step=(cam.right-cam.left)/sun.shadow.mapSize.x;
+    center.set(x,y,z);
+    for(const axis of [across,vertical]){
+      const d=center.dot(axis);
+      center.addScaledVector(axis,Math.round(d/step)*step-d);
+    }
+    sun.target.position.copy(center);
+    sun.position.copy(center).addScaledVector(SUN_DIRECTION,30);
     // Back light: opposite the sun horizontally, a little above.
     rim.target.position.set(x, y, z);
     rim.position.set(x - SUN_DIRECTION.x * 20, y + 8, z - SUN_DIRECTION.z * 20);

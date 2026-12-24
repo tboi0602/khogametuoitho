@@ -3,7 +3,6 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import type { QualityPreset } from "./quality";
 
@@ -24,7 +23,10 @@ const GradeShader = {
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform sampler2D tDiffuse; uniform float strength; varying vec2 vUv;
     void main(){
-      vec4 c = texture2D(tDiffuse, vUv);
+      gl_FragColor = texture2D(tDiffuse, vUv);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      vec4 c = gl_FragColor;
       vec2 d = vUv - 0.5;
       float v = 1.0 - strength * smoothstep(0.35, 0.85, length(d * vec2(1.1, 1.0)));
       float luma = dot(c.rgb, vec3(0.299, 0.587, 0.114));
@@ -58,8 +60,10 @@ export function postProcessing(gl: T.WebGLRenderer, scene: T.Scene, camera: T.Pe
   composer.addPass(ao);
   const bloom = new UnrealBloomPass(new T.Vector2(256, 256), 0.3, 0.45, 1.35);
   composer.addPass(bloom);
-  composer.addPass(new OutputPass());
-  composer.addPass(new ShaderPass(GradeShader));
+  // The final screen shader uses Three's tone mapping and colour transfer
+  // before grading. Avoid a full-resolution HDR write and re-read.
+  const output = new ShaderPass(GradeShader);
+  composer.addPass(output);
 
   const apply = (p: QualityPreset) => {
     ao.enabled = p.ao;
@@ -79,6 +83,7 @@ export function postProcessing(gl: T.WebGLRenderer, scene: T.Scene, camera: T.Pe
     dispose() {
       ao.dispose();
       bloom.dispose();
+      output.dispose();
       composer.dispose();
     },
   };

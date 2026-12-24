@@ -2,10 +2,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
+import { unpackProps } from "../logic/cloud-snapshot";
 import { initPhysics } from "../logic/physics";
-import { disposeState, latDatRules, removeRacer, view as viewOf, type Settings, type State, type View } from "../logic/rules";
+import { readInterruption,rememberCrew } from "./cloud-recovery";
+import { routeHint } from "./components/route-hint";
+import { flagCode } from "../logic/levels/personal-flags";
+import { disposeState, returnRacer, latDatRules, removeRacer, view as viewOf, type Settings, type State, type View } from "../logic/rules";
 import type { Action, InputAction } from "../logic/actions";
-import { cloudIsle } from "../logic/levels/cloud-isle";
+import { progress as checkpointProgress, validProgress } from "../logic/levels/progress";
+import { course } from "../logic/levels/courses";
+import { progressWriter } from "./progress-store";
 import { PART_INDEX } from "../logic/ragdoll/anatomy";
 import { readBody } from "../logic/snapshot";
 import { createRenderer } from "./rendering/renderer";
@@ -30,17 +36,24 @@ type Hud = { phase: View["phase"]; endedAt: number | null; racers: Finisher[] };
 type Runtime = ReturnType<typeof createGameRuntime<State, Action, View, Settings>>;
 type Renderer = ReturnType<typeof createRenderer>;
 
-export default function LatDatGame({ mode, players, playerId, sessionId, matchId, transport, options, onExit, onNextRound, onMatchEnd, getConnectedPlayers }: GameViewProps<LatDatOptions>) {
+export default function LatDatGame({ mode, players, playerId, sessionId, matchId, transport, options, onExit, onNextRound, onMatchEnd, getConnectedPlayers, rulesConfig, onOpenLounge }: GameViewProps<LatDatOptions>) {
+  const settings = rulesConfig as Settings | null;
+  const level = course(settings?.map,mode !== "local");
+  const pending = mode === "host" ? settings?.resume : undefined;
+  const recoverRun=mode==="host"?settings?.recoverRun:undefined;
+  const flag = !level.route && validProgress(level,pending) ? pending.checkpoint : 0;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const controls = useRef<{ resume(): void; respawn(): void; setQuality(q: Quality): void; stats(): FrameStats } | null>(null);
-  const hostHooks = useRef({ onMatchEnd, getConnectedPlayers });
-  useEffect(() => { hostHooks.current = { onMatchEnd, getConnectedPlayers }; }, [onMatchEnd, getConnectedPlayers]);
+  const hostHooks = useRef({ onMatchEnd, getConnectedPlayers, onOpenLounge });
+  useEffect(() => { hostHooks.current = { onMatchEnd, getConnectedPlayers, onOpenLounge }; }, [onMatchEnd, getConnectedPlayers, onOpenLounge]);
   const [round, setRound] = useState(0);
   const [locked, setLocked] = useState(false);
   const [started, setStarted] = useState(false);
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [area,setArea]=useState(0);
+  const [advice,setAdvice]=useState("");
   const [hud, setHud] = useState<Hud | null>(null);
   const [toast, setToast] = useState<{ text: string; key: number } | null>(null);
   const [quality, setQuality] = useState<Quality>("medium");
@@ -56,25 +69,45 @@ export default function LatDatGame({ mode, players, playerId, sessionId, matchId
     const keys = keyboard();
     // Made in `boot`, once the models have loaded.
     let renderer: Renderer | null = null;
+    const escape = (event: KeyboardEvent) => {
+      if (event.code === "KeyE" && !event.repeat && mouse.state.locked) runtime?.dispatch({ type: "escape" });
+    };
+    window.addEventListener("keydown",escape);
     const observer = new ResizeObserver(() => renderer?.resize());
     const buffer = snapshotBuffer();
-    const send = inputSender((action) => runtime?.dispatch(action));
+    const reachSeq = [0,0];
+    const send = inputSender((action) => {
+      [action.l,action.r].forEach((held,i) => {
+        if (!held) reachSeq[i] = 0;
+        else if (!reachSeq[i]) reachSeq[i] = action.seq ?? 0;
+      });
+      runtime?.dispatch(action);
+    });
     const say = (text: string) => setToast({ text, key: performance.now() });
 
     controls.current = {
-      resume: () => { sfx.unlock(); mouse.lock(); },
+      resume: () => { mouse.lock(); sfx.unlock(); },
       respawn: () => runtime?.dispatch({ type: "respawn" }),
       setQuality: (q) => { renderer?.setQuality(q); saveQuality(q); setQuality(q); },
       stats: () => (renderer ? { ...renderer.stats, quality: renderer.quality } : { fps: 0, calls: 0, triangles: 0, quality: loadQuality() }),
     };
 
     // Feedback for the local player, derived from consecutive views.
-    const seen = { checkpoint: 0, grip: [false, false], falls: 0, fin: false, y: 0, vy: 0, hud: "" };
+    const seen = { advice: "", checkpoint: 0, grip: [false, false], falls: 0, fin: false, y: 0, vy: 0, hud: "" };
     function react(view: View, dt: number) {
       const me = view.racers.find((r) => r.id === playerId);
       if (!me) return;
-      if (view.checkpoint > seen.checkpoint) { sfx.checkpoint(); say("Đã cắm cờ — rơi sẽ quay về đây"); }
-      seen.checkpoint = view.checkpoint;
+      const cp=me.flag??view.checkpoint;
+      if(cp!==seen.checkpoint){
+        sfx.checkpoint();
+        say(level.route ? "Đã mở cờ · "+level.route.names[cp] : "Đã cắm cờ — rơi sẽ quay về đây");
+      }
+      if(level.route && (seen.checkpoint!==cp || !seen.hud))setArea(cp);
+      if(level.route){
+        const hint=routeHint(level,view,me);
+        if(hint!==seen.advice){setAdvice(hint);seen.advice=hint;}
+      }
+      seen.checkpoint=cp;
       me.grip.forEach((on, i) => { if (on !== seen.grip[i]) (on ? sfx.grab : sfx.release)(); });
       seen.grip = [...me.grip];
       if (me.falls > seen.falls) say("Ối! Quay lại cờ gần nhất");
@@ -96,7 +129,7 @@ export default function LatDatGame({ mode, players, playerId, sessionId, matchId
 
     async function boot() {
       // Models never fail (they fall back to shapes drawn in code); physics may.
-      const models = loadModels(cloudIsle, (done) => { if (!disposed) setProgress(done); });
+      const models = loadModels(level, (done) => { if (!disposed) setProgress(done); });
       try {
         if (mode !== "guest") await initPhysics();
       } catch {
@@ -105,29 +138,42 @@ export default function LatDatGame({ mode, players, playerId, sessionId, matchId
       }
       const loaded = await models;
       if (disposed) return;
-      const view3d = createRenderer(canvas, cloudIsle, loaded, loadQuality());
+      const view3d = createRenderer(canvas, level, loaded, loadQuality());
       renderer = view3d;
       setQuality(view3d.quality);
       observer.observe(canvas);
       view3d.resize();
+      const save = progressWriter(level,matchId,() => say("Trình duyệt không lưu được cờ"));
+      const crew=recoverRun?readInterruption(level.revision):undefined;
       runtime = createGameRuntime<State, Action, View, Settings>({
         rules: latDatRules, mode, players, playerId, sessionId, transport,
         matchId: mode === "local" ? `${matchId}:${round}` : matchId,
-        settings: {}, random: Math.random, publicView: true, replaceable: true,
-        onView: (v) => buffer.push(v, performance.now()),
+        settings: {map:level.id,crew:crew?.run===recoverRun?crew:undefined,resume:flag ? checkpointProgress(level,flag) : undefined}, random: Math.random, publicView: true, replaceable: true,
+        onView: (v) => {
+          if (v.map !== level.id || v.revision !== level.revision) {
+            setError("Phiên bản màn khác chủ phòng. Hãy tải lại trang.");
+            return;
+          }
+          if(mode!=="local"){
+            if(level.route)rememberCrew(matchId,v);
+            else save(v);
+          }
+          if(mode==="guest")buffer.push(unpackProps(level,v), performance.now());
+        },
       });
       runtime.dispatch({ type: "look", look: options.look });
       setLoading(false);
 
       let last = performance.now();
       let acc = 0;
-      let published = 0;
-      let roster = 0;
+      let published = 0, lastFlag = 0;
+
       let lookSent = 0;
       let ended = false;
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame);
-        const dt = Math.min(0.1, (now - last) / 1000);
+        const elapsed = (now - last) / 1000;
+        const dt = Math.min(0.1, elapsed);
         last = now;
         const k = keys.read();
         const m = mouse.state;
@@ -146,27 +192,40 @@ export default function LatDatGame({ mode, players, playerId, sessionId, matchId
             lookSent = now;
           }
         } else {
+          const state = runtime!.state!;
+          if (mode === "host") {
+            const connected = hostHooks.current.getConnectedPlayers?.();
+            if (connected) {
+              const ids = new Set(connected.map((p) => p.id));
+              for (const racer of [...state.racers]) if (!ids.has(racer.id)) removeRacer(state, racer.id);
+              if(level.route&&state.absent.size)for(const id of ids)returnRacer(state,id);
+              if (level.coop && state.racers.length < 2 && !ended) {
+                document.exitPointerLock?.();
+                hostHooks.current.onOpenLounge?.();
+                return;
+              }
+            }
+          }
           runtime!.dispatch(action);
           acc += dt;
           let steps = 0;
           while (acc >= STEP && steps < 4) { runtime!.step(STEP, now); acc -= STEP; steps++; }
           if (steps === 4) acc = 0;
-          const state = runtime!.state!;
+
           if (mode === "host") {
-            if (now - published > PUBLISH_MS) { runtime!.publish(); published = now; }
-            if (now - roster > 1000) {
-              roster = now;
-              const connected = hostHooks.current.getConnectedPlayers?.();
-              if (connected) {
-                const ids = new Set(connected.map((p) => p.id));
-                for (const racer of [...state.racers]) if (!ids.has(racer.id)) removeRacer(state, racer.id);
-              }
+            if (now - published >= PUBLISH_MS || lastFlag !== (level.route ? state.flagRevision : state.checkpoint) || (!ended && state.endedAt !== null)) {
+              runtime!.publish();
+              lastFlag = level.route ? state.flagRevision : state.checkpoint;
+              published = now;
             }
+            if(level.route&&!ended&&state.endedAt!==null)rememberCrew(matchId,viewOf(state));
             if (state.endedAt !== null && !ended) { ended = true; hostHooks.current.onMatchEnd?.(); }
           }
           view = viewOf(state);
         }
-        view3d.render(view, playerId, m, dt);
+        const self = mode === "guest" ? view?.racers.find(r => r.id === playerId) : null;
+        const pendingHands = self ? reachSeq.map((seq,i) => seq > self.ack && !self.grip[i]) : undefined;
+        view3d.render(view, playerId, m, elapsed, pendingHands);
         if (view) { react(view, dt); publishHud(view); }
       };
       raf = requestAnimationFrame(frame);
@@ -177,6 +236,7 @@ export default function LatDatGame({ mode, players, playerId, sessionId, matchId
       disposed = true;
       cancelAnimationFrame(raf);
       observer.disconnect();
+      window.removeEventListener("keydown",escape);
       const state = runtime?.state;
       runtime?.dispose();
       if (state) disposeState(state);
@@ -186,7 +246,7 @@ export default function LatDatGame({ mode, players, playerId, sessionId, matchId
       sfx.dispose();
       controls.current = null;
     };
-  }, [mode, players, playerId, sessionId, matchId, transport, options.look, round]);
+  }, [mode, players, playerId, sessionId, matchId, transport, options.look, round, level, flag,recoverRun]);
 
   useEffect(() => {
     const toggle = (e: KeyboardEvent) => { if (e.code === "F3") { e.preventDefault(); setPerf((on) => !on); } };
@@ -203,24 +263,24 @@ export default function LatDatGame({ mode, players, playerId, sessionId, matchId
     return () => clearTimeout(timer);
   }, [toast]);
 
-  const replay = mode === "local" ? () => { setStarted(false); setHud(null); setLoading(true); setProgress(0); setRound((r) => r + 1); }
+  const replay = mode === "local" ? () => { setStarted(false); setLocked(false); setHud(null); setAdvice(""); setLoading(true); setProgress(0); setRound((r) => r + 1); }
     : mode === "host" && onNextRound ? () => { void onNextRound(); } : undefined;
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-playing={locked && !done && !error && !loading}>
       <canvas ref={canvasRef} className={styles.canvas} onClick={() => !locked && !done && controls.current?.resume()} />
       {!locked && !done && !loading && !error && (
-        <PauseMenu first={!started} quality={quality} onQuality={(q) => controls.current?.setQuality(q)}
+        <PauseMenu onLounge={onOpenLounge} name={level.name} first={!started} quality={quality} onQuality={(q) => controls.current?.setQuality(q)}
           onResume={() => controls.current?.resume()} onRespawn={() => controls.current?.respawn()} onExit={onExit} />
       )}
       {done && hud && (
-        <FinishScreen racers={hud.racers} total={hud.endedAt ?? 0} selfId={playerId} onReplay={replay} waiting={mode === "guest"} onExit={onExit} />
+        <FinishScreen onLounge={onOpenLounge} racers={hud.racers} total={hud.endedAt ?? 0} selfId={playerId} onReplay={replay} waiting={mode === "guest"} onExit={onExit} />
       )}
       {(loading || error) && (
         <div className={`${menu.overlay} ${menu.loading}`}>
           <div className={menu.main}>
             <p className={menu.kicker}>Lật Đật</p>
-            <h2 className={menu.title}>Đảo Mây</h2>
+            <h2 className={menu.title}>{level.name}</h2>
             {error ? (
               <>
                 <p className={menu.lead}>{error}</p>
@@ -239,6 +299,7 @@ export default function LatDatGame({ mode, players, playerId, sessionId, matchId
           </div>
         </div>
       )}
+      {level.route&&locked&&!done&&<div className={styles.area}><strong>{flagCode(area)}</strong> {level.route.names[area]}{advice&&<small>{advice}</small>}</div>}
       {toast && locked && <div key={toast.key} className={styles.toast}>{toast.text}</div>}
       {locked && <div className={styles.crosshair} aria-hidden="true" />}
       {perf && <PerfOverlay read={readStats} />}

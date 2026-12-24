@@ -1,5 +1,5 @@
 import * as T from "three";
-import { PARTS, PART_INDEX } from "../../../../logic/ragdoll/anatomy";
+import { LEG_SCALE, ARM_SCALE, PARTS, PART_INDEX } from "../../../../logic/ragdoll/anatomy";
 import { lookColors, type Look } from "../../../../logic/look";
 import { buildHair } from "./hair";
 import { buildFace } from "./face";
@@ -7,7 +7,7 @@ import { buildHat } from "./hats";
 import { buildOutfitExtras, outfitMaterial, outfitPalette } from "./outfit";
 import { clayMaterial, disposeTree } from "./material";
 import type { DollMesh } from "./doll-mesh";
-import { createRig } from "./skeleton";
+import { createRig, fitSleeve } from "./skeleton";
 
 /**
  * The doll: one seamless body (`doll.glb`, or the code sculpt as a fallback, see doll-mesh.ts)
@@ -44,6 +44,7 @@ export function buildDoll(look: Look, mesh: DollMesh): DollModel {
   const rig = createRig();
   const pelvisBone = rig.bones[PART_INDEX.pelvis];
   root.add(pelvisBone);
+
   const { material, setPalette } = outfitMaterial();
   const body = new T.SkinnedMesh(geometry, material);
   body.castShadow = body.receiveShadow = true;
@@ -52,6 +53,22 @@ export function buildDoll(look: Look, mesh: DollMesh): DollModel {
   root.add(body);
   root.updateMatrixWorld(true);
   body.bind(new T.Skeleton(rig.bones), body.matrixWorld);
+  // Apply after binding so the mesh and its accessories grow together.
+  const headBone = rig.bones[PART_INDEX.head];
+  headBone.scale.setScalar(1.36);
+  headBone.position.y -= 0.055;
+  // Lengthen in each bone's bind frame, leaving shoulder width and hand
+  // thickness alone. Scaling the parent bone also distorts a bent elbow.
+  const stretch = new T.Matrix4().makeScale(1, ARM_SCALE, 1);
+  for (const side of ["L", "R"] as const) {
+    const thigh = rig.bones[PART_INDEX[`thigh${side}`]];
+    thigh.scale.setScalar(LEG_SCALE);
+    const upper = PART_INDEX[`upperArm${side}`], lower = PART_INDEX[`lowerArm${side}`];
+    body.skeleton.boneInverses[upper].premultiply(stretch);
+    body.skeleton.boneInverses[lower].premultiply(stretch);
+    rig.bones[lower].position.y *= ARM_SCALE;
+  }
+  const sleeves = [fitSleeve(body.skeleton, "L"), fitSleeve(body.skeleton, "R")];
 
   // Physics transforms land here; `update` turns them into bone rotations.
   const targets = PARTS.map((spec) => {
@@ -82,7 +99,7 @@ export function buildDoll(look: Look, mesh: DollMesh): DollModel {
 
   function setLook(next: Look) {
     const c = lookColors(next);
-    setPalette(outfitPalette(next.outfit, c));
+    setPalette(outfitPalette(next.outfit, c), next.outfit);
     hairMaterial.color.set(c.hair);
     skinMaterial.color.set(c.skin);
     nose.geometry = mesh.noses[next.nose] ?? mesh.noses[0];
@@ -103,7 +120,8 @@ export function buildDoll(look: Look, mesh: DollMesh): DollModel {
     root,
     setLook,
     update(dt: number) {
-      rig.pose(targets);
+      rig.pose(targets, dt);
+      for (const fit of sleeves) fit();
       const y = targets[PART_INDEX.pelvis].position.y;
       const fallSpeed = lastY !== null && dt > 0 ? (lastY - y) / dt : 0;
       lastY = y;

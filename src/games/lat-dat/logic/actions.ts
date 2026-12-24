@@ -1,8 +1,8 @@
 import { parseLook, type Look } from "./look";
 
 /** Compact per-frame control packet; guests send it ~30 times a second. */
-export type InputAction = { type: "input"; mx: number; mz: number; yaw: number; pitch: number; l: boolean; r: boolean; j: boolean };
-export type Action = InputAction | { type: "look"; look: Look } | { type: "respawn" };
+export type InputAction = { type: "input"; seq?: number; mx: number; mz: number; yaw: number; pitch: number; l: boolean; r: boolean; j: boolean };
+export type Action = InputAction | { type: "look"; look: Look } | { type: "respawn" } | { type: "escape" };
 
 export const PITCH_MIN = -1.35;
 export const PITCH_MAX = 1.25;
@@ -13,6 +13,7 @@ const unit = (n: number) => Math.max(-1, Math.min(1, n));
 export function parseAction(raw: unknown): Action | null {
   if (!raw || typeof raw !== "object") return null;
   const a = raw as Record<string, unknown>;
+  if (a.type === "escape") return { type: "escape" };
   if (a.type === "respawn") return { type: "respawn" };
   if (a.type === "look") {
     const look = parseLook(a.look);
@@ -23,6 +24,7 @@ export function parseAction(raw: unknown): Action | null {
   if (typeof a.l !== "boolean" || typeof a.r !== "boolean" || typeof a.j !== "boolean") return null;
   return {
     type: "input",
+    ...(typeof a.seq === "number" && Number.isSafeInteger(a.seq) && a.seq > 0 ? {seq:a.seq} : {}),
     mx: unit(a.mx),
     mz: unit(a.mz),
     yaw: Math.atan2(Math.sin(a.yaw), Math.cos(a.yaw)),

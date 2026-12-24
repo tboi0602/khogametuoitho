@@ -1,4 +1,5 @@
 import * as T from "three";
+import { HIP_X } from "../../../../logic/ragdoll/anatomy";
 import { HEAD_CENTER, HEAD_R, HEAD_STRETCH } from "./proportions";
 
 /**
@@ -18,7 +19,7 @@ type Prim = { kind: Kind; group: Group; d: (x: number, y: number, z: number) => 
 
 const HEAD_Y = 1.88;
 const SHOULDER_X = 0.36, SHOULDER_Y = 1.6, ELBOW_Y = 1.29, WRIST_Y = 0.99;
-const HIP_X = 0.12, HIP_Y = 0.86, KNEE_Y = 0.43, ANKLE_Y = 0.1;
+const HIP_Y = 0.86, KNEE_Y = 0.43, ANKLE_Y = 0.1;
 
 function capsule(a: Vec, b: Vec, r: number) {
   const bax = b[0] - a[0], bay = b[1] - a[1], baz = b[2] - a[2];

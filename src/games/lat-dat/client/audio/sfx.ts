@@ -5,7 +5,7 @@ export function createSfx() {
   let wind: AudioBufferSourceNode | null = null;
 
   function ensure() {
-    if (typeof window === "undefined") return null;
+    if (typeof window === "undefined" || typeof AudioContext === "undefined") return null;
     if (!context) {
       context = new AudioContext();
       master = context.createGain();

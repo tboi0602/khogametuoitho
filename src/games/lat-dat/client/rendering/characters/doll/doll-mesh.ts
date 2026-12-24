@@ -1,3 +1,4 @@
+import { shapeDoll } from "./shape-doll";
 import * as T from "three";
 import { PART_INDEX, type PartName } from "../../../../logic/ragdoll/anatomy";
 import { sculptBody, type Group, type Kind } from "./sculpt";
@@ -127,6 +128,7 @@ export function readDoll(scene: T.Object3D): DollMesh | null {
     faceGroups[i] = groupCode(groups[i]);
   }
   const positions = asFloat(body.attributes.position, 3);
+  const normals = asFloat(body.attributes.normal, 3);
   const index = body.index ? (body.index.array as Uint16Array | Uint32Array).slice() : null;
   const occlusion = body.attributes.color ? asFloat(body.attributes.color, 3) : new Float32Array(count * 3).fill(1);
   if (body.attributes.color?.itemSize === 4) {
@@ -134,9 +136,10 @@ export function readDoll(scene: T.Object3D): DollMesh | null {
     const rgba = asFloat(body.attributes.color, 4);
     for (let i = 0; i < count; i++) occlusion.set(rgba.subarray(i * 4, i * 4 + 3), i * 3);
   }
+  shapeDoll(positions, faceGroups, normals, occlusion);
   const base = {
     positions,
-    normals: asFloat(body.attributes.normal, 3),
+    normals,
     occlusion: occlusion.length === count * 3 ? occlusion : occlusion.slice(0, count * 3),
     index,
     faceGroups,
@@ -150,14 +153,16 @@ export function readDoll(scene: T.Object3D): DollMesh | null {
 /** The code-sculpted body (`sculpt.ts`) with simple round noses, for when doll.glb is unavailable. */
 export function fallbackDoll(): DollMesh {
   const sculpt = sculptBody();
+  // sculptBody caches its arrays. Never reshape the cached bind mesh in place.
+  const positions = sculpt.positions.slice(), normals = sculpt.normals.slice();
+  const occlusion = new Float32Array(positions.length).fill(1);
+  shapeDoll(positions, Float32Array.from(sculpt.groups, groupCode), normals, occlusion);
   const noses = [0.045, 0.04, 0.06].map((r, i) => new T.SphereGeometry(r, 16, 12).scale(1, 0.85, i === 1 ? 1.4 : 1).translate(0, 0.02, 0.27));
   return finish({
-    positions: sculpt.positions,
-    normals: sculpt.normals,
-    occlusion: new Float32Array(sculpt.positions.length).fill(1),
+    positions, normals, occlusion,
     index: null,
     faceGroups: sculpt.faceGroups,
     noses,
-    ...raySurface(sculpt.positions, null),
+    ...raySurface(positions, null),
   }, sculpt.kinds, sculpt.groups);
 }

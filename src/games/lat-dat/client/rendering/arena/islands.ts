@@ -2,7 +2,7 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { Block, Level } from "../../../logic/levels/cloud-isle";
 import { kitMaterial, merged, placed, plain, transform, type Kit, type KitPiece } from "../assets/kit";
-import { seeded } from "./noise";
+import { seeded } from "../../../logic/levels/seeded";
 import { SCENERY } from "./palette";
 
 /**
@@ -33,12 +33,12 @@ const CLIFFS: KitPiece[] = ["cliff_0", "cliff_1", "cliff_2", "cliff_3"];
 const TURF = 0.34;
 const SOIL = 0.55;
 
-function island(kit: Kit, block: Block, seed: number, out: T.BufferGeometry[]) {
+function island(kit: Kit, block: Block, seed: number, out: T.BufferGeometry[], snowy: boolean) {
   const [x, y, z] = block.at;
   const [w, h, d] = block.size;
   const rand = seeded(97 + seed * 31);
   const top = y + h / 2;
-  const lawn = paint(new RoundedBoxGeometry(w + 0.16, TURF, d + 0.16, 4, 0.14), SCENERY.lawn, SCENERY.lawnEdge);
+  const lawn = paint(new RoundedBoxGeometry(w + 0.16, TURF, d + 0.16, 4, 0.14), snowy ? SCENERY.snow : block.paint ?? SCENERY.lawn, snowy ? SCENERY.iceEdge : SCENERY.lawnEdge);
   out.push(plain(lawn).translate(x, top - TURF / 2 + 0.02, z));
   lawn.dispose();
   const soil = paint(new RoundedBoxGeometry(w - 0.04, SOIL, d - 0.04, 2, 0.12), SCENERY.soil, SCENERY.soil, SCENERY.cliff);
@@ -58,12 +58,18 @@ function island(kit: Kit, block: Block, seed: number, out: T.BufferGeometry[]) {
 
 export function buildIslands(level: Level, kit: Kit) {
   const group = new T.Group();
-  const parts: T.BufferGeometry[] = [];
-  level.blocks.forEach((block, i) => { if (block.tone === "grass") island(kit, block, i, parts); });
-  const geometry = merged(parts);
-  const material = kitMaterial();
-  const mesh = new T.Mesh(geometry, material);
-  mesh.castShadow = mesh.receiveShadow = true;
-  group.add(mesh);
-  return { group, dispose: () => { geometry.dispose(); material.dispose(); } };
+  const chunks = new Map<number,T.BufferGeometry[]>();
+  level.blocks.forEach((block,i)=>{
+    if(block.tone!=="grass")return;
+    const key=level.route?Math.floor(block.at[2]/65):0;
+    const parts=chunks.get(key)??[];
+    chunks.set(key,parts);
+    island(kit,block,i,parts,level.decks.some(d=>d.kind==="ice"));
+  });
+  const material=kitMaterial();
+  const geometry=Array.from(chunks.values(),parts=>merged(parts));
+  for(const g of geometry){
+    const mesh=new T.Mesh(g,material);mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
+  }
+  return {group,dispose(){for(const g of geometry)g.dispose();material.dispose();}};
 }

@@ -9,9 +9,9 @@ export type PartName =
 export type PartSpec = { name: PartName; shape: Shape; at: [number, number, number]; mass: number };
 
 const SHOULDER_X = 0.36;
-const HIP_X = 0.12;
+export const HIP_X = 0.17;
 
-export const PARTS: readonly PartSpec[] = [
+export const BIND_PARTS: readonly PartSpec[] = [
   { name: "pelvis", shape: { kind: "ball", radius: 0.2 }, at: [0, 0.98, 0], mass: 14 },
   { name: "chest", shape: { kind: "capsule", half: 0.1, radius: 0.25 }, at: [0, 1.34, 0], mass: 20 },
   { name: "head", shape: { kind: "ball", radius: 0.21 }, at: [0, 1.88, 0], mass: 5 },
@@ -25,11 +25,8 @@ export const PARTS: readonly PartSpec[] = [
   { name: "shinR", shape: { kind: "capsule", half: 0.12, radius: 0.09 }, at: [-HIP_X, 0.25, 0], mass: 3 },
 ];
 
-export const PART_INDEX = Object.fromEntries(PARTS.map((p, i) => [p.name, i])) as Record<PartName, number>;
-export const TOTAL_MASS = PARTS.reduce((sum, p) => sum + p.mass, 0);
-
 /** Joints as [child, parent, pivot in standing space]. */
-export const JOINTS: readonly [PartName, PartName, [number, number, number]][] = [
+export const BIND_JOINTS: readonly [PartName, PartName, [number, number, number]][] = [
   ["chest", "pelvis", [0, 1.1, 0]],
   ["head", "chest", [0, 1.68, 0]],
   ["upperArmL", "chest", [SHOULDER_X, 1.6, 0]],
@@ -42,8 +39,38 @@ export const JOINTS: readonly [PartName, PartName, [number, number, number]][] =
   ["shinR", "thighR", [-HIP_X, 0.43, 0]],
 ];
 
+// The authored mesh stays in bind space. Scale each chain about its joint,
+// lowering the whole trunk by the length removed at the hips.
+export const LEG_SCALE = 0.76;
+export const ARM_SCALE = 1.38;
+const HIP_Y = 0.84;
+const SHOULDER_Y = 1.6;
+const DROP = HIP_Y * (1 - LEG_SCALE);
+function restY(name: PartName, y: number) {
+  if (name.startsWith("thigh") || name.startsWith("shin")) return y * LEG_SCALE;
+  if (name.includes("Arm")) return SHOULDER_Y - DROP + (y - SHOULDER_Y) * ARM_SCALE;
+  return y - DROP;
+}
+
+export const PARTS: readonly PartSpec[] = BIND_PARTS.map(({ name, at, shape, mass }) => {
+  let collider: Shape = shape;
+  if (shape.kind === "capsule") {
+    if (name.includes("Arm")) collider = { ...shape, half: 0.17, radius: 0.09 };
+    if (name.startsWith("thigh") || name.startsWith("shin")) collider = { ...shape, half: 0.085 };
+  }
+  if (name === "head") collider = { kind: "ball", radius: 0.35 };
+  if (name === "pelvis") collider = { kind: "ball", radius: 0.29 };
+  return { name, at: [at[0], restY(name, at[1]), at[2]], shape: collider, mass };
+});
+export const JOINTS: typeof BIND_JOINTS = BIND_JOINTS.map(([child, parent, [x, y, z]]) =>
+  [child, parent, [x, restY(child, y), z]],
+);
+
+export const PART_INDEX = Object.fromEntries(PARTS.map((p, i) => [p.name, i])) as Record<PartName, number>;
+export const TOTAL_MASS = PARTS.reduce((sum, p) => sum + p.mass, 0);
+
 /** Grip point at the end of each forearm, in the forearm's local frame. */
-export const HAND_LOCAL: [number, number, number] = [0, -0.2, 0];
+export const HAND_LOCAL: [number, number, number] = [0, -0.2 * ARM_SCALE, 0];
 /** Facing +Z, the doll's left side is +X. */
 export const SIDE = { L: 1, R: -1 } as const;
 export type Side = keyof typeof SIDE;

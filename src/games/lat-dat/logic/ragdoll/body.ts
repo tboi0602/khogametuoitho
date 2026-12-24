@@ -1,5 +1,5 @@
 import type { RevoluteImpulseJoint } from "@dimforge/rapier3d-compat";
-import { RAPIER, playerGroups, type RigidBody, type World } from "../physics";
+import { RAPIER, bodyGroups, type RigidBody, type World } from "../physics";
 import { add, qYaw, rotate, v3, type V3 } from "../math";
 import { JOINTS, PARTS, PART_INDEX, type PartName, type Shape } from "./anatomy";
 
@@ -20,7 +20,8 @@ function colliderFor(shape: Shape) {
 const HINGES: Partial<Record<PartName, [number, number]>> = {
   shinL: [0, 2.4], shinR: [0, 2.4],
   // Elbows keep a little give past straight, which hauling up over a ledge relies on.
-  lowerArmL: [-2.5, 0.5], lowerArmR: [-2.5, 0.5],
+  // Leave space for the two capsules when the hand pulls against a ledge.
+  lowerArmL: [-2.1, 0.5], lowerArmR: [-2.1, 0.5],
 };
 
 const local = (at: readonly number[], origin: readonly number[]) => v3(at[0] - origin[0], at[1] - origin[1], at[2] - origin[2]);
@@ -35,16 +36,18 @@ export function createRagdoll(world: World, seat: number, feet: V3, yaw: number,
         .setRotation(turn)
         .setLinearDamping(0.05)
         .setAngularDamping(spec.name === "pelvis" || spec.name === "chest" ? 2 : 0.8)
-        .setCcdEnabled(spec.name === "pelvis" || spec.name === "chest")
+        .setCcdEnabled(true)
+        .setAdditionalSolverIterations(2)
         .setUserData(userData as never),
     );
     const leg = spec.name.startsWith("thigh") || spec.name.startsWith("shin");
     world.createCollider(
       colliderFor(spec.shape)
         .setMass(spec.mass)
+        .setContactSkin(spec.name.startsWith("lowerArm") ? 0.024 : spec.name.startsWith("upperArm") ? 0.006 : 0)
         .setFriction(leg ? 0.25 : spec.name.startsWith("lowerArm") ? 1.2 : 0.6)
         .setRestitution(0)
-        .setCollisionGroups(playerGroups(seat)),
+        .setCollisionGroups(bodyGroups(seat)),
       body,
     );
     return body;
@@ -57,6 +60,9 @@ export function createRagdoll(world: World, seat: number, feet: V3, yaw: number,
       ? RAPIER.JointData.revolute(local(pivot, p.at), local(pivot, c.at), v3(1, 0, 0))
       : RAPIER.JointData.spherical(local(pivot, p.at), local(pivot, c.at));
     const joint = world.createImpulseJoint(data, bodies[PART_INDEX[parent]], bodies[PART_INDEX[child]], true);
+    // Shoulder pivots are outside the rib cage. Keep that contact so the
+    // elbow cannot fold through the chest. Other adjacent shapes overlap by design.
+    if (!child.startsWith("upperArm")) joint.setContactsEnabled(false);
     if (hinge) (joint as RevoluteImpulseJoint).setLimits(hinge[0], hinge[1]);
   }
   return { seat, bodies, part: (name) => bodies[PART_INDEX[name]] };

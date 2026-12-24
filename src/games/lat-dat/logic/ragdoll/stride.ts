@@ -1,4 +1,4 @@
-import { add, forward, length, qMul, qPitch, qYaw, right, scale, v3, wrapAngle, type V3 } from "../math";
+import { add, forward, length, qMul, qPitch, qRoll, qYaw, right, scale, v3, wrapAngle, type V3 } from "../math";
 import { TOTAL_MASS, type Side } from "./anatomy";
 import { handPoint } from "./arms";
 import { driveOrientation } from "./drive";
@@ -12,10 +12,11 @@ const GROUND_ACCEL = 9;
 const GRIP = 6;
 /** Turning rate toward the move direction (1/s). */
 const TURN_RATE = 6;
+const MAX_TURN_SPEED = 4.2;
 /** Steps per second at rest and the extra per m/s of speed. */
-const CADENCE = 3.2, CADENCE_PER_SPEED = 1.5;
+const CADENCE = 3.8, CADENCE_PER_SPEED = 1.68;
 /** Leg swing per m/s of speed and its cap (rad). */
-const STEP_AMP = 0.3, STEP_AMP_MAX = 0.75;
+const STEP_AMP = 0.35, STEP_AMP_MAX = 0.88;
 const AIR_ACCEL = 2.2;
 const CLIMB_ACCEL = 9;
 const JUMP_SPEED = 4.6;
@@ -37,33 +38,38 @@ export function stride(doll: Ragdoll, pilot: Pilot, dt: number, time: number) {
   const reaching = pilot.input.left || pilot.input.right;
   const moving = length(move) > 0.1;
   if (reaching || moving) {
-    const target = reaching ? pilot.input.yaw : Math.atan2(move.x, move.z);
-    pilot.facing = wrapAngle(pilot.facing + wrapAngle(target - pilot.facing) * Math.min(1, TURN_RATE * dt));
+    // Strafe and backpedal relative to the camera. Alternating keys cannot
+    // wind the heading through a full revolution or whip a hanging doll around.
+    const target = pilot.input.yaw - (reaching ? 0 : pilot.input.mx * 0.78);
+    const turn = wrapAngle(target - pilot.facing) * TURN_RATE;
+    pilot.facing = wrapAngle(pilot.facing + clamp(turn, MAX_TURN_SPEED) * dt);
   }
 
   const v = pelvis.linvel();
-  const want = scale(move, WALK_SPEED);
-  const accel = pilot.grounded ? GROUND_ACCEL : AIR_ACCEL;
+  const want = add(scale(move, WALK_SPEED),pilot.floorVelocity ?? v3());
+  const control = pilot.recovery.phase === "fallen" ? 0 : pilot.recovery.phase === "rising" ? Math.min(1, pilot.recovery.elapsed * 2) : 1;
+  const accel = pilot.grounded ? (pilot.ice ? 2.5 : GROUND_ACCEL) * control : AIR_ACCEL;
+  const traction = pilot.ice ? 1.5 : GRIP;
   const dv = v3(want.x - v.x, 0, want.z - v.z);
   // On the ground we also brake; in the air we only add, so swings keep their momentum.
   const push = pilot.grounded ? dv : moving ? scale(move, AIR_ACCEL) : v3();
   const limit = accel * dt;
-  const step = pilot.grounded ? v3(clamp(push.x * GRIP * dt, limit), 0, clamp(push.z * GRIP * dt, limit)) : scale(push, dt);
+  const step = pilot.grounded ? v3(clamp(push.x * traction * dt, limit), 0, clamp(push.z * traction * dt, limit)) : scale(push, dt);
   // Hanging (holding on, feet off the ground), walking input pushes the chest so the torso can
   // tip over a ledge (mantle). The hands push the hold the other way: a ledge doesn't move, but
   // a crate carried through the air takes it all back, so holding something is never a way to
   // fly. With the feet down, a doll holding a crate just walks and drags it along.
   const holds = (["L", "R"] as Side[]).filter((side) => pilot.grips[side] !== null);
-  const hanging = holds.length > 0 && !pilot.grounded;
+  const hanging = !pilot.flying && holds.length > 0 && !pilot.grounded;
   const mover = hanging ? doll.part("chest") : pelvis;
-  const impulse = scale(hanging ? scale(move, CLIMB_ACCEL * dt) : step, TOTAL_MASS);
+  const impulse = scale(hanging ? scale(move, CLIMB_ACCEL * dt) : pilot.flying && !pilot.grounded ? v3() : step, TOTAL_MASS);
   mover.applyImpulse(impulse, true);
   for (const side of hanging ? holds : []) {
     const body = pilot.grips[side]!.body;
     if (body.isDynamic()) body.applyImpulseAtPoint(scale(impulse, -1 / holds.length), handPoint(doll, side), true);
   }
 
-  if (pilot.input.jump && !pilot.jumpHeld && pilot.grounded && time - pilot.lastJump > JUMP_COOLDOWN) {
+  if (control === 1 && pilot.input.jump && !pilot.jumpHeld && pilot.grounded && time - pilot.lastJump > JUMP_COOLDOWN) {
     for (const body of doll.bodies) body.applyImpulse(v3(0, body.mass() * Math.max(0, JUMP_SPEED - body.linvel().y), 0), true);
     pilot.lastJump = time;
     pilot.grounded = false;
@@ -77,13 +83,19 @@ function swingLegs(doll: Ragdoll, pilot: Pilot, speed: number, dt: number) {
   const facing = qYaw(pilot.facing);
   const pelvis = doll.part("pelvis");
   let thighL = facing, thighR = facing, shinL = facing, shinR = facing;
-  if (!pilot.grounded) {
+  if (pilot.recovery.phase === "fallen") return;
+  if (pilot.recovery.phase === "stumble") {
+    const step = Math.sin(pilot.recovery.elapsed * 12) * 0.42;
+    thighL = qMul(facing, qRoll(step));
+    thighR = qMul(facing, qRoll(-step));
+  } else if (!pilot.grounded) {
     thighL = thighR = qMul(facing, qPitch(-0.35));
     shinL = shinR = qMul(thighL, qPitch(0.7));
   } else if (speed > 0.35) {
     pilot.gait += dt * (CADENCE + speed * CADENCE_PER_SPEED);
     const amp = Math.min(STEP_AMP_MAX, speed * STEP_AMP);
-    const s = Math.sin(pilot.gait);
+    const direction = pilot.input.mz < 0 ? -1 : 1;
+    const s = Math.sin(pilot.gait) * direction;
     thighL = qMul(facing, qPitch(-s * amp));
     thighR = qMul(facing, qPitch(s * amp));
     shinL = qMul(thighL, qPitch(Math.max(0, Math.cos(pilot.gait)) * amp * 1.4));

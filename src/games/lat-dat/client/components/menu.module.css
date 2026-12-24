@@ -3,8 +3,11 @@
  * from the left so it stays readable. No panels or borders.
  */
 .overlay {
+  cursor: auto;
   position: absolute;
   inset: 0;
+  overflow-y: auto;
+  align-content: safe center;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -268,8 +271,9 @@
 
 @media (max-width: 760px) {
   .overlay {
+  cursor: auto;
     grid-template-columns: 1fr;
-    align-content: center;
+    align-content: safe center;
     background: rgb(16 22 30 / 0.55);
   }
 

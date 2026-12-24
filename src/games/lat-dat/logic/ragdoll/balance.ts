@@ -1,6 +1,7 @@
 import { RAPIER, playerGroups, GRAVITY, type World } from "../physics";
 import { qMul, qPitch, qRoll, qYaw, v3, wrapAngle } from "../math";
 import { STAND_HEIGHT, TOTAL_MASS } from "./anatomy";
+import { recover } from "./recovery";
 import { driveOrientation } from "./drive";
 import type { Ragdoll } from "./body";
 import type { Pilot } from "./pilot";
@@ -10,7 +11,7 @@ const SPRING = 220;
 const DAMPER = 24;
 const JUMP_GRACE = 0.3;
 /** Side-to-side hip roll at full walking pace (rad), which gives the heavy, waddling walk. */
-const SWAY = 0.11;
+const SWAY = 0.26;
 /** Forward lean per m/s of walking speed, capped at 4 m/s. */
 const LEAN = 0.07;
 /** The head turns toward the camera, but never further than this from the body's facing. */
@@ -23,10 +24,12 @@ const NECK_TURN = 1.1;
  */
 export function groundUnder(world: World, doll: Ragdoll, pilot: Pilot) {
   const p = doll.part("pelvis").translation();
-  const held = [pilot.grips.L?.body.handle, pilot.grips.R?.body.handle];
+  // All static walls and islands share one body. A wall grip must not exclude
+  // the landing ledge (or the floor under the player) from support queries.
+  const held = [pilot.grips.L, pilot.grips.R].map(g => g?.body.isDynamic() ? g.body.handle : undefined);
   const hit = world.castRay(new RAPIER.Ray(p, v3(0, -1, 0)), PROBE, true, undefined, playerGroups(doll.seat), undefined, undefined,
     (collider) => !held.includes(collider.parent()?.handle));
-  return hit ? { distance: hit.timeOfImpact, body: hit.collider.parent(), point: v3(p.x, p.y - hit.timeOfImpact, p.z) } : null;
+  return hit && hit.timeOfImpact > 0 ? { ice: hit.collider.friction() < 0.09, distance: hit.timeOfImpact, body: hit.collider.parent(), point: v3(p.x, p.y - hit.timeOfImpact, p.z) } : null;
 }
 
 /**
@@ -38,27 +41,36 @@ export function balance(world: World, doll: Ragdoll, pilot: Pilot, dt: number, t
   const pelvis = doll.part("pelvis");
   const ground = groundUnder(world, doll, pilot);
   pilot.grounded = ground !== null && ground.distance < STAND_HEIGHT + 0.18;
+  pilot.flying = !![pilot.grips.L,pilot.grips.R].some(g => (g?.body.userData as {wing?:string}|undefined)?.wing);
+  pilot.floorVelocity = ground?.body?.isKinematic() ? ground.body.velocityAtPoint(ground.point) : undefined;
+  pilot.ice = !!ground?.ice;
+  const support = recover(doll, pilot, dt);
+  const hanging = pilot.grips.L !== null || pilot.grips.R !== null;
+  const walking = pilot.grounded && !hanging ? Math.min(1, speed / 2) * support : 0;
+  const bounce = 0.048 * Math.cos(2 * pilot.gait) * walking;
   const jumping = time - pilot.lastJump < JUMP_GRACE;
   if (ground && !jumping) {
-    const vy = pelvis.linvel().y;
-    const force = TOTAL_MASS * (SPRING * (STAND_HEIGHT - ground.distance) - DAMPER * vy - GRAVITY * 0.92);
+    // Dampen the whole body. Vertical motion of the pelvis alone includes
+    // the rocking stride and can feed energy into the spring during fast turns.
+    let vy = 0;
+    for (const body of doll.bodies) vy += body.mass() * body.linvel().y;
+    vy = vy / TOTAL_MASS - (pilot.floorVelocity?.y ?? 0);
+    const force = TOTAL_MASS * (SPRING * (STAND_HEIGHT + bounce - (1 - support) * 0.47 - ground.distance) - DAMPER * vy - GRAVITY * 0.92);
     const clamped = Math.min(Math.max(force, 0), TOTAL_MASS * 40);
     pelvis.applyImpulse(v3(0, clamped * dt, 0), true);
     // The legs push off what they stand on: a crate or another doll is pressed down as hard.
     if (ground.body?.isDynamic()) ground.body.applyImpulseAtPoint(v3(0, -clamped * dt, 0), ground.point, true);
   }
-  const hanging = pilot.grips.L !== null || pilot.grips.R !== null;
-  const strength = pilot.grounded ? 1 : hanging ? 0.25 : 0.45;
+  const strength = pilot.grounded ? support : hanging ? 0.25 : 0.45;
   const facing = qYaw(pilot.facing);
   // Hanging and looking down means hauling up: bend the torso forward over the hands.
-  const lean = hanging && pilot.input.pitch < 0 ? -pilot.input.pitch * 0.7 : Math.min(speed, 4) * LEAN;
+  const lean = hanging && !pilot.flying && pilot.input.pitch < 0 ? -pilot.input.pitch * 0.7 : Math.min(speed, 4) * LEAN;
   // The hips rock over the stepping leg and the chest counters a little, in step with the legs.
-  const walking = pilot.grounded && !hanging ? Math.min(1, speed / 2) : 0;
   const sway = Math.sin(pilot.gait) * SWAY * walking;
   const torso = { stiffness: 380 * strength, damping: 36 * strength, maxTorque: 700 * strength };
   driveOrientation(pelvis, qMul(facing, qRoll(sway)), torso, dt);
-  driveOrientation(doll.part("chest"), qMul(facing, qMul(qPitch(lean), qRoll(-sway * 0.5))), torso, dt);
+  driveOrientation(doll.part("chest"), qMul(facing, qMul(qPitch(lean), qRoll(-0.19 * Math.sin(pilot.gait - 0.55) * walking + pilot.recovery.lean * walking))), torso, dt);
   const turn = Math.max(-NECK_TURN, Math.min(NECK_TURN, wrapAngle(pilot.input.yaw - pilot.facing)));
-  const look = qMul(qYaw(pilot.facing + turn), qPitch(-pilot.input.pitch * 0.45));
+  const look = qMul(qYaw(pilot.facing + turn), qMul(qPitch(-pilot.input.pitch * 0.45), qRoll(-0.13 * Math.sin(pilot.gait - 1) * walking)));
   driveOrientation(doll.part("head"), look, { stiffness: 260, damping: 26, maxTorque: 40 }, dt, doll.part("chest"));
 }

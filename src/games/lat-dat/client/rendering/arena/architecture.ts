@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Block, Level } from "../../../logic/levels/cloud-isle";
-import { kitMaterial, merged, placed, transform, type Kit, type KitPiece } from "../assets/kit";
+import { kitMaterial, plain, merged, placed, transform, type Kit, type KitPiece } from "../assets/kit";
 import { kitSizes } from "../assets/kit-sizes";
 
 /**
@@ -22,6 +22,12 @@ export function buildArchitecture(level: Level, kit: Kit) {
   const parts: T.BufferGeometry[] = [];
   for (const block of level.blocks) {
     if (block.tone === "grass") continue;
+    if(block.paint){
+      const base=new T.BoxGeometry(...block.size);
+      parts.push(plain(base,block.paint).rotateX(block.pitch??0).rotateY(block.yaw??0).translate(...block.at));
+      base.dispose();
+      continue;
+    }
     const [name, model] = piece(block, sizes);
     const [x, y, z] = block.at;
     const [w, h, d] = block.size;
