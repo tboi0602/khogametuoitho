@@ -19,11 +19,12 @@ function notSolid(o: T.Object3D) {
  * (a gentle split tone, like hazy daylight), and a light vignette.
  */
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, strength: { value: 0.18 } },
+  uniforms: { tDiffuse: { value: null }, tBloom: { value: null }, bloomOn: { value: false }, strength: { value: 0.18 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float strength; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform sampler2D tBloom; uniform bool bloomOn; uniform float strength; varying vec2 vUv;
     void main(){
       gl_FragColor = texture2D(tDiffuse, vUv);
+      if (bloomOn) { vec4 glow = texture2D(tBloom, vUv); gl_FragColor += vec4(glow.rgb * glow.a, glow.a); }
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       vec4 c = gl_FragColor;
@@ -63,11 +64,15 @@ export function postProcessing(gl: T.WebGLRenderer, scene: T.Scene, camera: T.Pe
   // The final screen shader uses Three's tone mapping and colour transfer
   // before grading. Avoid a full-resolution HDR write and re-read.
   const output = new ShaderPass(GradeShader);
+  // The pass would add its glow to the scene with one more full-resolution HDR blend. Skip that
+  // draw and add the same texture in the final shader instead.
+  bloom.blendMaterial.visible = false;
+  output.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
   composer.addPass(output);
 
   const apply = (p: QualityPreset) => {
     ao.enabled = p.ao;
-    bloom.enabled = p.bloom;
+    bloom.enabled = output.uniforms.bloomOn.value = p.bloom;
   };
   apply(preset);
 
