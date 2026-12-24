@@ -20,6 +20,8 @@ import { PairStatus } from "@/components/PairStatus";
 import { fightServerPreview } from "@/core/network/match-transport";
 import { usesPairServer } from "@/core/network/pair-runtime";
 import { NetworkPing } from "@/components/NetworkPing";
+import { VoicePanel } from "@/components/VoicePanel";
+import { useVoice } from "@/core/voice/use-voice";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Peer } from "peerjs";
 import { ArrowLeft, Check, Copy, GameController, LinkSimple, Users, WifiHigh, X } from "@phosphor-icons/react";
@@ -624,9 +626,18 @@ export default function PlayClient() {
   };
   const peerKey = room?.members.filter(m => m.connected && m.id !== playerId).map(m => m.id).join("|") ?? "";
   const pingPeers = useMemo(() => peerKey ? peerKey.split("|") : [], [peerKey]);
+  // People waiting in the queue are in the conversation too.
+  const voiceMembers = [...(room?.members ?? []), ...(room?.queue ?? [])].filter(m => m.connected);
+  const voiceKey = voiceMembers.map(m => m.id).join("|");
+  const voicePeers = useMemo(() => voiceKey ? voiceKey.split("|") : [], [voiceKey]);
+  const voice = useVoice({ transport: intent === "local" ? null : transport, sessionId: room?.sessionId, playerId, host: isHost, peers: voicePeers });
+  const voicePanel = room && transport && intent !== "local" ? (
+    <VoicePanel view={voice.view} playerId={playerId} members={voiceMembers}
+      onToggleMicrophone={voice.toggleMicrophone} onToggleMuted={voice.toggleMuted} />
+  ) : null;
   const ping = room && transport && intent !== "local" ? (
-    <NetworkPing transport={transport} sessionId={room.sessionId} matchId="room-ping"
-      host={isHost} peers={pingPeers} />
+    <><NetworkPing transport={transport} sessionId={room.sessionId} matchId="room-ping"
+      host={isHost} peers={pingPeers} />{voicePanel}</>
   ) : null;
   const inviteUrl = useMemo(() => typeof window === "undefined" || !room ? "" : `${window.location.origin}/play/?game=${room.gameId}&room=${room.code}`, [room]);
   const updateGamePlayers = (nextPlayers: Player[]) => {
@@ -759,7 +770,7 @@ export default function PlayClient() {
   };
   const solo = screen === "setup" && intent === "local";
   if (Preparation && (solo || (screen === "lobby" && room?.inLounge && room.phase === "waiting"))) {
-    return <><span hidden data-active-match /><Preparation
+    return <><span hidden data-active-match />{voicePanel}<Preparation
       options={GameOptions && <GameOptions online={!solo} localPlayers={solo ? localPlayers : room!.members.length} value={options} onChange={setOptions}
         lobby={!solo && room ? { room, playerId, onAppearance } : undefined} />}
       rules={rulesSchema && <RulesEditor schema={rulesSchema} online={!solo} readOnly={!solo && !isHost}
