@@ -5,6 +5,7 @@ import { ALL_CATEGORY_IDS, isWordCategoryId, WORD_CATEGORIES } from "./words/cat
 export const DEFAULT_RULES: RulesConfig = {
   mode: "classic",
   rounds: 3,
+  parts: 4,
   drawSeconds: 80,
   pickSeconds: 15,
   hints: 0,
@@ -35,8 +36,9 @@ export function normalizeSettings(value: unknown): RulesConfig {
     : [];
 
   return {
-    mode: raw.mode === "relay" ? "relay" : "classic",
+    mode: raw.mode === "relay" || raw.mode === "stitch" ? raw.mode : "classic",
     rounds: clampInt(raw.rounds, DEFAULT_RULES.rounds, 1, 10),
+    parts: clampInt(raw.parts, DEFAULT_RULES.parts, 2, 8),
     drawSeconds: clampInt(raw.drawSeconds, DEFAULT_RULES.drawSeconds, 30, 180),
     pickSeconds: clampInt(raw.pickSeconds, DEFAULT_RULES.pickSeconds, 10, 30),
     hints: clampInt(raw.hints, DEFAULT_RULES.hints, 0, 3),
@@ -56,9 +58,11 @@ const fields: readonly RuleField[] = [
     choices: [
       { value: "classic", label: "Vẽ đoán từ" },
       { value: "relay", label: "Tam sao thất bản" },
+      { value: "stitch", label: "Vẽ nối tiếp" },
     ],
   },
   { key: "rounds", label: "Số vòng", enabledWhen: { key: "mode", value: "classic" }, type: "number", min: 1, max: 10, step: 1 },
+  { key: "parts", label: "Số phần mỗi tranh", enabledWhen: { key: "mode", value: "stitch" }, type: "number", min: 2, max: 8, step: 1 },
   { key: "drawSeconds", label: "Thời gian vẽ", type: "number", min: 30, max: 180, step: 10, unit: "giây" },
   {
     key: "choices",

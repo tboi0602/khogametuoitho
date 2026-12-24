@@ -18,11 +18,13 @@ import {
 } from "./components/Overlays";
 import { MatchEndActions } from "./components/MatchEndActions";
 import { PlayerSidebar } from "./components/PlayerSidebar";
-import { TopBar } from "./components/TopBar";
+import { TimerBox } from "./components/TimerBox";
+import { WordHeadline } from "./components/WordHeadline";
 import { Whiteboard } from "./drawing/Whiteboard";
-import { GalleryButton } from "./gallery/GalleryButton";
 import { saveDrawing } from "./gallery/gallery-store";
-import styles from "./layout.module.css";
+import { MatchHeader } from "./match/MatchHeader";
+import styles from "./match/match.module.css";
+import { Desk } from "./theme/Desk";
 import { useCountdown } from "./use-countdown";
 import { markWordUsed } from "./words/used-store";
 import { loadWordCatalog, prepareMatchPool } from "./words/word-bank";
@@ -227,17 +229,13 @@ export default function VeDoanTuGame({
   }, []);
 
   if (!client) {
-    return (
-      <main className="play-page">
-        <div className={styles.loadingState}>Đang chuẩn bị bảng vẽ và kho từ…</div>
-      </main>
-    );
+    return <Desk busy><div className={styles.loading}>Đang trải giấy, gọt bút…</div></Desk>;
   }
 
   const { view, players: rows, ops, log } = client;
   const isDrawer = view.drawerId === playerId;
   const selfRow = rows.find((p) => p.id === playerId);
-  const drawerRow = rows.find((p) => p.id === view.drawerId);
+  const drawerName = rows.find((p) => p.id === view.drawerId)?.name ?? "Người chơi";
   const rules = normalizeSettings(rulesConfig);
   const totalSeconds =
     view.phase === "picking"
@@ -247,40 +245,26 @@ export default function VeDoanTuGame({
         : 6;
 
   return (
-    <main className={styles.shell}>
-      <TopBar
-        phase={view.phase}
-        round={view.round}
-        rounds={view.rounds}
-        turn={view.turn}
-        turns={view.turns}
-        category={view.category}
-        word={view.word}
-        mask={view.mask}
-        secondsLeft={secondsLeft}
-        totalSeconds={totalSeconds}
-        isDrawer={isDrawer}
-        onExit={onExit}
-        gallery={<GalleryButton matchId={view.matchId} />}
-      />
+    <Desk>
+      <MatchHeader matchId={view.matchId} onExit={onExit} onOpenLounge={onOpenLounge}
+        timer={<TimerBox secondsLeft={secondsLeft} totalSeconds={totalSeconds} warn={view.phase === "drawing"} />}>
+        <WordHeadline view={view} isDrawer={isDrawer} />
+      </MatchHeader>
 
       <div className={styles.workspace}>
-        <PlayerSidebar players={rows} drawerId={view.drawerId} selfId={playerId} />
-
-        <div className={styles.stageWrap}>
+        <div className={styles.stage}>
           <Whiteboard
             key={view.matchId + ":" + view.turn}
             ops={ops}
             canDraw={view.phase === "drawing" && isDrawer}
-            drawerName={drawerRow?.name ?? "Người chơi"}
             onEmitOps={emitOps}
+            status={view.phase !== "drawing" || isDrawer ? "" : selfRow?.guessed ? "Chuẩn rồi! Chờ mọi người đoán nốt." : `${drawerName} đang vẽ. Bạn đoán ra chưa?`}
           />
 
           {view.phase === "picking" && (
             <WordPickerOverlay
               choices={view.choices}
-              drawerName={drawerRow?.name ?? "Người chơi"}
-              secondsLeft={secondsLeft}
+              drawerName={drawerName}
               onPick={handlePick}
             />
           )}
@@ -290,7 +274,6 @@ export default function VeDoanTuGame({
               word={view.word}
               players={rows}
               drawerId={view.drawerId}
-              secondsLeft={secondsLeft}
             />
           )}
 
@@ -309,14 +292,17 @@ export default function VeDoanTuGame({
           )}
         </div>
 
-        <GuessPanel
-          log={log}
-          phase={view.phase}
-          isDrawer={isDrawer}
-          hasSolved={Boolean(selfRow?.guessed)}
-          onSubmitGuess={handleGuess}
-        />
+        <aside className={styles.side}>
+          <PlayerSidebar players={rows} drawerId={view.drawerId} selfId={playerId} />
+          <GuessPanel
+            log={log}
+            phase={view.phase}
+            isDrawer={isDrawer}
+            hasSolved={Boolean(selfRow?.guessed)}
+            onSubmitGuess={handleGuess}
+          />
+        </aside>
       </div>
-    </main>
+    </Desk>
   );
 }

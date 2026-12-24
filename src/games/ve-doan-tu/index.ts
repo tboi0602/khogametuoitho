@@ -1,17 +1,22 @@
 import type { GameClientModule } from "@/core/game/client";
 import GameModes from "./client/GameModes";
-import { WordBankPanel } from "./client/components/WordBankPanel";
+import EntryScreen from "./client/lobby/EntryScreen";
+import LobbyScreen from "./client/lobby/LobbyScreen";
+import { WordSettings } from "./client/lobby/WordSettings";
+import { minPlayersFor } from "./logic/relay/rotation";
 import { normalizeSettings, settingsSchema } from "./logic/settings";
-import { RELAY_MIN_PLAYERS } from "./logic/relay/rotation";
 
 const veDoanTu: GameClientModule = {
+  Entry: EntryScreen,
+  Preparation: LobbyScreen,
   Game: GameModes,
   defaultOptions: null,
   defaultRulesConfig: normalizeSettings(null),
   rulesSchema: settingsSchema,
-  RulesEditor: WordBankPanel,
+  RulesEditor: WordSettings,
   roomCapacity: () => 10,
-  roomMinimum: (value) => normalizeSettings(value).mode === "relay" ? RELAY_MIN_PLAYERS : 1,
+  roomMinimum: (value) => minPlayersFor(normalizeSettings(value).mode),
+  handlesLoungeAction: true,
   supportsInPlaceRematch: true,
   supportsRoundQueue: true,
 };

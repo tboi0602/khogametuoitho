@@ -1,4 +1,4 @@
-.voice { position: fixed; z-index: 9000; left: env(safe-area-inset-left, 0); top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 6px; max-width: min(290px, calc(100vw - 8px)); color: #fff; font: 600 12px/1.4 system-ui; pointer-events: none; }
+.voice { position: fixed; z-index: 9000; left: env(safe-area-inset-left, 0); top: var(--voice-top, 50%); transform: translateY(var(--voice-shift, -50%)); display: flex; align-items: center; gap: 6px; max-width: min(290px, calc(100vw - 8px)); color: #fff; font: 600 12px/1.4 system-ui; pointer-events: none; }
 .side { display: grid; justify-items: start; gap: 6px; min-width: 0; }
 .bar, .list { pointer-events: auto; background: #171a22e6; border: 1px solid #ffffff55; border-radius: 8px; }
 .bar { display: flex; flex: none; flex-direction: column; overflow: hidden; border-left: 0; border-radius: 0 8px 8px 0; }

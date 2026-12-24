@@ -1,0 +1,65 @@
+.pencil {
+  display: flex;
+  height: 46px;
+  filter: drop-shadow(0 4px 0 rgb(6 32 27 / .45));
+  animation: roll-in .35s cubic-bezier(.2, .9, .3, 1);
+}
+
+.away { opacity: .5; }
+
+.eraser {
+  width: 30px;
+  flex: none;
+  border-radius: 9px 0 0 9px;
+  background: linear-gradient(90deg, #f29a94 0 16px, #dfe5e8 16px 19px, #9aa7ae 19px 21px, #dfe5e8 21px 25px, #9aa7ae 25px 27px, #dfe5e8 27px);
+}
+
+.shaft {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  background:
+    linear-gradient(rgb(255 255 255 / .32) 0 28%, transparent 28% 72%, rgb(0 0 0 / .2) 72%),
+    var(--pencil);
+}
+
+.label {
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 12px;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+}
+
+.label strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label small {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tip {
+  width: 42px;
+  flex: none;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  background: linear-gradient(90deg, #f0cd9a 0 66%, var(--pencil) 66%);
+}
+
+@keyframes roll-in {
+  from { transform: translateX(-40px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pencil { animation: none; }
+}

@@ -1,5 +1,5 @@
 import type { Op } from "../../../logic/canvas-ops";
-import { applySingleOp, clearCanvasWhite, type StrokeCursor } from "./draw-op";
+import { applySingleOp, clearCanvas, type Seam, type StrokeCursor } from "./draw-op";
 
 /**
  * Resolve all `["u"]` undo ops into the effective list of draw ops with their
@@ -47,12 +47,13 @@ export function resolveEffectiveOps(
 export function replayOps(
   ctx: CanvasRenderingContext2D,
   ops: readonly Op[],
+  seam: Seam = null,
 ): StrokeCursor | null {
-  clearCanvasWhite(ctx);
+  clearCanvas(ctx, seam);
   const effective = resolveEffectiveOps(ops);
   let cursor: StrokeCursor | null = null;
   for (const { op, index } of effective) {
-    cursor = applySingleOp(ctx, op, index, cursor);
+    cursor = applySingleOp(ctx, op, index, cursor, seam);
   }
   return cursor;
 }

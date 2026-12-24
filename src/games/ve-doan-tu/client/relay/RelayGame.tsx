@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, X } from "@phosphor-icons/react";
 import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
 import { usesPairServer } from "@/core/network/pair-runtime";
@@ -12,12 +11,14 @@ import type { RelayAction, RelayView } from "../../logic/relay/types";
 import { normalizeSettings } from "../../logic/settings";
 import { MatchEndActions } from "../components/MatchEndActions";
 import { TimerBox } from "../components/TimerBox";
-import { GalleryButton } from "../gallery/GalleryButton";
-import shared from "../layout.module.css";
+import { MatchHeader } from "../match/MatchHeader";
+import match from "../match/match.module.css";
+import { Desk } from "../theme/Desk";
 import { useCountdown } from "../use-countdown";
 import { loadWordCatalog, prepareMatchPool } from "../words/word-bank";
 import { AlbumStage } from "./components/AlbumStage";
 import { DrawStage } from "./components/DrawStage";
+import { PeopleList } from "./components/PeopleList";
 import { RecapStage } from "./components/RecapStage";
 import { TextStage } from "./components/TextStage";
 import { createRelaySync } from "./relay-sync";
@@ -30,7 +31,7 @@ type ClientState = {
   receivedAt: number;
 };
 
-const PHASE_LABELS = { write: "Ra từ", draw: "Vẽ", guess: "Đoán", recap: "Tổng kết", final: "Album" } as const;
+const MODE_NAMES = { classic: "", relay: "Tam sao thất bản", stitch: "Vẽ nối tiếp" } as const;
 
 export default function RelayGame({
   mode, players, playerId, sessionId, matchId, transport, rulesConfig,
@@ -129,7 +130,7 @@ export default function RelayGame({
   const submitText = useCallback((text: string) => syncRef.current?.submitText(text), []);
 
   if (!client || !view) {
-    return <main className="play-page"><div className={shared.loadingState}>Đang chuẩn bị giấy bút…</div></main>;
+    return <Desk busy><div className={match.loading}>Đang trải giấy, gọt bút…</div></Desk>;
   }
 
   const { phase, step, steps } = view;
@@ -138,59 +139,50 @@ export default function RelayGame({
   const totalSeconds = phase === "draw" ? drawSeconds : (phase === "write" ? WRITE_MS : GUESS_MS) / 1000;
   const stageKey = `${view.matchId}:${step}`;
 
-  return (
-    <main className={shared.shell}>
-      <header className={shared.topBar}>
-        <div className={shared.topLeft}>
-          <button type="button" className={shared.exitBtn} onClick={onExit} aria-label="Rời phòng" title="Rời phòng">
-            <X size={18} weight="bold" aria-hidden="true" /><span>Rời</span>
-          </button>
-          <GalleryButton matchId={view.matchId} />
-        </div>
-        <div className={shared.wordDisplay}>
-          <span className={shared.wordPrompt}>
-            <span className={styles.modeName}>Tam sao thất bản · </span>{PHASE_LABELS[phase]}{playing ? ` ${step + 1}/${steps}` : ""}
-          </span>
-        </div>
-        <div className={shared.topRight}>
-          {playing && <TimerBox secondsLeft={secondsLeft} totalSeconds={totalSeconds} warn />}
-        </div>
-      </header>
+  const headline = phase === "draw" ? <><small>Hãy vẽ</small><strong className={match.tape} data-word={view.prompt}>{view.prompt}</strong></>
+    : phase === "recap" || phase === "final" ? <strong>{MODE_NAMES[view.mode]}</strong>
+      : <strong>{phase === "write" ? "Ra từ" : "Đoán tranh"}</strong>;
 
-      <div className={styles.body}>
-        {playing && (
-          <ul className={styles.people} aria-label="Người chơi">
-            {view.players.map((p) => (
-              <li key={p.id} className={[p.done ? styles.personDone : "", p.connected ? "" : styles.personAway].join(" ")}>
-                {p.done && <Check size={14} weight="bold" aria-hidden="true" />}
-                {p.name}{p.id === playerId ? " (Bạn)" : ""}
-                <span className={styles.srOnly}>{!p.connected ? ", mất kết nối" : p.done ? ", đã xong" : ", đang làm"}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {phase === "draw" && (
-          <DrawStage key={stageKey} prompt={view.prompt ?? ""} submitted={view.submitted}
-            timeUp={secondsLeft === 0} onDraw={draw} onFinish={finishDrawing} />
-        )}
-        {(phase === "write" || phase === "guess") && (
-          <TextStage key={stageKey} phase={phase} suggestions={view.suggestions} picture={view.picture}
-            ops={view.picture ? client.drawings.get(view.picture.id) : undefined}
-            submitted={view.submitted} timeUp={secondsLeft === 0} onSubmit={submitText} />
-        )}
-        {phase === "recap" && view.recap && (
-          <RecapStage recap={view.recap} drawings={client.drawings} nameOf={nameOf} total={steps}
-            leader={view.leaderId === playerId} leaderName={nameOf(view.leaderId)}
-            onNext={() => dispatchRef.current?.({ type: "next", chain: view.recap!.chain, shown: view.recap!.shown })}
-            onFinish={() => dispatchRef.current?.({ type: "finish" })} />
-        )}
-        {phase === "final" && view.recap && (
-          <AlbumStage key={view.matchId} chains={view.recap.chains} drawings={client.drawings} nameOf={nameOf}
-            abortedReason={view.abortedReason}
-            actions={<MatchEndActions onNextRound={onNextRound && (() => onNextRound(restartRef.current))}
-              onOpenLounge={onOpenLounge} onExit={onExit} />} />
-        )}
-      </div>
-    </main>
+  return (
+    <Desk>
+      <MatchHeader matchId={view.matchId} onExit={onExit} onOpenLounge={phase === "final" ? undefined : onOpenLounge}
+        timer={playing && <TimerBox secondsLeft={secondsLeft} totalSeconds={totalSeconds} warn />}>
+        {headline}
+        {playing && step > 0 && <small>{view.mode === "stitch" ? `Phần ${step}/${steps - 1}` : `Bước ${step + 1}/${steps}`}</small>}
+      </MatchHeader>
+
+      {playing ? (
+        <div className={match.workspace}>
+          <div className={match.stage}>
+            {phase === "draw" ? (
+              <DrawStage key={stageKey} above={view.above} drawings={client.drawings}
+                continues={view.mode === "stitch" && step < steps - 1} submitted={view.submitted}
+                timeUp={secondsLeft === 0} onDraw={draw} onFinish={finishDrawing} />
+            ) : (
+              <TextStage key={stageKey} phase={phase} suggestions={view.suggestions} picture={view.picture}
+                keepsWord={view.mode === "stitch"}
+                ops={view.picture ? client.drawings.get(view.picture.id) : undefined}
+                submitted={view.submitted} timeUp={secondsLeft === 0} onSubmit={submitText} />
+            )}
+          </div>
+          <PeopleList players={view.players} selfId={playerId} />
+        </div>
+      ) : (
+        <div className={styles.show}>
+          {phase === "recap" && view.recap && (
+            <RecapStage mode={view.mode} parts={steps - 1} recap={view.recap} drawings={client.drawings} nameOf={nameOf} total={view.players.length}
+              leader={view.leaderId === playerId} leaderName={nameOf(view.leaderId)}
+              onNext={() => dispatchRef.current?.({ type: "next", chain: view.recap!.chain, shown: view.recap!.shown })}
+              onFinish={() => dispatchRef.current?.({ type: "finish" })} />
+          )}
+          {phase === "final" && view.recap && (
+            <AlbumStage key={view.matchId} mode={view.mode} chains={view.recap.chains} drawings={client.drawings} nameOf={nameOf}
+              abortedReason={view.abortedReason}
+              actions={<MatchEndActions onMat onNextRound={onNextRound && (() => onNextRound(restartRef.current))}
+                onOpenLounge={onOpenLounge} onExit={onExit} />} />
+          )}
+        </div>
+      )}
+    </Desk>
   );
 }

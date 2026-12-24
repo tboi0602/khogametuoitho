@@ -55,6 +55,14 @@ export default function VeDoanTuDetail({
           </p>
         </div>
         <div>
+          <h2>Vẽ nối tiếp</h2>
+          <p>
+            Ra một từ khoá, vẽ phần đầu rồi chuyền cho người kế. Người sau thấy
+            từ khoá nhưng chỉ thấy mép dưới bức tranh của bạn, và phải vẽ nối
+            vào. Cuối ván các phần ghép lại thành một bức tranh dài. Từ 2 người.
+          </p>
+        </div>
+        <div>
           <h2>Vẽ nhanh, đoán chuẩn</h2>
           <p>
             Người vẽ chọn 1 trong 3 từ gợi ý rồi vẽ trong 80 giây. Những người

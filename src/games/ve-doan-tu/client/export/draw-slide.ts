@@ -1,10 +1,10 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from "../../logic/canvas-ops";
-import { replayOps } from "../drawing/render/replay";
+import { drawParts, stitchedHeight } from "../drawing/render/stitch";
 import type { Slide } from "./slides";
 
-const INK = "#1f1d2b";
-export const PAPER = "#f7f0dd";
-const ACCENT = "#ffc93c";
+const INK = "#17233b";
+export const MAT = "#14584c";
+const ACCENT = "#ffc62e";
 /** Share of a slide's width used by its heading. */
 export const HEADING_RATIO = 0.1;
 
@@ -47,15 +47,10 @@ export function drawSlide(ctx: CanvasRenderingContext2D, slide: Slide, x: number
   const top = y + heading;
   const room = height - heading;
   if (slide.kind === "drawing") {
-    const [board] = createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
-    const boardCtx = board.getContext("2d", { willReadFrequently: true })!;
-    replayOps(boardCtx, slide.ops);
-    const scale = Math.min(width / CANVAS_WIDTH, room / CANVAS_HEIGHT);
+    const tall = slide.lastOnly ? CANVAS_HEIGHT : stitchedHeight(slide.parts.length);
+    const scale = Math.min(width / CANVAS_WIDTH, room / tall);
     const w = CANVAS_WIDTH * scale;
-    const h = CANVAS_HEIGHT * scale;
-    ctx.drawImage(board, x + (width - w) / 2, top + (room - h) / 2, w, h);
-    // Phones keep canvas memory until it is released.
-    board.width = board.height = 0;
+    drawParts(ctx, slide.parts, x + (width - w) / 2, top + (room - tall * scale) / 2, w, slide.lastOnly);
   } else {
     let size = Math.min(width * 0.1, room * 0.36);
     ctx.font = font(900, size);

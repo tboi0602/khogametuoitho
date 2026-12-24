@@ -1,0 +1,69 @@
+.players {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: 46%;
+  overflow-y: auto;
+  flex: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--shadow-color);
+}
+
+.player {
+  min-height: 36px;
+  padding: 0 10px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-left: 8px solid var(--pencil);
+  border-radius: 4px;
+}
+
+.player + .player { margin-top: 3px; }
+.drawing { background: var(--accent); }
+.away { opacity: .5; }
+.rank { width: 20px; flex: none; display: grid; place-items: center; color: var(--muted); font-size: 14px; }
+.drawing .rank { color: inherit; }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.solved { color: var(--green); }
+/* The lettering font crosses its sevens, which reads as struck out at this size. */
+.score { font-family: var(--font-body), sans-serif; font-variant-numeric: tabular-nums; font-weight: 700; }
+.score small { margin-left: 4px; color: var(--green); }
+.drawing .score small { color: inherit; }
+
+.guessPanel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--shadow-color);
+  overflow: hidden;
+}
+
+.solvedNote { margin: 0; padding: 8px 12px; background: #dff3e7; color: #14603a; font-size: 14px; line-height: 1.4; }
+.guessLog { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; font-family: var(--font-body), sans-serif; font-size: 15px; line-height: 1.45; }
+.guessEmpty { margin: auto 6px; color: var(--muted); text-align: center; }
+.logRow { overflow-wrap: anywhere; }
+.logOk { display: flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 6px; background: #dff3e7; color: #14603a; font-weight: 700; }
+.logPoints { margin-left: auto; }
+.logClose { padding: 5px 9px; border-radius: 6px; background: #fff3cc; font-weight: 700; }
+.logSystem { color: var(--muted); font-size: 14px; }
+.logSolver { color: #14603a; }
+
+.guessForm { padding: 10px; display: flex; gap: 8px; border-top: 2px dashed var(--line-soft); }
+.guessForm input { flex: 1; min-width: 0; height: 48px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 17px; }
+.guessForm input:disabled { border-color: var(--line-soft); background: var(--surface-strong); }
+.sendBtn { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 10px; background: var(--accent); color: var(--ink); cursor: pointer; }
+.sendBtn:disabled { opacity: .45; cursor: not-allowed; }
+
+@media (max-width: 900px) {
+  .players { display: flex; max-height: none; overflow-x: auto; gap: 4px; }
+  .player { flex: 1 0 auto; max-width: 200px; }
+  .player + .player { margin-top: 0; }
+  .guessPanel { flex: none; height: 250px; }
+  /* Typing comes before the scores on a phone. */
+  .players { order: 2; }
+}

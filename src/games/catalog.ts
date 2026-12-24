@@ -14,6 +14,8 @@ export type GameCatalogItem = {
   genre: string;
   status: "available" | "planned";
   accent: string;
+  /** The game draws its own create/join and lobby screens (`Entry` in its client module). */
+  ownScreens?: boolean;
 };
 
 export const games: readonly GameCatalogItem[] = [
@@ -27,7 +29,7 @@ export const games: readonly GameCatalogItem[] = [
     id: "ve-doan-tu",
     name: "Vẽ Đoán Từ",
     shortName: "Vẽ hình đoán chữ",
-    description: "Mỗi lượt một người vẽ từ bí mật trên bảng trắng với đủ bút, màu và đổ màu. Có thêm chế độ tam sao thất bản cho 3–10 người.",
+    description: "Mỗi lượt một người vẽ từ bí mật trên tờ giấy lớn. Có thêm tam sao thất bản và vẽ nối tiếp: mỗi người vẽ một phần, cuối ván ghép lại thành tranh.",
     players: "2–10 người",
     minPlayers: 2,
     maxPlayers: 10,
@@ -36,6 +38,7 @@ export const games: readonly GameCatalogItem[] = [
     genre: "Vẽ & đoán",
     status: "available",
     accent: "#ffc93c",
+    ownScreens: true,
   },
   {
     id: "tron-trong-tranh", name: "Trốn tìm", shortName: "Tô màu để trốn",

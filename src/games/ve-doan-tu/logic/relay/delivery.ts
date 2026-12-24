@@ -1,6 +1,5 @@
 import type { PlayerId } from "@/core/game/contracts";
 import { sliceEnd, type InkLog } from "./ink-log";
-import { chainFor } from "./rotation";
 import type { DrawingDelta, RelayState } from "./types";
 
 /** Drawing data per snapshot. Snapshots repeat until everything is confirmed. */
@@ -8,12 +7,28 @@ const SNAPSHOT_INK_BYTES = 24_000;
 
 export const drawingId = (chain: number, entry: number) => `${chain}:${entry}`;
 
+/**
+ * Stitch: the parts that decide how the seam above the next part looks. A fill
+ * can spread out of the strip it was given, so it depends on earlier parts too.
+ */
+export function partsAbove(state: RelayState, chain: number): { id: string; ink: InkLog }[] {
+  const parts: { id: string; ink: InkLog }[] = [];
+  for (let e = state.step - 1; e >= 1; e--) {
+    const entry = state.chains[chain].entries[e];
+    if (entry?.kind !== "drawing") break;
+    parts.unshift({ id: drawingId(chain, e), ink: entry.ink });
+    if (!entry.ink.ops.some((op) => op[0] === "f")) break;
+  }
+  return parts;
+}
+
 /** Drawings a player may see now, in the order they are needed. */
 export function visibleDrawings(state: RelayState, playerId: PlayerId): { id: string; ink: InkLog }[] {
-  if (state.phase === "guess") {
+  if (state.phase === "guess" || (state.phase === "draw" && state.rules.mode === "stitch")) {
     const seat = state.players.findIndex((p) => p.id === playerId);
     if (seat < 0) return [];
-    const chain = chainFor(seat, state.step, state.players.length);
+    const chain = state.plan.notebookAt(seat, state.step);
+    if (state.phase === "draw") return partsAbove(state, chain);
     const entry = state.chains[chain].entries[state.step - 1];
     return entry?.kind === "drawing" ? [{ id: drawingId(chain, state.step - 1), ink: entry.ink }] : [];
   }

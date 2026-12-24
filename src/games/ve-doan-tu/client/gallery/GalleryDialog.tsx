@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DownloadSimple, X } from "@phosphor-icons/react";
 import { DrawingCanvas } from "../drawing/DrawingCanvas";
+import { StitchedCanvas } from "../drawing/StitchedCanvas";
 import { saveAlbumImage } from "../export/album-image";
 import { listDrawings, subscribeGallery } from "./gallery-store";
 import { groupByMatch, type DrawingRecord, type MatchGroup } from "./records";
@@ -10,8 +11,10 @@ import styles from "./gallery.module.css";
 
 const timeFormat = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+const MODE_NAMES = { classic: "Vẽ đoán từ", relay: "Tam sao thất bản", stitch: "Vẽ nối tiếp" };
+
 function matchLabel(match: MatchGroup, current?: string) {
-  const name = match.mode === "relay" ? "Tam sao thất bản" : "Vẽ đoán từ";
+  const name = MODE_NAMES[match.mode];
   return `${match.matchId === current ? "Ván này" : timeFormat.format(match.startedAt)} · ${name}`;
 }
 
@@ -43,7 +46,7 @@ export function GalleryDialog({ matchId, onClose }: { matchId?: string; onClose:
     try {
       await saveAlbumImage([[
         { kind: "text", heading: record.groupLabel, text: record.word },
-        { kind: "drawing", heading: `${record.drawer} vẽ`, ops: record.ops },
+        { kind: "drawing", heading: `${record.drawer} vẽ`, parts: record.parts ?? [record.ops] },
       ]], record.word);
     } catch {
       setError("Chưa lưu được ảnh. Hãy thử lại.");
@@ -59,7 +62,7 @@ export function GalleryDialog({ matchId, onClose }: { matchId?: string; onClose:
           <button type="button" className={styles.iconBtn} onClick={onClose} aria-label="Đóng"><X size={18} weight="bold" /></button>
         </header>
         {!records ? <p className={styles.note}>Đang mở kho tranh…</p> : !match || !group ? (
-          <p className={styles.note}>Chưa có tranh nào. Mỗi bức tranh được lưu ngay khi lộ đáp án.</p>
+          <p className={styles.note}>Chưa có tranh nào. Chơi một ván, tranh sẽ tự nằm ở đây.</p>
         ) : (
           <>
             {matches.length > 1 && (
@@ -70,7 +73,7 @@ export function GalleryDialog({ matchId, onClose }: { matchId?: string; onClose:
                 </select>
               </label>
             )}
-            <div className={styles.tabs} role="group" aria-label={match.mode === "relay" ? "Chọn chuỗi" : "Chọn vòng"}>
+            <div className={styles.tabs} role="group" aria-label={match.mode === "classic" ? "Chọn vòng" : "Chọn chuỗi"}>
               {match.groups.map((g) => (
                 <button key={g.key} type="button" aria-pressed={g.key === group.key}
                   onClick={() => { setPickedMatch(match.matchId); setPickedGroup(g.key); }}>{g.label}</button>
@@ -79,7 +82,9 @@ export function GalleryDialog({ matchId, onClose }: { matchId?: string; onClose:
             <ul className={styles.grid}>
               {group.drawings.map((record) => (
                 <li key={record.id} className={styles.card}>
-                  <DrawingCanvas ops={record.ops} label={`${record.word}, ${record.drawer} vẽ`} />
+                  {record.parts
+                    ? <StitchedCanvas parts={record.parts} label={`${record.word}, ${record.drawer} vẽ`} />
+                    : <DrawingCanvas ops={record.ops} label={`${record.word}, ${record.drawer} vẽ`} />}
                   <div className={styles.caption}>
                     <div>
                       <strong>{record.word}</strong>
