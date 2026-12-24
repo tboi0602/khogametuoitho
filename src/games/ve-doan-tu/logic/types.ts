@@ -6,7 +6,10 @@ import type { WordEntry } from "./words/types";
 
 export type Phase = "picking" | "drawing" | "reveal" | "final";
 
+export type GameMode = "classic" | "relay";
+
 export type RulesConfig = {
+  mode: GameMode;
   rounds: number;
   drawSeconds: number;
   pickSeconds: number;

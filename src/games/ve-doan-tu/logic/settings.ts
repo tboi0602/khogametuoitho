@@ -3,6 +3,7 @@ import type { RulesConfig } from "./types";
 import { ALL_CATEGORY_IDS, isWordCategoryId, WORD_CATEGORIES } from "./words/categories";
 
 export const DEFAULT_RULES: RulesConfig = {
+  mode: "classic",
   rounds: 3,
   drawSeconds: 80,
   pickSeconds: 15,
@@ -34,6 +35,7 @@ export function normalizeSettings(value: unknown): RulesConfig {
     : [];
 
   return {
+    mode: raw.mode === "relay" ? "relay" : "classic",
     rounds: clampInt(raw.rounds, DEFAULT_RULES.rounds, 1, 10),
     drawSeconds: clampInt(raw.drawSeconds, DEFAULT_RULES.drawSeconds, 30, 180),
     pickSeconds: clampInt(raw.pickSeconds, DEFAULT_RULES.pickSeconds, 10, 30),
@@ -47,7 +49,16 @@ export function normalizeSettings(value: unknown): RulesConfig {
 }
 
 const fields: readonly RuleField[] = [
-  { key: "rounds", label: "Số vòng", type: "number", min: 1, max: 10, step: 1 },
+  {
+    key: "mode",
+    label: "Chế độ",
+    type: "choice",
+    choices: [
+      { value: "classic", label: "Vẽ đoán từ" },
+      { value: "relay", label: "Tam sao thất bản" },
+    ],
+  },
+  { key: "rounds", label: "Số vòng", enabledWhen: { key: "mode", value: "classic" }, type: "number", min: 1, max: 10, step: 1 },
   { key: "drawSeconds", label: "Thời gian vẽ", type: "number", min: 30, max: 180, step: 10, unit: "giây" },
   {
     key: "choices",

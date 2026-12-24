@@ -12,6 +12,8 @@ import {
   type SeriesCarry,
 } from "../src/games/mist-herd/logic/scoring";
 import { veDoanTuRules as draw } from "../src/games/ve-doan-tu/logic/rules";
+import { relayRules as relay } from "../src/games/ve-doan-tu/logic/relay/rules";
+import { hasPendingInk } from "../src/games/ve-doan-tu/logic/relay/phases";
 import { normalizeSettings as drawSettings } from "../src/games/ve-doan-tu/logic/settings";
 import { buildPool } from "../src/games/ve-doan-tu/logic/words/pool";
 import type { WordEntry } from "../src/games/ve-doan-tu/logic/words/types";
@@ -103,18 +105,15 @@ export class GroupMatch {
         customWords: cfg.customWords,
         customMode: cfg.customMode,
       });
-      this.state = {
-        game,
-        value: draw.create({
-          ...context,
-          settings: {
-            rules: cfg,
-            pool: pool.length > 0 ? pool : [...DRAW_CATALOG],
-            now: () => this.time,
-            connected,
-          },
-        }),
-      } as const;
+      const settings = {
+        rules: cfg,
+        pool: pool.length > 0 ? pool : [...DRAW_CATALOG],
+        now: () => this.time,
+        connected,
+      };
+      this.state = cfg.mode === "relay"
+        ? { game: "ve-doan-tu-relay", value: relay.create({ ...context, settings }) } as const
+        : { game, value: draw.create({ ...context, settings }) } as const;
     } else if (game === "tron-trong-tranh") {
       const cfg = paintSettings(raw);
       this.state = {
@@ -176,6 +175,7 @@ export class GroupMatch {
     if (s.game === "tank-maze") return s.value.round;
     if (s.game === "tien-len") return s.value.match.number;
     if (s.game === "ve-doan-tu") return s.value.round;
+    if (s.game === "ve-doan-tu-relay") return s.value.step + 1;
     return 1;
   }
 
@@ -184,7 +184,7 @@ export class GroupMatch {
     if (s.game === "tank-maze") return s.value.phase === "finished";
     if (s.game === "tien-len") return !!s.value.match.result;
     if (s.game === "mist-herd") return !!s.value.winner;
-    if (s.game === "ve-doan-tu") return s.value.phase === "final";
+    if (s.game === "ve-doan-tu" || s.game === "ve-doan-tu-relay") return s.value.phase === "final";
     return s.value.phase === "end";
   }
 
@@ -194,6 +194,7 @@ export class GroupMatch {
     if (s.game === "tien-len") return cards.getPlayerView(s.value, id);
     if (s.game === "mist-herd") return mist.getPlayerView(s.value, id);
     if (s.game === "ve-doan-tu") return draw.getPlayerView(s.value, id);
+    if (s.game === "ve-doan-tu-relay") return relay.getPlayerView(s.value, id);
     if (s.game === "tron-trong-tranh") return paint.getPlayerView(s.value, id);
     return maze.getPlayerView(s.value, id);
   }
@@ -207,6 +208,11 @@ export class GroupMatch {
       const action = draw.parseAction(raw);
       if (!action || (this.finished && action.type !== "ack" && action.type !== "resync")) return false;
       return draw.apply(s.value, id, action, this.time);
+    }
+    // Players may still be downloading the album after the relay ends.
+    if (s.game === "ve-doan-tu-relay") {
+      const action = relay.parseAction(raw);
+      return !!action && relay.apply(s.value, id, action, this.time);
     }
     // Post-game room actions must still reach the host after simulation stops.
     if (s.game === "tron-trong-tranh") {
@@ -265,6 +271,8 @@ export class GroupMatch {
       forfeitSeat(s.value.match, side, s.value.config.settings, this.time);
     } else if (s.game === "ve-doan-tu") {
       if (draw.mode === "turn-based") draw.onDeadline?.(s.value, this.time);
+    } else if (s.game === "ve-doan-tu-relay") {
+      if (relay.mode === "turn-based") relay.onDeadline?.(s.value, this.time);
     } else if (s.game === "tron-trong-tranh") {
       paintReconcile(
         s.value,
@@ -311,6 +319,12 @@ export class GroupMatch {
       }
       return phase !== s.value.phase || turn !== s.value.turn ||
         scoresRev !== s.value.scoresRev || nextLogId !== s.value.nextLogId;
+    }
+    if (s.game === "ve-doan-tu-relay") {
+      const { rev } = s.value;
+      this.time += ms;
+      if (relay.mode === "turn-based") relay.onDeadline?.(s.value, this.time);
+      return rev !== s.value.rev || hasPendingInk(s.value);
     }
     this.elapsed += Math.min(250, ms) * 60;
     while (this.elapsed >= 1000 && !this.finished) {

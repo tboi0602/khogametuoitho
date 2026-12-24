@@ -1,0 +1,240 @@
+.body {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.body h1 {
+  margin: 0;
+  font-size: clamp(20px, 3vw, 28px);
+  overflow-wrap: anywhere;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.people li {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 2px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.people .personDone {
+  border-color: var(--green);
+}
+
+.people .personAway {
+  opacity: .5;
+}
+
+.textStage,
+.recap,
+.album {
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.textStage {
+  max-width: 720px;
+}
+
+.paper {
+  width: min(100%, calc((100dvh - 330px) * 4 / 3));
+  min-width: min(100%, 300px);
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  color: #1f1d2b;
+  overflow: hidden;
+}
+
+.textForm {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+}
+
+.textForm input {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.suggestions,
+.tabs,
+.saveRow,
+.recapBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.suggestions span {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.suggestions button,
+.tabs button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 2px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--line);
+}
+
+.status {
+  margin: 0;
+  min-height: 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* The board keeps its 4:3 shape and still fits above the toolbar. */
+.drawStage {
+  width: min(100%, calc((100dvh - 410px) * 4 / 3));
+  min-width: min(100%, 480px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.promptRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.promptRow h1 span,
+.recap h1 span {
+  color: var(--muted);
+  font-size: .7em;
+}
+
+.strip {
+  list-style: none;
+  width: 100%;
+  max-width: 520px;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.strip li {
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  animation: enter .3s ease-out;
+}
+
+.strip li > span {
+  display: block;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.textEntry {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.textEntry strong {
+  display: block;
+  padding: 2px 12px 14px;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+
+.drawingEntry {
+  background: var(--surface);
+}
+
+.drawingEntry p {
+  margin: 0;
+  padding: 40px 12px;
+  color: var(--muted);
+}
+
+.recapBar {
+  padding-bottom: 20px;
+}
+
+.columns {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 18px;
+  justify-items: center;
+  align-items: start;
+}
+
+@keyframes enter {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@media (max-width: 700px) {
+  .body { padding: 8px; }
+  .modeName { display: none; }
+  .textForm { flex-direction: column; }
+  .paper, .drawStage { width: 100%; min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strip li { animation: none; }
+}

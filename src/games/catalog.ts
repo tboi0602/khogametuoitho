@@ -27,7 +27,7 @@ export const games: readonly GameCatalogItem[] = [
     id: "ve-doan-tu",
     name: "Vẽ Đoán Từ",
     shortName: "Vẽ hình đoán chữ",
-    description: "Mỗi lượt một người vẽ từ bí mật trên bảng trắng với đủ bút, màu và đổ màu. Đoán càng nhanh điểm càng cao!",
+    description: "Mỗi lượt một người vẽ từ bí mật trên bảng trắng với đủ bút, màu và đổ màu. Có thêm chế độ tam sao thất bản cho 3–10 người.",
     players: "2–10 người",
     minPlayers: 2,
     maxPlayers: 10,

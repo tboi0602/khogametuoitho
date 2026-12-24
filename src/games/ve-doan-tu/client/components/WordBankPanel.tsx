@@ -3,12 +3,16 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import type { RulesSchema } from "@/core/game/rules-schema";
 import { normalizeSettings } from "../../logic/settings";
+import { RELAY_MIN_PLAYERS } from "../../logic/relay/rotation";
 import { WORD_CATEGORIES, type WordCategoryId } from "../../logic/words/categories";
 import { entryId } from "../../logic/words/pool";
 import type { WordEntry } from "../../logic/words/types";
 import { readUsedWords, resetUsedWords } from "../words/used-store";
 import { loadWordCatalog } from "../words/word-bank";
+import { GalleryButton } from "../gallery/GalleryButton";
 import styles from "../layout.module.css";
+
+const ROUND_PRESETS = [2, 3, 5];
 
 type Props = {
   schema: RulesSchema;
@@ -22,6 +26,7 @@ type Props = {
 export function WordBankPanel({ value, onChange, readOnly = false }: Props) {
   const id = useId();
   const rules = normalizeSettings(value);
+  const relay = rules.mode === "relay";
   const [catalog, setCatalog] = useState<readonly WordEntry[]>([]);
   const [packCount, setPackCount] = useState(0);
   const [usedIds, setUsedIds] = useState<Set<string>>(() => new Set(Object.keys(readUsedWords().ids)));
@@ -103,9 +108,55 @@ export function WordBankPanel({ value, onChange, readOnly = false }: Props) {
       <fieldset className="room-rules" disabled={readOnly}>
         <legend>Cấu hình Vẽ Đoán Từ{readOnly ? " · Chủ phòng đã chọn" : ""}</legend>
 
+        <div className="field rule-choice">
+          <span>Chế độ</span>
+          <div className="rule-segments" role="group" aria-label="Chế độ chơi">
+            {(
+              [
+                ["classic", "Vẽ đoán từ"],
+                ["relay", "Tam sao thất bản"],
+              ] as const
+            ).map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                aria-pressed={rules.mode === val}
+                onClick={() => update({ mode: val })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {relay && (
+          <p className={styles.modeNote}>
+            Cần từ {RELAY_MIN_PLAYERS} người. Ai cũng ra một từ, rồi chuyền tay nhau: người vẽ, người
+            đoán, người vẽ lại… Không ai nhận lại từ của mình. Hết một vòng chuyền sẽ chiếu lại
+            từng chuỗi. Kho từ bên dưới dùng để gợi ý.
+          </p>
+        )}
+
+        {!relay && (
+          <div className="field rule-choice">
+            <span>Số vòng</span>
+            <div className="rule-segments" role="group" aria-label="Chọn nhanh số vòng">
+              {ROUND_PRESETS.map((count) => (
+                <button
+                  key={count}
+                  type="button"
+                  aria-pressed={rules.rounds === count}
+                  onClick={() => update({ rounds: count })}
+                >
+                  {count} vòng
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className={styles.rulesGrid}>
-          <div className="field">
-            <label htmlFor={`${id}-rounds`}>Số vòng</label>
+          {!relay && <div className="field">
+            <label htmlFor={`${id}-rounds`}>Số vòng khác (1–10)</label>
             <input
               id={`${id}-rounds`}
               type="number"
@@ -115,7 +166,7 @@ export function WordBankPanel({ value, onChange, readOnly = false }: Props) {
               value={rules.rounds}
               onChange={(e) => update({ rounds: Number(e.target.value) })}
             />
-          </div>
+          </div>}
           <div className="field">
             <label htmlFor={`${id}-draw`}>Thời gian vẽ (s)</label>
             <input
@@ -231,6 +282,7 @@ export function WordBankPanel({ value, onChange, readOnly = false }: Props) {
           </div>
         )}
       </fieldset>
+      <div className={styles.galleryRow}><GalleryButton /></div>
     </details>
   );
 }

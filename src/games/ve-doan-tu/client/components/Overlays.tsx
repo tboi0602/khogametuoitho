@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Crown, Sparkle } from "@phosphor-icons/react";
 import { rankPlayers } from "../../logic/scoring";
 import type { PlayerRow, WordChoice } from "../../logic/types";
@@ -92,17 +93,11 @@ export function TurnSummaryOverlay({
 export function FinalPodiumOverlay({
   players,
   abortedReason,
-  onNextRound,
-  rematchError,
-  rematchPending,
-  onExit,
+  actions,
 }: {
   players: readonly PlayerRow[];
   abortedReason: string | null;
-  onNextRound?: () => void;
-  rematchError: string;
-  rematchPending: boolean;
-  onExit: () => void;
+  actions: ReactNode;
 }) {
   const ranked = rankPlayers(
     players.map((p) => ({
@@ -132,19 +127,7 @@ export function FinalPodiumOverlay({
           ))}
         </ol>
 
-        <div className="button-row" style={{ justifyContent: "center", marginTop: 16 }}>
-          {onNextRound ? (
-            <button type="button" className="button primary" onClick={onNextRound} disabled={rematchPending}>
-              {rematchPending ? "Đang mở ván mới…" : "Chơi ván mới"}
-            </button>
-          ) : (
-            <p className={styles.waitHostNote}>Chờ chủ phòng bắt đầu ván mới…</p>
-          )}
-          <button type="button" className="button secondary" onClick={onExit}>
-            Rời phòng
-          </button>
-        </div>
-        {rematchError && <p role="status">{rematchError}</p>}
+        {actions}
       </div>
     </div>
   );

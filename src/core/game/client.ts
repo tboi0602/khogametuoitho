@@ -86,6 +86,8 @@ export type GameClientModule<O = unknown> = {
   rulesSchema?: RulesSchema;
   RulesEditor?: ComponentType<{schema: RulesSchema; value: unknown; onChange: (value: unknown) => void; readOnly?: boolean; online: boolean; occupied?: number}>;
   roomCapacity?: (value: unknown) => number;
+  /** Players the chosen rules need, when more than the game's own minimum. */
+  roomMinimum?: (value: unknown) => number;
 };
 
 /** Optional game-owned layout after the shared invitation step. */

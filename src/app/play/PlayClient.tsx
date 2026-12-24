@@ -284,7 +284,7 @@ export default function PlayClient() {
       ownPlayerIdRef.current = hostId;
       setPlayerId(hostId); setRoomCode(code);
       const initialRoomState: RoomState = {
-        code, sessionId: randomId("session"), gameId, phase: "waiting", minPlayers: allowed.online[0], maxPlayers: Math.min(allowed.max, gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers),
+        code, sessionId: randomId("session"), gameId, phase: "waiting", minPlayers: Math.max(allowed.online[0], gameModule?.roomMinimum?.(rulesConfig) ?? 1), maxPlayers: Math.min(allowed.max, gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers),
         members: [{ id: hostId, name: playerName, seat: 0, host: true, connected: true }],
         rulesConfig,
       };
@@ -730,7 +730,7 @@ export default function PlayClient() {
   const updateRoomRules = (value: unknown) => {
     const current = roomRef.current;
     if (!isHost || !current || current.phase !== "waiting") return;
-    const updated = { ...current, maxPlayers: Math.max(current.members.length, Math.min(modes.max, gameModule?.roomCapacity?.(value) ?? current.maxPlayers)), rulesConfig: value };
+    const updated = { ...current, minPlayers: Math.max(modes.online[0], gameModule?.roomMinimum?.(value) ?? 1), maxPlayers: Math.max(current.members.length, Math.min(modes.max, gameModule?.roomCapacity?.(value) ?? current.maxPlayers)), rulesConfig: value };
     persistRules(value);
     setRoomBoth(updated);
     transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: updated });
@@ -821,6 +821,7 @@ export default function PlayClient() {
             {room.phase !== "waiting" && <button className="button secondary full" onClick={exitToSetup}>Rời phòng</button>}
             {room.inLounge && isHost && gameId === "tron-trong-tranh" && <button className="button full host-start" disabled={room.members.filter(member => member.connected).length < room.minPlayers || !seatsOpen} onClick={openLounge}>Vào sảnh game</button>}
             {room.inLounge && isHost && gameId !== "tron-trong-tranh" && <button className="button full host-start" disabled={!canStartRoom(room) || !seatsOpen} onClick={startOnlineGame}>Bắt đầu trận</button>}
+            {room.phase === "waiting" && room.members.length < room.minPlayers && <p role="status">Cần ít nhất {room.minPlayers} người để bắt đầu.</p>}
             {!seatsOpen && <p role="status">Số người được mở: {modes.online.join(", ")}.</p>}<p className="room-note"><LinkSimple size={16} /> {directOnly ? "Chỉ hỗ trợ kết nối trực tiếp trên bản thử này." : "Phòng ưu tiên P2P trực tiếp, dùng TURN khi cần."} Không chia sẻ mã ra ngoài nhóm.</p>
             <div className={loungeStyles.actions}>{room.phase === "waiting" && <button className="button secondary" onClick={exitToSetup}>Rời phòng</button>}</div>
           </div>
