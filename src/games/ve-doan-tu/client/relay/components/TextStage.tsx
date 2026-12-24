@@ -5,6 +5,7 @@ import type { Op } from "../../../logic/canvas-ops";
 import { cleanText, MAX_TEXT_LEN } from "../../../logic/relay/rules";
 import type { RelayView } from "../../../logic/relay/types";
 import { DrawingCanvas } from "../../drawing/DrawingCanvas";
+import theme from "../../theme/theme.module.css";
 import styles from "../relay.module.css";
 
 type Props = {
@@ -14,11 +15,13 @@ type Props = {
   ops: readonly Op[] | undefined;
   submitted: boolean;
   timeUp: boolean;
+  /** The author starts drawing this word, and everyone after sees it. */
+  keepsWord: boolean;
   onSubmit: (text: string) => void;
 };
 
 /** Writing the first word, or naming somebody's drawing. */
-export function TextStage({ phase, suggestions, picture, ops, submitted, timeUp, onSubmit }: Props) {
+export function TextStage({ phase, suggestions, picture, ops, submitted, timeUp, keepsWord, onSubmit }: Props) {
   const [draft, setDraft] = useState("");
   const [sent, setSent] = useState(false);
   const text = cleanText(draft);
@@ -31,8 +34,8 @@ export function TextStage({ phase, suggestions, picture, ops, submitted, timeUp,
 
   const loaded = !picture || (ops?.length ?? 0) >= picture.total;
   return (
-    <section className={styles.textStage}>
-      <h1>{phase === "write" ? "Ra một từ để người khác vẽ" : "Bức tranh này là gì?"}</h1>
+    <section className={`${theme.paper} ${styles.textStage}`}>
+      <h1>{phase === "write" ? keepsWord ? "Cả nhóm sẽ cùng vẽ từ gì?" : "Ra một từ để người khác vẽ" : "Bức tranh này là gì?"}</h1>
       {phase === "guess" && (
         <div className={styles.paper}>
           {!loaded ? <p role="status">Đang tải tranh…</p>
@@ -46,11 +49,11 @@ export function TextStage({ phase, suggestions, picture, ops, submitted, timeUp,
         setSent(true);
         onSubmit(text);
       }}>
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={MAX_TEXT_LEN} disabled={locked}
+        <input className={theme.input} value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={MAX_TEXT_LEN} disabled={locked}
           autoFocus autoComplete="off" enterKeyHint="send"
           aria-label={phase === "write" ? "Từ của bạn" : "Từ bạn đoán"}
           placeholder={phase === "write" ? "Ví dụ: mèo đi xe máy" : "Bạn đoán đây là…"} />
-        <button type="submit" className="button primary" disabled={locked || !text}>
+        <button type="submit" className={theme.main} disabled={locked || !text}>
           {phase === "write" ? "Chốt từ" : "Chốt đáp án"}
         </button>
       </form>

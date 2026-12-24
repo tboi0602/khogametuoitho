@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, LockSimple, PaperPlaneRight } from "@phosphor-icons/react";
 import type { LogItem, Phase } from "../../logic/types";
-import styles from "../layout.module.css";
+import styles from "./side.module.css";
 
 type Props = {
   log: readonly LogItem[];
@@ -33,21 +33,17 @@ export function GuessPanel({ log, phase, isDrawer, hasSolved, onSubmitGuess }: P
   };
 
   return (
-    <section className={styles.guessPanel} aria-label="Lịch sử đoán từ">
-      <div className={styles.guessHeader}>
-        <span>Lịch sử đoán</span>
-        {hasSolved && phase === "drawing" && (
-          <span className={styles.solverChannelTag}>
-            <LockSimple size={13} weight="fill" aria-hidden="true" />
-            Kênh đã đoán đúng
-          </span>
-        )}
-      </div>
+    <section className={styles.guessPanel} aria-label="Đoán từ">
+      {hasSolved && phase === "drawing" && (
+        <p className={styles.solvedNote}>
+          <LockSimple size={15} weight="fill" aria-hidden="true" /> Bạn đã đoán đúng. Chỉ người đã đoán đúng đọc được tin của bạn.
+        </p>
+      )}
 
       <div ref={listRef} className={styles.guessLog} aria-live="polite">
         {log.length === 0 && (
           <p className={styles.guessEmpty}>
-            Gõ đáp án của bạn vào ô bên dưới. Từ đoán đúng sẽ tự động được ẩn!
+            Gõ đáp án vào ô bên dưới, không cần dấu. Ai đoán đúng thì từ sẽ được giấu đi.
           </p>
         )}
         {log.map((item) => {
@@ -102,11 +98,13 @@ export function GuessPanel({ log, phase, isDrawer, hasSolved, onSubmitGuess }: P
           placeholder={
             isDrawer
               ? "Bạn đang vẽ…"
+              : phase === "final"
+                ? "Hết ván"
               : phase !== "drawing"
-                ? "Chờ lượt vẽ bắt đầu…"
+                ? "Chờ người vẽ chọn từ…"
                 : hasSolved
-                  ? "Chat riêng với người đã đoán đúng…"
-                  : "Nhập đáp án của bạn…"
+                  ? "Nhắn người đã đoán đúng…"
+                  : "Đây là…"
           }
           aria-label="Nhập đáp án"
         />
@@ -116,7 +114,7 @@ export function GuessPanel({ log, phase, isDrawer, hasSolved, onSubmitGuess }: P
           disabled={disabled || text.trim().length === 0}
           aria-label="Gửi đáp án"
         >
-          <PaperPlaneRight size={18} weight="fill" aria-hidden="true" />
+          <PaperPlaneRight size={22} weight="fill" aria-hidden="true" />
         </button>
       </form>
     </section>

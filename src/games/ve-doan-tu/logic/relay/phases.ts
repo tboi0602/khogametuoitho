@@ -1,7 +1,6 @@
 import type { PlayerId } from "@/core/game/contracts";
 import { createInkLog } from "./ink-log";
 import { isMissingInk } from "./delivery";
-import { chainFor, phaseForStep, RELAY_MIN_PLAYERS } from "./rotation";
 import type { ChainEntry, RelayState } from "./types";
 
 export const WRITE_MS = 45_000;
@@ -12,9 +11,12 @@ export const SUBMIT_GRACE_MS = 2_500;
 export const AWAY_MS = 8_000;
 const RECAP_TEXT_MS = 3_000;
 const RECAP_DRAWING_MS = 5_000;
+/** Stitch: a part joins the picture; the finished picture stays longer. */
+const RECAP_PART_MS = 2_500;
+const RECAP_WHOLE_MS = 7_000;
 
 export function stepDuration(state: RelayState): number {
-  const phase = phaseForStep(state.step);
+  const phase = state.plan.phaseAt(state.step);
   return phase === "draw" ? state.rules.drawSeconds * 1000 : phase === "write" ? WRITE_MS : GUESS_MS;
 }
 
@@ -38,7 +40,7 @@ function presentPlayers(state: RelayState, nowMs: number) {
 
 export function startStep(state: RelayState, step: number, nowMs: number): void {
   state.step = step;
-  state.phase = phaseForStep(step);
+  state.phase = state.plan.phaseAt(step);
   state.texts = {};
   state.inks = Object.fromEntries(state.players.map((p) => [p.id, createInkLog()]));
   state.submitted = new Set();
@@ -57,7 +59,6 @@ export function promptFor(state: RelayState, chain: number): string {
 }
 
 function closeStep(state: RelayState, nowMs: number): void {
-  const count = state.players.length;
   state.players.forEach((player, seat) => {
     let entry: ChainEntry;
     if (state.phase === "draw") {
@@ -68,17 +69,23 @@ function closeStep(state: RelayState, nowMs: number): void {
         ? { kind: "text", playerId: player.id, text: text ?? state.suggestions[player.id][0], skipped: false }
         : { kind: "text", playerId: player.id, text: text ?? "", skipped: text === undefined };
     }
-    state.chains[chainFor(seat, state.step, count)].entries.push(entry);
+    state.chains[state.plan.notebookAt(seat, state.step)].entries.push(entry);
   });
-  if (state.step + 1 < count) startStep(state, state.step + 1, nowMs);
+  if (state.step + 1 < state.plan.steps) startStep(state, state.step + 1, nowMs);
   else showRecap(state, 0, 1, nowMs);
 }
 
+function recapDuration(state: RelayState, chain: number, shown: number): number {
+  const { entries } = state.chains[chain];
+  if (entries[shown - 1]?.kind !== "drawing") return RECAP_TEXT_MS;
+  if (state.rules.mode !== "stitch") return RECAP_DRAWING_MS;
+  return shown < entries.length ? RECAP_PART_MS : RECAP_WHOLE_MS;
+}
+
 function showRecap(state: RelayState, chain: number, shown: number, nowMs: number): void {
-  const entry = state.chains[chain].entries[shown - 1];
   state.phase = "recap";
   state.recap = { chain, shown };
-  state.phaseEndsAt = nowMs + (entry?.kind === "drawing" ? RECAP_DRAWING_MS : RECAP_TEXT_MS);
+  state.phaseEndsAt = nowMs + recapDuration(state, chain, shown);
   state.rev++;
 }
 
@@ -107,8 +114,8 @@ export function advanceIfReady(state: RelayState, nowMs: number): boolean {
 /** Clock tick: departures and deadlines. */
 export function tick(state: RelayState, nowMs: number): void {
   if (state.phase === "final") return;
-  if (state.players.length < RELAY_MIN_PLAYERS) {
-    finishMatch(state, `Tam sao thất bản cần ít nhất ${RELAY_MIN_PLAYERS} người.`);
+  if (state.players.length < state.plan.minPlayers) {
+    finishMatch(state, `Chế độ này cần ít nhất ${state.plan.minPlayers} người.`);
     return;
   }
   const expired = state.phaseEndsAt !== null && nowMs >= state.phaseEndsAt;

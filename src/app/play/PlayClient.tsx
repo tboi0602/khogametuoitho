@@ -457,7 +457,7 @@ export default function PlayClient() {
             gameModule?.supportsInPlaceRematch ? getRematchRoom(current) : null;
           if (!launchRoom || !canPlay(policyNow(), gameId, "online-" + launchRoom.members.length)) return;
           if (!launchRoom.members.some(({ id }) => id === ownPlayerIdRef.current)) return;
-          setRoomBoth({ ...launchRoom, phase: gameModule?.PreMatch ? "character-select" : "playing" });
+          setRoomBoth({ ...launchRoom, inLounge: true, phase: gameModule?.PreMatch ? "character-select" : "playing" });
           const next = { matchId: message.matchId, seed: message.payload.seed, players: roomPlayers(launchRoom.members) };
           activeMatchRef.current = next;
           setGameStart(next);
@@ -504,7 +504,8 @@ export default function PlayClient() {
     const matchId = randomId("match");
     const seed = Math.floor(Math.random() * 1_000_000);
     const players = roomPlayers(current.members);
-    setRoomBoth({ ...current, phase: gameModule?.PreMatch ? "character-select" : "playing" });
+    // A game-owned lobby starts matches without the separate lounge step.
+    setRoomBoth({ ...current, inLounge: true, phase: gameModule?.PreMatch ? "character-select" : "playing" });
     transportRef.current?.send({ type: "START", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, matchId, payload: { countdownMs: 1200, seed } });
     activeMatchRef.current = { matchId, seed, players };
     setGameStart(activeMatchRef.current); setLocalCharacterReady([]); setScreen(gameModule?.PreMatch ? "character" : "game");
@@ -657,11 +658,13 @@ export default function PlayClient() {
     return <main className="play-page"><section className="connecting-state"><h1>Game này chưa chơi được.</h1><p><Link href="/">Về trang chủ</Link> để chọn game khác.</p></section></main>;
   }
 
+  // Never flash the site's own setup page in front of a game that draws its own.
+  if (game.ownScreens && !gameModule) return <main className="play-page" aria-busy="true" />;
   const checking = policyStatus(policy);
-  if (checking && screen !== "game") return <main className="play-page"><section className="connecting-state">
+  if (checking && screen !== "game" && !gameModule?.Entry) return <main className="play-page"><section className="connecting-state">
     <h1>{checking}</h1><Link href="/">Về kho game</Link>
   </section></main>;
-  const locked = intent === "local" ? !modes.local : intent === "choose" ? false : !roomOpen;
+  const locked = intent === "local" ? !modes.local : intent === "choose" || gameModule?.Entry ? false : !roomOpen;
   const seatsOpen = room && modes.online.includes(room.members.length);
   if (screen !== "game" && (locked || (screen === "character" && gameStart &&
     !canPlay(policy, gameId, intent === "local" ? localKey(localPlayers) : "online-" + gameStart.players.length)))) {
@@ -736,6 +739,15 @@ export default function PlayClient() {
     transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: updated });
   };
   const Preparation = gameModule?.Preparation;
+  const Entry = gameModule?.Entry;
+  if (Entry && (screen === "setup" || screen === "error" || screen === "connecting")) {
+    return <><span hidden data-active-match /><Entry
+      name={name} onName={setName} remember={remember} onRemember={setRemember}
+      code={roomCode} onCode={(value) => setRoomCode(normalizeRoomCode(value))} invited={!!initialRoom}
+      connecting={screen === "connecting"} connectionFailed={screen === "error"} error={error} open={roomOpen} notice={checking ?? null}
+      onCreate={() => { setIntent("create"); void beginCreate(); }}
+      onJoin={() => { setIntent("join"); void beginJoin(); }} /></>;
+  }
   const onAppearance = (appearance: unknown) => {
     const current = roomRef.current;
     if (!current || !gameModule?.parseAppearance) return;
@@ -750,7 +762,7 @@ export default function PlayClient() {
     }
   };
   const solo = screen === "setup" && intent === "local";
-  if (Preparation && (solo || (screen === "lobby" && room?.inLounge && room.phase === "waiting"))) {
+  if (Preparation && (solo || (screen === "lobby" && (Entry ? !!room : room?.inLounge && room.phase === "waiting")))) {
     return <><span hidden data-active-match />{voicePanel}<Preparation
       options={GameOptions && <GameOptions online={!solo} localPlayers={solo ? localPlayers : room!.members.length} value={options} onChange={setOptions}
         lobby={!solo && room ? { room, playerId, onAppearance } : undefined} />}

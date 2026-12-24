@@ -68,6 +68,8 @@ export type GamePreMatchProps<O> = {
 
 // What every game folder default-exports from its index.ts for the /play lobby.
 export type GameClientModule<O = unknown> = {
+  /** Game-owned create/join screen. `Preparation` then shows from the moment the room exists. */
+  Entry?: ComponentType<EntryProps>;
   Preparation?: ComponentType<PreparationProps>;
   parseAppearance?: (value: unknown) => unknown;
   Lounge?: ComponentType<GameLoungeProps>;
@@ -90,7 +92,27 @@ export type GameClientModule<O = unknown> = {
   roomMinimum?: (value: unknown) => number;
 };
 
-/** Optional game-owned layout after the shared invitation step. */
+export type EntryProps = {
+  name: string;
+  onName: (value: string) => void;
+  remember: boolean;
+  onRemember: (value: boolean) => void;
+  code: string;
+  onCode: (value: string) => void;
+  /** Opened from an invite link. */
+  invited: boolean;
+  connecting: boolean;
+  connectionFailed: boolean;
+  error: string;
+  /** Online rooms are currently released for this game. */
+  open: boolean;
+  /** Why rooms cannot be opened right now, while that is being checked. */
+  notice: string | null;
+  onCreate: () => void;
+  onJoin: () => void;
+};
+
+/** Optional game-owned layout after the shared invitation step, or for the whole lobby when the game has an `Entry`. */
 export type PreparationProps = {
   options: ReactNode;
   rules: ReactNode;

@@ -1,0 +1,110 @@
+.page {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.table {
+  width: min(1040px, 100%);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+  align-items: center;
+}
+
+.pad {
+  position: relative;
+  height: 440px;
+  padding: 48px 44px;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 8px 0 var(--shadow-color);
+  transform: rotate(-2deg);
+}
+
+.pad h1 {
+  font-size: clamp(56px, 8.4vw, 104px);
+  line-height: 1.12;
+}
+
+.pad h1 span { display: inline-block; }
+
+.pad p {
+  max-width: 24ch;
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 18px;
+}
+
+.pad canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.form {
+  position: relative;
+  margin-left: -28px;
+  padding: 26px 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 8px 0 var(--shadow-color), 0 0 0 1px var(--line-soft);
+}
+
+.name,
+.join {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.join {
+  padding-top: 14px;
+  border-top: 2px dashed var(--line-soft);
+}
+
+.join > div { display: flex; gap: 8px; }
+
+.form .code {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: .2em;
+}
+
+.join button { flex: none; }
+
+.remember {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.remember input { width: 20px; height: 20px; accent-color: var(--blue); }
+
+.error {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fde9e7;
+  color: #8f1f18;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.status { min-height: 20px; margin: 0; color: var(--muted); font-size: 15px; }
+
+@media (max-width: 760px) {
+  .table { margin: 14px auto; grid-template-columns: minmax(0, 1fr); }
+  .pad { height: 210px; padding: 24px 22px; }
+  .pad h1 { max-width: none; font-size: 46px; }
+  .pad p { margin-top: 8px; font-size: 16px; }
+  .form { margin: -14px 0 0; }
+}

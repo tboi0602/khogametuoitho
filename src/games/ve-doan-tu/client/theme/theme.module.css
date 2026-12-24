@@ -1,0 +1,128 @@
+/* Paper, pencils and tape on a green cutting mat. The site's tokens are
+   redefined here, so shared pieces inside the desk follow the same look. */
+.desk {
+  --mat: #14584c;
+  --mat-line: #1d6a5c;
+  --mat-ink: #f2f8f1;
+  --bg: var(--mat);
+  --surface: #ffffff;
+  --surface-strong: #edf3f1;
+  --ink: #17233b;
+  --muted: #526073;
+  --line: #17233b;
+  --line-soft: #c9d5d3;
+  --accent: #ffc62e;
+  --accent-ink: #17233b;
+  --red: #d63a32;
+  --blue: #2468c4;
+  --green: #1f8a53;
+  --shadow-color: rgb(6 32 27 / .45);
+  --shadow: 0 4px 0 var(--shadow-color);
+  --shadow-lg: 0 8px 0 var(--shadow-color);
+  --radius: 8px;
+  --font-display: var(--font-hand);
+  min-height: 100dvh;
+  color: var(--ink);
+  color-scheme: light;
+  font-family: var(--font-hand), var(--font-body), sans-serif;
+  font-weight: 500;
+  background-color: var(--mat);
+  background-image:
+    linear-gradient(var(--mat-line) 2px, transparent 2px),
+    linear-gradient(90deg, var(--mat-line) 2px, transparent 2px),
+    linear-gradient(rgb(29 106 92 / .55) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(29 106 92 / .55) 1px, transparent 1px);
+  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+}
+
+.desk h1,
+.desk h2,
+.desk h3 {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.desk button:focus-visible,
+.desk input:focus-visible,
+.desk textarea:focus-visible,
+.desk select:focus-visible,
+.desk summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.paper {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.button {
+  min-height: 46px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) { background: var(--surface-strong); }
+.button:active:not(:disabled) { transform: translateY(2px); }
+.button:disabled { opacity: .5; cursor: not-allowed; }
+
+.main {
+  composes: button;
+  background: var(--accent);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.main:hover:not(:disabled) { background: #ffd565; }
+.main:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
+
+/* Lies directly on the mat. */
+.onMat {
+  composes: button;
+  min-height: 40px;
+  padding: 0 12px;
+  border-color: transparent;
+  background: rgb(4 34 28 / .42);
+  color: var(--mat-ink);
+  font-size: 14px;
+}
+
+.onMat:hover:not(:disabled) { background: rgb(4 34 28 / .7); }
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 17px;
+}
+
+.input::placeholder { color: #6b778a; }
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active:not(:disabled) { transform: none; }
+}
+
+/* On a phone the tools span the full width: the voice buttons move to the corner and open upwards. */
+@media (max-width: 900px) {
+  body:has(.desk) {
+    --voice-top: calc(100dvh - 44px);
+    --voice-shift: -100%;
+  }
+}

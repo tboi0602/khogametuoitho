@@ -11,8 +11,12 @@ afterEach(() => {
 });
 
 // The real room server and client sync, over links that delay and lose actions.
-it.each([{ count: 3, rtt: 60, loss: 0 }, { count: 4, rtt: 200, loss: 7 }, { count: 10, rtt: 100, loss: 11 }])(
-  "plays a whole relay with $count players, $rtt ms RTT, losing 1 in $loss actions", ({ count, rtt, loss }) => {
+it.each([
+  { mode: "relay", count: 3, rtt: 60, loss: 0 }, { mode: "relay", count: 4, rtt: 200, loss: 7 }, { mode: "relay", count: 10, rtt: 100, loss: 11 },
+  { mode: "stitch", count: 2, rtt: 200, loss: 7 }, { mode: "stitch", count: 10, rtt: 100, loss: 11 },
+])("plays a whole $mode match with $count players, $rtt ms RTT, losing 1 in $loss actions", ({ mode, count, rtt, loss }) => {
+  const stitch = mode === "stitch";
+  const steps = stitch ? 5 : count;
   vi.useFakeTimers();
   vi.setSystemTime(0);
   const sockets: Socket[] = [];
@@ -58,24 +62,33 @@ it.each([{ count: 3, rtt: 60, loss: 0 }, { count: 4, rtt: 200, loss: 7 }, { coun
         drawings[side] = sync.receive(snapshot.view);
       }
     };
-    socket.input(["hello", crypto.randomUUID(), 0, { players, settings: { mode: "relay" } }]);
+    socket.input(["hello", crypto.randomUUID(), 0, { players, settings: { mode, parts: 4 } }]);
     return sync;
   });
   vi.advanceTimersByTime(1000);
 
   const made = new Map<string, Op[]>();
-  for (let step = 0; step < count; step++) {
+  for (let step = 0; step < steps; step++) {
     expect(views.map((v) => v.step)).toEqual(players.map(() => step));
     if (views[0].phase === "guess") {
       // Each guesser holds the complete drawing of the player before them.
       vi.advanceTimersByTime(8000);
       views.forEach((v, side) => expect(drawings[side].get(v.picture!.id)).toEqual(made.get(v.picture!.id)));
     }
+    if (stitch && step > 1) {
+      // Each drawer holds everything needed to show the strip above the board.
+      vi.advanceTimersByTime(8000);
+      views.forEach((v, side) => {
+        expect(v.above!.length).toBeGreaterThan(0);
+        v.above!.forEach(({ id }) => expect(drawings[side].get(id)).toEqual(made.get(id)));
+      });
+    }
     views.forEach((v, side) => {
       if (v.phase !== "draw") return syncs[side].submitText(`từ ${step} ${side}`);
       const ops: Op[] = [["b", "pen", 0, 8, side, step]];
+      if (side % 2) ops.push(["f", 4, side, step]);
       for (let i = 0; i < 60; i++) ops.push(["p", ...Array.from({ length: 128 }, (_, n) => (n * i) % 40)]);
-      made.set(`${(side - step + count) % count}:${step}`, ops);
+      made.set(`${(side - (stitch ? step - 1 : step) + steps * count) % count}:${step}`, ops);
       syncs[side].draw(ops);
       syncs[side].finishDrawing(0);
     });
@@ -84,12 +97,12 @@ it.each([{ count: 3, rtt: 60, loss: 0 }, { count: 4, rtt: 200, loss: 7 }, { coun
   expect(views.map((v) => v.phase)).toEqual(players.map(() => "recap"));
   // Jump to the album at once: everything left must still arrive after the end.
   while (views[0].phase !== "final") {
-    sockets[0].input(["action", 100_000 + Date.now(), count, { type: "finish" }, 0]);
+    sockets[0].input(["action", 100_000 + Date.now(), steps, { type: "finish" }, 0]);
     vi.advanceTimersByTime(1000);
   }
   vi.advanceTimersByTime(40_000);
   for (const [side, view] of views.entries()) {
-    expect(view.recap!.chains.every((c) => c.entries.length === count)).toBe(true);
+    expect(view.recap!.chains.every((c) => c.entries.length === steps)).toBe(true);
     expect(drawings[side].size).toBe(made.size);
     for (const [id, ops] of made) expect(drawings[side].get(id)).toEqual(ops);
   }

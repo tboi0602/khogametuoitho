@@ -1,10 +1,11 @@
 import type { Player, PlayerId } from "@/core/game/contracts";
 import type { Op } from "../canvas-ops";
 import type { Delta } from "../op-log";
-import type { RulesConfig } from "../types";
+import type { GameMode, RulesConfig } from "../types";
 import type { InkLog } from "./ink-log";
+import type { RelayPlan } from "./rotation";
 
-/** write → (draw → guess)* → recap → final */
+/** Relay: write → (draw → guess)*. Stitch: write → draw*. Both end with recap → final. */
 export type RelayPhase = "write" | "draw" | "guess" | "recap" | "final";
 
 export type ChainEntry =
@@ -18,11 +19,12 @@ export type RelayState = {
   matchId: string;
   players: Player[];
   rules: RulesConfig;
+  plan: RelayPlan;
   now: () => number;
   connected?: () => Player[];
 
   phase: RelayPhase;
-  /** 0 = write; step k is done by the player k seats after the chain owner. */
+  /** 0 = write; `plan` says who holds which notebook afterwards. */
   step: number;
   phaseEndsAt: number | null;
   chains: Chain[];
@@ -69,6 +71,7 @@ export type DrawingDelta = Delta<Op> & { id: string };
 
 export type RelayView = {
   matchId: string;
+  mode: GameMode;
   phase: RelayPhase;
   step: number;
   steps: number;
@@ -82,6 +85,8 @@ export type RelayView = {
   prompt: string | null;
   /** Drawing to guess. */
   picture: { id: string; total: number } | null;
+  /** Stitch: earlier parts needed to show the strip above the board. Null on the first part. */
+  above: { id: string; total: number }[] | null;
   /** How many of the viewer's own ops arrived this step. */
   inkCount: number;
   recap: { chain: number; shown: number; entries: number; chains: RecapChain[] } | null;

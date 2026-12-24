@@ -111,7 +111,7 @@ export class GroupMatch {
         now: () => this.time,
         connected,
       };
-      this.state = cfg.mode === "relay"
+      this.state = cfg.mode !== "classic"
         ? { game: "ve-doan-tu-relay", value: relay.create({ ...context, settings }) } as const
         : { game, value: draw.create({ ...context, settings }) } as const;
     } else if (game === "tron-trong-tranh") {

@@ -6,11 +6,13 @@ import type { WordEntry } from "./words/types";
 
 export type Phase = "picking" | "drawing" | "reveal" | "final";
 
-export type GameMode = "classic" | "relay";
+export type GameMode = "classic" | "relay" | "stitch";
 
 export type RulesConfig = {
   mode: GameMode;
   rounds: number;
+  /** Stitch mode: how many people in a row draw each picture. */
+  parts: number;
   drawSeconds: number;
   pickSeconds: number;
   hints: number;

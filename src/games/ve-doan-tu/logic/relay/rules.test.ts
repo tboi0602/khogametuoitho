@@ -4,18 +4,19 @@ import { DEFAULT_RULES } from "../settings";
 import { AWAY_MS } from "./phases";
 import { chainFor } from "./rotation";
 import { relayRules } from "./rules";
+import type { RulesConfig } from "../types";
 import type { RelayAction, RelayState } from "./types";
 
 const POOL = ["con mèo", "xe đạp", "phở bò", "mặt trời", "quả táo"].map((t) => ({ t, c: "dong-vat" as const, l: 1 as const }));
 const STROKE: Op[] = [["b", "pen", 0, 8, 10, 10], ["p", 5, 5]];
 
-function match(count: number) {
+function match(count: number, rules: Partial<RulesConfig> = {}) {
   const clock = { now: 0 };
   const players = Array.from({ length: count }, (_, seat) => ({ id: `p${seat}`, name: `P${seat}`, seat }));
   const room = { live: players };
   const state = relayRules.create({
     matchId: "m", players, random: () => 0.3,
-    settings: { rules: { ...DEFAULT_RULES, mode: "relay" }, pool: POOL, now: () => clock.now, connected: () => room.live },
+    settings: { rules: { ...DEFAULT_RULES, mode: "relay", ...rules }, pool: POOL, now: () => clock.now, connected: () => room.live },
   });
   const act = (id: string, action: RelayAction) => relayRules.apply(state, id, action, clock.now);
   const tick = (ms: number) => {
@@ -123,6 +124,37 @@ describe("relay rules", () => {
     const { state, tick } = match(2);
     tick(1);
     expect(state.abortedReason).toContain("3");
+  });
+
+  it.each([2, 3, 5, 10])("stitch: %i players take turns on every picture, starting with its author", (count) => {
+    const { state, players, act } = match(count, { mode: "stitch", parts: 4 });
+    for (let step = 0; step < 5; step++) {
+      expect(state.step).toBe(step);
+      if (step) players.forEach((p) => expect(relayRules.getPlayerView(state, p.id).prompt).toMatch(/^write p/));
+      players.forEach((p) => work(state, p.id, act));
+    }
+    expect(state.phase).toBe("recap");
+    state.chains.forEach((chain, owner) => {
+      expect(chain.entries.map((e) => e.kind)).toEqual(["text", "drawing", "drawing", "drawing", "drawing"]);
+      expect(chain.entries.slice(1).map((e) => e.playerId)).toEqual([0, 1, 2, 3].map((k) => `p${(owner + k) % count}`));
+    });
+  });
+
+  it("stitch: sends the part above, and older parts only when a fill depends on them", () => {
+    const { state, players, act } = match(2, { mode: "stitch", parts: 4 });
+    players.forEach((p) => work(state, p.id, act));
+    expect(relayRules.getPlayerView(state, "p0").above).toBeNull();
+    players.forEach((p) => work(state, p.id, act));
+    const second = relayRules.getPlayerView(state, "p1");
+    expect(second.above).toEqual([{ id: "0:1", total: 2 }]);
+    expect(second.drawings.map((d) => d.id)).toEqual(["0:1"]);
+    expect(act("p1", { type: "have", items: [["0:1", 2]] })).toBe(false);
+    expect(relayRules.getPlayerView(state, "p1").drawings).toEqual([]);
+    act("p1", { type: "ink", step: 2, base: 0, ops: [["f", 4, 5, 5]] });
+    act("p1", { type: "ink-done", step: 2, total: 1 });
+    work(state, "p0", act);
+    expect(relayRules.getPlayerView(state, "p0").above!.map((d) => d.id)).toEqual(["0:1", "0:2"]);
+    expect(relayRules.getPlayerView(state, "p1").above!.map((d) => d.id)).toEqual(["1:2"]);
   });
 
   it("rejects malformed actions", () => {

@@ -2,7 +2,7 @@ import type { GameRules, PlayerId } from "@/core/game/contracts";
 import { parseOp, type Op } from "../canvas-ops";
 import type { RuntimeSettings } from "../types";
 import { drawChoices, entryId } from "../words/pool";
-import { confirmDelivery, drawingDeltas, drawingId } from "./delivery";
+import { confirmDelivery, drawingDeltas, drawingId, partsAbove } from "./delivery";
 import { appendOp } from "./ink-log";
 import {
   advanceIfReady,
@@ -14,7 +14,7 @@ import {
   SUBMIT_GRACE_MS,
   tick,
 } from "./phases";
-import { chainFor } from "./rotation";
+import { planFor } from "./rotation";
 import type { RecapChain, RelayAction, RelayState, RelayView } from "./types";
 
 export const MAX_TEXT_LEN = 40;
@@ -62,6 +62,7 @@ export const relayRules: GameRules<RelayState, RelayAction, RelayView, RuntimeSe
       matchId,
       players: sorted,
       rules: settings.rules,
+      plan: planFor(settings.rules, sorted.length),
       now: settings.now,
       connected: settings.connected,
       phase: "write",
@@ -145,7 +146,7 @@ export const relayRules: GameRules<RelayState, RelayAction, RelayView, RuntimeSe
         for (const op of action.ops.slice(ink.ops.length - action.base)) {
           if (!appendOp(ink, op)) break;
         }
-        // Nobody watches a relay drawing live: regular snapshots carry the count.
+        // Nobody watches these drawings live: regular snapshots carry the count.
         return false;
       }
       if (action.total !== ink.ops.length) return false;
@@ -164,18 +165,19 @@ export const relayRules: GameRules<RelayState, RelayAction, RelayView, RuntimeSe
 
   getPlayerView(state, playerId) {
     const seat = state.players.findIndex((p) => p.id === playerId);
-    const count = state.players.length;
     const playing = state.phase !== "recap" && state.phase !== "final";
-    const chain = seat < 0 ? -1 : chainFor(seat, state.step, count);
+    const chain = seat < 0 ? -1 : state.plan.notebookAt(seat, state.step);
     const source = state.phase === "guess" && chain >= 0 ? state.chains[chain].entries[state.step - 1] : undefined;
     const left = state.phaseEndsAt === null
       ? null
       : state.phaseEndsAt - state.now() - (playing ? SUBMIT_GRACE_MS : 0);
+    const stitching = state.phase === "draw" && state.rules.mode === "stitch";
     return {
       matchId: state.matchId,
+      mode: state.rules.mode,
       phase: state.phase,
       step: state.step,
-      steps: count,
+      steps: state.plan.steps,
       endsInMs: left === null ? null : Math.max(0, Math.round(left)),
       leaderId: leaderOf(state),
       players: state.players.map((p) => ({
@@ -190,6 +192,9 @@ export const relayRules: GameRules<RelayState, RelayAction, RelayView, RuntimeSe
       prompt: state.phase === "draw" && chain >= 0 ? promptFor(state, chain) : null,
       picture: source?.kind === "drawing"
         ? { id: drawingId(chain, state.step - 1), total: source.ink.ops.length }
+        : null,
+      above: stitching && chain >= 0 && state.step > 1
+        ? partsAbove(state, chain).map(({ id, ink }) => ({ id, total: ink.ops.length }))
         : null,
       inkCount: state.phase === "draw" ? state.inks[playerId]?.ops.length ?? 0 : 0,
       recap: playing ? null : {

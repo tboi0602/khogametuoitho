@@ -1,0 +1,151 @@
+/* Height left for the paper: header, palette strip, gaps and the bottom gutter. */
+.board {
+  --chrome: 178px;
+  width: min(100%, calc((100dvh - var(--chrome)) * 4 / 3 + 62px));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.watching {
+  --chrome: 142px;
+  width: min(100%, calc((100dvh - var(--chrome)) * 4 / 3));
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sheet {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 6px 0 var(--shadow-color);
+  overflow: hidden;
+}
+
+.base,
+.overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.overlay { touch-action: none; }
+.drawable { cursor: crosshair; }
+
+.status { margin: 0; color: var(--mat-ink); text-align: center; font-size: 16px; }
+
+/* Stitched pictures: where the neighbours' parts meet this one. */
+.seam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  border-top: 3px dashed var(--red);
+}
+
+.seam span {
+  position: absolute;
+  right: 0;
+  padding: 2px 10px;
+  background: var(--red);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.above { top: 25%; }
+.above span { bottom: 3px; border-radius: 6px 0 0 0; }
+.below { top: 75%; border-color: var(--blue); }
+.below span { top: 0; border-radius: 0 0 0 6px; background: var(--blue); }
+
+/* --- Pencil case --- */
+.tools {
+  align-self: start;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--shadow-color);
+}
+
+.tool {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tool:hover:not(:disabled, [aria-pressed="true"]) { background: var(--surface-strong); }
+.tool:disabled { opacity: .35; cursor: not-allowed; }
+.tool[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.rule { height: 2px; margin: 2px 4px; background: var(--line-soft); }
+
+.tool.danger,
+.tool.danger:hover:not(:disabled) { background: var(--red); color: #fff; }
+
+.confirm {
+  position: absolute;
+  left: calc(100% + 8px);
+  z-index: 3;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--red);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.strip {
+  grid-column: 2;
+  min-height: 64px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 4px 0 var(--shadow-color);
+}
+
+.sizes { display: flex; gap: 2px; }
+.sizes button { width: 34px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.sizes button[aria-pressed="true"] { background: var(--surface-strong); box-shadow: inset 0 0 0 2px var(--ink); }
+.sizes span { display: block; border-radius: 50%; box-shadow: 0 0 0 1px rgb(23 35 59 / .35); }
+
+.palette { flex: 1; min-width: 0; max-width: 520px; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px; }
+
+.palette button,
+.palette label { position: relative; height: 24px; padding: 0; border: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px rgb(23 35 59 / .3); cursor: pointer; }
+.palette button[aria-pressed="true"] { z-index: 1; box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--ink); }
+.palette label { grid-row: 1 / 3; grid-column: 13; height: auto; display: grid; place-items: center; overflow: hidden; }
+.palette label input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.palette label:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.palette label svg { padding: 3px; border-radius: 50%; background: #fff; color: var(--ink); pointer-events: none; }
+
+.action { margin-left: auto; flex: none; }
+
+@media (max-width: 900px) {
+  .board, .watching { width: 100%; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .tools { order: 2; align-self: stretch; flex-direction: row; justify-content: space-between; gap: 0; padding: 4px; }
+  .tool { width: auto; flex: 1; height: 42px; }
+  .rule { display: none; }
+  .confirm { left: auto; right: 0; bottom: calc(100% + 8px); }
+  .strip { grid-column: 1; order: 3; flex-wrap: wrap; gap: 8px; padding: 8px; }
+  .sizes { flex: 1; justify-content: space-between; }
+  .palette { order: 3; flex: 1 0 100%; max-width: none; }
+  .palette button { height: 28px; }
+  .status { font-size: 15px; }
+}
+
+/* The sheet is written first for readers and keyboards; the pencil case sits to its left. */
+@media (min-width: 901px) {
+  .board .sheet { grid-row: 1; grid-column: 2; }
+  .watching .sheet { grid-column: 1; }
+  .tools { grid-row: 1; grid-column: 1; }
+}

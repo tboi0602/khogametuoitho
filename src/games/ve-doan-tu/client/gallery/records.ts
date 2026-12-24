@@ -19,6 +19,8 @@ export type DrawingRecord = {
   /** Relay only: what the next player saw in it. */
   guess?: string;
   ops: readonly Op[];
+  /** Stitch only: every part from top to bottom; `ops` is empty. */
+  parts?: readonly (readonly Op[])[];
   savedAt: number;
 };
 
