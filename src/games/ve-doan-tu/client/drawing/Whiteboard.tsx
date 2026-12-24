@@ -22,6 +22,10 @@ type Props = {
   canDraw: boolean;
   drawerName: string;
   onEmitOps: (ops: Op[]) => void;
+  /** Batch strokes for longer when nobody is watching them live. */
+  flushMs?: number;
+  /** Replaces the default line under a board that cannot be drawn on. */
+  status?: string;
 };
 
 function rgbToHex(r: number, g: number, b: number): string {
@@ -33,7 +37,7 @@ function rgbToHex(r: number, g: number, b: number): string {
   );
 }
 
-export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
+export function Whiteboard({ ops, canDraw, drawerName, onEmitOps, flushMs = 32, status }: Props) {
   const baseRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
 
@@ -284,7 +288,7 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
     if (pendingDeltas.current.length >= MAX_POINTS_PER_OP * 2) {
       flushPendingDeltas();
     } else if (flushTimer.current === undefined) {
-      flushTimer.current = window.setTimeout(flushPendingDeltas, 32);
+      flushTimer.current = window.setTimeout(flushPendingDeltas, flushMs);
     }
   };
 
@@ -341,7 +345,7 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
         />
       ) : (
         <div className={styles.viewerStatusBar}>
-          <span>{drawerName} đang vẽ… Hãy quan sát bảng trắng và gõ đáp án ở khung bên phải!</span>
+          <span>{status ?? `${drawerName} đang vẽ… Hãy quan sát bảng trắng và gõ đáp án ở khung bên phải!`}</span>
         </div>
       )}
     </div>

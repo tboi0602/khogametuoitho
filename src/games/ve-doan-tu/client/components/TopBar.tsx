@@ -1,9 +1,11 @@
 "use client";
 
-import { Clock, X } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
+import { X } from "@phosphor-icons/react";
 import type { Phase } from "../../logic/types";
 import { CATEGORY_LABELS, type WordCategoryId } from "../../logic/words/categories";
 import styles from "../layout.module.css";
+import { TimerBox } from "./TimerBox";
 
 type Props = {
   phase: Phase;
@@ -18,6 +20,7 @@ type Props = {
   totalSeconds: number;
   isDrawer: boolean;
   onExit: () => void;
+  gallery: ReactNode;
 };
 
 export function TopBar({
@@ -33,13 +36,8 @@ export function TopBar({
   totalSeconds,
   isDrawer,
   onExit,
+  gallery,
 }: Props) {
-  const urgent = phase === "drawing" && secondsLeft !== null && secondsLeft <= 10;
-  const pct =
-    secondsLeft !== null && totalSeconds > 0
-      ? Math.max(0, Math.min(100, (secondsLeft / totalSeconds) * 100))
-      : 0;
-
   return (
     <header className={styles.topBar}>
       <div className={styles.topLeft}>
@@ -56,6 +54,7 @@ export function TopBar({
         <div className={styles.roundBadge}>
           Vòng {round}/{rounds} · Lượt {turn}/{turns}
         </div>
+        {gallery}
       </div>
 
       <div className={styles.wordDisplay}>
@@ -81,15 +80,7 @@ export function TopBar({
       </div>
 
       <div className={styles.topRight}>
-        {secondsLeft !== null && (
-          <div className={`${styles.timerBox} ${urgent ? styles.timerUrgent : ""}`}>
-            <Clock size={17} weight="bold" aria-hidden="true" />
-            <span className={styles.timerValue}>{secondsLeft}s</span>
-            <div className={styles.timerTrack} aria-hidden="true">
-              <div className={styles.timerFill} style={{ width: `${pct}%` }} />
-            </div>
-          </div>
-        )}
+        <TimerBox secondsLeft={secondsLeft} totalSeconds={totalSeconds} warn={phase === "drawing"} />
       </div>
     </header>
   );

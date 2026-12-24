@@ -16,10 +16,14 @@ import {
   TurnSummaryOverlay,
   WordPickerOverlay,
 } from "./components/Overlays";
+import { MatchEndActions } from "./components/MatchEndActions";
 import { PlayerSidebar } from "./components/PlayerSidebar";
 import { TopBar } from "./components/TopBar";
 import { Whiteboard } from "./drawing/Whiteboard";
+import { GalleryButton } from "./gallery/GalleryButton";
+import { saveDrawing } from "./gallery/gallery-store";
 import styles from "./layout.module.css";
+import { useCountdown } from "./use-countdown";
 import { markWordUsed } from "./words/used-store";
 import { loadWordCatalog, prepareMatchPool } from "./words/word-bank";
 import { createViewSync } from "./view-sync";
@@ -45,11 +49,9 @@ export default function VeDoanTuGame({
   onExit,
   onMatchEnd,
   onNextRound,
+  onOpenLounge,
 }: GameViewProps<unknown>) {
   const [client, setClient] = useState<ClientState | null>(null);
-  const [nowTick, setNowTick] = useState(0);
-  const [rematchError, setRematchError] = useState("");
-  const [rematchPending, setRematchPending] = useState(false);
 
   const dispatchRef = useRef<((action: Action) => void) | null>(null);
   const restartRef = useRef<(() => Promise<boolean>) | undefined>(undefined);
@@ -154,6 +156,20 @@ export default function VeDoanTuGame({
             markWordUsed(entryId({ t: view.word }), Date.now());
           }
 
+          // The word becomes public here. Later snapshots may complete the ink.
+          if ((view.phase === "reveal" || view.phase === "final") && view.word && localOps.length) {
+            saveDrawing({
+              matchId: view.matchId,
+              order: view.turn,
+              mode: "classic",
+              group: view.round,
+              groupLabel: `Vòng ${view.round}`,
+              word: view.word,
+              drawer: localPlayers.find((p) => p.id === view.drawerId)?.name ?? "Người chơi",
+              ops: localOps,
+            });
+          }
+
           if (mode !== "guest" && !serverHosted) queueMicrotask(scheduleDeadline);
 
           setClient({
@@ -196,23 +212,7 @@ export default function VeDoanTuGame({
     };
   }, [mode, players, playerId, sessionId, matchId, transport, rulesConfig]);
 
-  // Smooth local countdown synced from snapshot `endsInMs`
-  const hasTimer = client !== null && client.view.endsInMs !== null;
-  useEffect(() => {
-    if (!hasTimer) return;
-    const id = window.setInterval(() => setNowTick(performance.now()), 250);
-    return () => window.clearInterval(id);
-  }, [hasTimer]);
-
-  const secondsLeft =
-    client && client.view.endsInMs !== null
-      ? Math.max(
-          0,
-          Math.ceil(
-            (client.view.endsInMs - Math.max(0, nowTick - client.receivedAt)) / 1000,
-          ),
-        )
-      : null;
+  const secondsLeft = useCountdown(client?.view.endsInMs ?? null, client?.receivedAt ?? 0);
 
   const emitOps = useCallback((ops: Op[]) => {
     dispatchRef.current?.({ type: "op", ops });
@@ -225,20 +225,6 @@ export default function VeDoanTuGame({
   const handleGuess = useCallback((text: string) => {
     dispatchRef.current?.({ type: "guess", text });
   }, []);
-
-  const handleNextRound = useCallback(async () => {
-    if (!onNextRound || rematchPending) return;
-    setRematchError("");
-    setRematchPending(true);
-    try {
-      const ok = await onNextRound(restartRef.current);
-      if (!ok) setRematchError("Không thể bắt đầu ván mới. Kiểm tra lại số người trong phòng.");
-    } catch {
-      setRematchError("Chưa thể bắt đầu ván mới. Hãy thử lại; phòng vẫn được giữ nguyên.");
-    } finally {
-      setRematchPending(false);
-    }
-  }, [onNextRound, rematchPending]);
 
   if (!client) {
     return (
@@ -275,6 +261,7 @@ export default function VeDoanTuGame({
         totalSeconds={totalSeconds}
         isDrawer={isDrawer}
         onExit={onExit}
+        gallery={<GalleryButton matchId={view.matchId} />}
       />
 
       <div className={styles.workspace}>
@@ -311,10 +298,13 @@ export default function VeDoanTuGame({
             <FinalPodiumOverlay
               players={rows}
               abortedReason={view.abortedReason}
-              onNextRound={onNextRound ? handleNextRound : undefined}
-              rematchError={rematchError}
-              rematchPending={rematchPending}
-              onExit={onExit}
+              actions={
+                <MatchEndActions
+                  onNextRound={onNextRound && (() => onNextRound(restartRef.current))}
+                  onOpenLounge={onOpenLounge}
+                  onExit={onExit}
+                />
+              }
             />
           )}
         </div>
