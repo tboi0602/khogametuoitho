@@ -32,9 +32,26 @@ export type LoadedWordBank = {
  * Fetch manifest with `no-cache` so newly deployed packs are picked up automatically,
  * then fetch each hashed pack file (long-term browser cached by hash).
  */
-export async function loadWordCatalog(): Promise<LoadedWordBank> {
+let catalogRequest: Promise<LoadedWordBank> | undefined;
+let refreshAt = 0;
+
+export function loadWordCatalog(): Promise<LoadedWordBank> {
+  // The lounge preloads the catalog. Share it with the match and immediate
+  // rematches without blocking all guests on another manifest round trip.
+  if (!catalogRequest || performance.now() >= refreshAt) {
+    refreshAt = performance.now() + 60_000;
+    catalogRequest = fetchCatalog().then(bank => {
+      if (!bank.packCount) refreshAt = 0;
+      return bank;
+    });
+  }
+  return catalogRequest;
+}
+
+async function fetchCatalog(): Promise<LoadedWordBank> {
   try {
-    const res = await fetch(MANIFEST_URL, { cache: "no-cache" });
+    const signal = AbortSignal.timeout(5000);
+    const res = await fetch(MANIFEST_URL, { cache: "no-cache", signal });
     if (!res.ok) return { catalog: FALLBACK_WORDS, packCount: 0 };
     const manifest = (await res.json()) as WordManifest;
     if (manifest.schema !== 1 || !Array.isArray(manifest.packs)) {
@@ -45,7 +62,7 @@ export async function loadWordCatalog(): Promise<LoadedWordBank> {
       manifest.packs.map(async (meta) => {
         const cached = packCache.get(meta.file);
         if (cached) return cached;
-        const pRes = await fetch(PACK_BASE + meta.file);
+        const pRes = await fetch(PACK_BASE + meta.file, { signal });
         if (!pRes.ok) return [];
         const pack = (await pRes.json()) as WordPack;
         const words = Array.isArray(pack.words) ? pack.words : [];

@@ -23,6 +23,8 @@ export class PeerTransport implements Transport {
   private statusListeners = new Set<(status: TransportStatus) => void>();
   private pending?: ArrayBuffer;
   private retry?: ReturnType<typeof setTimeout>;
+  private draining?: RTCDataChannel;
+  private iceLossTimer?: ReturnType<typeof setTimeout>;
   private untrack: () => void;
   private encoder = new TextEncoder();
   private decoder = new TextDecoder();
@@ -31,6 +33,22 @@ export class PeerTransport implements Transport {
     this.untrack = trackConnection(connection.peerConnection);
     this.status = connection.open ? "connected" : "connecting";
     connection.on("open", () => this.setStatus("connected"));
+    // A vanished browser can leave an apparently open DataChannel for a
+    // minute. Only a sustained ICE disconnect qualifies, never slow frames,
+    // a missing signaling connection or late application-level ping replies.
+    connection.on("iceStateChanged", (state) => {
+      if (state !== "disconnected") {
+        this.cancelIceLoss();
+        return;
+      }
+      if (this.status !== "connected" || this.iceLossTimer !== undefined) return;
+      this.iceLossTimer = setTimeout(() => {
+        this.iceLossTimer = undefined;
+        if (this.status === "connected" && connection.peerConnection?.iceConnectionState === "disconnected") {
+          connection.close();
+        }
+      }, 10_000);
+    });
     connection.on("data", (data) => {
       let message = data;
       // PeerJS returns Uint8Array after reassembling a chunked binary message.
@@ -58,6 +76,9 @@ export class PeerTransport implements Transport {
   }
 
   private onPeerError = (error: { type?: string }) => {
+    // PeerJS emits signaling errors on the shared Peer, including when a
+    // different guest fails to join. Only this channel can end a live match.
+    if (this.status === "connected" && this.connection.open) return;
     this.errorMessage = error.type === "peer-unavailable"
       ? "Không tìm thấy chủ phòng đang online với mã này. Phòng có thể đã đóng hoặc chủ phòng đã tải lại trang. Hãy dùng mã đang hiển thị trên máy chủ phòng."
       : error.type === "network" || error.type === "server-error" || error.type === "socket-error"
@@ -72,8 +93,13 @@ export class PeerTransport implements Transport {
     if (this.status === "connecting") this.setStatus("error");
   };
 
+  private cancelIceLoss() {
+    clearTimeout(this.iceLossTimer);
+    this.iceLossTimer = undefined;
+  }
+
   private setStatus(status: TransportStatus) {
-    if (status !== "connected") { this.clearPending(); this.untrack(); }
+    if (status !== "connected") { this.cancelIceLoss(); this.clearPending(); this.untrack(); }
     this.status = status;
     this.statusListeners.forEach((listener) => listener(status));
   }
@@ -81,19 +107,34 @@ export class PeerTransport implements Transport {
   private clearPending() {
     clearTimeout(this.retry);
     this.retry = undefined;
+    if (this.draining) {
+      this.draining.removeEventListener("bufferedamountlow", this.flush);
+      this.draining.bufferedAmountLowThreshold = 0;
+    }
+    this.draining = undefined;
     this.pending = undefined;
   }
 
   private flush = () => {
-    clearTimeout(this.retry);
-    this.retry = undefined;
     if (!this.pending || !this.connection.open) return this.clearPending();
-    if (this.connection.dataChannel?.bufferedAmount > QUEUE_LIMIT || ("bufferSize" in this.connection && Number(this.connection.bufferSize) > 0)) {
-      this.retry = setTimeout(this.flush, 12);
+    const channel = this.connection.dataChannel;
+    const congested = channel?.bufferedAmount > QUEUE_LIMIT;
+    if (congested || ("bufferSize" in this.connection && Number(this.connection.bufferSize) > 0)) {
+      // Wake up when WebRTC drains instead of polling every 12 ms per guest.
+      // Leave a nonzero PeerJS threshold alone. Keep a timer for its own queue.
+      if (congested && !this.draining && channel?.addEventListener && !channel.bufferedAmountLowThreshold) {
+        channel.bufferedAmountLowThreshold = QUEUE_LIMIT / 2;
+        channel.addEventListener("bufferedamountlow", this.flush);
+        this.draining = channel;
+      }
+      if (this.retry === undefined) this.retry = setTimeout(() => {
+        this.retry = undefined;
+        this.flush();
+      }, congested && this.draining ? 100 : 12);
       return;
     }
     const packet = this.pending;
-    this.pending = undefined;
+    this.clearPending();
     try { this.connection.send(packet); }
     catch (error) { console.warn("[P2P] Snapshot send failed", error); }
   };

@@ -45,7 +45,7 @@ export function NetworkPing({ transport, sessionId, matchId, host, peers }: { tr
     data-quality={serverPing < 100 ? "good" : serverPing < 200 ? "fair" : "poor"}
     title="Độ trễ khứ hồi tới máy chủ trận đấu">Ping server: <b>{serverPing} ms</b></span> : <span className="network-ping" data-quality={ping === null ? "unknown" : ping < 100 ? "good" : ping < 200 ? "fair" : "poor"} title={(host ? "Ping cao nhất tới người chơi trong phòng" : "Ping tới chủ phòng") +
       ". P2P kết nối trực tiếp, TURN qua máy chủ trung gian. Δ là dao động ping gần đây."}>{host ? "Ping khách" : "Ping"}: <b>{ping === null ? "—" : `${ping} ms`}</b>
-    {health?.route && <span> · {health.route}</span>}
+    {health?.route && <span> · {health.route === "P2P" ? "P2P trực tiếp" : "TURN relay"}</span>}
     {health && health.jitter !== null && <span> · Δ {health.jitter} ms</span>}
     {health && health.queued > QUEUE_LIMIT && <span> · Nghẽn {Math.ceil(health.queued / 1024)} KB</span>}
   </span>;

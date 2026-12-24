@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 950">
+<defs>
+ <g id="cloud" fill="white"><path d="M0 50a30 30 0 0 1 38-28 52 52 0 0 1 98 7 35 35 0 0 1 57 22Z"/><ellipse cx="95" cy="52" rx="106" ry="9"/></g>
+ <g id="tree"><path fill="#997960" d="M-4 0v-46h8V0z"/><path fill="#75ba85" d="M0-98 29-31 0-14-27-35Z"/><path fill="#50a588" d="M0-98 29-31 0-14Z"/></g>
+ <g id="island"><path fill="#cda47b" d="M0 0h210l-35 62-88 23-60-30Z"/><path fill="#b38e78" d="m110 0 100 0-35 62-88 23Z"/><path fill="#91c772" d="M-5-18h220v25l-40 12H25L-5 5Z"/><path fill="#c1e590" d="m-5-18 57-17h118l45 17L171-5H28Z"/><use href="#tree" x="66" y="-16"/><use href="#tree" transform="translate(107 -14) scale(.65)"/></g>
+</defs>
+<g opacity=".76"><use href="#cloud" transform="translate(-80 90) scale(1.8)"/><use href="#cloud" x="520" y="202"/><use href="#cloud" transform="translate(1330 90) scale(2)"/><use href="#cloud" x="1020" y="54"/></g>
+<path fill="#b4e3eb" d="M0 720 245 520 380 630 730 395 1020 690 1300 511 1600 580V950H0Z"/>
+<path fill="#99d6da" d="M0 641 230 760 615 558 880 695 1490 412 1600 498V950H0Z"/>
+<use href="#island" transform="translate(24 448) scale(.86)"/><use href="#island" transform="translate(1430 360) scale(.69)"/>
+<path fill="#eafafa" d="M0 670Q230 580 510 784Q850 650 1140 740Q1420 545 1600 660V950H0Z"/>
+<g fill="#fff"><use href="#cloud" transform="translate(-80 710) scale(3)"/><use href="#cloud" transform="translate(1180 710) scale(3)"/><path d="M0 870Q400 770 800 854T1600 840V950H0Z"/></g>
+</svg>

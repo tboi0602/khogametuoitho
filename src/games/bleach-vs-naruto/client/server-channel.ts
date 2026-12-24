@@ -6,7 +6,7 @@ import { fightSample } from "../../../core/diagnostics/monitor";
 import { statePacket, validState } from "../logic/checkpoints";
 import { parsePacket, type Packet } from "../logic/fight-relay";
 
-export const serverEnabled = process.env.NEXT_PUBLIC_FIGHT_SERVER === "1";
+export { fightServerPreview as serverEnabled } from "../../../core/network/match-transport";
 
 export function serverChannel(session: string, match: string, host: boolean,
   post: (packet: Packet) => void, paired: () => void, status: (text: string) => void, peer: (packet:Packet)=>void = post) {

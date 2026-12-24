@@ -6,7 +6,7 @@ Path(".wrangler").mkdir(exist_ok=True)
 subprocess.run(["node","-e", """
 require(process.argv[1]).buildSync({
   entryPoints:['scripts/naruto/duo-check.js'],
-  define:{'process.env.NEXT_PUBLIC_FIGHT_SERVER':JSON.stringify('1')},
+  define:{'process.env.NEXT_PUBLIC_MATCH_TRANSPORT':JSON.stringify('preview-fight')},
   bundle:true,outfile:'.wrangler/bundle.js'
 })""",str(esbuild.resolve())],check=True)
 with sync_playwright() as pw:

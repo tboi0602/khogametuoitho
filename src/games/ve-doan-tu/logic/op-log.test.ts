@@ -11,6 +11,7 @@ describe("ve-doan-tu op-log delta sync", () => {
     // Re-applying overlapping delta does not duplicate items
     const dDup = sliceDelta(hostLog, 2);
     const rDup = applyDelta(r1.next, dDup);
+    expect(rDup.next).toBe(r1.next);
     expect(rDup).toEqual({ next: ["a", "b", "c", "d"], needsResync: false });
   });
 

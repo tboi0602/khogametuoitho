@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { Transport } from "@/core/network/transport";
 import type { Player } from "./contracts";
 import type { RulesSchema } from "./rules-schema";
@@ -44,6 +44,7 @@ export type GameViewProps<O> = {
 
 // Game-specific pre-match settings shown in the shared lobby (controls, difficulty...).
 export type GameOptionsProps<O> = {
+  lobby?: { room: RoomState; playerId: string; onAppearance: (value: unknown) => void };
   online: boolean;
   localPlayers: number;
   value: O;
@@ -63,6 +64,8 @@ export type GamePreMatchProps<O> = {
 
 // What every game folder default-exports from its index.ts for the /play lobby.
 export type GameClientModule<O = unknown> = {
+  Preparation?: ComponentType<PreparationProps>;
+  parseAppearance?: (value: unknown) => unknown;
   Lounge?: ComponentType<GameLoungeProps>;
   supportsRoundQueue?: boolean;
   /** Reuse the current P2P room for a new match without another ready check. */
@@ -73,8 +76,25 @@ export type GameClientModule<O = unknown> = {
   Options?: ComponentType<GameOptionsProps<O>>;
   PreMatch?: ComponentType<GamePreMatchProps<O>>;
   Game: ComponentType<GameViewProps<O>>;
+  /** Strip one-match choices before persisting settings or replaying. */
+  freshRules?: (value: unknown) => unknown;
   defaultRulesConfig?: unknown;
   rulesSchema?: RulesSchema;
   RulesEditor?: ComponentType<{schema: RulesSchema; value: unknown; onChange: (value: unknown) => void; readOnly?: boolean; online: boolean; occupied?: number}>;
   roomCapacity?: (value: unknown) => number;
+};
+
+/** Optional game-owned layout after the shared invitation step. */
+export type PreparationProps = {
+  options: ReactNode;
+  rules: ReactNode;
+  room: RoomState | null;
+  playerId: string;
+  inviteUrl: string;
+  canStart: boolean;
+  onReady: () => void;
+  onStart: () => void;
+  onExit: () => void;
+  localName: string;
+  onName: (value: string) => void;
 };

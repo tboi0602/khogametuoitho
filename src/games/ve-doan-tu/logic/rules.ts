@@ -67,6 +67,7 @@ export const veDoanTuRules: GameRules<State, Action, View, RuntimeSettings> = {
       random,
       now: settings.now,
       connected: settings.connected,
+      roundPlayers: settings.roundPlayers,
       onWordUsed: settings.onWordUsed,
 
       phase: "picking",

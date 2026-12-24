@@ -15,8 +15,8 @@ permissions:
   contents: read
 
 env:
-  NEXT_PUBLIC_FIGHT_SERVER: "1"
-  NEXT_PUBLIC_GROUP_SERVER: "1"
+  # Production matches reuse the lobby WebRTC channels, including rematches.
+  NEXT_PUBLIC_MATCH_TRANSPORT: "p2p"
 
 jobs:
   check:

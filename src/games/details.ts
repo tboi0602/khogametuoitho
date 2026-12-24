@@ -7,9 +7,11 @@ import FightDetail from "./bleach-vs-naruto/Detail";
 import MistDetail from "./mist-herd/Detail";
 import PaintDetail from "./tron-trong-tranh/Detail";
 import VeDoanTuDetail from "./ve-doan-tu/Detail";
+import LatDatDetail from "./lat-dat/Detail";
 
 // Landing content per playable game, rendered by /games/[gameId]/.
 export const gameDetails: Partial<Record<GameId, ComponentType<{ roomEntry: React.ReactNode }>>> = {
+  "lat-dat": LatDatDetail,
   "ve-doan-tu": VeDoanTuDetail,
   "mist-herd": MistDetail,
   "tron-trong-tranh": PaintDetail,

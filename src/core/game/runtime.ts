@@ -10,8 +10,10 @@ type Config<S, A, V, C> = CreateContext<C> & {
   playerId: string;
   sessionId: string;
   transport?: Transport | null;
-  // Only complete realtime snapshots may replace older queued states.
-  replaceable?: boolean;
+  // Safe only for full snapshots or cumulative updates that include every
+  // change since the receiver's last acknowledgement.
+  // "cumulative" allows event-driven turns to go quiet without a stall timer.
+  replaceable?: boolean | "cumulative";
   allowAction?(action: A, state: S): boolean;
   onStale?(waiting: boolean): void;
   // Only games with identical, public views can share encoded data between peers.
@@ -98,7 +100,7 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
         received = payload.seq;
         lastSnapshot = performance.now();
         if (stale) { stale = false; config.onStale?.(false); }
-        if (!config.replaceable && retry !== undefined) { clearInterval(retry); retry = undefined; }
+        if (config.replaceable !== true && retry !== undefined) { clearInterval(retry); retry = undefined; }
         config.onView(view);
       }
     }
@@ -108,7 +110,7 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
   const sync = () => {
     const now = performance.now();
     const quiet = now - lastSnapshot;
-    if (config.replaceable && quiet >= 3000 && !stale) {
+    if (config.replaceable === true && quiet >= 3000 && !stale) {
       stale = true;
       config.onStale?.(true);
     }

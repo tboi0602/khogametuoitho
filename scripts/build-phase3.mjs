@@ -5,7 +5,7 @@ const groups=process.argv.includes("--groups");
 const windows=process.platform==="win32";
 execFileSync(windows?"cmd.exe":"npm",windows?["/d","/c","npm.cmd","run","build"]:["run","build"],{
   stdio:"inherit",
-  env:{...process.env,NEXT_PUBLIC_PAIR_SERVER:"1",NEXT_PUBLIC_GROUP_SERVER:groups?"1":"0"}
+  env:{...process.env,NEXT_PUBLIC_MATCH_TRANSPORT:groups?"preview-groups":"preview-pair"}
 });
 const staging=join(".wrangler",groups?"phase4-assets":"phase3-assets");
 rmSync(staging,{recursive:true,force:true});

@@ -45,7 +45,7 @@ export function ensurePlayerTracked(state: State, player: Player): void {
 }
 
 export function startTurn(state: State, nowMs: number): void {
-  const connected = getConnectedSet(state);
+  let connected = getConnectedSet(state);
 
   // Skip disconnected players in current round
   while (
@@ -65,6 +65,13 @@ export function startTurn(state: State, nowMs: number): void {
       state.secretWord = null;
       state.scoresRev++;
       return;
+    }
+    // Commit the lobby queue before computing the new round's drawers,
+    // eligible guessers and per-player delivery cursors.
+    if (state.roundPlayers) {
+      const roster = state.roundPlayers();
+      for (const player of roster) ensurePlayerTracked(state, player);
+      connected = new Set(roster.map(player => player.id));
     }
     state.turnOrder = [...state.players]
       .filter((p) => connected.has(p.id))

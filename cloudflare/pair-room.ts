@@ -2,7 +2,7 @@ import { GroupBudget } from "./group-budget";
 import { hasPersistentMatches } from "../src/core/network/persistent-games";
 import { GroupMatch, groupSettings, type GroupGame } from "./group-match";
 import { pairCheck } from "../src/core/network/pair-check";
-import { DisconnectBudget, type Outcome } from "../src/core/network/reconnect";
+import { DisconnectBudget, drawingDuelTimeout, type Outcome } from "../src/core/network/reconnect";
 import type { FightNamespace } from "./fight-room";
 import { PairMatch, parseRoster, type PairGame } from "./pair-match";
 
@@ -30,6 +30,11 @@ export function upgradePair(request:Request, rooms:FightNamespace, groups=false)
   return room.fetch(new Request(url,request));
 }
 
+function matchBudget(game:string, count:number) {
+  return count>2 ? new GroupBudget(count) :
+    new DisconnectBudget(drawingDuelTimeout(game,count));
+}
+
 export class PairRoom {
   private seats=[0,1].map(()=>({key:"",socket:undefined as Socket|undefined,ping:0,ack:0}));
   private budget=new DisconnectBudget();
@@ -42,6 +47,7 @@ export class PairRoom {
   private created=Date.now();
   private loop?:ReturnType<typeof setInterval>;
   private beat?:ReturnType<typeof setInterval>;
+  private pingRetryMs=1500;
   private ended?:Outcome|"complete";
   private roster="";
   private epoch=0;
@@ -87,7 +93,9 @@ export class PairRoom {
            (seat?.key ? key!==seat.key : url.searchParams.has("resume") || this.match)) return reject();
         if(!this.roster){
           while(this.seats.length<players.length)this.seats.push({key:"",socket:undefined,ping:0,ack:0});
-          if(players.length>2)this.budget=new GroupBudget(players.length);
+          this.budget=matchBudget(game,players.length);
+          // Keep a slow drawing player's ping valid until the room checks for silence.
+          this.pingRetryMs=drawingDuelTimeout(game,players.length) ?? 1500;
         }
         if(!this.match && side===0 && game==="tien-len" && Number.isSafeInteger(meta.previous?.number) &&
            meta.previous.number>0 && meta.previous.number<100000 && typeof meta.previous.winner==="string" && players.some(p=>p.id===meta.previous.winner))
@@ -139,7 +147,7 @@ export class PairRoom {
         }
         const players=this.match.players;
         this.match=this.match.next(id+":"+(++this.epoch),this.matchSettings);
-        this.budget=players.length>2?new GroupBudget(players.length):new DisconnectBudget();
+        this.budget=matchBudget(game,players.length);
         for(const s of this.budget.seats)s.last=now;
         this.last=now;
         this.check(now,true);
@@ -168,7 +176,7 @@ export class PairRoom {
       if(changed){
         this.budget.signal(side,now);
         if(series!==this.match.series){
-          this.budget=this.seats.length>2?new GroupBudget(this.seats.length):new DisconnectBudget();
+          this.budget=matchBudget(game,this.seats.length);
           for(const s of this.budget.seats) s.last=now;
           this.last=now;
           this.check(now,true);
@@ -223,7 +231,7 @@ export class PairRoom {
     this.check(now,true);
     if(this.ended!==undefined) return;
     this.seats.forEach((s,i)=>{
-      if(s.socket && (!s.ping || now-s.ping>=1500)){
+      if(s.socket && (!s.ping || now-s.ping>=this.pingRetryMs)){
         s.ping=now;
         this.send(i,["ping",now]);
       }

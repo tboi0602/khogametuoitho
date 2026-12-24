@@ -16,6 +16,7 @@
     "check:cloudflare": "wrangler deploy --dry-run --outdir .cloudflare-build"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
     "@phosphor-icons/react": "^2.1.10",
     "fflate": "0.8.2",
     "next": "^16.0.7",

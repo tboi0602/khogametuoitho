@@ -14,6 +14,8 @@ it.each([2, 4, 6, 10])("plays ten five-round matches with %i players without sta
   vi.setSystemTime(10000);
   const rooms = new Map<string, PairRoom>();
   const browsers: BrowserSocket[] = [];
+  let slowHost = count === 2;
+  let holdHostPacketsUntil = 0;
   let accepted: ServerSocket;
   class ServerSocket {
     readyState = 1;
@@ -22,7 +24,8 @@ it.each([2, 4, 6, 10])("plays ten five-round matches with %i players without sta
     accept() {}
     addEventListener(name: string, fn: (event: { data: string }) => void) { this.listeners.set(name, fn); }
     send(data: string) {
-      setTimeout(() => { if (this.client?.readyState === 1) this.client.onmessage?.({ data }); }, 10);
+      const delay = this.client?.host ? Math.max(10, holdHostPacketsUntil - Date.now()) : 10;
+      setTimeout(() => { if (this.client?.readyState === 1) this.client.onmessage?.({ data }); }, delay);
     }
     close(code = 1000) {
       if (this.readyState !== 1) return;
@@ -38,6 +41,7 @@ it.each([2, 4, 6, 10])("plays ten five-round matches with %i players without sta
     }
   }
   class BrowserSocket {
+    readonly host: boolean;
     static OPEN = 1;
     readyState = 0;
     server?: ServerSocket;
@@ -46,6 +50,7 @@ it.each([2, 4, 6, 10])("plays ten five-round matches with %i players without sta
     onclose?: (event: { code: number }) => void;
     onerror?: () => void;
     constructor(url: string) {
+      this.host = new URL(url).pathname.endsWith("/0");
       browsers.push(this);
       setTimeout(() => {
         if (this.readyState === 3) return;
@@ -62,9 +67,10 @@ it.each([2, 4, 6, 10])("plays ten five-round matches with %i players without sta
       }, 10);
     }
     send(data: string) {
+      const delay = slowHost && this.host && JSON.parse(data)[0] !== "hello" ? 2600 : 10;
       setTimeout(() => {
         if (this.server?.readyState === 1) this.server.listeners.get("message")?.({ data });
-      }, 10);
+      }, delay);
     }
     close() { this.readyState = 3; this.server?.close(); }
   }
@@ -75,8 +81,10 @@ it.each([2, 4, 6, 10])("plays ten five-round matches with %i players without sta
   const window = new EventTarget();
   vi.stubGlobal("window", window);
   const terminal: string[] = [];
+  const pauses: string[] = [];
   window.addEventListener("pair-status", event => {
     const { message } = (event as CustomEvent).detail;
+    if (message.includes("Chờ P")) pauses.push(message);
     if (/Hủy trận|Hết thời gian|Không kết nối|Không nhận được|đã hết/.test(message)) terminal.push(message);
   });
   const players = Array.from({ length: count }, (_, seat) => ({ id: `p${seat}`, name: `P${seat}`, seat }));
@@ -98,6 +106,19 @@ it.each([2, 4, 6, 10])("plays ten five-round matches with %i players without sta
       return sync;
     });
     await vi.waitFor(() => expect(latest.filter(Boolean)).toHaveLength(count));
+    if (slowHost) {
+      // P1 receives snapshots but its replies take longer than a ping retry.
+      vi.advanceTimersByTime(8000);
+      expect(pauses).toEqual([]);
+      expect(browsers).toHaveLength(2);
+      slowHost = false;
+      vi.advanceTimersByTime(3000);
+      // Buffer the opposite direction longer than the default client watchdog.
+      holdHostPacketsUntil = Date.now() + 3200;
+      vi.advanceTimersByTime(4000);
+      expect(pauses).toEqual([]);
+      expect(browsers).toHaveLength(2);
+    }
     expect(await runtimes[1].restart()).toBe(false);
     const premature=runtimes[0].restart();
     vi.advanceTimersByTime(100);
