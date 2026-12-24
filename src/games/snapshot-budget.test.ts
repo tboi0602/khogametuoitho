@@ -58,3 +58,16 @@ it("keeps 10-player Vẽ Đoán Từ incremental delta snapshots compact", () =>
   expect(bytes).toBeLessThan(6000);
   expect(view.word).toBeNull();
 });
+
+it("keeps a 4-player Lật Đật ragdoll snapshot compact", async () => {
+  const { initPhysics } = await import("./lat-dat/logic/physics");
+  const { latDatRules, disposeState } = await import("./lat-dat/logic/rules");
+  await initPhysics();
+  const context = room(4);
+  const state = latDatRules.create({ ...context, settings: {} });
+  for (let i = 0; i < 120; i++) latDatRules.step(state, 1 / 60, i * 1000 / 60);
+  const view = latDatRules.getPlayerView(state, context.players[1].id);
+  check(view);
+  expect(new TextEncoder().encode(JSON.stringify(view)).byteLength).toBeLessThan(4500);
+  disposeState(state);
+});

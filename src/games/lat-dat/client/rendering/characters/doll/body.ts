@@ -1,0 +1,123 @@
+import * as T from "three";
+import { PARTS, PART_INDEX } from "../../../../logic/ragdoll/anatomy";
+import { lookColors, type Look } from "../../../../logic/look";
+import { buildHair } from "./hair";
+import { buildFace } from "./face";
+import { buildHat } from "./hats";
+import { buildOutfitExtras, outfitMaterial, outfitPalette } from "./outfit";
+import { clayMaterial, disposeTree } from "./material";
+import type { DollMesh } from "./doll-mesh";
+import { createRig } from "./skeleton";
+
+/**
+ * The doll: one seamless body (`doll.glb`, or the code sculpt as a fallback, see doll-mesh.ts)
+ * skinned to a bone hierarchy that copies the physics parts' rotations (`skeleton.ts`).
+ * Clothing is painted per pixel; face, nose, hair and hat ride on the head socket, outfit
+ * pieces on the chest socket.
+ */
+
+/** Falling faster than this (m/s, from the drawn pelvis) shows the scared face. */
+const SCARED_FALL_SPEED = 5.5;
+
+export type DollModel = {
+  /** One target per physics part, in `PARTS` order: write each part's world transform here. */
+  parts: T.Object3D[];
+  root: T.Group;
+  setLook(look: Look): void;
+  /** Poses the skeleton from `parts`, then runs cosmetic animation (blinks, scared face). */
+  update(dt: number): void;
+  dispose(): void;
+};
+
+export function buildDoll(look: Look, mesh: DollMesh): DollModel {
+  const geometry = new T.BufferGeometry();
+  // The arrays are shared by every doll; each doll uploads its own GPU copy.
+  geometry.setAttribute("position", new T.BufferAttribute(mesh.positions, 3));
+  geometry.setAttribute("normal", new T.BufferAttribute(mesh.normals, 3));
+  geometry.setAttribute("color", new T.BufferAttribute(mesh.occlusion, 3));
+  geometry.setAttribute("skinIndex", new T.BufferAttribute(mesh.skinIndex, 4));
+  geometry.setAttribute("skinWeight", new T.BufferAttribute(mesh.skinWeight, 4));
+  geometry.setAttribute("faceGroup", new T.BufferAttribute(mesh.faceGroups, 1));
+  if (mesh.index) geometry.setIndex(new T.BufferAttribute(mesh.index, 1));
+
+  const root = new T.Group();
+  const rig = createRig();
+  const pelvisBone = rig.bones[PART_INDEX.pelvis];
+  root.add(pelvisBone);
+  const { material, setPalette } = outfitMaterial();
+  const body = new T.SkinnedMesh(geometry, material);
+  body.castShadow = body.receiveShadow = true;
+  // Bones move far from the bind pose; the cached bounds would cull the doll wrongly.
+  body.frustumCulled = false;
+  root.add(body);
+  root.updateMatrixWorld(true);
+  body.bind(new T.Skeleton(rig.bones), body.matrixWorld);
+
+  // Physics transforms land here; `update` turns them into bone rotations.
+  const targets = PARTS.map((spec) => {
+    const target = new T.Object3D();
+    target.position.set(...spec.at);
+    return target;
+  });
+
+  const head = rig.sockets[PART_INDEX.head];
+  const chest = rig.sockets[PART_INDEX.chest];
+  const face = buildFace(mesh);
+  head.add(face.mesh);
+  const skinMaterial = clayMaterial();
+  const nose = new T.Mesh(mesh.noses[0], skinMaterial);
+  nose.castShadow = true;
+  head.add(nose);
+
+  const hairMaterial = clayMaterial({ roughness: 0.75 });
+  let hair: T.Object3D | null = null;
+  let hat: T.Object3D | null = null;
+  let extras: T.Object3D | null = null;
+  const drop = () => {
+    if (hair) { head.remove(hair); hair.traverse((o) => { if (o instanceof T.Mesh) o.geometry.dispose(); }); }
+    if (hat) { head.remove(hat); disposeTree(hat); }
+    if (extras) { chest.remove(extras); disposeTree(extras); }
+    hair = hat = extras = null;
+  };
+
+  function setLook(next: Look) {
+    const c = lookColors(next);
+    setPalette(outfitPalette(next.outfit, c));
+    hairMaterial.color.set(c.hair);
+    skinMaterial.color.set(c.skin);
+    nose.geometry = mesh.noses[next.nose] ?? mesh.noses[0];
+    face.setStyle(next.face);
+    drop();
+    hat = buildHat(next.hat, c.shirt);
+    hair = buildHair(c.style, hairMaterial, hat !== null);
+    extras = buildOutfitExtras(next.outfit, c, mesh);
+    if (hair) head.add(hair);
+    if (hat) head.add(hat);
+    if (extras) chest.add(extras);
+  }
+  setLook(look);
+
+  let lastY: number | null = null;
+  return {
+    parts: targets,
+    root,
+    setLook,
+    update(dt: number) {
+      rig.pose(targets);
+      const y = targets[PART_INDEX.pelvis].position.y;
+      const fallSpeed = lastY !== null && dt > 0 ? (lastY - y) / dt : 0;
+      lastY = y;
+      face.update(dt, fallSpeed > SCARED_FALL_SPEED);
+    },
+    dispose() {
+      drop();
+      face.dispose();
+      // Shared attributes stay alive in the cache; disposing frees only this doll's GPU copy.
+      geometry.dispose();
+      material.dispose();
+      hairMaterial.dispose();
+      skinMaterial.dispose();
+      body.skeleton.dispose();
+    },
+  };
+}

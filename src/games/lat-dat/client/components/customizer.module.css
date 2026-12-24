@@ -1,0 +1,75 @@
+/* Lobby customiser: the turning doll over a hazy sky, with compact rows of choices. */
+.customizer {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+.preview {
+  width: 150px;
+  height: 220px;
+  border-radius: 14px;
+  background: linear-gradient(#b9cfe0 0%, #e6eaec 70%, #c7d3b0 100%);
+}
+
+.pickers {
+  display: grid;
+  gap: 7px;
+}
+
+.swatches,
+.choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.swatches legend,
+.choices legend {
+  float: left;
+  width: 92px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.swatches button {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.18);
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatches button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #2b3440;
+}
+
+.choices button {
+  border: 1px solid rgb(43 52 64 / 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  padding: 3px 11px;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.choices button[aria-pressed="true"] {
+  background: #2b3440;
+  border-color: #2b3440;
+  color: #fff;
+}
+
+@media (max-width: 520px) {
+  .customizer {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}

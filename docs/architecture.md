@@ -79,6 +79,8 @@ Trong Giả nai, `logic/rules.ts` mặc định dùng bộ đếm 10 giây đi t
 
 Giả nai (`src/games/mist-herd/`) dùng Three.js trong `client/rendering/`. Hình học rừng và va chạm dùng chung tọa độ từ `logic/forest.ts`. Chủ phòng mô phỏng 60 bước/giây và gửi 20 snapshot riêng mỗi giây cho từng khách. Khi trời sáng, mỗi máy chỉ nhận vị trí của mình trong danh sách nhân vật, không nhận danh tính những hươu khác. Chơi đơn dùng cùng luật và thêm đối thủ máy.
 
+Lật Đật (`src/games/lat-dat/`) là game giải đố vật lý ragdoll dùng Rapier (WASM). Chỉ chủ phòng mô phỏng, 60 bước/giây, và gửi 20 snapshot chung mỗi giây; khách nội suy và chỉ gửi input. Xem [tài liệu riêng](games/lat-dat.md).
+
 Tiến Lên dùng sảnh P2P và runtime theo lượt chung. Runtime chủ phòng gửi riêng bài cho từng ghế. Sau một ván, chủ phòng có thể chia lại bài cho những người còn kết nối ngay trong phòng. Xem [quy ước tính điểm](games/tien-len.md).
 
 Ở local, một runtime điều khiển mọi người chơi trên máy. Ở online, host chạy rules 60 Hz, nhận input mọi guest (host gắn `senderId` theo kết nối) và gửi view theo nhịp do client điều phối (thường 20 Hz). Guest không tự quyết định va chạm, điểm hoặc kết quả.

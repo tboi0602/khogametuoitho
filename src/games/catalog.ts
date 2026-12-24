@@ -1,4 +1,4 @@
-export type GameId = "tank-maze" | "caro" | "tien-len" | "bleach-vs-naruto" | "mist-herd" | "tron-trong-tranh" | "ve-doan-tu";
+export type GameId = "tank-maze" | "caro" | "tien-len" | "bleach-vs-naruto" | "mist-herd" | "tron-trong-tranh" | "ve-doan-tu" | "lat-dat";
 
 export type GameCatalogItem = {
   id: GameId;
@@ -17,6 +17,12 @@ export type GameCatalogItem = {
 };
 
 export const games: readonly GameCatalogItem[] = [
+  {
+    id: "lat-dat", name: "Lật Đật", shortName: "Leo trèo vật lý",
+    description: "Điều khiển hai tay riêng biệt để bám, leo, kéo thùng và đu xà qua các hòn đảo mây. Lắc lư, ngã nhào và cùng nhau về đích!",
+    players: "2–4 người · Solo", minPlayers: 2, maxPlayers: 4, localPlayers: [1], online: true,
+    genre: "Giải đố vật lý 3D", status: "available", accent: "#ffb3c7",
+  },
   {
     id: "ve-doan-tu",
     name: "Vẽ Đoán Từ",
