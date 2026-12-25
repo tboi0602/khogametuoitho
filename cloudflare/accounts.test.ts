@@ -103,3 +103,14 @@ it("keeps profile, saved data, drawings and avatar for their owner only", async 
   expect(served.headers.get("X-Content-Type-Options")).toBe("nosniff");
   expect(new Uint8Array(await served.arrayBuffer())).toEqual(png);
 });
+
+it("takes only exact action names, so an encoded one cannot skip the address limit or a check", async () => {
+  const env = setup();
+  await register(env);
+  const forged = "kgt_session=minh_01." + "0".repeat(64);
+  const send = (path: string, method = "POST") =>
+    call(env, path, { method, cookie: forged, json: { username: "minh_01", password: "mat-khau-dai", name: "X" } });
+  for (const path of ["%6Cogin", "r%65gister", "%72ecover", "limit"]) expect((await send(path)).status).toBe(404);
+  for (const path of ["%61vatar", "drawings%2Fm1", "drawings/a%2Fb", "drawings/%E0%A4"])
+    expect((await send(path, "PUT")).status).toBe(404);
+});

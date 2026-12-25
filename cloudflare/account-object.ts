@@ -217,7 +217,7 @@ export class UserAccount {
 
   /** Only the Worker reaches this object, after it has checked origin and size. */
   async fetch(request: Request): Promise<Response> {
-    const action = decodeURIComponent(new URL(request.url).pathname.slice(1));
+    const action = new URL(request.url).pathname.slice(1);
     const ip = request.headers.get("X-Ip") ?? "";
     if (action === "limit") return this.limit(request.headers.get("X-Kind") ?? "");
     if (action === "register" || action === "login" || action === "recover") {

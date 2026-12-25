@@ -1,5 +1,5 @@
 import {
-  MAX_AVATAR_BYTES, MAX_DRAWING_BYTES, normalizeUsername, validUsername,
+  isDrawingId, MAX_AVATAR_BYTES, MAX_DRAWING_BYTES, normalizeUsername, validUsername,
 } from "../src/core/account/contracts";
 import { SESSION_SECONDS } from "./account-object";
 import type { FightNamespace } from "./fight-room";
@@ -10,6 +10,7 @@ export type AccountsEnv = { ACCOUNTS?: FightNamespace };
 
 const COOKIE = "kgt_session";
 const PUBLIC_ACTIONS = new Set(["register", "login", "recover"]);
+const SIGNED_IN_ACTIONS = new Set(["logout", "me", "profile", "avatar", "data", "drawings"]);
 const MAX_JSON_BYTES = 2_000_000;
 
 const fail = (status: number, message: string) =>
@@ -34,12 +35,28 @@ function cookie(url: URL, value: string, seconds: number) {
   return `${COOKIE}=${value}; Path=/api/account; HttpOnly; SameSite=Lax; Max-Age=${seconds}${secure}`;
 }
 
+/**
+ * The name every check below and the account object go by. Only a drawing id may
+ * be percent-encoded: an encoded action name would slip past those checks.
+ */
+function actionName(path: string) {
+  if (PUBLIC_ACTIONS.has(path) || SIGNED_IN_ACTIONS.has(path)) return path;
+  if (!path.startsWith("drawings/")) return null;
+  try {
+    const id = decodeURIComponent(path.slice("drawings/".length));
+    return isDrawingId(id) ? "drawings/" + id : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Everything under /api/account/. */
 export async function accounts(request: Request, env: AccountsEnv): Promise<Response> {
   const namespace = env.ACCOUNTS;
   if (!namespace) return fail(503, "Máy chủ tài khoản chưa sẵn sàng.");
   const url = new URL(request.url);
-  const action = url.pathname.slice("/api/account/".length).replace(/\/$/, "");
+  const action = actionName(url.pathname.slice("/api/account/".length).replace(/\/$/, ""));
+  if (action === null) return fail(404, "Không tìm thấy.");
   const method = request.method;
   if (!["GET", "POST", "PUT"].includes(method)) return fail(405, "Không hỗ trợ.");
   // Cookies go with cross-site requests too, so changes must come from this site.
@@ -62,7 +79,6 @@ export async function accounts(request: Request, env: AccountsEnv): Promise<Resp
   const ip = request.headers.get("CF-Connecting-IP") ?? "local";
   const object = (name: string) => namespace.get(namespace.idFromName(name));
   const session = readSession(request);
-  if (action === "limit") return fail(404, "Không tìm thấy.");
   const expected = request.headers.get("X-Account");
   if (expected && session && expected !== session.username) return fail(409, "Trình duyệt đang đăng nhập tài khoản khác.");
   let username = session?.username ?? "";
