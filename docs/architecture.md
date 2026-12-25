@@ -6,11 +6,36 @@ Xem [hiệu năng client](performance.md) để đo thời gian khung hình, t�
 
 ## Kết nối trận đấu
 
-Bản phát hành và môi trường dev dùng WebRTC qua PeerJS cho sảnh, trận và chơi lại. Workflow đặt `NEXT_PUBLIC_MATCH_TRANSPORT=p2p`. Khi không có biến này, `src/core/network/match-transport.ts` cũng chọn P2P. Các cờ cũ cho từng máy chủ trận đấu không còn hiệu lực. Người chơi nên tải lại trang sau khi cập nhật để cả phòng dùng cùng giao thức.
+Sảnh và mic luôn dùng WebRTC qua PeerJS. Trận đấu trong bản phát hành (`NEXT_PUBLIC_MATCH_TRANSPORT=mixed`) theo lựa chọn từng game ở `/setting`: `p2p` (máy chủ phòng) hoặc `cloud` (Worker Cloudflare). Mặc định, Vẽ Đoán Từ, Tiến Lên và Caro dùng cloud, các game còn lại dùng P2P. Lật Đật không có phòng trên Worker nên chỉ có P2P; phòng cloud của Trốn tìm nhận tối đa 6 người, đông hơn thì trận chạy P2P. Naruto trên cloud chỉ chuyển lệnh giữa hai máy (xem phần thử nghiệm đối kháng bên dưới).
 
-Chủ phòng nhận thao tác và gửi trạng thái riêng cho từng khách. Với game đối kháng, hai máy trao đổi các gói chọn nhân vật, đầu vào và khung hình qua kênh phòng. Dịch vụ ghép phòng hỗ trợ thiết lập kết nối. Nếu không thể đi trực tiếp, WebRTC có thể dùng TURN của Cloudflare để chuyển tiếp. Huy hiệu ping hiển thị đường truyền thực tế của khách có ping cao nhất ở phía chủ phòng và đường truyền tới chủ phòng ở phía khách. Khi chủ phòng rời đi, máy khác không tự tiếp quản trận.
+Lựa chọn được lưu trong `ReleaseRegistry` và đọc qua `GET /api/connections`. Chủ phòng đọc khi tạo phòng rồi ghi vào `RoomState.connection`, nên cả phòng dùng cùng một kiểu và đổi cài đặt chỉ ảnh hưởng phòng tạo sau đó. Mọi cấu hình kết nối theo game nằm trong `src/games/connections.ts` ([hướng dẫn](add-game.md#đăng-ký-kết-nối-online)). `next dev` và `p2p` luôn dùng P2P.
+
+Phần dưới đây mô tả đường P2P. Chủ phòng nhận thao tác và gửi trạng thái riêng cho từng khách. Với game đối kháng, hai máy trao đổi các gói chọn nhân vật, đầu vào và khung hình qua kênh phòng. Dịch vụ ghép phòng hỗ trợ thiết lập kết nối. Nếu không thể đi trực tiếp, WebRTC có thể dùng TURN của Cloudflare để chuyển tiếp. Huy hiệu ping hiển thị đường truyền thực tế của khách có ping cao nhất ở phía chủ phòng và đường truyền tới chủ phòng ở phía khách. Khi chủ phòng rời đi, máy khác không tự tiếp quản trận.
 
 Khi kênh truyền nghẽn, `peer-adapter.ts` chỉ giữ bản cập nhật mới nhất nếu runtime xác nhận bản này bao gồm mọi thay đổi chưa được nhận. Sự kiện `bufferedamountlow` kích hoạt gửi ngay khi bộ đệm đã vơi. Các lệnh điều khiển và gói bắt buộc nhận đủ vẫn đi theo thứ tự trên kênh tin cậy.
+
+### Mất kết nối tạm thời và trạng thái đến trễ
+
+`resumable-transport.ts` giữ nguyên đối tượng kênh của khách khi đường truyền đứt: nó tạo Peer mới, gửi `HELLO` kèm mã ghế đã nhận từ `WELCOME`, rồi game yêu cầu lại toàn bộ trạng thái. Trong trận, chủ phòng giữ ghế (`member.away`) cho tới khi phòng đóng; ở sảnh chờ thì giữ 30 giây. Trang tải lại hoặc mở lại nhận ghế cũ bằng mã lưu trong `localStorage`, và cùng mã đó tạo khóa socket của ghế trên server. Những người khác chơi tiếp; trận mới không chờ người đang vắng (họ được xếp vào hàng đợi). `keep-signaling.ts` nối lại dịch vụ ghép phòng để khách còn tìm thấy chủ phòng. Naruto chạy lockstep nên không áp dụng.
+
+Trạng thái `GAME_STATE` có `replaceable: true` và không quá 16 KB đi qua kênh dữ liệu phụ không sắp thứ tự, không gửi lại. Bên nhận bỏ trạng thái cũ hơn bản đã có. Thao tác và câu trả lời `GAME_SYNC` vẫn đi kênh tin cậy.
+
+### Cơ chế mạng dùng chung (`src/core/netcode/`)
+
+Sửa hành vi mạng ở đây, không viết lại trong từng game. Chủ phòng (hoặc Worker) vẫn là nơi quyết định; các file này chỉ đổi cách máy khách vẽ và gửi.
+
+| File | Việc | Cách làm | Game dùng |
+| --- | --- | --- | --- |
+| `predictor.ts` | Nhân vật của mình đi ngay khi bấm | dự đoán ở máy khách, đối chiếu lại với chủ phòng, sửa dần qua nhiều khung hình | Giả nai, Trốn tìm, Bắn xe tăng |
+| `snapshot-buffer.ts` | Vẽ người khác mượt | nội suy giữa các trạng thái, độ trễ tự co theo mạng | Trốn tìm, Bắn xe tăng, Lật Đật |
+| `send-gate.ts` | Khi nào gửi thao tác | phím đổi gửi ngay, hướng nhìn gửi giãn nhịp | Trốn tìm, Bắn xe tăng, Lật Đật |
+| `echo-delay.ts` | Ước tính độ trễ một vòng | RTT của kênh P2P hoặc của phòng cloud | Giả nai, Trốn tìm, Bắn xe tăng |
+
+Mỗi game chỉ cung cấp luật di chuyển của chính nó (cùng hàm chủ phòng dùng) và cách trộn hai trạng thái. Game hành động mới: đưa hàm di chuyển vào `createPredictor` và hàm trộn vào `createSnapshotBuffer`.
+
+Chưa dùng chung: Giả nai còn bộ đệm và nhịp gửi riêng (`client/rendering/motion.ts`). Lật Đật không dự đoán vì nhân vật là vật lý chạy ở chủ phòng. Naruto chạy lockstep trong trình giả lập Flash và có phần đoán di chuyển riêng (`movement-rollback.mjs`). Caro, Tiến lên, Vẽ đoán từ là game theo lượt. Chưa làm bù trễ khi bắn (lag compensation) và gửi phần thay đổi (delta).
+
+**Báo chủ phòng đang bận.** Trận P2P chạy trong tab của chủ phòng, nên khi họ chuyển tab, máy khách hiện thông báo "Chủ phòng đang bận" cho đến khi họ quay lại. Màn phòng (`PlayClient`) làm việc này cho mọi game qua `src/core/network/host-presence.ts`; game mới không phải thêm gì. Trận chạy trên máy chủ cloud không hiện thông báo này.
 
 ## Bản thử nghiệm máy chủ riêng
 
@@ -22,12 +47,21 @@ Chỉ dùng `NEXT_PUBLIC_MATCH_TRANSPORT=preview-pair`, `preview-groups` hoặc 
 - `logic/checkpoints.ts` đối chiếu thời gian, HP, năng lượng và vị trí trên hai máy trước mỗi khung thứ 10. Nếu lệch, server hẹn một khung tương lai, lấy số liệu mới đúng tại khung đó và ghép trạng thái từng đấu sĩ từ máy điều khiển tương ứng. Server gửi kết quả cho cả hai cùng cặp phím. Engine áp dụng gói 10 rồi chạy gói 9. Nếu thiếu dữ liệu sau 350 ms, bỏ lần sửa đó. Đây là cơ chế đồng bộ cho hai người chơi tin cậy nhau. Nó không chống gian lận, không lưu toàn bộ hoạt ảnh hoặc vật thể và không tua lại trận.
 - WebRTC lo sảnh. Sau ghép trận, WebSocket chuyển lệnh chọn nhân vật và bản đồ. 1P chọn bản đồ và engine 1P còn phát sự kiện kết thúc hiệp qua server. Server điều phối lệnh, chưa mô phỏng Flash hay phân xử kết quả độc lập. Giữ tab để tự nối lại trong ngân sách 20 giây cộng dồn mỗi ghế.
 
+## Trò chuyện bằng giọng nói
+
+`src/core/voice/` dùng chung cho mọi phòng online và không phụ thuộc game. `use-voice.ts` giữ một `VoiceRoom` xuyên suốt sảnh, chọn nhân vật và trận; `components/VoicePanel.tsx` là nút và danh sách.
+
+- Tiếng đi thẳng giữa từng cặp máy, không qua chủ phòng. Kênh dữ liệu của phòng chỉ mang message `VOICE` để thiết lập; chủ phòng chuyển tiếp và ghi lại người gửi thật.
+- Một cặp chỉ mở kết nối khi có người trong cặp bật mic. Máy có player ID nhỏ hơn gửi offer. Tắt mic giữ kết nối nhưng trả thiết bị cho trình duyệt.
+- Tiếng giới hạn 24 kbps mỗi hướng, gần như không gửi khi im lặng. Cặp không nối thẳng được sẽ dùng TURN và tính vào hạn mức chung.
+- Kết nối tiếng lỗi được thử lại tối đa bốn lần và không ảnh hưởng kết nối của trận. Khi chủ phòng rời, các đường tiếng đã mở vẫn giữ nhưng không mở thêm được.
+
 ## Ranh giới
 
 - `src/core/game`: hợp đồng rules (`contracts.ts`) và hợp đồng module client mà sảnh `/play/` dùng (`client.ts`).
-- `src/core/room`: mã phòng, member, ready và điều kiện start.
+- `src/core/room`: mã phòng, member và điều kiện start (không có bước sẵn sàng).
 - `GameViewProps.getConnectedPlayers` cho phép máy chủ đọc danh sách người chơi đang kết nối trong sảnh Tiến Lên và Giả nai.
-- `src/core/room/round-queue.ts`: hàng đợi có giới hạn của game hỗ trợ vào giữa trận. Chỉ host gọi `getRoundPlayers` ở đầu vòng mới để bỏ người mất kết nối và nhận người đã sẵn sàng vào ghế trống; gửi `ROUND_JOIN` riêng cho người vừa vào. Runtime cập nhật roster bằng `setPlayers`, không khởi tạo lại trận hoặc điểm. Khách đang chơi nhận roster qua snapshot, không mount lại khi `ROOM_STATE` thay đổi.
+- `src/core/room/round-queue.ts`: hàng đợi có giới hạn của game hỗ trợ vào giữa trận. Chỉ host gọi `getRoundPlayers` ở đầu vòng mới để bỏ người mất kết nối và nhận người trong hàng đợi vào ghế trống; gửi `ROUND_JOIN` riêng cho người vừa vào. Runtime cập nhật roster bằng `setPlayers`, không khởi tạo lại trận hoặc điểm. Khách đang chơi nhận roster qua snapshot, không mount lại khi `ROOM_STATE` thay đổi.
 - `src/core/network`: transport contract, local adapter và PeerJS adapter.
 - `src/core/network/ping.ts`: đo RTT bằng PING/PONG mỗi 2 giây, giới hạn theo session/match và sender; hết phản hồi 6 giây thì xóa số đo. `src/components/NetworkPing.tsx` hiển thị ping online trong thanh điều khiển Bắn xe tăng; host hiển thị RTT cao nhất tới các khách, khách hiển thị RTT tới host. Local không hiện ping.
 - `cloudflare/worker.ts`: định tuyến API trước static assets, từ chối phương thức ghi vào API.
@@ -89,15 +123,25 @@ Giả nai (`src/games/mist-herd/`) dùng Three.js trong `client/rendering/`. Hì
 
 Lật Đật (`src/games/lat-dat/`) là game giải đố vật lý ragdoll dùng Rapier (WASM). Chỉ chủ phòng mô phỏng, 60 bước/giây, và gửi 20 snapshot chung mỗi giây; khách nội suy và chỉ gửi input. Xem [tài liệu riêng](games/lat-dat.md).
 
-Tiến Lên dùng sảnh P2P và runtime theo lượt chung. Runtime chủ phòng gửi riêng bài cho từng ghế. Sau một ván, chủ phòng có thể chia lại bài cho những người còn kết nối ngay trong phòng. Xem [quy ước tính điểm](games/tien-len.md).
+Tiến Lên dùng sảnh P2P và runtime theo lượt chung. Trận online chạy trên server Cloudflare, server gửi riêng bài cho từng ghế nên chủ phòng không giữ bài của người khác. Sau một ván, chủ phòng có thể chia lại bài cho những người còn kết nối ngay trong phòng. Xem [quy ước tính điểm](games/tien-len.md).
 
 Ở local, một runtime điều khiển mọi người chơi trên máy. Ở online, host chạy rules 60 Hz, nhận input mọi guest (host gắn `senderId` theo kết nối) và gửi view theo nhịp do client điều phối (thường 20 Hz). Guest không tự quyết định va chạm, điểm hoặc kết quả.
 
+## Kết nối trận
+
+Mọi phòng dùng P2P cho sảnh. `core/network/match-transport.ts` chọn nơi chạy trận bằng `NEXT_PUBLIC_MATCH_TRANSPORT`:
+
+- `mixed` (mặc định khi build và trên production): Caro, Tiến Lên và Vẽ Đoán Từ chạy trên Durable Object `PairRoom`, các game thời gian thực dùng kênh P2P của sảnh.
+- `p2p` (mặc định của `next dev` vì không có Worker): mọi trận chạy trên máy chủ phòng.
+- `preview-*`: chỉ cho các bản thử nghiệm riêng.
+
+Game theo lượt coi một ghế là mất kết nối sau 8 giây im lặng (`silenceTimeout`), để người có ping tới khoảng 5 giây không bị coi là vắng. Phòng trên server không tạm dừng, không xử thua và không loại ghế: người vắng bị bỏ qua lượt (Vẽ Đoán Từ bỏ lượt vẽ, Tiến Lên bỏ lượt sau 5 giây, riêng lượt mở vòng đánh lá nhỏ nhất), vào lại là nhận đúng ghế cũ. Trận bắt đầu sau tối đa 10 giây khi đã có ít nhất hai người. Phòng không còn ai 10 phút thì được dọn. Caro là game hai người theo lượt nên ván chỉ đi tiếp khi đối thủ quay lại, người ở lại không bị chặn màn hình. Ghế trong trận trên server là cố định: người vào giữa trận Vẽ Đoán Từ chờ ở hàng đợi và được nhận khi chủ phòng bấm chơi ván mới. Khi danh sách người chơi thay đổi, `startNextRound` mở phiên mới với `matchId` mới thay vì gửi `restart`.
+
 ## Vòng đời
 
-Riêng ở bản thử nghiệm `preview-groups`, bốn game Vẽ đoán từ, Tiến Lên, Giả nai và Trốn trong tranh trên Group Server giữ nguyên WebSocket và `matchId` của phiên phòng khi chơi lại (danh sách tại `core/network/persistent-games.ts`). Host yêu cầu `restart` kèm `epoch`; server chỉ nhận khi ván đã kết thúc, mọi ghế vẫn kết nối và đủ phiếu nếu game có bỏ phiếu. `GroupMatch.next` tạo state mới, giữ số ván/người thắng trước của Tiến Lên và tăng lượt chọn vai của Trốn trong tranh. Server tăng epoch và phát snapshot trên các socket hiện tại. Mọi action mang epoch để loại bỏ lệnh của ván cũ; yêu cầu restart lặp của epoch cũ chỉ trả trạng thái hiện tại. Client xóa bảng vẽ, chat, ACK, màu ngụy trang/lịch sử hoàn tác và bộ đệm chuyển động tương ứng khi `view.matchId` đổi. Restart có timeout, gộp lần bấm và giải phóng promise khi dispose. Việc mất mạng thật vẫn dùng reconnect với khóa ghế cũ, không tạo trận mới. Danh sách ghế được cố định trong phiên này: nếu có người rời hẳn hoặc muốn thay người/cấu hình, chủ phòng cần về sảnh trước khi bắt đầu phiên mới. Chơi local và P2P dự phòng giữ luồng cũ.
+Với các trận chạy trên server, Vẽ Đoán Từ, Tiến Lên (và Giả nai, Trốn trong tranh ở bản `preview-groups`) giữ nguyên WebSocket và `matchId` của phiên phòng khi chơi lại (game có `sameSocketRematch` trong `src/games/connections.ts`). Host yêu cầu `restart` kèm `epoch`; server chỉ nhận khi ván đã kết thúc, mọi ghế vẫn kết nối và đủ phiếu nếu game có bỏ phiếu. `GroupMatch.next` tạo state mới, giữ số ván/người thắng trước của Tiến Lên và tăng lượt chọn vai của Trốn trong tranh. Server tăng epoch và phát snapshot trên các socket hiện tại. Mọi action mang epoch để loại bỏ lệnh của ván cũ; yêu cầu restart lặp của epoch cũ chỉ trả trạng thái hiện tại. Client xóa bảng vẽ, chat, ACK, màu ngụy trang/lịch sử hoàn tác và bộ đệm chuyển động tương ứng khi `view.matchId` đổi. Restart có timeout, gộp lần bấm và giải phóng promise khi dispose. Việc mất mạng thật vẫn dùng reconnect với khóa ghế cũ, không tạo trận mới. Danh sách ghế được cố định trong phiên này: nếu có người rời hẳn hoặc thêm người từ hàng đợi, ván sau mở phiên mới; muốn đổi cấu hình, chủ phòng về sảnh. Chơi local và P2P dự phòng giữ luồng cũ.
 
-Ở bản P2P, `getRematchRoom` kiểm tra người chơi còn kết nối và quyền chủ phòng. `core/room/rematch-request.ts` gộp các lần bấm để chỉ phát một `START` với mã ván mới qua cùng kênh. `core/room/preserve-match-settings.ts` giữ tham chiếu cấu hình nếu nội dung không đổi, tránh khởi tạo lại game khi danh sách phòng thay đổi. Vẽ Đoán Từ dùng kho từ của máy chủ phòng, dùng lại danh mục đã tải ở sảnh trong một phút và sử dụng danh sách dự phòng nếu tải quá năm giây.
+Ở bản P2P, `getRematchRoom` kiểm tra người chơi còn kết nối và quyền chủ phòng. `core/room/rematch-request.ts` gộp các lần bấm để chỉ phát một `START` với mã ván mới qua cùng kênh. `core/room/preserve-match-settings.ts` giữ tham chiếu cấu hình nếu nội dung không đổi, tránh khởi tạo lại game khi danh sách phòng thay đổi. Vẽ Đoán Từ khi chạy P2P dùng kho từ của máy chủ phòng, dùng lại danh mục đã tải ở sảnh trong một phút và sử dụng danh sách dự phòng nếu tải quá năm giây.
 
 Trong Trốn trong tranh, `client/end-session.ts` điều phối màn kết quả: chủ phòng bắt đầu trận mới khi mọi người còn kết nối đồng ý chơi lại, hoặc gọi `onOpenLounge` khi có yêu cầu về sảnh. Khách gửi hành động `lounge` ở cuối ván để cả nhóm về sảnh chung, giữ mã phòng và kết nối; `onExit` chỉ dùng cho nút rời phòng. `cloudflare/group-match.ts` vẫn nhận hành động cuối ván và `pair-room.ts` phát phiếu ngay cả khi vòng mô phỏng đã dừng. Chơi local về sảnh chọn vai bằng cách khởi tạo lại runtime.
 
@@ -105,9 +149,9 @@ Giả nai có sảnh 3D trong `client/components/Lounge.tsx`. Hook `client/contr
 
 Chủ phòng nhận input, mô phỏng vị trí và phát snapshot sảnh qua kênh `GAME_STATE` với matchId `lounge`; khách gửi input đã kiểm tra qua `GAME_ACTION`. Mở máy điều khiển chỉ dừng điều khiển của chủ phòng, khách tiếp tục tập luyện và xem bảng cấu hình trực tiếp, hoặc xem đầy đủ qua menu Ctrl. Đếm ngược được phát cùng snapshot, cấu hình dùng `ROOM_STATE` để mọi người xem cùng giá trị. Chỉ chủ phòng được sửa cấu hình hoặc bắt đầu trận. Menu và đổi vai giữ toàn màn hình, nút thoát game đóng phòng trên máy đó và yêu cầu thoát toàn màn hình. Các phím thoát dành riêng của trình duyệt hoặc hệ điều hành vẫn tuân theo giới hạn của nền tảng.
 
-Game này nhận người vào lại bằng mã phòng trong lúc chơi vào hàng đợi, với danh tính kết nối mới. Người trong hàng đợi tự được đánh dấu sẵn sàng và được nhận vào trận kế tiếp theo thứ tự khi có ghế trống. Nếu phòng chưa bắt đầu trận, người mới vào thẳng sảnh cùng nhóm. Khi chơi lại, chủ phòng cập nhật roster và phát `ROOM_STATE` trước `START`, giữ session của phòng và tạo matchId mới. Khi chủ phòng rời hẳn, phòng P2P đóng, chưa có chuyển quyền chủ phòng tự động. Trong toàn màn hình, ứng dụng yêu cầu Keyboard Lock cho Esc và các phím tắt có thể làm mất phiên. API phụ thuộc hỗ trợ và quyền của trình duyệt, giữ Esc vẫn có thể thoát theo cơ chế bảo vệ của nền tảng.
+Game này nhận người vào lại bằng mã phòng trong lúc chơi vào hàng đợi, với danh tính kết nối mới. Người trong hàng đợi tự được nhận vào trận kế tiếp theo thứ tự khi có ghế trống. Nếu phòng chưa bắt đầu trận, người mới vào thẳng sảnh cùng nhóm. Khi chơi lại, chủ phòng cập nhật roster và phát `ROOM_STATE` trước `START`, giữ session của phòng và tạo matchId mới. Khi chủ phòng rời hẳn, phòng P2P đóng, chưa có chuyển quyền chủ phòng tự động. Trong toàn màn hình, ứng dụng yêu cầu Keyboard Lock cho Esc và các phím tắt có thể làm mất phiên. API phụ thuộc hỗ trợ và quyền của trình duyệt, giữ Esc vẫn có thể thoát theo cơ chế bảo vệ của nền tảng.
 
-Phòng online có bước mời và sảnh cấu hình, phân biệt bằng `RoomState.inLounge`. Chủ phòng đưa nhóm vào sảnh hoặc quay về sảnh từ trận bằng `returnToLounge`. Máy khách nhận `ROOM_STATE` ở trạng thái `waiting` sẽ hủy trận hiện tại và mở sảnh. Kết nối, mã phòng và cấu hình được giữ, người mất kết nối được bỏ, trạng thái sẵn sàng được đặt lại. Khi vào sảnh, ứng dụng yêu cầu toàn màn hình qua Fullscreen API. Chơi lại qua `onNextRound` bắt đầu trận mới với cấu hình hiện tại sau khi đủ phiếu đồng ý. Chỉ thao tác “Về sảnh · Cấu hình” đưa nhóm về sảnh.
+Phòng online có bước mời và sảnh cấu hình, phân biệt bằng `RoomState.inLounge`. Chủ phòng đưa nhóm vào sảnh hoặc quay về sảnh từ trận bằng `returnToLounge`. Máy khách nhận `ROOM_STATE` ở trạng thái `waiting` sẽ hủy trận hiện tại và mở sảnh. Kết nối, mã phòng và cấu hình được giữ, người mất kết nối được bỏ. Khi vào sảnh, ứng dụng yêu cầu toàn màn hình qua Fullscreen API. Chơi lại qua `onNextRound` bắt đầu trận mới với cấu hình hiện tại sau khi đủ phiếu đồng ý. Chỉ thao tác “Về sảnh · Cấu hình” đưa nhóm về sảnh.
 
 Mỗi phiên giữ Peer, Transport, subscription và game loop trong phạm vi component. Khi rời phiên, app hủy RAF, listener bàn phím, ResizeObserver, subscription, DataConnection và Peer. `close()` có thể gọi lặp mà không tạo phiên mới.
 

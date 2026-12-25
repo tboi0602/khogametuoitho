@@ -1,6 +1,8 @@
 import { reports, type ReportsEnv } from "./reports";
 export { ReportInbox } from "./reports";
-import { releases, settingsGames } from "./releases";
+import { accounts, type AccountsEnv } from "./accounts";
+export { UserAccount } from "./accounts";
+import { connections, releases, settingsGames } from "./releases";
 export { ReleaseRegistry } from "./releases";
 import { canPlay } from "../src/core/release/policy";
 import { getTurnCredentials, type TurnEnv } from "../src/server/turn-credentials";
@@ -10,14 +12,17 @@ export { FightRoom } from "./fight-room";
 import { upgradePair } from "./pair-room";
 export { PairRoom } from "./pair-room";
 
-export type WorkerEnv = TurnEnv & ReportsEnv & { RELEASES?: FightNamespace; RELEASE_ADMIN_TOKEN?: string; FIGHT_ROOMS?: FightNamespace; PAIRS?: FightNamespace; ASSETS: { fetch(request: Request): Promise<Response> } };
+export type WorkerEnv = TurnEnv & ReportsEnv & AccountsEnv & { RELEASES?: FightNamespace; RELEASE_ADMIN_TOKEN?: string; FIGHT_ROOMS?: FightNamespace; PAIRS?: FightNamespace; ASSETS: { fetch(request: Request): Promise<Response> } };
 
 const worker = {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const path = new URL(request.url).pathname;
+    // Under /api/account/ because the session cookie is only sent there.
+    if (path === "/api/account/settings/games") return settingsGames(request, env);
+    if (path.startsWith("/api/account/")) return accounts(request, env);
     if (path === "/api/reports" || path === "/api/reports/admin") return reports(request, env);
     if (path === "/api/releases" || path === "/api/releases/admin") return releases(request, env);
-    if (path === "/api/settings/games") return settingsGames(request, env);
+    if (path === "/api/connections") return connections(request, env);
     if (path.startsWith("/api/pair/") && env.PAIRS) return upgradePair(request, env.PAIRS, true);
     if (path.startsWith("/api/fight/")) {
       if (new URL(request.url).searchParams.get("resume")==="1") return upgradeFight(request, env.FIGHT_ROOMS);

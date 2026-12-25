@@ -17,7 +17,7 @@ export function drawBoard(canvas: HTMLCanvasElement, view: CaroView | null, came
   if (!ctx) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, rect.width, rect.height);
-  ctx.fillStyle = "#f3f0e3";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, rect.width, rect.height);
 
   const cell = 38 * camera.zoom;
@@ -27,14 +27,14 @@ export function drawBoard(canvas: HTMLCanvasElement, view: CaroView | null, came
     const { x, y } = parseCellKey(view.lastMove);
     const inset = Math.max(1, cell * .055);
     const size = cell - inset * 2;
-    ctx.fillStyle = "#ffdd87";
+    ctx.fillStyle = "#fff0c2";
     ctx.fillRect(ox + x * cell + inset, oy + y * cell + inset, size, size);
-    ctx.strokeStyle = "#ad7018";
+    ctx.strokeStyle = "#d99f2b";
     ctx.lineWidth = Math.max(1, cell * .045);
     ctx.strokeRect(ox + x * cell + inset, oy + y * cell + inset, size, size);
   }
 
-  ctx.strokeStyle = "rgba(59,67,77,.17)";
+  ctx.strokeStyle = "rgba(61,90,153,.2)";
   ctx.lineWidth = 1;
   const startX = Math.floor(-ox / cell) - 1, endX = Math.ceil((rect.width - ox) / cell) + 1;
   const startY = Math.floor(-oy / cell) - 1, endY = Math.ceil((rect.height - oy) / cell) + 1;

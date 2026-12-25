@@ -47,6 +47,22 @@ export default function VeDoanTuDetail({
       </section>
       <section className="game-instructions">
         <div>
+          <h2>Tam sao thất bản</h2>
+          <p>
+            Chế độ cho 3–10 người: ai cũng ra một từ rồi chuyền tay nhau vẽ, đoán,
+            vẽ lại. Không ai nhận lại từ của mình. Cuối ván cả phòng xem từng
+            chuỗi biến dạng ra sao và lưu lại thành ảnh hoặc video.
+          </p>
+        </div>
+        <div>
+          <h2>Vẽ nối tiếp</h2>
+          <p>
+            Ra một từ khoá, vẽ phần đầu rồi chuyền cho người kế. Người sau thấy
+            từ khoá nhưng chỉ thấy mép dưới bức tranh của bạn, và phải vẽ nối
+            vào. Cuối ván các phần ghép lại thành một bức tranh dài. Từ 2 người.
+          </p>
+        </div>
+        <div>
           <h2>Vẽ nhanh, đoán chuẩn</h2>
           <p>
             Người vẽ chọn 1 trong 3 từ gợi ý rồi vẽ trong 80 giây. Những người

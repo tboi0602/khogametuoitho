@@ -1,24 +1,20 @@
+import { matchRoomSeats } from "./connection-options";
 import { matchTransport } from "./match-transport";
+import { roomConnection } from "./room-connection";
 import { pairCheck } from "./pair-check";
-import { hasPersistentMatches } from "./persistent-games";
+import { hasPersistentMatches } from "../../games/connections";
+import { noteServerRtt } from "../netcode/echo-delay";
 import type { Player } from "../game/contracts";
 import { fightSample } from "../diagnostics/monitor";
-import { reconnectingSocket } from "./reconnecting-socket";
-import { drawingDuelTimeout } from "./reconnect";
-
-const GROUP_LIMITS: Record<string, number> = {
-  "tien-len": 4,
-  "tron-trong-tranh": 6,
-  "tank-maze": 10,
-  "mist-herd": 10,
-  "ve-doan-tu": 10,
-};
+import { reconnectingSocket, type Wait } from "./reconnecting-socket";
+import { seatKey } from "./seat-key";
+import { silenceTimeout } from "./reconnect";
 
 export function usesPairServer(game:string,count:number) {
-  const max = GROUP_LIMITS[game];
-  if(matchTransport==="preview-groups" && max && count>=2 && count<=max) return true;
-  return (matchTransport==="preview-pair" || matchTransport==="preview-groups") && count===2 &&
-    game==="caro";
+  const max = matchRoomSeats(game);
+  if(!max || count<2 || count>max) return false;
+  if(matchTransport==="mixed") return roomConnection(game)==="cloud";
+  return matchTransport==="preview-groups" || (matchTransport==="preview-pair" && game==="caro");
 }
 
 export function createPairRuntime<V>(
@@ -43,18 +39,24 @@ export function createPairRuntime<V>(
   const roster=[...players].sort((a,b)=>a.seat-b.seat).map((p,seat)=>({...p,seat}));
   const seat=roster.findIndex(p=>p.id===playerId);
   const ping=(ms:number|null)=>window.dispatchEvent(new CustomEvent("fight-rtt",{detail:ms}));
-  function status(message:string){
+  function status(message:string,wait?:Wait){
     if(disposed) return;
-    if(message && !paused){
+    // Someone else being away does not stop this player's moves.
+    const others=!!wait?.seats.length;
+    const blocked=!!message && !others;
+    if(blocked && !paused){
       onPause?.();
       pending.clear();
     }
-    paused=!!message;
-    window.dispatchEvent(new CustomEvent("pair-status",{detail:{match,message}}));
+    paused=blocked;
+    const text=others
+      ? wait!.seats.map(i=>roster[i]?.name ?? "P"+(i+1)).join(", ")+" đang mất kết nối, chỗ vẫn được giữ"
+      : message;
+    window.dispatchEvent(new CustomEvent("pair-status",{detail:{match,message:text,passing:!!wait}}));
   }
   status("Đang chờ người chơi kết nối máy chủ…");
   const key=new TextEncoder().encode(session+"/"+match);
-  void crypto.subtle.digest("SHA-256",key).then(hash=>{
+  void Promise.all([crypto.subtle.digest("SHA-256",key),seatKey(session+"/"+match)]).then(([hash,own])=>{
     if(disposed) return;
     const id=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
     const url=location.origin.replace(/^http/,"ws")+"/api/pair/"+game+"/"+id+"/"+seat;
@@ -64,6 +66,7 @@ export function createPairRuntime<V>(
       if(kind==="rtt" && typeof data==="number"){
         if(previous>=0) jitter+= (Math.abs(data-previous)-jitter)/8;
         previous=data;
+        noteServerRtt(data);
         ping(data);
         fightSample({rtt:data,jitter});
       }
@@ -87,13 +90,15 @@ export function createPairRuntime<V>(
         return;
       }
       if(snapshot.check!==undefined) repairs=0;
+      // A page that reloaded into its old seat carries on from the last counted move.
+      if(snapshot.ack>seq) seq=snapshot.ack;
       const sent=pending.get(snapshot.ack);
       for(const n of pending.keys()) if(n<=snapshot.ack) pending.delete(n);
       revision=snapshot.revision;
       round=snapshot.round ?? (snapshot.view as {round:number}).round;
       fightSample({revision,...(sent===undefined?{}:{inputDelay:performance.now()-sent})});
       onView(snapshot.view);
-    },status,group?{...group,players:roster}:roster,drawingDuelTimeout(game,roster.length));
+    },status,group?{...group,players:roster}:roster,silenceTimeout(game),own);
     // The server announces the first snapshot after all seats join.
   }).catch(()=>status("Không kết nối được máy chủ. Hãy rời trận và thử lại."));
   return {
@@ -120,6 +125,7 @@ export function createPairRuntime<V>(
       disposed=true;
       finishRestart(false);
       link?.close();
+      noteServerRtt(undefined);
       ping(null);
     }
   };

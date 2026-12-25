@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowCounterClockwise,
   Circle,
@@ -8,6 +8,7 @@ import {
   Eyedropper,
   LineSegment,
   PaintBucket,
+  Palette,
   PencilSimple,
   SprayBottle,
   Square,
@@ -21,7 +22,7 @@ import {
   type ColorRef,
   type DrawTool,
 } from "../../../logic/canvas-ops";
-import styles from "../../layout.module.css";
+import styles from "../board.module.css";
 
 type Props = {
   tool: DrawTool;
@@ -33,6 +34,8 @@ type Props = {
   onSize: (size: BrushSize) => void;
   onUndo: () => void;
   onClear: () => void;
+  /** Sits at the end of the colour strip. */
+  action?: ReactNode;
 };
 
 const TOOLS: Array<{ id: DrawTool; label: string; keyHint: string; icon: typeof PencilSimple }> = [
@@ -56,6 +59,7 @@ export function Toolbar({
   onSize,
   onUndo,
   onClear,
+  action,
 }: Props) {
   const [confirmClear, setConfirmClear] = useState(false);
   const clearTimer = useRef<number | undefined>(undefined);
@@ -77,106 +81,72 @@ export function Toolbar({
   };
 
   const activeHex = resolveColor(color);
+  const pickColor = (next: ColorRef) => {
+    onColor(next);
+    if (tool === "eraser" || tool === "pipette") onTool("pen");
+  };
 
   return (
-    <div className={styles.toolbar} role="toolbar" aria-label="Công cụ vẽ">
-      <div className={styles.toolGroup}>
+    <>
+      <div className={styles.tools} role="toolbar" aria-label="Công cụ vẽ">
         {TOOLS.map(({ id, label, keyHint, icon: Icon }) => (
           <button
             key={id}
             type="button"
-            className={`${styles.toolBtn} ${tool === id ? styles.toolBtnActive : ""}`}
+            className={styles.tool}
             aria-label={`${label} (${keyHint})`}
             aria-pressed={tool === id}
             title={`${label} (${keyHint})`}
             onClick={() => onTool(id)}
           >
-            <Icon size={20} weight={tool === id ? "fill" : "bold"} aria-hidden="true" />
+            <Icon size={22} weight={tool === id ? "fill" : "bold"} aria-hidden="true" />
           </button>
         ))}
-      </div>
-
-      <div className={styles.toolDivider} aria-hidden="true" />
-
-      <div className={styles.sizeGroup} role="group" aria-label="Cỡ nét">
-        {BRUSH_SIZES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={`${styles.sizeBtn} ${size === s ? styles.sizeBtnActive : ""}`}
-            aria-label={`Cỡ nét ${s}px`}
-            aria-pressed={size === s}
-            title={`Cỡ nét ${s}px ([ / ])`}
-            onClick={() => onSize(s)}
-          >
-            <span
-              className={styles.sizeDot}
-              style={{
-                width: Math.max(4, Math.min(22, s * 0.6 + 3)),
-                height: Math.max(4, Math.min(22, s * 0.6 + 3)),
-                background: tool === "eraser" ? "var(--muted)" : activeHex,
-              }}
-            />
-          </button>
-        ))}
-      </div>
-
-      <div className={styles.toolDivider} aria-hidden="true" />
-
-      <div className={styles.toolGroup}>
-        <button
-          type="button"
-          className={styles.toolBtn}
-          disabled={!canUndo}
-          aria-label="Hoàn tác (Ctrl+Z)"
-          title="Hoàn tác (Ctrl+Z)"
-          onClick={onUndo}
-        >
-          <ArrowCounterClockwise size={20} weight="bold" aria-hidden="true" />
+        <span className={styles.rule} aria-hidden="true" />
+        <button type="button" className={styles.tool} disabled={!canUndo} aria-label="Hoàn tác (Ctrl+Z)" title="Hoàn tác (Ctrl+Z)" onClick={onUndo}>
+          <ArrowCounterClockwise size={22} weight="bold" aria-hidden="true" />
         </button>
         <button
           type="button"
-          className={`${styles.toolBtn} ${confirmClear ? styles.toolBtnDanger : ""}`}
-          aria-label={confirmClear ? "Bấm lần nữa để xoá toàn bộ bảng" : "Xoá hết bảng"}
-          title={confirmClear ? "Bấm lần nữa để xác nhận xoá" : "Xoá hết bảng"}
+          className={`${styles.tool} ${confirmClear ? styles.danger : ""}`}
+          aria-label={confirmClear ? "Bấm lần nữa để xoá hết" : "Xoá hết"}
+          title={confirmClear ? "Bấm lần nữa để xoá hết" : "Xoá hết"}
           onClick={handleClearClick}
         >
-          <Trash size={20} weight="bold" aria-hidden="true" />
-          {confirmClear && <span className={styles.confirmLabel}>Xoá?</span>}
+          <Trash size={22} weight="bold" aria-hidden="true" />
+          {confirmClear && <span className={styles.confirm} aria-hidden="true">Bấm lần nữa để xoá hết</span>}
         </button>
+        <div className={styles.sizes} role="group" aria-label="Cỡ nét">
+          {BRUSH_SIZES.map((s) => {
+            const dot = Math.max(4, Math.min(24, s * 0.6 + 3));
+            return (
+              <button key={s} type="button" aria-label={`Cỡ nét ${s}`} aria-pressed={size === s} title={`Cỡ nét ${s} ([ và ])`} onClick={() => onSize(s)}>
+                <span style={{ width: dot, height: dot, background: tool === "eraser" ? "#fff" : activeHex }} />
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <div className={styles.paletteRow} role="group" aria-label="Bảng màu">
-        {PALETTE.map((hex, index) => {
-          const selected = color === index || (typeof color === "string" && color.toLowerCase() === hex);
-          return (
+      <div className={styles.strip}>
+        <div className={styles.palette} role="group" aria-label="Bảng màu">
+          {PALETTE.map((hex, index) => (
             <button
               key={hex}
               type="button"
-              className={`${styles.swatch} ${selected ? styles.swatchActive : ""}`}
               style={{ background: hex }}
               aria-label={`Màu ${hex}`}
-              aria-pressed={selected}
-              onClick={() => {
-                onColor(index);
-                if (tool === "eraser" || tool === "pipette") onTool("pen");
-              }}
+              aria-pressed={color === index || (typeof color === "string" && color.toLowerCase() === hex)}
+              onClick={() => pickColor(index)}
             />
-          );
-        })}
-        <label className={styles.customColorBtn} title="Chọn màu tuỳ ý">
-          <input
-            type="color"
-            value={activeHex}
-            aria-label="Chọn màu tuỳ ý"
-            onChange={(e) => {
-              onColor(e.target.value);
-              if (tool === "eraser" || tool === "pipette") onTool("pen");
-            }}
-          />
-          <span className={styles.customColorPreview} style={{ background: activeHex }} />
-        </label>
+          ))}
+          <label title="Chọn màu khác" style={{ background: activeHex }}>
+            <input type="color" value={activeHex} aria-label="Chọn màu khác" onChange={(e) => pickColor(e.target.value)} />
+            <Palette size={24} weight="fill" aria-hidden="true" />
+          </label>
+        </div>
+        {action && <div className={styles.action}>{action}</div>}
       </div>
-    </div>
+    </>
   );
 }

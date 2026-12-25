@@ -7,10 +7,32 @@
 5. Tạo `src/games/<id>/index.ts` default export `GameClientModule` gồm `Game`, `defaultOptions`, `Options` (tùy chọn).
 6. Đăng ký loader trong `src/games/loaders.client.ts`.
 7. Tạo `src/games/<id>/Detail.tsx` và đăng ký trong `src/games/details.ts`.
-8. Thêm hoặc cập nhật metadata trong `src/games/catalog.ts` (`minPlayers`, `maxPlayers`, `localPlayers`, `status: "available"`).
+8. Thêm hoặc cập nhật metadata trong `src/games/catalog.ts` (`minPlayers`, `maxPlayers`, `localPlayers`, `status: "available"`) và thêm kết nối vào `src/games/connections.ts` (xem [Đăng ký kết nối online](#đăng-ký-kết-nối-online)).
 9. Kiểm tra local, nhiều browser, cleanup và build static.
 
 Không đưa luật riêng của game vào `core/room`, `core/network` hay `src/app/play`.
+
+## Đăng ký kết nối online
+
+Mọi cấu hình kết nối của game nằm trong một file: `src/games/connections.ts`. Game mới thêm một dòng ở đó (thiếu dòng này thì kiểm tra kiểu báo lỗi); trang `/setting` tự hiện lựa chọn.
+
+| Trường | Ý nghĩa |
+| --- | --- |
+| `cloud` | `null` là chỉ P2P, lựa chọn bình thường cho game mới. `{ room, seats }` nếu Worker chạy được trận; `seats` tối đa 10, phòng đông hơn chạy P2P. |
+| `cloudByDefault` | Dùng cloud khi `/setting` chưa lưu lựa chọn. |
+| `turnBased` | Cho đường truyền chậm thêm thời gian trước khi coi là mất ghế; server cập nhật thưa hơn. |
+| `sameSocketRematch` | Chơi lại giữ nguyên socket server. |
+| `resumes` | `false` cho game lockstep không nối lại được giữa trận. |
+
+Game không tự viết logic kết nối:
+
+- `createGameRuntime` chọn P2P hay cloud, gửi và nhận trạng thái. Truyền `group: { game, settings }` cho game có phòng cloud.
+- `matchRole(game, mode, players.length)` cho biết máy này có phải vẽ như khách (`remote`) hay không.
+- Sảnh riêng của game dùng `loungeLink` (`src/core/room/lounge-link.ts`) để gửi thao tác và trạng thái.
+
+Phần còn viết riêng theo từng game là luật trên server: `room: "match"` cần thêm game vào `cloudflare/group-match.ts`. `cloudflare/cloud-rooms.test.ts` báo lỗi nếu đăng ký mà Worker chưa chạy được. `room: "pair"` và `"fight"` chỉ dành cho Caro và Naruto.
+
+Game mới ở trạng thái tắt cho tới khi được bật ở `/setting`.
 
 ## Quy tắc lưu và tách file
 
@@ -38,4 +60,4 @@ Game mới không cần tự subscribe/send message hoặc sửa `PlayClient`. P
 
 Để cấu hình luật trước trận, module khai báo `defaultRulesConfig` (dữ liệu JSON) và `rulesSchema` theo `src/core/game/rules-schema.ts`. Component chung `RoomRulesEditor` tự hiển thị trường số (có lựa chọn vô hạn), danh sách chọn và checkbox nhiều lựa chọn. Schema gồm `fields`, `normalize(raw)` và mô tả tùy chọn; `enabledWhen` cho phép khóa trường tùy điều kiện. Không cần viết component nhập luật cho từng game.
 
-Lobby hiển thị editor khi tạo phòng/local và trong phòng chờ. Chỉ host sửa được luật trong phòng chờ; thay đổi được broadcast và hủy ready của mọi người. Guest xem chỉ đọc. Khi bắt đầu trận, game nhận `rulesConfig` qua props, kiểm tra dữ liệu rồi chuyển thành settings cho runtime. Không trộn luật chung với `options` điều khiển cá nhân.
+Lobby hiển thị editor khi tạo phòng/local và trong phòng chờ. Chỉ host sửa được luật trong phòng chờ; thay đổi được broadcast cho mọi người. Guest xem chỉ đọc. Khi bắt đầu trận, game nhận `rulesConfig` qua props, kiểm tra dữ liệu rồi chuyển thành settings cho runtime. Không trộn luật chung với `options` điều khiển cá nhân.

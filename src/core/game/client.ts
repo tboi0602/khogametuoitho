@@ -27,7 +27,7 @@ export type GameViewProps<O> = {
   options: O;
   rulesConfig?: unknown;
   onExit: () => void;
-  /** Host only: commit ready queued members exactly at a round boundary. */
+  /** Host only: admit queued members exactly at a round boundary. */
   getRoundPlayers?: () => Player[];
   /** Authority-only roster observation, without subscribing to lobby protocol. */
   getConnectedPlayers?: () => Player[];
@@ -56,19 +56,25 @@ export type GamePreMatchProps<O> = {
   players: Player[];
   playerId: string;
   options: O;
+  /** Local only: players who confirmed before passing the turn. */
   readyPlayerIds: string[];
   onPlayersChange: (players: Player[]) => void;
   onReady: (playerId?: string) => void;
+  /** Online host only: start now, without waiting for everyone to pick. */
+  onStart?: () => void;
+  canStart?: boolean;
   onExit: () => void;
 };
 
 // What every game folder default-exports from its index.ts for the /play lobby.
 export type GameClientModule<O = unknown> = {
+  /** Game-owned create/join screen. `Preparation` then shows from the moment the room exists. */
+  Entry?: ComponentType<EntryProps>;
   Preparation?: ComponentType<PreparationProps>;
   parseAppearance?: (value: unknown) => unknown;
   Lounge?: ComponentType<GameLoungeProps>;
   supportsRoundQueue?: boolean;
-  /** Reuse the current P2P room for a new match without another ready check. */
+  /** Reuse the current P2P room for a new match without returning to the lobby. */
   supportsInPlaceRematch?: boolean;
   /** When true, the game renders `onOpenLounge` inside its own UI instead of the floating shell button. */
   handlesLoungeAction?: boolean;
@@ -82,9 +88,31 @@ export type GameClientModule<O = unknown> = {
   rulesSchema?: RulesSchema;
   RulesEditor?: ComponentType<{schema: RulesSchema; value: unknown; onChange: (value: unknown) => void; readOnly?: boolean; online: boolean; occupied?: number}>;
   roomCapacity?: (value: unknown) => number;
+  /** Players the chosen rules need, when more than the game's own minimum. */
+  roomMinimum?: (value: unknown) => number;
 };
 
-/** Optional game-owned layout after the shared invitation step. */
+export type EntryProps = {
+  name: string;
+  onName: (value: string) => void;
+  remember: boolean;
+  onRemember: (value: boolean) => void;
+  code: string;
+  onCode: (value: string) => void;
+  /** Opened from an invite link. */
+  invited: boolean;
+  connecting: boolean;
+  connectionFailed: boolean;
+  error: string;
+  /** Online rooms are currently released for this game. */
+  open: boolean;
+  /** Why rooms cannot be opened right now, while that is being checked. */
+  notice: string | null;
+  onCreate: () => void;
+  onJoin: () => void;
+};
+
+/** Optional game-owned layout after the shared invitation step, or for the whole lobby when the game has an `Entry`. */
 export type PreparationProps = {
   options: ReactNode;
   rules: ReactNode;
@@ -92,7 +120,6 @@ export type PreparationProps = {
   playerId: string;
   inviteUrl: string;
   canStart: boolean;
-  onReady: () => void;
   onStart: () => void;
   onExit: () => void;
   localName: string;

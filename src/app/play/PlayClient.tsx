@@ -5,11 +5,12 @@ import { available, canPlay, canSeat, localKey, lockedText } from "@/core/releas
 import Link from "next/link";
 import { playUrl, readPlayIntent } from "@/core/room/play-url";
 import ReportProblem from "@/components/ReportProblem";
+import { playerCounts } from "@/core/release/player-counts";
 import RoomRulesEditor from "@/components/RoomRulesEditor";
 import { returnToLounge, setAppearance } from "@/core/room/room";
 import { preserveMatchSettings } from "@/core/room/preserve-match-settings";
 import { createRematchRequest } from "@/core/room/rematch-request";
-import { hasPersistentMatches } from "@/core/network/persistent-games";
+import { hasPersistentMatches, resumesAfterDrop as resumes } from "@/games/connections";
 import { enterRoomFullscreen, useRoomBrowser } from "@/core/room/use-room-browser";
 import { leaveRoomFullscreen } from "@/core/room/room-fullscreen";
 import loungeStyles from "./lounge.module.css";
@@ -17,9 +18,12 @@ import { sessionLifetime } from "@/core/room/session-lifetime";
 import { RoundQueueList } from "@/components/RoundQueueList";
 import { useSearchParams } from "next/navigation";
 import { PairStatus } from "@/components/PairStatus";
-import { fightServerPreview } from "@/core/network/match-transport";
+import { pickConnection } from "@/core/network/connection-options";
+import { readConnections, setRoomConnection, usesFightServer } from "@/core/network/room-connection";
 import { usesPairServer } from "@/core/network/pair-runtime";
 import { NetworkPing } from "@/components/NetworkPing";
+import { VoicePanel } from "@/components/VoicePanel";
+import { useVoice } from "@/core/voice/use-voice";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Peer } from "peerjs";
 import { ArrowLeft, Check, Copy, GameController, LinkSimple, Users, WifiHigh, X } from "@phosphor-icons/react";
@@ -29,11 +33,22 @@ import { monitorPerformance } from "@/core/game/performance-monitor";
 import type { Transport } from "@/core/network/transport";
 import { PROTOCOL_VERSION, parseProtocolMessage } from "@/core/protocol/messages";
 import type { GameClientModule } from "@/core/game/client";
+import { useClassicSkin } from "./useClassicSkin";
+import { StatusChip } from "@/components/StatusChip";
+import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
+import { AnimalPeek } from "@/components/avatars/AnimalFigure";
 import { getGame } from "@/games/catalog";
 import { gameLoaders } from "@/games/loaders.client";
-import { SEAT_COLORS, addMember, canStartRoom, createRoomCode, getRematchRoom, hostPeerId, normalizeRoomCode, randomId, roomPlayers, setCharacter, setReady, type RoomMember, type RoomState } from "@/core/room/room";
-import { admitReadyQueue, disconnectRoomMember, enqueueForNextRound } from "@/core/room/round-queue";
+import { SEAT_COLORS, addMember, canStartRoom, createRoomCode, getRematchRoom, hostPeerId, markAway, normalizeRoomCode, randomId, restoreMember, roomPlayers, setCharacter, startFromCharacterSelect, withoutAway, type RoomMember, type RoomState } from "@/core/room/room";
+import { ConnectionToast } from "@/components/ConnectionToast";
+import { announceHostPresence } from "@/core/network/host-presence";
+import { createResumableTransport } from "@/core/network/resumable-transport";
+import { holdSeat } from "@/core/network/seat-key";
+import { admitQueue, disconnectRoomMember, enqueueForNextRound } from "@/core/room/round-queue";
 import { isTankCharacter, type TankCharacter } from "@/games/tank-maze/client/rendering/characters/tank/characters";
+
+/** How long the host keeps the seat of a dropped player. */
+const AWAY_GRACE_MS = 30_000;
 
 type Screen = "setup" | "connecting" | "lobby" | "character" | "game" | "error";
 type GameStart = { matchId: string; seed: number; players: Player[] };
@@ -93,6 +108,8 @@ export default function PlayClient() {
   const rematchRequest = useRef(createRematchRequest());
   const ownPlayerIdRef = useRef("");
   const [directOnly, setDirectOnly] = useState(false);
+  const [linkDown, setLinkDown] = useState(false);
+  const [hostAway, setHostAway] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -105,6 +122,7 @@ export default function PlayClient() {
 
   const setRoomBoth = useCallback((next: RoomState) => {
     roomRef.current = next;
+    setRoomConnection(next);
     setRoom(next);
   }, []);
 
@@ -113,18 +131,37 @@ export default function PlayClient() {
     connectionAttemptRef.current = null;
     if (connectionTimerRef.current) clearTimeout(connectionTimerRef.current);
     connectionTimerRef.current = null;
+    const leaving = roomRef.current;
+    const channel = transportRef.current;
+    const host = hostRef.current;
+    const peer = guestPeerRef.current;
+    const guests = [...guestsRef.current.values()];
+    // Tell the other side this is on purpose, so nobody waits for a return.
+    // A Lật Đật guest keeps the seat across a reload, so only its exit button says goodbye.
+    const goodbye = !!leaving && !!channel && resumes(leaving.gameId);
+    if (goodbye && (host || leaving.gameId !== "lat-dat")) channel.send({ type: "LEAVE", protocol: PROTOCOL_VERSION, sessionId: leaving.sessionId, payload: {} });
     unsubscribeRef.current.forEach((unsubscribe) => unsubscribe());
     unsubscribeRef.current = [];
-    transportRef.current?.close();
     transportRef.current = null;
-    hostRef.current?.close();
     hostRef.current = null;
-    guestPeerRef.current?.destroy();
     guestPeerRef.current = null;
     guestsRef.current.clear();
+    holdSeat(undefined);
+    const shut = () => {
+      channel?.close();
+      guests.forEach((guest) => guest.close());
+      host?.close();
+      peer?.destroy();
+    };
+    // Closing at once can cut off the goodbye still in the send buffer.
+    if (goodbye) setTimeout(shut, 250);
+    else shut();
+    setLinkDown(false);
+    setHostAway(false);
     activeMatchRef.current = null;
     ownPlayerIdRef.current = "";
     roomRef.current = null;
+    setRoomConnection(null);
     setRoom(null);
     setGameStart(null);
     setTransport(null);
@@ -174,6 +211,10 @@ export default function PlayClient() {
     };
     window.addEventListener("popstate", onPopState);
     const onPageHide = () => {
+      const leaving = roomRef.current;
+      if (leaving && resumes(leaving.gameId) && (hostRef.current || leaving.gameId !== "lat-dat")) {
+        transportRef.current?.send({ type: "LEAVE", protocol: PROTOCOL_VERSION, sessionId: leaving.sessionId, payload: {} });
+      }
       transportRef.current?.close();
     };
     window.addEventListener("pagehide", onPageHide);
@@ -259,8 +300,10 @@ export default function PlayClient() {
     const playerName = cleanName(name);
     if (!playerName) { setError("Hãy nhập tên trước khi tạo phòng."); return; }
     persistName(playerName);
+    const savedConnections = readConnections();
     const signal = beginConnection();
     try {
+      const connection = pickConnection(gameId, (await savedConnections)[gameId]);
       const { createPeerHost } = await import("@/core/network/peer-adapter");
       let code = createRoomCode();
       let host: PeerHost | null = null;
@@ -282,9 +325,10 @@ export default function PlayClient() {
       ownPlayerIdRef.current = hostId;
       setPlayerId(hostId); setRoomCode(code);
       const initialRoomState: RoomState = {
-        code, sessionId: randomId("session"), gameId, phase: "waiting", minPlayers: allowed.online[0], maxPlayers: Math.min(allowed.max, gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers),
-        members: [{ id: hostId, name: playerName, seat: 0, ready: false, host: true, connected: true }],
+        code, sessionId: randomId("session"), gameId, phase: "waiting", minPlayers: Math.max(allowed.online[0], gameModule?.roomMinimum?.(rulesConfig) ?? 1), maxPlayers: Math.min(allowed.max, gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers),
+        members: [{ id: hostId, name: playerName, seat: 0, host: true, connected: true }],
         rulesConfig,
+        connection,
       };
       setRoomBoth(initialRoomState);
 
@@ -301,7 +345,29 @@ export default function PlayClient() {
         close: () => { guests.forEach((guestTransport) => guestTransport.close()); guests.clear(); hubListeners.clear(); },
       };
       transportRef.current = hub; setTransport(hub);
+      const presence = announceHostPresence(hub, () => roomRef.current?.sessionId);
+      unsubscribeRef.current.push(presence.stop);
       const broadcastRoom = (updated: RoomState) => { setRoomBoth(updated); hub.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated }); };
+
+      const resumable = resumes(gameId);
+      const seatTokens = new Map<string, string>();
+      const graces = new Map<string, ReturnType<typeof setTimeout>>();
+      const keepSeat = (id: string) => { clearTimeout(graces.get(id)); graces.delete(id); };
+      unsubscribeRef.current.push(() => graces.forEach((timer) => clearTimeout(timer)));
+      const setAway = (id: string, away: boolean) => {
+        const current = roomRef.current;
+        if (!current) return;
+        const updated = markAway(current, id, away);
+        if (updated !== current) broadcastRoom(updated);
+      };
+      const release = (leftId: string) => {
+        keepSeat(leftId);
+        const current = roomRef.current;
+        if (!current || ![...current.members, ...(current.queue ?? [])].some((member) => member.id === leftId)) return;
+        // A running match never ends or gives the seat away: it waits for its owner.
+        if (resumable && (current.phase === "playing" || current.phase === "finished")) return setAway(leftId, true);
+        broadcastRoom(disconnectRoomMember(current, leftId));
+      };
 
       const stopConnections = host.onConnection((nextTransport) => {
         const guestId = () => [...guests].find(([, item]) => item === nextTransport)?.[0];
@@ -314,18 +380,57 @@ export default function PlayClient() {
           if (!message || !current) return;
           const senderId = guestId();
           if (senderId && raw && typeof raw === "object") hubListeners.forEach((listener) => listener({ ...raw, senderId }));
-          if(message.type==="LEAVE" && message.sessionId===current.sessionId && senderId && seats?.cloudSession(current)) {
-            departed.add(senderId);
+          if(message.type==="LEAVE" && message.sessionId===current.sessionId && senderId) {
+            if(seats?.cloudSession(current)) departed.add(senderId);
+            if(resumable){
+              guests.delete(senderId);
+              release(senderId);
+              nextTransport.close();
+              return;
+            }
           }
           if (message.type === "HELLO") {
             if (senderId) return;
             if (message.payload.gameId !== current.gameId) return;
+            // The same browser tab coming back after a drop takes its own seat again.
+            // A reloaded or reopened page only takes a seat that nobody is using.
+            const claim = message.payload.rejoin ?? message.payload.remembered;
+            const owner = resumable && claim ? seatTokens.get(claim) : undefined;
+            const inUse = !message.payload.rejoin && [...current.members, ...(current.queue ?? [])].some((member) => member.id === owner && member.connected && !member.away);
+            const returning = inUse ? undefined : owner;
+            if (returning) {
+              const old = guests.get(returning);
+              guests.delete(returning);
+              old?.close();
+              keepSeat(returning);
+              if ([...current.members, ...(current.queue ?? [])].some((member) => member.id === returning)) {
+                const restored = restoreMember(current, returning);
+                guests.set(returning, nextTransport);
+                nextTransport.send({ type: "WELCOME", protocol: PROTOCOL_VERSION, sessionId: restored.sessionId, payload: { playerId: returning, resumeToken: claim!, room: restored } });
+                presence.greet(nextTransport);
+                broadcastRoom(restored);
+                // Only used if the drop swallowed the start of this match.
+                const match = activeMatchRef.current;
+                if ((restored.phase === "playing" || restored.phase === "finished") && match?.players.some((player) => player.id === returning)) {
+                  nextTransport.send({ type: "ROUND_JOIN", protocol: PROTOCOL_VERSION, sessionId: restored.sessionId, matchId: match.matchId, payload: { seed: match.seed, players: match.players } });
+                }
+                return;
+              }
+              // The seat was given up meanwhile: join again below under the same id.
+            }
+            const issueToken = (id: string) => {
+              const token = (returning && claim) || randomId("resume");
+              seatTokens.set(token, id);
+              return token;
+            };
             if(seats && identity){
               const match=activeMatchRef.current;
               const restored=seats.recoverSeat(current,identity,departed);
               if(restored&&match&&match.players.some(p=>p.id===identity)){
+                keepSeat(identity);
                 guests.set(identity,nextTransport);
-                nextTransport.send({type:"WELCOME",protocol:PROTOCOL_VERSION,sessionId:restored.sessionId,payload:{playerId:identity,resumeToken:randomId("resume"),room:restored}});
+                nextTransport.send({type:"WELCOME",protocol:PROTOCOL_VERSION,sessionId:restored.sessionId,payload:{playerId:identity,resumeToken:issueToken(identity),room:restored}});
+                presence.greet(nextTransport);
                 broadcastRoom(restored);
                 nextTransport.send({type:"ROUND_JOIN",protocol:PROTOCOL_VERSION,sessionId:restored.sessionId,matchId:match.matchId,payload:{seed:match.seed,players:match.players}});
                 return;
@@ -335,7 +440,7 @@ export default function PlayClient() {
                 return;
               }
             }
-            const queuing = current.phase === "playing" && gameModule?.supportsRoundQueue && !usesPairServer(gameId, current.members.length);
+            const queuing = current.phase === "playing" && gameModule?.supportsRoundQueue;
             if (!canSeat(policyNow(), gameId, current.members.length, !!queuing)) {
               nextTransport.send({ type: "ERROR", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: { code: "ROOM_FULL", message: "Chế độ đang hoàn thiện hoặc đã đủ số ghế được mở." } });
               return;
@@ -346,26 +451,18 @@ export default function PlayClient() {
             }
             const taken = new Set(current.members.map((member) => member.seat));
             const seat = Array.from({ length: current.maxPlayers }, (_, index) => index).find((index) => !taken.has(index)) ?? current.members.length;
-            const guest: RoomMember = { id: identity ?? randomId("player"), name: cleanName(message.payload.name) || "Khách", seat, ready: false, host: false, connected: true };
+            const guest: RoomMember = { id: returning ?? identity ?? randomId("player"), name: cleanName(message.payload.name) || "Khách", seat, host: false, connected: true };
             const updated = queuing
-              ? enqueueForNextRound(current, guest, gameId === "mist-herd")
+              ? enqueueForNextRound(current, guest)
               : addMember(gameId === "mist-herd" ? { ...current, inLounge: true } : current, guest);
             guests.set(guest.id, nextTransport);
-            nextTransport.send({ type: "WELCOME", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: { playerId: guest.id, resumeToken: randomId("resume"), room: updated } });
+            nextTransport.send({ type: "WELCOME", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: { playerId: guest.id, resumeToken: issueToken(guest.id), room: updated } });
+            presence.greet(nextTransport);
             broadcastRoom(updated);
           }
           if (message.type === "SET_APPEARANCE" && senderId && message.sessionId === current.sessionId) {
             const updated = setAppearance(current, senderId, message.payload.appearance, gameModule?.parseAppearance);
             if (updated !== current) broadcastRoom(updated);
-          }
-          if (message.type === "SET_READY" && senderId && message.sessionId === current.sessionId) {
-            if (gameId === "mist-herd" && current.phase === "playing") return;
-            const updated = setReady(current, senderId, message.payload.ready);
-            if (updated.phase === "character-select" && canPlay(policyNow(), gameId, "online-" + updated.members.length) && updated.members.every((member) => member.ready)) {
-              const playing = { ...updated, phase: "playing" as const };
-              broadcastRoom(playing);
-              setScreen("game");
-            } else broadcastRoom(updated);
           }
           if (message.type === "SET_CHARACTER" && senderId && message.sessionId === current.sessionId && isTankCharacter(message.payload.character)) {
             const updated = setCharacter(current, senderId, message.payload.character);
@@ -379,26 +476,18 @@ export default function PlayClient() {
           const leftId = guestId();
           if (!leftId) return;
           guests.delete(leftId);
-          const current = roomRef.current;
-          // The round boundary releases disconnected seats without resetting play.
-          if (!current) return;
-          const updated = disconnectRoomMember(current, leftId);
-          if (
-            gameId === "mist-herd" &&
-            updated.phase === "playing" &&
-            updated.members.filter((member) => member.connected).length <= 1
-          ) {
-            const back = returnToLounge(updated);
-            activeMatchRef.current = null;
-            setGameStart(null);
-            setLocalCharacterReady([]);
-            setScreen("lobby");
-            broadcastRoom(back);
-          } else {
-            broadcastRoom(updated);
-          }
+          if (!resumable) return release(leftId);
+          // Keep the seat for a while; everyone else plays on meanwhile.
+          keepSeat(leftId);
+          setAway(leftId, true);
+          graces.set(leftId, setTimeout(() => release(leftId), AWAY_GRACE_MS));
         });
-        unsubscribeRef.current.push(stopMessages, stopStatus, () => nextTransport.close());
+        const stopLink = nextTransport.subscribeLink?.((up) => {
+          const id = guestId();
+          if (id && resumable) setAway(id, !up);
+        });
+        unsubscribeRef.current.push(stopMessages, stopStatus, () => stopLink?.());
+
       });
       unsubscribeRef.current.push(stopConnections);
       finishConnection(); setScreen("lobby");
@@ -421,8 +510,24 @@ export default function PlayClient() {
     try {
       const { connectToPeer } = await import("@/core/network/peer-adapter");
       const proof=gameId==="lat-dat"?await (await import("@/games/lat-dat/client/return-seat")).seatProof(code):undefined;
-      const { peer, transport: nextTransport, directOnly: guestDirectOnly } = await connectToPeer(hostPeerId(code), signal);
-      if (signal.aborted) { nextTransport.close(); peer.destroy(); return; }
+      const { peer, transport: channel, directOnly: guestDirectOnly } = await connectToPeer(hostPeerId(code), signal);
+      if (signal.aborted) { channel.close(); peer.destroy(); return; }
+      let seatToken: string | undefined;
+      const storageKey = `kgt-seat-${gameId}-${code}`;
+      let remembered: string | null = null;
+      try { remembered = localStorage.getItem(storageKey); } catch { /* Storage may be disabled. */ }
+      const hello = () => ({ type: "HELLO", protocol: PROTOCOL_VERSION, roomCode: code, payload: { name: playerName, gameId, ...(proof ? { resumeToken: proof } : {}), ...(seatToken ? { rejoin: seatToken } : remembered ? { remembered } : {}) } });
+      const nextTransport = !resumes(gameId) ? channel : createResumableTransport(channel, {
+        hello,
+        dial: async (dialSignal) => {
+          if (transportRef.current !== nextTransport) throw new Error("Đã hủy kết nối.");
+          guestPeerRef.current?.destroy();
+          const next = await connectToPeer(hostPeerId(code), dialSignal);
+          if (dialSignal.aborted || transportRef.current !== nextTransport) { next.transport.close(); next.peer.destroy(); throw new Error("Đã hủy kết nối."); }
+          guestPeerRef.current = next.peer;
+          return next.transport;
+        },
+      });
       setDirectOnly(guestDirectOnly);
       guestPeerRef.current = peer; transportRef.current = nextTransport; setTransport(nextTransport);
       const stopMessages = nextTransport.subscribe((raw) => {
@@ -430,10 +535,34 @@ export default function PlayClient() {
         if (!message) return;
         if (message.type === "WELCOME") {
           finishConnection();
-          sessionStorage.setItem(`kgt-resume-${code}`, message.payload.resumeToken);
+          // A host who is still away says so again right after this.
+          setHostAway(false);
+          const rejoined = !!seatToken;
+          const previousId = ownPlayerIdRef.current;
+          seatToken = message.payload.resumeToken;
+          holdSeat(message.payload.resumeToken);
+          try { localStorage.setItem(storageKey, message.payload.resumeToken); } catch { /* Storage may be disabled or full. */ }
           ownPlayerIdRef.current = message.payload.playerId;
-          setPlayerId(message.payload.playerId); setRoomBoth(message.payload.room); setScreen("lobby");
+          setPlayerId(message.payload.playerId);
+          if (!rejoined) { setRoomBoth(message.payload.room); setScreen("lobby"); return; }
+          // Back after a drop: a running match stays mounted if the seat is still ours.
+          const back = message.payload.room;
+          const seated = back.members.some((member) => member.id === message.payload.playerId);
+          const replaced = back.sessionId !== roomRef.current?.sessionId || message.payload.playerId !== previousId;
+          if (!activeMatchRef.current || !seated || replaced || (back.phase === "waiting" && back.inLounge)) {
+            activeMatchRef.current = null;
+            setGameStart(null);
+            setLocalCharacterReady([]);
+            setScreen("lobby");
+          }
+          setRoomBoth(preserveMatchSettings(roomRef.current, back, !!activeMatchRef.current));
         }
+        // A server match carries on without its host; only the room itself closes.
+        if (message.type === "LEAVE" && message.sessionId === roomRef.current?.sessionId && resumes(gameId) &&
+            !(activeMatchRef.current && usesPairServer(gameId, activeMatchRef.current.players.length))) {
+          cleanup(); setError("Chủ phòng đã đóng phòng."); setScreen("error");
+        }
+        if (message.type === "HOST_AWAY" && message.sessionId === roomRef.current?.sessionId) setHostAway(message.payload.away === true);
         if (message.type === "ROOM_STATE") {
           if (message.sessionId !== roomRef.current?.sessionId) return;
           if (message.payload.phase === "waiting" && message.payload.inLounge) {
@@ -444,15 +573,17 @@ export default function PlayClient() {
           }
           setRoomBoth(preserveMatchSettings(roomRef.current, message.payload, !!activeMatchRef.current));
           if (message.payload.phase === "character-select") setGameStart((previous) => previous ? { ...previous, players: roomPlayers(message.payload.members) } : previous);
+          if (message.payload.phase === "playing" && roomRef.current?.phase === "character-select") enterFromCharacterSelect(message.payload);
           if (message.payload.phase === "playing") setScreen((currentScreen) => currentScreen === "character" ? "game" : currentScreen);
         }
         if (message.type === "ROUND_JOIN") {
           const current = roomRef.current;
           const id = ownPlayerIdRef.current;
-          if (!current || current.phase !== "playing" || message.sessionId !== current.sessionId || activeMatchRef.current) return;
-          if (!canPlay(policyNow(), gameId, "online-" + current.members.length)) return;
-          if (!current.members.some(member => member.id === id && member.connected && member.ready)) return;
-          if (message.payload.players.length !== current.members.length || !message.payload.players.every(player => current.members.some(member => member.id === player.id && member.seat === player.seat))) return;
+          if (!current || (current.phase !== "playing" && current.phase !== "finished") || message.sessionId !== current.sessionId || activeMatchRef.current) return;
+          if (!canPlay(policyNow(), gameId, "online-" + message.payload.players.length)) return;
+          if (!current.members.some(member => member.id === id && member.connected)) return;
+          // The list is the running match's own; people may have come and gone since.
+          if (!message.payload.players.some(player => player.id === id)) return;
           const next = { matchId: message.matchId, seed: message.payload.seed, players: message.payload.players };
           activeMatchRef.current = next; setGameStart(next); setScreen("game");
         }
@@ -463,7 +594,7 @@ export default function PlayClient() {
             gameModule?.supportsInPlaceRematch ? getRematchRoom(current) : null;
           if (!launchRoom || !canPlay(policyNow(), gameId, "online-" + launchRoom.members.length)) return;
           if (!launchRoom.members.some(({ id }) => id === ownPlayerIdRef.current)) return;
-          setRoomBoth({ ...launchRoom, phase: gameModule?.PreMatch ? "character-select" : "playing", members: launchRoom.members.map((member) => ({ ...member, ready: false })) });
+          setRoomBoth({ ...launchRoom, inLounge: true, phase: gameModule?.PreMatch ? "character-select" : "playing" });
           const next = { matchId: message.matchId, seed: message.payload.seed, players: roomPlayers(launchRoom.members) };
           activeMatchRef.current = next;
           setGameStart(next);
@@ -474,12 +605,13 @@ export default function PlayClient() {
       });
       unsubscribeRef.current.push(stopMessages);
       const stopStatus = nextTransport.subscribeStatus((status) => {
-        if (status === "connected") nextTransport.send({ type: "HELLO", protocol: PROTOCOL_VERSION, roomCode: code, payload: { name: playerName, gameId, ...(proof?{resumeToken:proof}:{}) } });
+        if (status === "connected") nextTransport.send(hello());
         if (status === "error" || status === "closed") {
+          setLinkDown(false);
           const inMatch = roomRef.current?.phase === "playing";
           // The fight socket owns selection and play after the lobby hands off.
           if (inMatch && activeMatchRef.current && (usesPairServer(gameId, activeMatchRef.current.players.length) ||
-            (gameId === "bleach-vs-naruto" && fightServerPreview))) return;
+            (gameId === "bleach-vs-naruto" && usesFightServer()))) return;
           if(inMatch&&gameId==="lat-dat"&&((roomRef.current?.rulesConfig as {map?:string})?.map??"cloud")==="cloud"){
             void import("@/games/lat-dat/client/cloud-recovery").then(m=>m.interrupted());
           }
@@ -490,31 +622,29 @@ export default function PlayClient() {
           setScreen("error");
         }
       });
-      if (signal.aborted) stopStatus();
-      else unsubscribeRef.current.push(stopStatus);
+      const stopLink = nextTransport.subscribeLink?.((up) => setLinkDown(!up));
+      if (signal.aborted) { stopStatus(); stopLink?.(); }
+      else unsubscribeRef.current.push(stopStatus, () => stopLink?.());
     } catch (cause) {
       if (signal.aborted) return;
       cleanup(); setError(cause instanceof Error ? cause.message : "Không tìm thấy phòng hoặc kết nối đã hết hạn."); setScreen("error");
     }
   };
 
-  const toggleReady = () => {
-    const current = roomRef.current;
-    if (!current) return;
-    const member = [...current.members, ...(current.queue ?? [])].find((item) => item.id === playerId);
-    if (!member) return;
-    const ready = !member.ready;
-    if (member.host) {
-      const updated = setReady(current, playerId, ready); setRoomBoth(updated);
-      transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated });
-    } else transportRef.current?.send({ type: "SET_READY", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: { ready } });
+  // The roster may have shrunk while people were choosing characters.
+  const enterFromCharacterSelect = (playing: RoomState) => {
+    const match = activeMatchRef.current;
+    if (!match) return;
+    activeMatchRef.current = { ...match, players: roomPlayers(playing.members) };
+    setGameStart(activeMatchRef.current);
   };
 
   const launchOnlineGame = (current: RoomState) => {
     const matchId = randomId("match");
     const seed = Math.floor(Math.random() * 1_000_000);
     const players = roomPlayers(current.members);
-    setRoomBoth({ ...current, phase: gameModule?.PreMatch ? "character-select" : "playing", members: current.members.map((member) => ({ ...member, ready: false })) });
+    // A game-owned lobby starts matches without the separate lounge step.
+    setRoomBoth({ ...current, inLounge: true, phase: gameModule?.PreMatch ? "character-select" : "playing" });
     transportRef.current?.send({ type: "START", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, matchId, payload: { countdownMs: 1200, seed } });
     activeMatchRef.current = { matchId, seed, players };
     setGameStart(activeMatchRef.current); setLocalCharacterReady([]); setScreen(gameModule?.PreMatch ? "character" : "game");
@@ -522,22 +652,29 @@ export default function PlayClient() {
 
   const startOnlineGame = async () => {
     const latest = await refreshPolicy();
-    const current = roomRef.current;
-    if (current && canStartRoom(current) && canPlay(latest, gameId, "online-" + current.members.length)) launchOnlineGame(current);
+    const current = roomRef.current && withoutAway(roomRef.current);
+    if (current && canStartRoom(current) && canPlay(latest, gameId, "online-" + current.members.length)) {
+      // Guests build the player list from their own copy of the room, so it must match.
+      if (current !== roomRef.current) transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: current });
+      launchOnlineGame(current);
+    }
   };
 
   const startNextRound = (restart?: () => Promise<boolean>) => rematchRequest.current.run(async () => {
     const match = activeMatchRef.current;
     const latest = await refreshPolicy();
     if (!match || activeMatchRef.current !== match) return false;
-    const current = roomRef.current;
-    let next = current && getRematchRoom(gameId === "mist-herd" ? admitReadyQueue(current).room : current);
+    // Server matches have fixed seats, so people waiting join at the next match.
+    const fixedSeats = usesPairServer(gameId, match.players.length);
+    // The server holds an absent player's seat itself; other games start without them.
+    const current = roomRef.current && (fixedSeats ? roomRef.current : withoutAway(roomRef.current));
+    let next = current && getRematchRoom(gameId === "mist-herd" || fixedSeats ? admitQueue(current).room : current);
     if (!next || !canPlay(latest, gameId, "online-" + next.members.length)) return false;
     if (gameModule?.freshRules) next = { ...next, rulesConfig: gameModule.freshRules(next.rulesConfig) };
-    if(restart && hasPersistentMatches(gameId)){
-      // A persistent session keeps its seats. Changing the roster requires the lounge.
-      if(next.members.length!==match.players.length ||
-        !match.players.every(p=>next.members.some(m=>m.id===p.id && m.seat===p.seat))) return false;
+    const sameSeats = next.members.length===match.players.length &&
+      match.players.every(p=>next.members.some(m=>m.id===p.id && m.seat===p.seat));
+    // A persistent session keeps its seats. A changed roster opens a new session below.
+    if(restart && hasPersistentMatches(gameId) && sameSeats){
       const ok=await restart();
       if(!ok || activeMatchRef.current!==match) return false;
       const playing={...next,phase:"playing" as const};
@@ -545,7 +682,7 @@ export default function PlayClient() {
       transportRef.current?.send({type:"ROOM_STATE",protocol:PROTOCOL_VERSION,sessionId:playing.sessionId,payload:playing});
       return true;
     }
-    if (next !== current) {
+    if (next !== roomRef.current) {
       setRoomBoth(next);
       transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: next.sessionId, payload: next });
     }
@@ -573,13 +710,15 @@ export default function PlayClient() {
     if (!current || !match) return [];
     const limits = available(policyNow(), current.gameId);
     const count = current.members.length;
-    const proposed = admitReadyQueue(current);
+    const proposed = admitQueue(current);
     const { room: updated, admitted } = proposed.admitted.length &&
       (!limits.online.includes(count) || !limits.online.includes(proposed.room.members.length) ||
         (usesPairServer(current.gameId, count) && proposed.room.members.length !== count))
-      ? admitReadyQueue({ ...current, queue: current.queue?.map(m => ({ ...m, ready: false })) })
+      ? admitQueue(current, false)
       : proposed;
-    const players = roomPlayers(updated.members);
+    // Nobody away is given a turn, unless the round could not be played without them.
+    const here = updated.members.filter(member => !member.away);
+    const players = roomPlayers(here.length > 1 ? here : updated.members);
     if (updated !== current) {
       setRoomBoth(updated);
       transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated });
@@ -597,13 +736,14 @@ export default function PlayClient() {
   }, [setRoomBoth]);
 
   const getConnectedPlayers = useCallback((): Player[] =>
-    [...(roomRef.current?.members ?? []), ...(roomRef.current?.gameId === "mist-herd" ? roomRef.current.queue?.filter(member => member.ready) ?? [] : [])]
-      .filter(member => member.connected).map(({ id, name, seat }) => ({ id, name, seat })), []);
+    [...(roomRef.current?.members ?? []), ...(roomRef.current?.gameId === "mist-herd" ? roomRef.current.queue ?? [] : [])]
+      // Keep a dropped player in a running match, but never wait for their vote afterwards.
+      .filter(member => member.connected && !(member.away && roomRef.current?.phase === "finished")).map(({ id, name, seat }) => ({ id, name, seat })), []);
 
   const exitToSetup = useCallback(() => {
     const room=roomRef.current;
+    if(room?.gameId==="lat-dat" && !hostRef.current) transportRef.current?.send({type:"LEAVE",protocol:PROTOCOL_VERSION,sessionId:room.sessionId,payload:{}});
     if(room?.gameId==="lat-dat" && room.phase==="playing" && ((room.rulesConfig as {map?:string})?.map??"cloud")==="cloud"){
-      transportRef.current?.send({type:"LEAVE",protocol:PROTOCOL_VERSION,sessionId:room.sessionId,payload:{}});
       void import("@/games/lat-dat/client/return-seat").then(m=>m.forgetIdentity());
       void import("@/games/lat-dat/client/cloud-recovery").then(m=>m.clearInterruption());
     }
@@ -622,11 +762,27 @@ export default function PlayClient() {
       transportRef.current?.send({ type: "SET_CHARACTER", protocol: PROTOCOL_VERSION, sessionId: room.sessionId, payload: { character } });
     }
   };
-  const peerKey = room?.members.filter(m => m.connected && m.id !== playerId).map(m => m.id).join("|") ?? "";
+  const peerKey = room?.members.filter(m => m.connected && !m.away && m.id !== playerId).map(m => m.id).join("|") ?? "";
   const pingPeers = useMemo(() => peerKey ? peerKey.split("|") : [], [peerKey]);
+  // People waiting in the queue are in the conversation too.
+  const voiceMembers = [...(room?.members ?? []), ...(room?.queue ?? [])].filter(m => m.connected);
+  const voiceKey = voiceMembers.map(m => m.id).join("|");
+  const voicePeers = useMemo(() => voiceKey ? voiceKey.split("|") : [], [voiceKey]);
+  const voice = useVoice({ transport: intent === "local" ? null : transport, sessionId: room?.sessionId, playerId, host: isHost, peers: voicePeers });
+  const voicePanel = room && transport && intent !== "local" ? (
+    <VoicePanel view={voice.view} playerId={playerId} members={voiceMembers}
+      onToggleMicrophone={voice.toggleMicrophone} onToggleMuted={voice.toggleMuted} />
+  ) : null;
+  const awayNames = [...(room?.members ?? []), ...(room?.queue ?? [])]
+    .filter(m => m.connected && m.away && m.id !== playerId).map(m => m.name).join(", ");
+  // A server match reports its own connections, so the room channel stays quiet there.
+  const serverMatch = screen === "game" && !!gameStart && usesPairServer(gameId, gameStart.players.length);
+  const connectionToast = room && intent !== "local" && !serverMatch ? (
+    <ConnectionToast message={linkDown ? "Mất kết nối, đang nối lại…" : hostAway ? "Chủ phòng đang bận, đợi họ quay lại nhé…" : awayNames ? awayNames + " đang mất kết nối, chỗ vẫn được giữ" : ""} />
+  ) : null;
   const ping = room && transport && intent !== "local" ? (
-    <NetworkPing transport={transport} sessionId={room.sessionId} matchId="room-ping"
-      host={isHost} peers={pingPeers} />
+    <><NetworkPing transport={transport} sessionId={room.sessionId} matchId="room-ping"
+      host={isHost} peers={pingPeers} compact={gameId !== "bleach-vs-naruto"} />{voicePanel}{connectionToast}</>
   ) : null;
   const inviteUrl = useMemo(() => typeof window === "undefined" || !room ? "" : `${window.location.origin}/play/?game=${room.gameId}&room=${room.code}`, [room]);
   const updateGamePlayers = (nextPlayers: Player[]) => {
@@ -636,42 +792,38 @@ export default function PlayClient() {
   };
   const confirmCharacter = (selectedPlayerId?: string) => {
     const id = selectedPlayerId ?? playerId;
-    if (intent === "local") {
-      setLocalCharacterReady((previous) => {
-        const next = previous.includes(id) ? previous : [...previous, id];
-        if (gameStart && next.length >= gameStart.players.length) setScreen("game");
-        return next;
-      });
-      return;
-    }
-    if (isHost) {
-      const current = roomRef.current;
-      if (!current) return;
-      const updated = setReady(current, id, true);
-      if (updated.members.every((member) => member.ready)) {
-        const playing = { ...updated, phase: "playing" as const };
-        setRoomBoth(playing);
-        transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: playing.sessionId, payload: playing });
-        setScreen("game");
-      } else {
-        setRoomBoth(updated);
-        transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated });
-      }
-    } else if (room) {
-      transportRef.current?.send({ type: "SET_READY", protocol: PROTOCOL_VERSION, sessionId: room.sessionId, payload: { ready: true } });
-    }
+    setLocalCharacterReady((previous) => {
+      const next = previous.includes(id) ? previous : [...previous, id];
+      if (gameStart && next.length >= gameStart.players.length) setScreen("game");
+      return next;
+    });
   };
+  const startCharacterMatch = async () => {
+    const latest = await refreshPolicy();
+    const playing = roomRef.current && startFromCharacterSelect(withoutAway(roomRef.current));
+    if (!playing || !canPlay(latest, gameId, "online-" + playing.members.length)) return;
+    enterFromCharacterSelect(playing);
+    setRoomBoth(playing);
+    transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: playing.sessionId, payload: playing });
+    setScreen("game");
+  };
+
+  // A 3D lounge is part of the match, not of creating the room.
+  useClassicSkin(gameId, screen === "game" || (screen === "lobby" && !!room?.inLounge && room.phase === "waiting" && !!gameModule?.Lounge));
 
   if (!game || !loadGame) {
     return <main className="play-page"><section className="connecting-state"><h1>Game này chưa chơi được.</h1><p><Link href="/">Về trang chủ</Link> để chọn game khác.</p></section></main>;
   }
 
+  // Never flash the site's own setup page in front of a game that draws its own.
+  if (game.ownScreens && !gameModule) return <main className="play-page" aria-busy="true" />;
   const checking = policyStatus(policy);
-  if (checking && screen !== "game") return <main className="play-page"><section className="connecting-state">
+  if (checking && screen !== "game" && !gameModule?.Entry) return <main className="play-page"><section className="connecting-state">
     <h1>{checking}</h1><Link href="/">Về kho game</Link>
   </section></main>;
-  const locked = intent === "local" ? !modes.local : intent === "choose" ? false : !roomOpen;
-  const seatsOpen = room && modes.online.includes(room.members.length);
+  const locked = intent === "local" ? !modes.local : intent === "choose" || gameModule?.Entry ? false : !roomOpen;
+  const present = room && withoutAway(room);
+  const seatsOpen = present && modes.online.includes(present.members.length);
   if (screen !== "game" && (locked || (screen === "character" && gameStart &&
     !canPlay(policy, gameId, intent === "local" ? localKey(localPlayers) : "online-" + gameStart.players.length)))) {
     return <main className="play-page"><section className="connecting-state">
@@ -685,6 +837,8 @@ export default function PlayClient() {
     const { Game } = gameModule;
     const playingKey = intent === "local" ? localKey(localPlayers) : "online-" + gameStart.players.length;
     return <><span hidden data-active-match />{ping}
+      {/* A match on one device has no round trip to show, only its frame rate. */}
+      {!ping && gameId !== "bleach-vs-naruto" && <StatusChip ms={null} />}
       {isHost && !gameModule.handlesLoungeAction && (
         <nav aria-label="Điều khiển phòng" style={{ position: "fixed", top: 12, right: 12, zIndex: 10000, display: "flex", gap: 8 }}>
           <button className="button secondary" onClick={openLounge}>Về sảnh · Cấu hình</button>
@@ -706,7 +860,8 @@ export default function PlayClient() {
   }
   if (screen === "character" && gameStart && gameModule?.PreMatch) {
     const PreMatch = gameModule.PreMatch;
-    return <><span hidden data-active-match />{ping}<PreMatch mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} options={options} readyPlayerIds={intent === "local" ? localCharacterReady : (room?.members.filter((member) => member.ready).map((member) => member.id) ?? [])} onPlayersChange={updateGamePlayers} onReady={confirmCharacter} onExit={exitToSetup} /></>;
+    const upcoming = isHost && room ? startFromCharacterSelect(withoutAway(room)) : null;
+    return <><span hidden data-active-match />{ping}<PreMatch mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} options={options} readyPlayerIds={localCharacterReady} onPlayersChange={updateGamePlayers} onReady={confirmCharacter} onStart={isHost ? startCharacterMatch : undefined} canStart={!!upcoming && modes.online.includes(upcoming.members.length)} onExit={exitToSetup} /></>;
   }
   const GameOptions = gameModule?.Options;
   const Lounge = gameModule?.Lounge;
@@ -725,8 +880,9 @@ export default function PlayClient() {
         if (!isHost || !current || current.phase !== "waiting") return;
         const latest = await refreshPolicy();
         const live = roomRef.current;
-        if (!live || live.phase !== "waiting" || !canPlay(latest, gameId, "online-" + live.members.filter(m => m.connected).length)) throw new Error("ROOM_NOT_READY");
-        const updated = { ...live, members: live.members.filter(m => m.connected).map(m => ({ ...m, ready: true })) };
+        const present = live?.members.filter(m => m.connected && !m.away) ?? [];
+        if (!live || live.phase !== "waiting" || !canPlay(latest, gameId, "online-" + present.length)) throw new Error("ROOM_NOT_READY");
+        const updated = withoutAway({ ...live, members: live.members.filter(m => m.connected) });
         if (!canStartRoom(updated)) throw new Error("ROOM_NOT_READY");
         setRoomBoth(updated);
         transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated });
@@ -738,12 +894,21 @@ export default function PlayClient() {
   const updateRoomRules = (value: unknown) => {
     const current = roomRef.current;
     if (!isHost || !current || current.phase !== "waiting") return;
-    const updated = { ...current, maxPlayers: Math.max(current.members.length, Math.min(modes.max, gameModule?.roomCapacity?.(value) ?? current.maxPlayers)), rulesConfig: value, members: current.members.map((member) => ({ ...member, ready: false })) };
+    const updated = { ...current, minPlayers: Math.max(modes.online[0], gameModule?.roomMinimum?.(value) ?? 1), maxPlayers: Math.max(current.members.length, Math.min(modes.max, gameModule?.roomCapacity?.(value) ?? current.maxPlayers)), rulesConfig: value };
     persistRules(value);
     setRoomBoth(updated);
     transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: current.sessionId, payload: updated });
   };
   const Preparation = gameModule?.Preparation;
+  const Entry = gameModule?.Entry;
+  if (Entry && (screen === "setup" || screen === "error" || screen === "connecting")) {
+    return <><span hidden data-active-match /><Entry
+      name={name} onName={setName} remember={remember} onRemember={setRemember}
+      code={roomCode} onCode={(value) => setRoomCode(normalizeRoomCode(value))} invited={!!initialRoom}
+      connecting={screen === "connecting"} connectionFailed={screen === "error"} error={error} open={roomOpen} notice={checking ?? null}
+      onCreate={() => { setIntent("create"); void beginCreate(); }}
+      onJoin={() => { setIntent("join"); void beginJoin(); }} /></>;
+  }
   const onAppearance = (appearance: unknown) => {
     const current = roomRef.current;
     if (!current || !gameModule?.parseAppearance) return;
@@ -758,16 +923,16 @@ export default function PlayClient() {
     }
   };
   const solo = screen === "setup" && intent === "local";
-  if (Preparation && (solo || (screen === "lobby" && room?.inLounge && room.phase === "waiting"))) {
-    return <><span hidden data-active-match /><Preparation
+  if (Preparation && (solo || (screen === "lobby" && (Entry ? !!room : room?.inLounge && room.phase === "waiting")))) {
+    return <><span hidden data-active-match />{voicePanel}{connectionToast}<Preparation
       options={GameOptions && <GameOptions online={!solo} localPlayers={solo ? localPlayers : room!.members.length} value={options} onChange={setOptions}
         lobby={!solo && room ? { room, playerId, onAppearance } : undefined} />}
       rules={rulesSchema && <RulesEditor schema={rulesSchema} online={!solo} readOnly={!solo && !isHost}
         value={solo ? rulesConfig : room!.rulesConfig}
         onChange={solo ? value => { setRulesConfig(value); persistRules(value); } : updateRoomRules} />}
       room={solo ? null : room} playerId={playerId} inviteUrl={inviteUrl}
-      localName={name} onName={setName} onReady={toggleReady}
-      canStart={solo ? modes.keys.includes(localKey(localPlayers)) : !!seatsOpen && canStartRoom(room!)}
+      localName={name} onName={setName}
+      canStart={solo ? modes.keys.includes(localKey(localPlayers)) : !!seatsOpen && canStartRoom(present!)}
       onStart={solo ? beginLocal : startOnlineGame}
       onExit={solo ? () => setIntent("choose") : exitToSetup}
     /></>;
@@ -795,10 +960,10 @@ export default function PlayClient() {
             <label className="field"><span>Tên của bạn</span><input value={name} onChange={(event) => setName(event.target.value)} maxLength={24} autoComplete="nickname" placeholder="Ví dụ: Minh" /></label>
             <label className="remember"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /><span>Ghi nhớ tên trên thiết bị này</span></label>
 
-            {intent === "choose" && <div className="mode-grid"><button disabled={!roomOpen} onClick={() => setIntent("create")}><WifiHigh size={27} /><strong>Tạo phòng online</strong><span>{roomOpen ? modes.online.join(", ") + " người" : lockedText}</span></button>{game.localPlayers.length > 0 && <button disabled={!modes.local} onClick={() => setIntent("local")}><Users size={27} /><strong>{game.localPlayers.length === 1 && game.localPlayers[0] === 1 ? "Chơi đơn" : "Chơi local"}</strong><span>{!modes.local ? lockedText : game.localPlayers.length === 1 && game.localPlayers[0] === 1 ? "Luyện tập trên máy của bạn" : "Nhiều người dùng chung một máy"}</span></button>}</div>}
+            {intent === "choose" && <div className="mode-grid"><button disabled={!roomOpen} onClick={() => setIntent("create")}><WifiHigh size={27} /><strong>Tạo phòng online</strong><span>{roomOpen ? playerCounts(modes.online) + " người" : lockedText}</span></button>{game.localPlayers.length > 0 && <button disabled={!modes.local} onClick={() => setIntent("local")}><Users size={27} /><strong>{game.localPlayers.length === 1 && game.localPlayers[0] === 1 ? "Chơi đơn" : "Chơi local"}</strong><span>{!modes.local ? lockedText : game.localPlayers.length === 1 && game.localPlayers[0] === 1 ? "Luyện tập trên máy của bạn" : "Nhiều người dùng chung một máy"}</span></button>}</div>}
             {intent === "choose" && <form className="join-room-form" onSubmit={(event) => { event.preventDefault(); setIntent("join"); void beginJoin(); }}><label className="field"><span>Đã có ID phòng?</span><input className="room-input" disabled={!roomOpen} aria-label="ID phòng 4 số" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="Nhập ID 4 số, ví dụ 0427" required /></label><button className="button primary full" disabled={!gameModule || !roomOpen} type="submit">Vào phòng</button></form>}
             {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>{localPlayers === 1 ? "Một mình, theo nhịp của bạn" : "Chơi local"}</strong><span>{localPlayers === 1 ? "Chọn chế độ rồi bắt đầu chơi." : "Mọi người dùng chung một máy"}</span></div></div>{game.localPlayers.length > 1 && <div className="local-player-options" role="group" aria-label="Số người chơi">{game.localPlayers.map((count) => <button key={count} disabled={!modes.keys.includes(localKey(count))} className="button secondary" aria-pressed={localPlayers === count} onClick={() => setLocalPlayers(count)}>{count} người chơi</button>)}</div>}{optionsPanel(false)}<button className="button primary full" disabled={!gameModule || !modes.keys.includes(localKey(localPlayers))} onClick={beginLocal}>{localPlayers === 1 ? "Vào chơi" : "Bắt đầu trận local"}</button></>}
-            {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {modes.online.filter(n => n <= (gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)).join(", ")} người, kết nối trực tiếp qua WebRTC.</span></div></div><button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
+            {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {playerCounts(modes.online.filter(n => n <= (gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)))} người, kết nối trực tiếp qua WebRTC.</span></div></div><button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
             {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="0427" /></label><button className="button primary full" disabled={!gameModule} onClick={beginJoin}>{screen==="error"&&gameId==="lat-dat"?"Kết nối lại":"Vào phòng"}</button></>}
             {intent !== "choose" && game.online !== false && <button className="text-button" onClick={() => { setIntent("choose"); setError(""); setScreen("setup"); }}>Chọn cách khác</button>}
             {error && screen === "setup" && <p className="inline-error">{error}</p>}
@@ -810,25 +975,31 @@ export default function PlayClient() {
         <section className="lobby-layout">
           {ping}
           <div className="room-card">
+            {gameId !== "bleach-vs-naruto" && <AnimalPeek name={room.members[0]?.name ?? "Mèo"} size={76} className="room-peek" />}
             {room.inLounge && GameOptions && ownMember && <GameOptions online localPlayers={room.members.length} value={options && typeof options === "object" ? { ...options, takenCharacters: room.members.map((member) => member.character).filter(isTankCharacter) } : options} onChange={(next) => {
               setOptions(next);
               if (gameId === "tank-maze" && next && typeof next === "object" && "character" in next && isTankCharacter(next.character)) changeCharacter(next.character);
             }} />}
             {room.inLounge && rulesSchema && <RulesEditor online occupied={room.members.length} schema={rulesSchema} value={room.rulesConfig} readOnly={!isHost || room.phase !== "waiting"} onChange={updateRoomRules} />}
+            {!room.inLounge && gameId !== "bleach-vs-naruto" && <h1 className="room-title">{game.name}</h1>}
             <div className="room-code-block"><span>Mã phòng</span><strong>{room.code}</strong><button onClick={async () => { await navigator.clipboard.writeText(inviteUrl); setCopied(true); window.setTimeout(() => setCopied(false), 1600); }}>{copied ? <Check size={20} /> : <Copy size={20} />} {copied ? "Đã chép" : "Chép link"}</button></div>
             <div className="member-list">
               {Array.from({ length: Math.min(room.maxPlayers, room.members.length + 1) }, (_, index) => {
                 const member = room.members[index];
-                return member ? <div className="member" key={member.id}><span className="avatar" style={{ background: SEAT_COLORS[member.seat], color: "#fff" }}>{member.name.charAt(0).toUpperCase()}</span><div><strong>{member.name}{member.host ? " (Chủ phòng)" : ""}</strong><span>{!member.connected ? "Đã ngắt kết nối" : room.phase === "playing" ? "Đang trong trận" : member.ready ? "Đã sẵn sàng" : "Chưa sẵn sàng"}</span></div><b className={member.ready ? "ready" : ""}>{member.ready ? <Check size={18} /> : "..."}</b></div> : <div className="member empty" key={index}><span className="avatar"><Users size={19} /></span><div><strong>Đang chờ người chơi</strong><span>Gửi mã hoặc link mời</span></div></div>;
+                return member ? <div className="member" key={member.id}>{gameId === "bleach-vs-naruto"
+                  ? <span className="avatar" style={{ background: SEAT_COLORS[member.seat], color: "#fff" }}>{member.name.charAt(0).toUpperCase()}</span>
+                  : <span className="avatar" style={{ borderColor: SEAT_COLORS[member.seat] }}><AnimalAvatar name={member.name} size={36} /></span>}<div><strong>{member.name}{member.host ? " (Chủ phòng)" : ""}</strong><span>{!member.connected ? "Đã ngắt kết nối" : member.away ? "Đang nối lại" : room.phase === "playing" ? "Đang trong trận" : "Đã vào phòng"}</span></div><b className={member.connected ? "connected" : ""}>{member.connected ? <Check size={18} /> : "..."}</b></div> : <div className="member empty" key={index}><span className="avatar"><Users size={19} /></span><div><strong>Đang chờ người chơi</strong><span>Gửi mã hoặc link mời</span></div></div>;
               })}
             </div>
-            <RoundQueueList members={room.queue ?? []} playerId={playerId} />
+            <RoundQueueList members={room.queue ?? []} playerId={playerId} next={usesPairServer(gameId, room.members.length) ? "trận" : "vòng"} />
             {!room.inLounge && (isHost ? <button className="button primary full" onClick={openLounge}>Vô game luôn anh em</button> : <p>Chờ chủ phòng đưa cả nhóm vào game.</p>)}
-            {gameId === "mist-herd" && room.phase === "playing" ? <p role="status">Trận đang diễn ra. Bạn đã vào hàng đợi và sẽ tự tham gia ván kế tiếp khi có ghế trống.</p> : room.inLounge && <button className={`button full ${ownMember?.ready ? "secondary" : "primary"}`} disabled={room.phase !== "waiting" && room.phase !== "playing"} onClick={toggleReady}>{ownMember?.ready ? "Hủy sẵn sàng" : "Tôi đã sẵn sàng"}</button>}
+            {room.queue?.some(member => member.id === playerId) ? <p role="status">Trận đang diễn ra. Bạn đã vào hàng đợi và sẽ tự vào chơi khi có chỗ.</p>
+              : room.inLounge && !isHost && room.phase === "waiting" && <p role="status">Chờ chủ phòng bắt đầu trận.</p>}
             {room.phase !== "waiting" && <button className="button secondary full" onClick={exitToSetup}>Rời phòng</button>}
-            {room.inLounge && isHost && gameId === "tron-trong-tranh" && <button className="button full host-start" disabled={room.members.filter(member => member.connected).length < room.minPlayers || !seatsOpen} onClick={openLounge}>Vào sảnh game</button>}
-            {room.inLounge && isHost && gameId !== "tron-trong-tranh" && <button className="button full host-start" disabled={!canStartRoom(room) || !seatsOpen} onClick={startOnlineGame}>Bắt đầu trận</button>}
-            {!seatsOpen && <p role="status">Số người được mở: {modes.online.join(", ")}.</p>}<p className="room-note"><LinkSimple size={16} /> {directOnly ? "Chỉ hỗ trợ kết nối trực tiếp trên bản thử này." : "Phòng ưu tiên P2P trực tiếp, dùng TURN khi cần."} Không chia sẻ mã ra ngoài nhóm.</p>
+            {room.inLounge && isHost && gameId === "tron-trong-tranh" && <button className="button full host-start" disabled={room.members.filter(member => member.connected && !member.away).length < room.minPlayers || !seatsOpen} onClick={openLounge}>Vào sảnh game</button>}
+            {room.inLounge && isHost && gameId !== "tron-trong-tranh" && <button className="button full host-start" disabled={!canStartRoom(present!) || !seatsOpen} onClick={startOnlineGame}>Bắt đầu trận</button>}
+            {room.phase === "waiting" && room.members.length < room.minPlayers && <p role="status">Cần ít nhất {room.minPlayers} người để bắt đầu.</p>}
+            {!seatsOpen && <p role="status">Số người được mở: {playerCounts(modes.online)}.</p>}<p className="room-note"><LinkSimple size={16} /> {directOnly ? "Chỉ hỗ trợ kết nối trực tiếp trên bản thử này." : "Phòng ưu tiên P2P trực tiếp, dùng TURN khi cần."} Không chia sẻ mã ra ngoài nhóm.</p>
             <div className={loungeStyles.actions}>{room.phase === "waiting" && <button className="button secondary" onClick={exitToSetup}>Rời phòng</button>}</div>
           </div>
         </section>

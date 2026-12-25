@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BRUSH_SIZES,
   CANVAS_HEIGHT,
@@ -12,16 +12,25 @@ import {
   type DrawTool,
   type Op,
 } from "../../logic/canvas-ops";
-import styles from "../layout.module.css";
-import { applySingleOp, clearCanvasWhite, drawShape, type StrokeCursor } from "./render/draw-op";
+import styles from "./board.module.css";
+import { applySingleOp, clearCanvas, drawShape, type Seam, type StrokeCursor } from "./render/draw-op";
 import { replayOps } from "./render/replay";
 import { Toolbar } from "./toolbar/Toolbar";
 
 type Props = {
   ops: readonly Op[];
   canDraw: boolean;
-  drawerName: string;
   onEmitOps: (ops: Op[]) => void;
+  /** Batch strokes for longer when nobody is watching them live. */
+  flushMs?: number;
+  /** Line under a board that cannot be drawn on. */
+  status: string;
+  /** Shown beside the colours while drawing. */
+  action?: ReactNode;
+  /** Stitched pictures: the end of the part above. Must not change while mounted. */
+  seam?: Seam;
+  /** Stitched pictures: someone continues below this part. */
+  continues?: boolean;
 };
 
 function rgbToHex(r: number, g: number, b: number): string {
@@ -33,7 +42,7 @@ function rgbToHex(r: number, g: number, b: number): string {
   );
 }
 
-export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
+export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, action, seam = null, continues = false }: Props) {
   const baseRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
 
@@ -65,14 +74,14 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
 
     // Detect if ops were reset (new turn) or shrunk
     if (ops.length < paintedCountRef.current || (ops.length > 0 && prev.length > 0 && ops[0] !== prev[0])) {
-      cursorRef.current = replayOps(ctx, ops);
+      cursorRef.current = replayOps(ctx, ops, seam);
       paintedCountRef.current = ops.length;
       localAppliedRef.current = ops.length;
       return;
     }
 
     if (ops.length === 0 && paintedCountRef.current === 0) {
-      clearCanvasWhite(ctx);
+      clearCanvas(ctx, seam);
       return;
     }
 
@@ -86,7 +95,7 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
     }
 
     if (needsReplay) {
-      cursorRef.current = replayOps(ctx, ops);
+      cursorRef.current = replayOps(ctx, ops, seam);
       paintedCountRef.current = ops.length;
       localAppliedRef.current = ops.length;
       return;
@@ -95,13 +104,13 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
     // Apply only unseen ops (skipping ops already painted locally by drawer)
     const startIdx = Math.max(paintedCountRef.current, localAppliedRef.current);
     for (let i = startIdx; i < ops.length; i++) {
-      cursorRef.current = applySingleOp(ctx, ops[i], i, cursorRef.current);
+      cursorRef.current = applySingleOp(ctx, ops[i], i, cursorRef.current, seam);
     }
     paintedCountRef.current = ops.length;
     if (localAppliedRef.current <= ops.length) {
       localAppliedRef.current = ops.length;
     }
-  }, [ops]);
+  }, [ops, seam]);
 
   const flushPendingDeltas = useCallback(() => {
     window.clearTimeout(flushTimer.current);
@@ -119,12 +128,12 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
       const ctx = baseRef.current?.getContext("2d", { willReadFrequently: true });
       if (ctx) {
         for (const op of out) {
-          cursorRef.current = applySingleOp(ctx, op, localAppliedRef.current++, cursorRef.current);
+          cursorRef.current = applySingleOp(ctx, op, localAppliedRef.current++, cursorRef.current, seam);
         }
       }
       onEmitOps(out);
     }
-  }, [onEmitOps]);
+  }, [onEmitOps, seam]);
 
   useEffect(() => {
     return () => window.clearTimeout(flushTimer.current);
@@ -148,15 +157,15 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
       if (ctx) {
         if (op[0] === "u") {
           const next = [...ops, op];
-          cursorRef.current = replayOps(ctx, next);
+          cursorRef.current = replayOps(ctx, next, seam);
           localAppliedRef.current = next.length;
         } else {
-          cursorRef.current = applySingleOp(ctx, op, localAppliedRef.current++, cursorRef.current);
+          cursorRef.current = applySingleOp(ctx, op, localAppliedRef.current++, cursorRef.current, seam);
         }
       }
       onEmitOps([op]);
     },
-    [onEmitOps, ops],
+    [onEmitOps, ops, seam],
   );
 
   // Keyboard shortcuts for drawer (when not focused in an input)
@@ -278,13 +287,13 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
     const overlay = overlayRef.current?.getContext("2d");
     if (overlay) {
       overlay.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-      applySingleOp(overlay, ["p", ...pendingDeltas.current], localAppliedRef.current, cursorRef.current);
+      applySingleOp(overlay, ["p", ...pendingDeltas.current], localAppliedRef.current, cursorRef.current, seam);
     }
 
     if (pendingDeltas.current.length >= MAX_POINTS_PER_OP * 2) {
       flushPendingDeltas();
     } else if (flushTimer.current === undefined) {
-      flushTimer.current = window.setTimeout(flushPendingDeltas, 32);
+      flushTimer.current = window.setTimeout(flushPendingDeltas, flushMs);
     }
   };
 
@@ -307,26 +316,27 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
   };
 
   return (
-    <div className={styles.boardColumn}>
-      <div className={styles.canvasFrame}>
+    <div className={`${styles.board} ${canDraw ? "" : styles.watching}`}>
+      <div className={styles.sheet}>
         <canvas
           ref={baseRef}
           width={CANVAS_WIDTH}
           height={CANVAS_HEIGHT}
-          className={styles.canvasBase}
+          className={styles.base}
         />
         <canvas
           ref={overlayRef}
           width={CANVAS_WIDTH}
           height={CANVAS_HEIGHT}
-          className={`${styles.canvasOverlay} ${canDraw ? styles.canvasDrawable : ""}`}
+          className={`${styles.overlay} ${canDraw ? styles.drawable : ""}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
         />
+        {seam && <div className={`${styles.seam} ${styles.above}`}><span>Người trước vẽ tới đây</span></div>}
+        {continues && <div className={`${styles.seam} ${styles.below}`}><span>Người sau chỉ thấy phần dưới vạch</span></div>}
       </div>
-
       {canDraw ? (
         <Toolbar
           tool={tool}
@@ -338,12 +348,9 @@ export function Whiteboard({ ops, canDraw, drawerName, onEmitOps }: Props) {
           onSize={setSize}
           onUndo={() => emitImmediate(["u"])}
           onClear={() => emitImmediate(["c"])}
+          action={action}
         />
-      ) : (
-        <div className={styles.viewerStatusBar}>
-          <span>{drawerName} đang vẽ… Hãy quan sát bảng trắng và gõ đáp án ở khung bên phải!</span>
-        </div>
-      )}
+      ) : <p className={styles.status} role="status">{status}</p>}
     </div>
   );
 }

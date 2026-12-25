@@ -37,42 +37,6 @@
   font-size: 13px;
   color: var(--muted);
 }
-.form {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.form input {
-  flex: 1 1 200px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 2px solid var(--line);
-  background: var(--surface-strong);
-  color: var(--ink);
-  font: inherit;
-}
-.form input::placeholder {
-  color: var(--muted);
-}
-.primary,
-.lockBtn,
-.toggle {
-  padding: 9px 16px;
-  border-radius: 10px;
-  border: 2px solid var(--line);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 3px 3px 0 var(--shadow-color);
-}
-.lockBtn {
-  background: var(--surface-strong);
-  color: var(--ink);
-}
 .panelHead {
   display: flex;
   align-items: flex-start;
@@ -90,6 +54,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 12px 14px;
   border-radius: 12px;
@@ -121,6 +86,43 @@
 }
 .info small {
   font-size: 12px;
+  color: var(--muted);
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-left: auto;
+}
+.segments {
+  display: flex;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.segments button {
+  min-width: 56px;
+  padding: 4px 10px;
+  border: 0;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.segments button[aria-pressed="true"] {
+  background: var(--green);
+  color: var(--surface);
+}
+.segments button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.onlyMode {
+  font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
 }
 .switch {

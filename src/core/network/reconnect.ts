@@ -1,7 +1,11 @@
+import { isTurnGame } from "../../games/connections";
+
 export const budget = 20000;
 export const silence = 2200;
-export function drawingDuelTimeout(game:string, count:number) {
-  return game==="ve-doan-tu" && count===2 ? 5000 : undefined;
+// Turn-based games stay playable on a very slow link, so only treat a seat as
+// lost after a silence that a 5 second round trip cannot cause by itself.
+export function silenceTimeout(game:string) {
+  return isTurnGame(game) ? 8000 : undefined;
 }
 export type Outcome = "cancel" | 0 | 1;
 

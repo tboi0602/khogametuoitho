@@ -347,9 +347,12 @@ export default function Lounge(props: LoungeProps) {
       )}
 
       {error && (
-        <p role="alert" className={styles.error}>
+        <div role="alert" className={styles.error}>
           {error}
-        </p>
+          <button type="button" onClick={props.onExit}>
+            Rời phòng
+          </button>
+        </div>
       )}
     </main>
   );

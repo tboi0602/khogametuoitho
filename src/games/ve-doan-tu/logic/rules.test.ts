@@ -127,7 +127,7 @@ describe("ve-doan-tu rules", () => {
     ).toBe(false);
   });
 
-  it("revokes turn points when drawer disconnects and aborts when < 2 players remain", () => {
+  it("revokes turn points when drawer disconnects and keeps the match going for one player", () => {
     let clock = 0;
     let connected = [...PLAYERS];
     const state = veDoanTuRules.create({
@@ -149,19 +149,112 @@ describe("ve-doan-tu rules", () => {
 
     // Drawer p0 leaves
     connected = [PLAYERS[1], PLAYERS[2]];
-    if (veDoanTuRules.mode === "turn-based") {
-      veDoanTuRules.onDeadline?.(state, clock + 1000);
-    }
+    if (veDoanTuRules.mode !== "turn-based") throw new Error("Expected turn-based rules");
+    veDoanTuRules.onDeadline!(state, clock + 1000);
     expect(state.phase).toBe("reveal");
     expect(state.scores["p0"]).toBe(0);
     expect(state.scores["p1"]).toBe(0);
 
-    // Another player leaves -> < 2 remaining -> aborted
+    // Another player leaves -> the next turn goes to whoever is here, not the end
     connected = [PLAYERS[1]];
-    if (veDoanTuRules.mode === "turn-based") {
-      veDoanTuRules.onDeadline?.(state, clock + 7000);
+    veDoanTuRules.onDeadline?.(state, clock + 7000);
+    expect(state.phase).toBe("drawing");
+    expect(state.drawerId).toBe("p1");
+
+    // Someone back in the middle of a turn may guess again
+    connected = [PLAYERS[1], PLAYERS[2]];
+    veDoanTuRules.onDeadline?.(state, clock + 8000);
+    expect(state.eligibleGuessers.has("p2")).toBe(true);
+  });
+});
+
+/** `onDeadline` only exists on turn-based rules, so narrow the type before calling it. */
+function tick(state: Parameters<typeof veDoanTuRules.getResult>[0], nowMs: number) {
+  if (veDoanTuRules.mode === "turn-based") veDoanTuRules.onDeadline?.(state, nowMs);
+}
+
+describe("ve-doan-tu chat", () => {
+  function started() {
+    const state = veDoanTuRules.create({
+      matchId: "chat", players: PLAYERS, random: () => 0,
+      settings: { rules: { ...DEFAULT_RULES, rounds: 1, choices: "1" }, pool: POOL, now: () => 0 },
+    });
+    const say = (id: string, text: string, now: number) =>
+      veDoanTuRules.apply(state, id, { type: "guess", text }, now);
+    const chat = (id: string) => veDoanTuRules.getPlayerView(state, id).log.items.map((item) => item.text);
+    return { state, say, chat };
+  }
+
+  it("shows a near guess and its note to the guesser only", () => {
+    const { state, say, chat } = started();
+    const near = state.secretWord!.t.slice(0, -1);
+    say("p1", near, 1_000);
+    expect(chat("p1")).toContain(near);
+    expect(chat("p1")).toContain("Gần đúng rồi!");
+    for (const other of ["p0", "p2"]) {
+      expect(chat(other)).not.toContain(near);
+      expect(chat(other)).not.toContain("Gần đúng rồi!");
     }
-    expect(state.phase).toBe("final");
-    expect(veDoanTuRules.getResult(state)?.outcome).toBe("aborted");
+  });
+
+  it("clears the chat for a new turn and ignores a late ACK from the old one", () => {
+    const { state, say, chat } = started();
+    say("p1", "sai rồi", 1_000);
+    const oldTurn = state.turn;
+    tick(state, state.phaseEndsAt!);
+    tick(state, state.phaseEndsAt!);
+    expect(state.turn).toBe(oldTurn + 1);
+    veDoanTuRules.apply(state, "p2", { type: "ack", turn: oldTurn, ops: 0, log: 9, scoresRev: 0 }, 2_000);
+    expect(state.acked.p2.log).toBe(0);
+    expect(chat("p2")).not.toContain("sai rồi");
+  });
+});
+
+describe("ve-doan-tu drawing clock", () => {
+  const four: Player[] = [...PLAYERS, { id: "p3", name: "Hoa", seat: 3 }];
+
+  function drawing(connected: () => Player[] = () => four) {
+    const state = veDoanTuRules.create({
+      matchId: "clock", players: four, random: () => 0,
+      settings: { rules: { ...DEFAULT_RULES, rounds: 1, drawSeconds: 80, choices: "1" }, pool: POOL, now: () => 0, connected },
+    });
+    const solve = (id: string, now: number) =>
+      veDoanTuRules.apply(state, id, { type: "guess", text: state.secretWord!.t }, now);
+    return { state, solve };
+  }
+
+  it("takes 10s off per correct guess, then drops to 30s for the last guesser", () => {
+    const { state, solve } = drawing();
+    expect(state.phaseEndsAt).toBe(80_000);
+    solve("p1", 5_000);
+    expect(state.phaseEndsAt).toBe(70_000);
+    solve("p2", 10_000);
+    expect(state.phaseEndsAt).toBe(40_000);
+  });
+
+  it("never lengthens a clock already under 30s and never goes below now", () => {
+    const { state, solve } = drawing();
+    solve("p1", 50_000);
+    solve("p2", 55_000);
+    expect(state.phaseEndsAt).toBe(60_000);
+
+    const late = drawing();
+    late.solve("p1", 75_000);
+    expect(late.state.phaseEndsAt).toBe(75_000);
+  });
+
+  it("ignores wrong guesses", () => {
+    const { state } = drawing();
+    veDoanTuRules.apply(state, "p1", { type: "guess", text: "sai rồi" }, 5_000);
+    expect(state.phaseEndsAt).toBe(80_000);
+  });
+
+  it("caps at 30s when a leaver makes someone the last guesser", () => {
+    let live = four;
+    const { state, solve } = drawing(() => live);
+    solve("p1", 5_000);
+    live = four.filter((p) => p.id !== "p2");
+    tick(state, 6_000);
+    expect(state.phaseEndsAt).toBe(36_000);
   });
 });

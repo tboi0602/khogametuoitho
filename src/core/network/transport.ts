@@ -11,5 +11,7 @@ export interface Transport {
   sendTo?(playerId: string, message: unknown): void;
   subscribe(listener: (message: unknown) => void): () => void;
   subscribeStatus(listener: (status: TransportStatus) => void): () => void;
+  /** A channel that is still held but not carrying data, and its recovery. */
+  subscribeLink?(listener: (up: boolean) => void): () => void;
   close(): void;
 }

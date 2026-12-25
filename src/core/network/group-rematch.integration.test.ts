@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { PairRoom } from "../../../cloudflare/pair-room";
+import { ABANDONED_MS } from "../../../cloudflare/group-budget";
 import type { GroupMatch, GroupGame } from "../../../cloudflare/group-match";
 
 type Snapshot={epoch:number;round:number;view:ReturnType<GroupMatch["view"]>};
@@ -61,8 +62,6 @@ it.each([
     }
     if(epoch===4){
       sockets[1].close();
-      sockets[0].input(["restart",epoch]);
-      expect(sockets[0].last!.epoch).toBe(epoch);
       room.fetch(new Request(`https://test.org/api/pair/${game}/match/1?seats=${count}&resume=1`));
       const resumed=sockets.pop()!;
       sockets[1]=resumed;
@@ -93,6 +92,7 @@ it.each([
   }
   expect(sockets).toHaveLength(count);
   sockets.forEach(s=>s.close());
-  vi.advanceTimersByTime(30000);
+  // The room waits a while for its players before it is cleared away.
+  vi.advanceTimersByTime(ABANDONED_MS+30000);
   expect(vi.getTimerCount()).toBe(0);
 },60000);

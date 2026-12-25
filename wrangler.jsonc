@@ -24,6 +24,10 @@
       {
         "name": "PAIRS",
         "class_name": "PairRoom"
+      },
+      {
+        "name": "ACCOUNTS",
+        "class_name": "UserAccount"
       }
     ]
   },
@@ -50,6 +54,12 @@
       "tag": "pair-v1",
       "new_sqlite_classes": [
         "PairRoom"
+      ]
+    },
+    {
+      "tag": "accounts-v1",
+      "new_sqlite_classes": [
+        "UserAccount"
       ]
     }
   ],

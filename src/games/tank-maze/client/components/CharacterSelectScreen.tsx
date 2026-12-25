@@ -23,13 +23,14 @@ function skillOf(character: TankCharacter) {
     : { name: "Skill riêng", description: "Đang được phát triển" };
 }
 
-export default function CharacterSelectScreen({ mode, players, playerId, readyPlayerIds, onPlayersChange, onReady, onExit }: GamePreMatchProps<TankMazeOptions>) {
+export default function CharacterSelectScreen({ mode, players, playerId, readyPlayerIds, onPlayersChange, onReady, onStart, canStart, onExit }: GamePreMatchProps<TankMazeOptions>) {
   const currentLocalIndex = mode === "local" ? Math.max(0, players.findIndex((player) => !readyPlayerIds.includes(player.id))) : -1;
   const currentId = mode === "local" ? players[currentLocalIndex]?.id : playerId;
   const current = players.find((player) => player.id === currentId) ?? players[0];
   const selected = committedCharacter(current?.character);
   const selectedByOthers = new Set(players.filter((player) => player.id !== currentId).map((player) => committedCharacter(player.character)).filter((character): character is TankCharacter => Boolean(character)));
-  const allReady = players.length > 0 && players.every((player) => readyPlayerIds.includes(player.id));
+  const local = mode === "local";
+  const picked = players.filter((player) => committedCharacter(player.character)).length;
   const choose = (character: TankCharacter) => {
     if (selectedByOthers.has(character) || !current) return;
     onPlayersChange(players.map((player) => player.id === current.id ? { ...player, character } : player));
@@ -38,17 +39,17 @@ export default function CharacterSelectScreen({ mode, players, playerId, readyPl
   return <main className="character-select-page">
     <section className="character-select-card" aria-labelledby="character-select-title">
       <header className="character-select-heading">
-        <div><span className="kicker">Bắn xe tăng · BƯỚC CHUẨN BỊ</span><h1 id="character-select-title">Chọn chiến binh</h1><p>{mode === "local" ? `Lượt của ${current?.name ?? "người chơi"}. Chọn xong rồi xác nhận để chuyển lượt.` : "Mỗi người chọn một nhân vật. Trận đấu chỉ bắt đầu khi tất cả đã xác nhận."}</p></div>
+        <div><span className="kicker">Bắn xe tăng · BƯỚC CHUẨN BỊ</span><h1 id="character-select-title">Chọn chiến binh</h1><p>{mode === "local" ? `Lượt của ${current?.name ?? "người chơi"}. Chọn xong rồi xác nhận để chuyển lượt.` : "Mỗi người chọn một nhân vật. Chủ phòng bắt đầu lúc nào cũng được, ai chưa chọn sẽ dùng tank mặc định."}</p></div>
         <button className="button secondary" onClick={onExit}>Rời phòng</button>
       </header>
 
       <div className="character-select-layout">
         <aside className="character-roster" aria-label="Danh sách người chơi">
-          <div className="roster-header"><strong>ĐỘI HÌNH</strong><span>{readyPlayerIds.length}/{players.length} đã xác nhận</span></div>
+          <div className="roster-header"><strong>ĐỘI HÌNH</strong><span>{local ? `${readyPlayerIds.length}/${players.length} đã xác nhận` : `${picked}/${players.length} đã chọn`}</span></div>
           {players.map((player) => {
             const variant = characterOf(player.character);
             const committed = committedCharacter(player.character);
-            const ready = readyPlayerIds.includes(player.id);
+            const ready = local ? readyPlayerIds.includes(player.id) : Boolean(committed);
             return <div className={`roster-player ${player.id === currentId ? "is-active" : ""}`} key={player.id}>
               {committed ? <TankAvatar color={SEAT_COLORS[player.seat % SEAT_COLORS.length]} variant={variant} scale={.9} /> : <span className="character-empty-avatar">?</span>}
               <div><strong>{player.name}</strong><small>{committed ? TANK_CHARACTERS.find((item) => item.id === variant)?.name : "Chưa chọn"}</small></div>
@@ -73,8 +74,9 @@ export default function CharacterSelectScreen({ mode, players, playerId, readyPl
       </div>
 
       <footer className="character-select-footer">
-        <span>{allReady ? "Tất cả đã sẵn sàng" : mode === "local" ? `Lượt ${Math.min(currentLocalIndex + 1, players.length)}/${players.length}` : "Đang chờ người chơi khác"}</span>
-        <button className="button primary" disabled={!current || !selected || readyPlayerIds.includes(current.id)} onClick={() => current && selected && onReady(current.id)}>{readyPlayerIds.includes(current?.id ?? "") ? "Đã xác nhận" : mode === "local" ? "Xác nhận và chuyển lượt" : "Xác nhận nhân vật"}</button>
+        <span>{local ? `Lượt ${Math.min(currentLocalIndex + 1, players.length)}/${players.length}` : !onStart ? "Chờ chủ phòng bắt đầu" : canStart ? "Bắt đầu khi bạn muốn" : "Chưa đủ người để bắt đầu"}</span>
+        {local && <button className="button primary" disabled={!current || !selected || readyPlayerIds.includes(current.id)} onClick={() => current && selected && onReady(current.id)}>{readyPlayerIds.includes(current?.id ?? "") ? "Đã xác nhận" : "Xác nhận và chuyển lượt"}</button>}
+        {!local && onStart && <button className="button primary" disabled={!canStart} onClick={onStart}>Bắt đầu trận</button>}
       </footer>
     </section>
   </main>;

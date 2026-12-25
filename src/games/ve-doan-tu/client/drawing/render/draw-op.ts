@@ -1,6 +1,7 @@
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
+  SEAM_HEIGHT,
   resolveColor,
   type Op,
 } from "../../../logic/canvas-ops";
@@ -22,6 +23,21 @@ export function clearCanvasWhite(ctx: CanvasRenderingContext2D): void {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
   ctx.restore();
+}
+
+/** A stitched part starts with the end of the part above it, which nobody can erase. */
+export type Seam = CanvasImageSource | null;
+
+export function clearCanvas(ctx: CanvasRenderingContext2D, seam: Seam = null): void {
+  clearCanvasWhite(ctx);
+  if (seam) ctx.drawImage(seam, 0, 0);
+}
+
+function keepSeam(ctx: CanvasRenderingContext2D, tool: StrokeCursor["tool"], seam: Seam): void {
+  if (!seam || tool !== "eraser") return;
+  ctx.beginPath();
+  ctx.rect(0, SEAM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT - SEAM_HEIGHT);
+  ctx.clip();
 }
 
 export function drawShape(
@@ -64,9 +80,10 @@ export function applySingleOp(
   op: Op,
   opIndex: number,
   cursor: StrokeCursor | null,
+  seam: Seam = null,
 ): StrokeCursor | null {
   if (op[0] === "c") {
-    clearCanvasWhite(ctx);
+    clearCanvas(ctx, seam);
     return null;
   }
 
@@ -77,6 +94,7 @@ export function applySingleOp(
       drawSprayBurst(ctx, x, y, Math.max(8, size * 1.15), color, opIndex * 997 + x * 31 + y);
     } else {
       ctx.save();
+      keepSeam(ctx, tool, seam);
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(x, y, size / 2, 0, Math.PI * 2);
@@ -107,6 +125,7 @@ export function applySingleOp(
     }
 
     ctx.save();
+    keepSeam(ctx, cursor.tool, seam);
     ctx.strokeStyle = cursor.color;
     ctx.lineWidth = cursor.size;
     ctx.lineCap = "round";

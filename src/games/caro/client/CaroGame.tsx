@@ -7,13 +7,13 @@ import type { PointerEvent } from "react";
 import { ArrowLeft, ArrowsOut } from "@phosphor-icons/react";
 import type { GameViewProps } from "@/core/game/client";
 import GameAvatar from "@/components/GameAvatar";
-import { createPairRuntime, usesPairServer } from "@/core/network/pair-runtime";
 import { createGameRuntime } from "@/core/game/runtime";
 import { caroRules } from "../logic/rules";
 import type { CaroOptions, CaroView } from "../logic/types";
 import { drawBoard, type Camera } from "./rendering/draw-board";
 import { RoundResult, SurrenderButton } from "./RoundControls";
 import styles from "./caro.module.css";
+import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
 
 export default function CaroGame({ mode, players, playerId, sessionId, matchId, seed, options, transport, onExit }: GameViewProps<CaroOptions>) {
   const canvas = useRef<HTMLCanvasElement>(null); const runtimeRef = useRef<{dispatch:(action:unknown,actor?:string)=>void} | null>(null); const viewRef = useRef<CaroView | null>(null); const hoverRef = useRef<{ x: number; y: number } | null>(null); const camera = useRef<Camera>({ x: 0, y: 0, zoom: 1 }); const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
@@ -54,9 +54,8 @@ export default function CaroGame({ mode, players, playerId, sessionId, matchId, 
         setView(next);
         redraw();
     }
-    const runtime = mode!=="local" && usesPairServer("caro",players.length)
-      ? createPairRuntime("caro",sessionId,matchId,players,playerId,onView)
-      : createGameRuntime({
+    const runtime = createGameRuntime({
+        group: { game: "caro", settings: null },
         allowAction: action => action.type !== "rematch" || canPlay(policyNow(), "caro", mode === "local" ? "local-2" : "online-2"),
         rules: caroRules, mode, players, playerId, sessionId, matchId, transport, settings: options, random: () => 0, onView,
       });
@@ -82,7 +81,7 @@ export default function CaroGame({ mode, players, playerId, sessionId, matchId, 
   const onPointerUp = (event: PointerEvent<HTMLCanvasElement>) => { if (drag.current) { drag.current = null; setIsPanning(spaceHeld.current); event.currentTarget.releasePointerCapture(event.pointerId); } };
   const currentPlayer = view?.players.find((player) => player.id === view.currentPlayerId);
   const winner = view?.players.find((player) => player.id === view.winnerId);
-  const scoreCard = (player: CaroView["players"][number] | undefined) => player && <div className={`${styles.player} ${view?.currentPlayerId === player.id && view.phase === "playing" ? styles.active : ""}`} key={player.id}><span className={`${styles.dot} ${view?.players[0]?.id === player.id ? styles.xDot : styles.oDot}`}>{view?.players[0]?.id === player.id ? "X" : "O"}</span><div><strong>{player.name}</strong><small>{view?.phase === "finished" ? (player.id === view.winnerId ? "Thắng" : "Thua") : player.id === view?.currentPlayerId ? "Đang đi" : "Chờ lượt"}</small></div><span className={styles.wins}>{view?.scores[player.id] ?? 0}</span></div>;
+  const scoreCard = (player: CaroView["players"][number] | undefined) => player && <div className={`${styles.player} ${view?.currentPlayerId === player.id && view.phase === "playing" ? styles.active : ""}`} key={player.id}><AnimalAvatar name={player.name} size={40} /><span className={`${styles.dot} ${view?.players[0]?.id === player.id ? styles.xDot : styles.oDot}`}>{view?.players[0]?.id === player.id ? "X" : "O"}</span><div><strong>{player.name}</strong><small>{view?.phase === "finished" ? (player.id === view.winnerId ? "Thắng" : "Thua") : player.id === view?.currentPlayerId ? "Đang đi" : "Chờ lượt"}</small></div><span className={styles.wins}>{view?.scores[player.id] ?? 0}</span></div>;
   const actor = mode === "local" ? view?.currentPlayerId : playerId;
   const key = mode === "local" ? "local-2" : "online-2";
   const canRematch = canPlay(usePolicy(), "caro", key);
@@ -93,7 +92,8 @@ export default function CaroGame({ mode, players, playerId, sessionId, matchId, 
   };
   return <main className={`${styles.game} ${fullscreen ? styles.fullscreen : ""}`}>
     <header className={styles.header}><button onClick={onExit}><ArrowLeft size={19}/> Rời sảnh</button><h1><GameAvatar/> Caro <span>năm quân liên tiếp</span></h1></header>
-    <section className={styles.score}>
+    <section className={styles.score} aria-label="Người chơi">
+      <h2 className={styles.panelHead}>Người chơi</h2>
       {scoreCard(view?.players[0])}
       <div className={styles.turn} aria-live="polite">
         {view && <>Ván {view.round} · {view.phase === "finished" ? `${winner?.name} thắng`

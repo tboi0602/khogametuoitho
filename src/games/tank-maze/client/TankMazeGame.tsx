@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createRenderQuality } from "@/core/game/render-quality";
-import { usesPairServer } from "@/core/network/pair-runtime";
-import { createGameRuntime } from "@/core/game/runtime";
+import { createGameRuntime, matchRole } from "@/core/game/runtime";
 import { parseRoomRules } from "../logic/settings";
 import { renderTankMaze } from "./rendering/renderer";
 import { tankIdentity } from "./rendering/characters/tank/identity";
@@ -19,6 +18,8 @@ import { preloadPickupAssets } from "./rendering/assets";
 import { TankAudio } from "./audio";
 import { createMazeCodec } from "./maze-codec";
 import { createSnapshotInterpolator } from "./snapshot-interpolation";
+import { echoDelay } from "@/core/netcode/echo-delay";
+import { createSendGate } from "@/core/netcode/send-gate";
 import { RoundNotice } from "./components/RoundNotice";
 import { controlHelpFor, DEFAULT_KEY_BINDINGS, parseKeyBindings, schemeInput, updateMouseButtons, type ControlScheme, type KeyBindings } from "./controls";
 import { KeyBindingsEditor } from "./components/KeyBindingsEditor";
@@ -42,8 +43,8 @@ function drawCanvas(canvas: HTMLCanvasElement | null, currentView: TankMazeView 
 }
 
 export default function TankMazeGame({ mode: originalMode, players, playerId, sessionId, matchId, seed, transport, options, rulesConfig, getRoundPlayers, onMatchEnd, onExit }: GameViewProps<TankMazeOptions>) {
-  const server = originalMode !== "local" && usesPairServer("tank-maze", players.length);
-  const mode = server ? "guest" : originalMode;
+  const { serverHosted: server, remote } = matchRole("tank-maze", originalMode, players.length);
+  const mode = remote ? "guest" : originalMode;
   const roomRules = useMemo(() => parseRoomRules(rulesConfig), [rulesConfig]);
   const roundPlayersRef = useRef(getRoundPlayers);
   useEffect(() => { roundPlayersRef.current = getRoundPlayers; }, [getRoundPlayers]);
@@ -125,9 +126,9 @@ export default function TankMazeGame({ mode: originalMode, players, playerId, se
   const publishView = useCallback((next: TankMazeView) => {
     if (mode === "guest") audioRef.current?.observe(next, activeRef.current && !document.hidden && document.hasFocus());
     viewRef.current = next;
-    if (mode === "guest") interpolationRef.current.push(next, performance.now());
+    if (mode === "guest") interpolationRef.current.push(next, performance.now(), playerId, echoDelay(transport, server));
     setView({ ...next, tanks: next.tanks.map((tank) => ({ ...tank })), scores: { ...next.scores } });
-  }, [mode]);
+  }, [mode, playerId, server, transport]);
 
   useEffect(() => {
     interpolationRef.current.reset();
@@ -185,7 +186,7 @@ export default function TankMazeGame({ mode: originalMode, players, playerId, se
           if (nextPlayers && setRoundPlayers(state, nextPlayers)) {
             runtime.setPlayers(nextPlayers);
           } else {
-            // Wait for a ready replacement instead of repeatedly awarding a solo player.
+            // Wait for a replacement instead of repeatedly awarding a solo player.
             state.nextRoundIn = .1;
             accumulator -= 1 / 60;
             continue;
@@ -214,19 +215,16 @@ export default function TankMazeGame({ mode: originalMode, players, playerId, se
 
   useEffect(() => {
     if (mode !== "guest" || !transport) return;
-    let sentAt = -Infinity;
+    const keys = (a: TankInput, b: TankInput) => a.forward !== b.forward || a.backward !== b.backward ||
+      a.turnLeft !== b.turnLeft || a.turnRight !== b.turnRight || a.fire !== b.fire || a.skill !== b.skill;
+    const due = createSendGate<TankInput>({ urgent: keys, changed: (a, b) => a.aimAngle !== b.aimAngle, keepAlive: 200 });
     const send = () => {
       if (!dispatchRef.current) return;
-      const tank = viewRef.current?.tanks.find((item) => item.playerId === playerId);
+      const tank = interpolationRef.current.self() ?? viewRef.current?.tanks.find((item) => item.playerId === playerId);
       const input = schemeInput(controls[0] ?? "wasd", keysRef.current, tank, mouseRef.current, ++sequenceRef.current, keyBindingsRef.current);
-      const previous = lastInput.current;
-      const now = performance.now();
-      if (previous && now - sentAt < 200 && previous.forward === input.forward && previous.backward === input.backward &&
-        previous.turnLeft === input.turnLeft && previous.turnRight === input.turnRight && previous.fire === input.fire &&
-        previous.skill === input.skill && previous.aimAngle === input.aimAngle) return;
+      // The screen reacts to this input now, whether or not it is worth sending yet.
       lastInput.current = input;
-      sentAt = now;
-      dispatchRef.current(input);
+      if (due(input, performance.now())) dispatchRef.current(input);
     };
     sendGuestInputRef.current = send;
     const timer = window.setInterval(send, controls[0] === "mouse" ? 33 : 100);

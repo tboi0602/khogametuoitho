@@ -15,8 +15,8 @@ permissions:
   contents: read
 
 env:
-  # Production matches reuse the lobby WebRTC channels, including rematches.
-  NEXT_PUBLIC_MATCH_TRANSPORT: "p2p"
+  # Turn-based games run on the Worker; realtime games reuse the lobby WebRTC channels.
+  NEXT_PUBLIC_MATCH_TRANSPORT: "mixed"
 
 jobs:
   check:
@@ -62,6 +62,22 @@ jobs:
           printf '%s' "$TURN_ANALYTICS_API_TOKEN" | pnpm exec wrangler secret put TURN_ANALYTICS_API_TOKEN
         env:
           TURN_ANALYTICS_API_TOKEN: ${{ secrets.TURN_ANALYTICS_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      # Sign-in of the /setting admin, from GitHub Actions secrets. An unset one is skipped,
+      # so a deploy never replaces a value set in Cloudflare with an empty one.
+      - name: Store admin sign-in in Worker secrets
+        run: |
+          for name in ADMINNAME PASSWORDADMIN; do
+            if [ -n "${!name}" ]; then
+              printf '%s' "${!name}" | pnpm exec wrangler secret put "$name"
+            else
+              echo "::notice::$name is not set in GitHub; the Worker keeps what it has."
+            fi
+          done
+        env:
+          ADMINNAME: ${{ secrets.ADMINNAME }}
+          PASSWORDADMIN: ${{ secrets.PASSWORDADMIN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       - run: pnpm exec wrangler deploy --var BUILD_VERSION:${{ github.sha }}

@@ -5,6 +5,8 @@ import { drawChoices, entryId } from "./words/pool";
 
 const MAX_LOG_ITEMS = 200;
 export const REVEAL_MS = 6000;
+export const GUESS_CUT_MS = 10_000;
+export const LAST_GUESSER_MS = 30_000;
 
 export function pushLog(
   state: State,
@@ -73,11 +75,14 @@ export function startTurn(state: State, nowMs: number): void {
       for (const player of roster) ensurePlayerTracked(state, player);
       connected = new Set(roster.map(player => player.id));
     }
+    // Everyone keeps a place in the order, so whoever is back in time still draws.
+    const roster = state.roundPlayers ? connected : new Set(state.players.map((p) => p.id));
     state.turnOrder = [...state.players]
-      .filter((p) => connected.has(p.id))
+      .filter((p) => roster.has(p.id))
       .sort((a, b) => a.seat - b.seat)
       .map((p) => p.id);
-    state.turnIndexInRound = 0;
+    const first = state.turnOrder.findIndex((id) => connected.has(id));
+    state.turnIndexInRound = Math.max(0, first);
   }
 
   if (state.turnOrder.length < 2) {
@@ -105,8 +110,11 @@ export function startTurn(state: State, nowMs: number): void {
   for (const p of state.players) {
     state.turnDeltas[p.id] = 0;
   }
+  // Each turn starts with a clean chat; ink and chat cursors start over.
+  state.log = [];
   for (const id of Object.keys(state.acked)) {
     state.acked[id].ops = 0;
+    state.acked[id].log = 0;
     state.acked[id].turn = state.turn;
   }
 
@@ -198,6 +206,20 @@ export function endTurn(
   pushLog(state, { kind: "system", text: msg });
 }
 
+/** Once someone has solved and a single guesser is left, at most 30s remain. */
+export function capForLastGuesser(state: State, nowMs: number): void {
+  if (state.phaseEndsAt === null || state.solvedOrder.length === 0) return;
+  const waiting = [...state.eligibleGuessers].filter((id) => !state.solvedOrder.includes(id));
+  if (waiting.length === 1) state.phaseEndsAt = Math.min(state.phaseEndsAt, nowMs + LAST_GUESSER_MS);
+}
+
+/** Every correct guess takes 10s off the drawing clock. */
+export function shortenAfterGuess(state: State, nowMs: number): void {
+  if (state.phaseEndsAt === null) return;
+  state.phaseEndsAt = Math.max(nowMs, state.phaseEndsAt - GUESS_CUT_MS);
+  capForLastGuesser(state, nowMs);
+}
+
 export function advanceAfterReveal(state: State, nowMs: number): void {
   state.turnIndexInRound++;
   startTurn(state, nowMs);
@@ -207,14 +229,8 @@ export function advanceAfterReveal(state: State, nowMs: number): void {
 export function checkDisconnects(state: State, nowMs: number): boolean {
   if (!state.connected || state.phase === "final") return false;
   const connected = getConnectedSet(state);
-  if (connected.size < 2) {
-    state.phase = "final";
-    state.phaseStartedAt = nowMs;
-    state.phaseEndsAt = null;
-    state.abortedReason = "Không đủ người chơi để tiếp tục.";
-    state.scoresRev++;
-    return true;
-  }
+  // The match never stops for absences. With the whole room gone, leave it be.
+  if (!connected.size) return false;
 
   if (
     (state.phase === "picking" || state.phase === "drawing") &&
@@ -226,6 +242,13 @@ export function checkDisconnects(state: State, nowMs: number): boolean {
 
   if (state.phase === "drawing") {
     let changed = false;
+    // A guesser who comes back takes up the seat again for this same turn.
+    for (const { id } of state.players) {
+      if (id !== state.drawerId && connected.has(id) && !state.eligibleGuessers.has(id)) {
+        state.eligibleGuessers.add(id);
+        changed = true;
+      }
+    }
     for (const id of [...state.eligibleGuessers]) {
       if (!connected.has(id) && !state.solvedOrder.includes(id)) {
         state.eligibleGuessers.delete(id);
@@ -241,6 +264,7 @@ export function checkDisconnects(state: State, nowMs: number): boolean {
       return true;
     }
     if (changed) {
+      capForLastGuesser(state, nowMs);
       state.scoresRev++;
       return true;
     }

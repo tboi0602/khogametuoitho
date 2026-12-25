@@ -1,3 +1,4 @@
+import { connectionOf } from "../../games/connections";
 import { createPairRuntime, usesPairServer } from "../network/pair-runtime";
 import type { CreateContext, GameRules } from "./contracts";
 import type { Transport } from "../network/transport";
@@ -23,11 +24,22 @@ type Config<S, A, V, C> = CreateContext<C> & {
   onView(view: V): void;
 };
 
+/**
+ * How this screen takes part, so no game works it out itself.
+ * `serverHosted`: the Worker runs the match. `remote`: the state arrives from elsewhere.
+ */
+export function matchRole(game: string, mode: "local" | "host" | "guest", players: number) {
+  const serverHosted = mode !== "local" && usesPairServer(game, players);
+  return { serverHosted, remote: mode === "guest" || serverHosted };
+}
+
 // The caller owns rendering and the clock; this owns authority and message routing.
 export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
   const { rules, mode, transport, playerId, sessionId, matchId } = config;
-  if(mode!=="local" && config.group && usesPairServer(config.group.game,config.players.length)){
-    return createPairRuntime<V>(config.group.game,sessionId,matchId,config.players,playerId,config.onView,undefined,config.group);
+  if(config.group && matchRole(config.group.game,mode,config.players.length).serverHosted){
+    // A "pair" room takes the plain roster, without settings.
+    const group = connectionOf(config.group.game)?.cloud?.room === "pair" ? undefined : config.group;
+    return createPairRuntime<V>(config.group.game,sessionId,matchId,config.players,playerId,config.onView,undefined,group);
   }
   let players = config.players;
   if (mode === "host" && !transport?.sendTo) throw new Error("Host transport requires sendTo");
@@ -80,8 +92,9 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
         const requested = (message.payload as { codec?: unknown } | null)?.codec;
         if (config.codec && requested === config.codec.id) compact.add(message.senderId);
         else compact.delete(message.senderId);
+        // The answer to a request is not marked replaceable, so it is never dropped.
         transport!.sendTo!(message.senderId, {
-          ...envelope, type: "GAME_STATE", ...(config.replaceable && { replaceable: true }),
+          ...envelope, type: "GAME_STATE",
           payload: { seq: ++revision, view: rules.getPlayerView(state, message.senderId) },
         });
       }
@@ -105,6 +118,12 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
       }
     }
   });
+  // A recovered channel may have dropped updates: ask for the whole view at once.
+  const unlink = mode === "guest" ? transport?.subscribeLink?.((up) => {
+    if (!up || disposed) return;
+    lastSync = performance.now();
+    transport.send({ ...envelope, type: "GAME_SYNC", payload: config.codec ? { codec: config.codec.id } : {} });
+  }) : undefined;
   // Retry covers a guest mounting before the host subscribes (especially turn-based games).
   let lastSync = -Infinity;
   const sync = () => {
@@ -143,6 +162,6 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
       }
     },
     publish,
-    dispose() { disposed = true; unsubscribe?.(); if (retry !== undefined) clearInterval(retry); },
+    dispose() { disposed = true; unlink?.(); unsubscribe?.(); if (retry !== undefined) clearInterval(retry); },
   };
 }

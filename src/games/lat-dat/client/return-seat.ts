@@ -53,8 +53,8 @@ export function cloudSession(room: RoomState | null) {
 export function recoverSeat(room: RoomState, id: string, excluded: Set<string>) {
   if (!cloudSession(room) || room.phase !== "playing" || excluded.has(id)) return null;
   const old = room.members.find((m) => m.id === id);
-  if (!old || old.connected || old.host) return null;
-  return { ...room, members: room.members.map((m) => (m === old ? { ...m, connected: true, ready: true } : m)) };
+  if (!old || (old.connected && !old.away) || old.host) return null;
+  return { ...room, members: room.members.map((m) => (m === old ? { ...m, connected: true, away: false } : m)) };
 }
 export function forgetIdentity() {
   identity = undefined;

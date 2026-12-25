@@ -1,24 +1,25 @@
 import type { RoomMember, RoomState } from "./room";
 
-export function enqueueForNextRound(room: RoomState, member: RoomMember, automatic = false): RoomState {
+export function enqueueForNextRound(room: RoomState, member: RoomMember): RoomState {
   if (room.phase !== "playing") throw new Error("ROOM_NOT_PLAYING");
   const queue = room.queue ?? [];
   if (room.members.some(item => item.id === member.id) || queue.some(item => item.id === member.id)) return room;
   if (queue.length >= room.maxPlayers) throw new Error("QUEUE_FULL");
-  return { ...room, queue: [...queue, { ...member, seat: -1, ready: automatic, host: false, connected: true }] };
+  return { ...room, queue: [...queue, { ...member, seat: -1, host: false, connected: true }] };
 }
 
-// Host calls this only at the next-round boundary, never when someone readies.
-export function admitReadyQueue(room: RoomState): { room: RoomState; admitted: RoomMember[] } {
-  if (room.phase !== "playing") return { room, admitted: [] };
+// Host calls this only at the next-round boundary, never when someone arrives. `open: false` only drops people who left.
+export function admitQueue(room: RoomState, open = true): { room: RoomState; admitted: RoomMember[] } {
+  if (room.phase !== "playing" && room.phase !== "finished") return { room, admitted: [] };
   const members = room.members.filter(member => member.connected);
   const taken = new Set(members.map(member => member.seat));
   const admitted: RoomMember[] = [];
   const queue: RoomMember[] = [];
   for (const member of room.queue ?? []) {
     if (!member.connected) continue;
+    if (member.away) { queue.push(member); continue; }
     const seat = Array.from({ length: room.maxPlayers }, (_, index) => index).find(index => !taken.has(index));
-    if (!member.ready || seat === undefined) { queue.push(member); continue; }
+    if (!open || seat === undefined) { queue.push(member); continue; }
     const next = { ...member, seat };
     taken.add(seat); members.push(next); admitted.push(next);
   }
@@ -28,7 +29,7 @@ export function admitReadyQueue(room: RoomState): { room: RoomState; admitted: R
 
 export function disconnectRoomMember(room: RoomState, playerId: string): RoomState {
   return { ...room,
-    members: room.phase === "waiting" ? room.members.filter(member => member.id !== playerId) : room.members.map(member => member.id === playerId ? { ...member, connected: false } : member),
+    members: room.phase === "waiting" ? room.members.filter(member => member.id !== playerId) : room.members.map(member => member.id === playerId ? { ...member, connected: false, away: false } : member),
     queue: room.queue?.filter(member => member.id !== playerId),
   };
 }

@@ -45,6 +45,7 @@ export function createViewSync(dispatch: (action: Delivery) => void) {
       if (view.turn !== turn) {
         turn = view.turn;
         ops = [];
+        log = [];
       }
       const ink = applyDelta(ops, view.ops);
       const chat = applyDelta(log, view.log);

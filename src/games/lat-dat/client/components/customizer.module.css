@@ -74,7 +74,7 @@
 .players,.actions { display: grid; gap: 7px; font-size: 14px; }
 .players { max-width: 160px; }
 .players span { overflow-wrap: anywhere; color: #5b7083; }
-.players span[data-ready=true] { color: #107659; }
+.players span[data-connected=true] { color: #107659; }
 .actions { min-width: 185px; text-align: center; }
 .actions .start { font-size: 21px; font-weight: 900; background: #ffd45c; color: #69400f; box-shadow: 0 5px #e49b33; padding: 14px 26px; border-radius: 18px; }
 .actions .start:disabled { background: #d9e7ee; box-shadow: 0 4px #bfd4df; color: #60798f; }
