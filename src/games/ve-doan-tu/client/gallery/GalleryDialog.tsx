@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DownloadSimple, X } from "@phosphor-icons/react";
+import { loadAccountDrawings } from "@/core/account/drawings";
+import { readState } from "@/core/account/local-state";
 import { DrawingCanvas } from "../drawing/DrawingCanvas";
 import { StitchedCanvas } from "../drawing/StitchedCanvas";
 import { saveAlbumImage } from "../export/album-image";
@@ -24,12 +26,16 @@ export function GalleryDialog({ matchId, onClose }: { matchId?: string; onClose:
   const [pickedMatch, setPickedMatch] = useState<string | null>(null);
   const [pickedGroup, setPickedGroup] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [signedIn] = useState(() => !!readState());
 
   useEffect(() => {
     let alive = true;
     const refresh = () => void listDrawings().then((next) => { if (alive) setRecords(next); });
     const stop = subscribeGallery(refresh);
     refresh();
+    void loadAccountDrawings().then((complete) => {
+      if (alive && !complete) setError("Chưa tải hết tranh trong tài khoản. Đóng rồi mở lại để thử tiếp.");
+    });
     return () => { alive = false; stop(); };
   }, []);
   useEffect(() => {
@@ -99,7 +105,9 @@ export function GalleryDialog({ matchId, onClose }: { matchId?: string; onClose:
           </>
         )}
         {error && <p role="status" className={styles.note}>{error}</p>}
-        <p className={styles.note}>Tranh chỉ nằm trên trình duyệt này và tự xoá sau 3 ngày bạn không chơi.</p>
+        <p className={styles.note}>{signedIn
+          ? "Tranh được lưu vào tài khoản của bạn. Bản trên trình duyệt tự dọn sau 3 ngày bạn không chơi."
+          : "Tranh chỉ nằm trên trình duyệt này và tự xoá sau 3 ngày bạn không chơi. Đăng nhập để giữ lại."}</p>
       </div>
     </dialog>
   );

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Be_Vietnam_Pro, Bungee, VT323 } from "next/font/google";
 import "./globals.css";
+import { AccountSync } from "@/components/account/AccountSync";
 
 const bodyFont = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         {children}
         <SiteFooter />
+        <AccountSync />
       </body>
     </html>
   );
