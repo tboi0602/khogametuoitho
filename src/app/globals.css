@@ -530,6 +530,8 @@ body:has([data-report-trigger]) .status-chip { left: calc(max(2px, env(safe-area
 .home .site-header .brand { font-size: clamp(34px, 5vw, 60px); line-height: 1.4; text-shadow: 0 4px 0 var(--title-pop); }
 .home .site-header .brand svg { width: 68px; height: 68px; }
 .home .site-header .header-action { position: absolute; right: 0; top: 22px; }
+/* The sign-in button sits beside settings instead of under it. */
+.home .site-header .header-action[href^="/account"] { right: 56px; margin: 0; }
 .home-hello { position: relative; max-width: 1040px; margin: 0 auto; text-align: center; }
 .home-hello h1 { font-size: clamp(24px, 3vw, 30px); line-height: 1.5; }
 .home-hello p { margin: 0; color: var(--muted); font-size: 15px; }
