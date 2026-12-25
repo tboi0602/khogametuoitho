@@ -83,6 +83,42 @@ describe("shared interpolation", () => {
   });
 });
 
+describe("shared interpolation after the host pauses", () => {
+  /** The host sends its own clock every 50 ms, then stops or is held up at the fifth second. */
+  function watch(pause: number, hiccup = 0) {
+    const buffer = createSnapshotBuffer<Body>({
+      blend: (a, b, t) => ({ x: a.x + (b.x - a.x) * t }), margin: 10, minDelay: 40, maxDelay: 140,
+    });
+    const silent = pause || hiccup;
+    let sent = 0, last = -1;
+    const moved: boolean[] = [], steps: number[] = [];
+    const push = (now: number) => { sent += 50; buffer.push({ x: sent }, now, sent); };
+    for (let frame = 0; frame < 900; frame++) {
+      const now = frame * FRAME;
+      if (frame % 3 === 0 && (now < 5000 || now >= 5000 + silent)) {
+        // A paused host made no states; a hiccup held them back and releases them together.
+        if (hiccup) while (sent <= now) push(now);
+        else push(now);
+      }
+      const view = buffer.sample(now);
+      if (view && now > 5000 + silent + 3000) { moved.push(view.x > last); steps.push(view.x - last); }
+      if (view) last = view.x;
+    }
+    return { share: moved.filter(Boolean).length / moved.length, back: Math.min(...steps) };
+  }
+
+  for (const pause of [1000, 5000]) it(`moves smoothly again after a ${pause} ms stop of the host clock`, () => {
+    const { share, back } = watch(pause);
+    expect(share).toBeGreaterThan(0.95);
+    expect(back).toBeGreaterThanOrEqual(0);
+  });
+  it("recovers after the network holds packets back and releases them together", () => {
+    const { share, back } = watch(0, 800);
+    expect(share).toBeGreaterThan(0.95);
+    expect(back).toBeGreaterThanOrEqual(0);
+  });
+});
+
 describe("shared input sending", () => {
   it("sends a key change at once, throttles aim and repeats now and then", () => {
     type Input = { key: boolean; aim: number };

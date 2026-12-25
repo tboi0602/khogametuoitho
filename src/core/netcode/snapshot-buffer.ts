@@ -12,16 +12,22 @@ export type SnapshotBufferOptions<View> = {
   maxDelay?: number;
 };
 
+// Packets kept to judge the host clock: about two seconds at the usual rate.
+const CLOCK_SAMPLES = 40;
+// Later than this against the recent best means the host clock stopped, not the network.
+const CLOCK_STOPPED_MS = 500;
+
 export function createSnapshotBuffer<View>({ blend, continuous, margin = 8, minDelay = 0, maxDelay = 150 }: SnapshotBufferOptions<View>) {
   let frames: Array<{ view: View; at: number }> = [];
-  let offset: number | undefined;
+  let lateness: number[] = [];
   let arrived: number | undefined;
   let delay = 0;
   let shown = -Infinity;
 
   function reset() {
     frames = [];
-    offset = arrived = undefined;
+    lateness = [];
+    arrived = undefined;
     delay = 0;
     shown = -Infinity;
   }
@@ -30,16 +36,21 @@ export function createSnapshotBuffer<View>({ blend, continuous, margin = 8, minD
   function push(view: View, now: number, sent = now) {
     const last = frames.at(-1);
     if (last && continuous && !continuous(last.view, view)) reset();
-    // The quickest recent packet tells where the host clock sits against ours.
+    // The quickest recent packet tells where the host clock sits against ours. Only
+    // recent ones count: a host in a background tab stops its clock and falls behind.
     const late = now - sent;
-    offset = offset === undefined ? late : Math.min(offset + 0.5, late);
-    const at = sent + offset;
+    if (lateness.length && late - Math.min(...lateness) > CLOCK_STOPPED_MS) lateness = [];
+    lateness.push(late);
+    if (lateness.length > CLOCK_SAMPLES) lateness.shift();
+    const at = sent + Math.min(...lateness);
     if (arrived !== undefined) {
       const needed = Math.min(maxDelay, Math.max(minDelay, now - arrived + (now - at) + margin));
       // Grow at once when packets stall, shrink slowly once they are steady.
       delay = Math.max(needed, delay - 1);
     }
     arrived = now;
+    // The clock estimate moved back a long way: what was queued after `at` is misplaced.
+    while (frames.length && frames.at(-1)!.at > at + 50) frames.pop();
     const newest = frames.at(-1);
     if (newest && at <= newest.at) newest.view = view;
     else frames.push({ view, at });
