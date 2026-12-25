@@ -8,7 +8,7 @@ const line = { stroke: INK, strokeWidth: 3 } as const;
 export function AnimalPet({ name, size, wave, className }: { name: string; size: number; wave?: boolean; className?: string }) {
   const { fur, muzzle } = animalFor(name);
   return (
-    <svg className={className} width={size} height={size * 1.34} viewBox="0 0 100 134" aria-hidden="true">
+    <svg className={className} width={size} height={size * 1.42} viewBox="0 -8 100 142" aria-hidden="true">
       <ellipse cx="50" cy="128" rx="32" ry="5" fill="#3d5a99" fillOpacity=".18" />
       <ellipse cx="35" cy="122" rx="12" ry="8" fill={fur} {...line} />
       <ellipse cx="65" cy="122" rx="12" ry="8" fill={fur} {...line} />
