@@ -25,5 +25,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Ưu tiên module hiện có trước khi tạo mới. Chỉ đưa vào `core/` hoặc `components/` chung khi thực sự độc lập với game; không tạo `utils.ts`/`helpers.ts` để gom các chức năng không liên quan.
 - Khi chỉnh file cũ chứa nhiều trách nhiệm, tách phần liên quan đến yêu cầu thành module phù hợp, giữ nguyên hành vi và kiểm tra import/call site. Không tự refactor phần không liên quan.
 - Dự đoán, nội suy và nhịp gửi thao tác online dùng chung ở `src/core/netcode/` (xem [cơ chế mạng dùng chung](docs/architecture.md#cơ-chế-mạng-dùng-chung-srccorenetcode)). Không viết lại trong từng game.
+- Thông báo mất mạng và chủ phòng P2P đang bận do màn phòng lo cho mọi game (`src/core/network/host-presence.ts`). Không viết lại trong từng game.
 - Tên file phải diễn tả nhiệm vụ; test đặt cạnh module. Không tạo thư mục rỗng hay file trung gian chỉ để đạt một số dòng tùy ý.
 - Khi đổi cấu trúc, cập nhật tài liệu và đường dẫn liên quan. Phân biệt rõ cấu trúc mục tiêu với các file hiện tại chưa được chuyển.

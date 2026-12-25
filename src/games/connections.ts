@@ -1,6 +1,7 @@
 // The one place that says how each game connects online. A new game adds one line
 // here (the type check fails without it); no other connection list needs editing.
 // The Worker reads this file too, so keep it free of browser and build variables.
+// The room screen also gives every game its notices (reconnecting, host busy in P2P).
 import type { GameId } from "./catalog";
 
 export type GameConnection = {

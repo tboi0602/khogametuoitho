@@ -35,6 +35,8 @@ Mỗi game chỉ cung cấp luật di chuyển của chính nó (cùng hàm ch�
 
 Chưa dùng chung: Giả nai còn bộ đệm và nhịp gửi riêng (`client/rendering/motion.ts`). Lật Đật không dự đoán vì nhân vật là vật lý chạy ở chủ phòng. Naruto chạy lockstep trong trình giả lập Flash và có phần đoán di chuyển riêng (`movement-rollback.mjs`). Caro, Tiến lên, Vẽ đoán từ là game theo lượt. Chưa làm bù trễ khi bắn (lag compensation) và gửi phần thay đổi (delta).
 
+**Báo chủ phòng đang bận.** Trận P2P chạy trong tab của chủ phòng, nên khi họ chuyển tab, máy khách hiện thông báo "Chủ phòng đang bận" cho đến khi họ quay lại. Màn phòng (`PlayClient`) làm việc này cho mọi game qua `src/core/network/host-presence.ts`; game mới không phải thêm gì. Trận chạy trên máy chủ cloud không hiện thông báo này.
+
 ## Bản thử nghiệm máy chủ riêng
 
 Chỉ dùng `NEXT_PUBLIC_MATCH_TRANSPORT=preview-pair`, `preview-groups` hoặc `preview-fight` để kiểm tra tương thích các giao thức cũ với Worker tương ứng. Phần dưới mô tả riêng bản thử nghiệm đối kháng `preview-fight` tại `/api/fight/`.

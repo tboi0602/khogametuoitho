@@ -16,10 +16,11 @@ export type ProtocolMessage =
   | { type: "GAME_STATE"; protocol: number; sessionId: string; matchId: string; payload: { seq: number; view: unknown } }
   | { type: "PING" | "PONG"; protocol: number; sessionId: string; matchId: string; payload: { sentAt: number } }
   | { type: "VOICE"; protocol: number; sessionId: string; to: string; from?: string; payload: VoiceSignal }
+  | { type: "HOST_AWAY"; protocol: number; sessionId: string; payload: { away: boolean } }
   | { type: "LEAVE"; protocol: number; sessionId: string; payload: Record<string, never> }
   | { type: "ERROR"; protocol: number; sessionId?: string; payload: { code: string; message: string } };
 
-const allowedTypes = new Set(["HELLO", "WELCOME", "ROOM_STATE", "SET_APPEARANCE", "SET_CHARACTER", "START", "ROUND_JOIN", "GAME_ACTION", "GAME_STATE", "GAME_SYNC", "PING", "PONG", "VOICE", "LEAVE", "ERROR"]);
+const allowedTypes = new Set(["HELLO", "WELCOME", "ROOM_STATE", "SET_APPEARANCE", "SET_CHARACTER", "START", "ROUND_JOIN", "GAME_ACTION", "GAME_STATE", "GAME_SYNC", "PING", "PONG", "VOICE", "HOST_AWAY", "LEAVE", "ERROR"]);
 
 export function parseProtocolMessage(raw: unknown): ProtocolMessage | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
