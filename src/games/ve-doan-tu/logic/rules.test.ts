@@ -149,9 +149,8 @@ describe("ve-doan-tu rules", () => {
 
     // Drawer p0 leaves
     connected = [PLAYERS[1], PLAYERS[2]];
-    if (veDoanTuRules.mode === "turn-based") {
-      veDoanTuRules.onDeadline?.(state, clock + 1000);
-    }
+    if (veDoanTuRules.mode !== "turn-based") throw new Error("Expected turn-based rules");
+    veDoanTuRules.onDeadline!(state, clock + 1000);
     expect(state.phase).toBe("reveal");
     expect(state.scores["p0"]).toBe(0);
     expect(state.scores["p1"]).toBe(0);
