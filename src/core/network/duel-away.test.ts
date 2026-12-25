@@ -18,7 +18,8 @@ class Socket {
   input(packet: unknown[]) { this.listeners.get("message")?.({ data: JSON.stringify(packet) }); }
   send(raw: string) {
     const [kind, data, , away] = JSON.parse(raw);
-    if (kind === "ping") queueMicrotask(() => this.input(["pong", data]));
+    // Answer at once: queued work does not run while fake timers are advanced in one go.
+    if (kind === "ping") this.input(["pong", data]);
     if (kind === "snapshot") this.seen.push(data);
     if (kind === "status") this.waiting.push(away);
   }
