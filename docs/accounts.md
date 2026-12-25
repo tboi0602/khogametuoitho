@@ -7,6 +7,7 @@ Chơi không cần tài khoản. Đăng nhập để tên, biệt danh, ảnh đ
 - Mỗi tên đăng nhập là một Durable Object `UserAccount` (SQLite), binding `ACCOUNTS`. Migration `accounts-v1` tự tạo khi deploy; không cần tạo D1, R2, secret hay dịch vụ email.
 - Máy chủ không tự xoá dữ liệu. Ảnh đại diện và tranh đã lưu dùng chung 50 MB mỗi tài khoản. Mỗi bản vẽ tối đa 1,5 MB, ảnh đại diện tối đa 300 KB. Tiến độ và cài đặt được lưu riêng.
 - Trình duyệt vẫn tự dọn tranh sau 3 ngày không chơi, nhưng khi đã đăng nhập chỉ dọn tranh đã tải lên xong.
+- Xóa thủ công trong kho tranh dùng `DELETE /api/account/drawings/<id>` hoặc `DELETE /api/account/drawings` cho mọi ván. Lệnh xóa tất cả gồm cả tranh ngoài 300 mục tải về gần nhất. Máy chủ giữ nguyên ảnh đại diện và dữ liệu trò chơi khác.
 - Đăng xuất dọn dữ liệu của tài khoản khỏi trình duyệt. Chất lượng đồ hoạ giữ theo máy.
 
 ## Bảo mật

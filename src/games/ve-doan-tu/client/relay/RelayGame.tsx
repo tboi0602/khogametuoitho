@@ -10,9 +10,11 @@ import type { RelayAction, RelayView } from "../../logic/relay/types";
 import { normalizeSettings } from "../../logic/settings";
 import { MatchEndActions } from "../components/MatchEndActions";
 import { TimerBox } from "../components/TimerBox";
+import { useShowExport } from "../export/ShowExport";
 import { MatchHeader } from "../match/MatchHeader";
 import match from "../match/match.module.css";
 import { Desk } from "../theme/Desk";
+import { useMatchSounds } from "../audio/use-match-sounds";
 import { useCountdown } from "../use-countdown";
 import { loadWordCatalog, prepareMatchPool } from "../words/word-bank";
 import { AlbumStage } from "./components/AlbumStage";
@@ -34,7 +36,7 @@ const MODE_NAMES = { classic: "", relay: "Tam sao thất bản", stitch: "Vẽ n
 
 export default function RelayGame({
   mode, players, playerId, sessionId, matchId, transport, rulesConfig,
-  getConnectedPlayers, onExit, onMatchEnd, onNextRound, onOpenLounge,
+  getConnectedPlayers, awayPlayerIds, onExit, onMatchEnd, onNextRound, onOpenLounge,
 }: GameViewProps<unknown>) {
   const [client, setClient] = useState<ClientState | null>(null);
   const syncRef = useRef<ReturnType<typeof createRelaySync> | null>(null);
@@ -49,7 +51,7 @@ export default function RelayGame({
     let cancelled = false;
     let dispose: (() => void) | undefined;
     const rules = normalizeSettings(rulesConfig);
-    const { serverHosted, remote } = matchRole("ve-doan-tu", mode, players.length);
+    const { remote } = matchRole("ve-doan-tu", mode, players.length);
 
     void (async () => {
       let pool: ReturnType<typeof prepareMatchPool> = [];
@@ -121,8 +123,10 @@ export default function RelayGame({
     };
   }, [mode, players, playerId, sessionId, matchId, transport, rulesConfig]);
 
+  const job = useShowExport();
   const view = client?.view;
   const secondsLeft = useCountdown(view?.endsInMs ?? null, client?.receivedAt ?? 0);
+  useMatchSounds(view?.matchId, view?.phase, view?.step, secondsLeft, playerId);
   const drawSeconds = useMemo(() => normalizeSettings(rulesConfig).drawSeconds, [rulesConfig]);
   const draw = useCallback((ops: Op[]) => syncRef.current?.draw(ops) ?? { ops: [], full: false }, []);
   const finishDrawing = useCallback((delayMs: number) => syncRef.current?.finishDrawing(delayMs), []);
@@ -155,7 +159,7 @@ export default function RelayGame({
           <div className={match.stage}>
             {phase === "draw" ? (
               <DrawStage key={stageKey} above={view.above} drawings={client.drawings}
-                continues={view.mode === "stitch" && step < steps - 1} submitted={view.submitted}
+                stitched={view.mode === "stitch"} continues={view.mode === "stitch" && step < steps - 1} submitted={view.submitted}
                 timeUp={secondsLeft === 0} onDraw={draw} onFinish={finishDrawing} />
             ) : (
               <TextStage key={stageKey} phase={phase} suggestions={view.suggestions} picture={view.picture}
@@ -164,18 +168,18 @@ export default function RelayGame({
                 submitted={view.submitted} timeUp={secondsLeft === 0} onSubmit={submitText} />
             )}
           </div>
-          <PeopleList players={view.players} selfId={playerId} />
+          <PeopleList awayPlayerIds={awayPlayerIds} players={view.players} selfId={playerId} />
         </div>
       ) : (
         <div className={styles.show}>
           {phase === "recap" && view.recap && (
-            <RecapStage mode={view.mode} parts={steps - 1} recap={view.recap} drawings={client.drawings} nameOf={nameOf} total={view.players.length}
+            <RecapStage job={job} mode={view.mode} parts={steps - 1} recap={view.recap} drawings={client.drawings} nameOf={nameOf} total={view.players.length}
               leader={view.leaderId === playerId} leaderName={nameOf(view.leaderId)} secondsLeft={secondsLeft}
               onNext={() => dispatchRef.current?.({ type: "next", chain: view.recap!.chain, shown: view.recap!.shown })}
               onFinish={() => dispatchRef.current?.({ type: "finish" })} />
           )}
           {phase === "final" && view.recap && (
-            <AlbumStage key={view.matchId} mode={view.mode} chains={view.recap.chains} drawings={client.drawings} nameOf={nameOf}
+            <AlbumStage job={job} key={view.matchId} mode={view.mode} chains={view.recap.chains} drawings={client.drawings} nameOf={nameOf}
               abortedReason={view.abortedReason}
               actions={<MatchEndActions onMat onNextRound={onNextRound && (() => onNextRound(restartRef.current))}
                 onOpenLounge={onOpenLounge} onExit={onExit} />} />

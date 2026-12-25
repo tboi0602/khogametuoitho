@@ -66,6 +66,13 @@ it.each([2, 4, 6, 10].flatMap(count => [60, 100, 200].map(rtt => ({ count, rtt }
       }
     };
     send(["hello", crypto.randomUUID(), 0, { players, settings: { choices: "1" } }]);
+    if (side === 0) {
+      vi.advanceTimersByTime(rtt);
+      expect(received[0]).toBe(1);
+      dispatch({ type: "op", ops: [["p", 1, 1]] });
+      vi.advanceTimersByTime(rtt);
+      expect(lengths[0]).toBe(1);
+    }
     return sync;
   });
   vi.advanceTimersByTime(1000);
@@ -76,7 +83,7 @@ it.each([2, 4, 6, 10].flatMap(count => [60, 100, 200].map(rtt => ({ count, rtt }
     vi.advanceTimersByTime(40);
   }
   vi.advanceTimersByTime(1500);
-  expect(lengths).toEqual(players.map(() => 75));
+  expect(lengths).toEqual(players.map(() => 76));
   expect(Math.max(...peak)).toBeLessThanOrEqual(40);
   const before = [...received];
   vi.advanceTimersByTime(3000);

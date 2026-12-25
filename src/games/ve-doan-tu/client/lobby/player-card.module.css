@@ -11,9 +11,33 @@
   animation: pop-in .35s cubic-bezier(.2, .9, .3, 1);
 }
 
-.card strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
-.card small { margin-left: auto; flex: none; color: var(--muted); font-size: 13px; }
-.away { opacity: .5; }
+.face { display: flex; flex: none; }
+.identity { flex: 1; min-width: 0; }
+.identity strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+.card small { flex: none; color: var(--muted); font-size: 13px; }
+.away { background: var(--field); border-style: dashed; }
+.away .face { filter: grayscale(1); opacity: .55; }
+.away strong { color: var(--muted); }
+.away .identity small { display: flex; align-items: center; gap: 5px; color: var(--red); font-weight: 800; }
+.kick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 2px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--red);
+  cursor: pointer;
+}
+.kick:hover, .kick:focus-visible { background: #ffedf1; border-color: var(--red); }
+.confirm { width: min(400px, 92vw); padding: 22px; border: 2px solid var(--edge); border-radius: 16px; background: var(--surface); color: var(--ink); }
+.confirm::backdrop { background: rgb(42 47 82 / .6); }
+.confirm h2 { font-size: 22px; overflow-wrap: anywhere; }
+.confirm p { color: var(--muted); margin: 14px 0 20px; }
+.confirm > div { display: flex; gap: 12px; justify-content: flex-end; }
+.confirm .remove, .confirm .remove:hover:not(:disabled) { color: white; background: var(--red); border-color: var(--red); box-shadow: 0 4px #971f42; }
 
 @keyframes pop-in {
   from { transform: scale(.85); opacity: 0; }

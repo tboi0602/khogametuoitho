@@ -17,6 +17,16 @@ function browser() {
   return { page, keyboard };
 }
 
+it("requests browser shortcuts after entering fullscreen and tolerates a denied lock", async () => {
+  const { page, keyboard } = browser();
+  page.fullscreenElement = null;
+  keyboard.lock.mockRejectedValueOnce(new Error("denied"));
+  await enterRoomFullscreen();
+  expect(page.documentElement.requestFullscreen).toHaveBeenCalledOnce();
+  expect(keyboard.lock).toHaveBeenCalledWith(expect.arrayContaining(["KeyW", "KeyR", "F5"]));
+  leaveRoomFullscreen();
+});
+
 it("releases keyboard, mouse and fullscreen when the room closes", async () => {
   const { page, keyboard } = browser();
   await enterRoomFullscreen();

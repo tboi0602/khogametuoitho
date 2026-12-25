@@ -38,7 +38,6 @@ export type RelayState = {
 
   /** Ops each player confirmed, by drawing id. */
   delivered: Record<PlayerId, Record<string, number>>;
-  awaySince: Record<PlayerId, number>;
   /** Changes whenever something everyone should see changes. */
   rev: number;
   abortedReason: string | null;

@@ -1,7 +1,5 @@
 import {
-  CANVAS_HEIGHT,
   CANVAS_WIDTH,
-  SEAM_HEIGHT,
   resolveColor,
   type Op,
 } from "../../../logic/canvas-ops";
@@ -21,7 +19,7 @@ export type StrokeCursor = {
 export function clearCanvasWhite(ctx: CanvasRenderingContext2D): void {
   ctx.save();
   ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+  ctx.fillRect(0, 0, CANVAS_WIDTH, ctx.canvas.height);
   ctx.restore();
 }
 
@@ -36,7 +34,7 @@ export function clearCanvas(ctx: CanvasRenderingContext2D, seam: Seam = null): v
 function keepSeam(ctx: CanvasRenderingContext2D, tool: StrokeCursor["tool"], seam: Seam): void {
   if (!seam || tool !== "eraser") return;
   ctx.beginPath();
-  ctx.rect(0, SEAM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT - SEAM_HEIGHT);
+  ctx.rect(0, ctx.canvas.height / 4, CANVAS_WIDTH, ctx.canvas.height - ctx.canvas.height / 4);
   ctx.clip();
 }
 
@@ -159,8 +157,8 @@ export function applySingleOp(
 
   if (op[0] === "f") {
     const [, colorRef, x, y] = op;
-    const img = ctx.getImageData(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    if (floodFillPixels(img.data, CANVAS_WIDTH, CANVAS_HEIGHT, x, y, hexToRgb(resolveColor(colorRef)))) {
+    const img = ctx.getImageData(0, 0, CANVAS_WIDTH, ctx.canvas.height);
+    if (floodFillPixels(img.data, CANVAS_WIDTH, ctx.canvas.height, x, y, hexToRgb(resolveColor(colorRef)))) {
       ctx.putImageData(img, 0, 0);
     }
     return null;

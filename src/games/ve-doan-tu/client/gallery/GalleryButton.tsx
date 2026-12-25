@@ -14,7 +14,7 @@ export function GalleryButton({ matchId }: { matchId?: string }) {
   useEffect(() => { void pruneGallery(); }, []);
   return (
     <>
-      <button type="button" className={`${theme.onMat} ${matchId ? styles.inMatch : ""}`} onClick={() => setOpen(true)}
+      <button type="button" className={`${theme.onMat} ${styles.trigger} ${matchId ? styles.inMatch : ""}`} onClick={() => setOpen(true)}
         aria-label="Tranh đã vẽ" title="Xem lại tranh đã vẽ">
         <Images size={18} weight="bold" aria-hidden="true" />
         <span>Tranh đã vẽ</span>

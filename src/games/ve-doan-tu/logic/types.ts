@@ -66,7 +66,7 @@ export type PlayerRow = {
 export type WordChoice = {
   id: string;
   text: string;
-  category: WordCategoryId;
+  category: WordEntry["c"];
 };
 
 export type AckCursor = {
@@ -150,7 +150,7 @@ export type View = {
   turns: number;
   drawerId: PlayerId;
   endsInMs: number | null;
-  category: WordCategoryId | null;
+  category: WordEntry["c"] | null;
   mask: string;
   word: string | null;
   choices: WordChoice[] | null;

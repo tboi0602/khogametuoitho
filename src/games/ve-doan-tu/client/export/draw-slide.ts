@@ -47,10 +47,11 @@ export function drawSlide(ctx: CanvasRenderingContext2D, slide: Slide, x: number
   const top = y + heading;
   const room = height - heading;
   if (slide.kind === "drawing") {
-    const tall = slide.lastOnly ? CANVAS_HEIGHT : stitchedHeight(slide.parts.length);
+    const partHeight = slide.partHeight ?? CANVAS_HEIGHT;
+    const tall = slide.lastOnly ? partHeight : stitchedHeight(slide.parts.length, partHeight);
     const scale = Math.min(width / CANVAS_WIDTH, room / tall);
     const w = CANVAS_WIDTH * scale;
-    drawParts(ctx, slide.parts, x + (width - w) / 2, top + (room - tall * scale) / 2, w, slide.lastOnly);
+    drawParts(ctx, slide.parts, x + (width - w) / 2, top + (room - tall * scale) / 2, w, slide.lastOnly, partHeight);
   } else {
     let size = Math.min(width * 0.1, room * 0.36);
     ctx.font = font(900, size);

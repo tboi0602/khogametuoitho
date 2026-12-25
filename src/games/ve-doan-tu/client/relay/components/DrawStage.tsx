@@ -17,6 +17,7 @@ type Props = {
   drawings: ReadonlyMap<string, readonly Op[]>;
   /** Someone else draws the part below. */
   continues: boolean;
+  stitched: boolean;
   submitted: boolean;
   timeUp: boolean;
   onDraw: (ops: Op[]) => { ops: readonly Op[]; full: boolean };
@@ -35,7 +36,7 @@ export function DrawStage(props: Props) {
   return <Board {...props} />;
 }
 
-function Board({ above, drawings, continues, submitted, timeUp, onDraw, onFinish }: Props) {
+function Board({ above, drawings, stitched, continues, submitted, timeUp, onDraw, onFinish }: Props) {
   const [seam] = useState(() => above && seamAfter(above.map(({ id }) => drawings.get(id) ?? NO_OPS)));
   const [board, setBoard] = useState<{ ops: readonly Op[]; full: boolean }>({ ops: NO_OPS, full: false });
   const [done, setDone] = useState(false);
@@ -51,7 +52,7 @@ function Board({ above, drawings, continues, submitted, timeUp, onDraw, onFinish
   );
   return (
     <>
-      <Whiteboard ops={board.ops} canDraw={!locked && !board.full} flushMs={FLUSH_MS} seam={seam} continues={continues}
+      <Whiteboard stitched={stitched} ops={board.ops} canDraw={!locked && !board.full} flushMs={FLUSH_MS} seam={seam} continues={continues}
         onEmitOps={(ops) => setBoard(onDraw(ops))} action={finish}
         status={submitted ? "Đã nhận tranh. Chờ mọi người vẽ xong…" : locked ? "Đang gửi tranh…" : "Tranh đã dùng hết số nét cho phép."} />
       {board.full && !locked && <div className={styles.fullBoard}>{finish}</div>}

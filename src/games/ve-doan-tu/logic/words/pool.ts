@@ -18,7 +18,7 @@ export function makeCustomEntries(raw: readonly string[]): WordEntry[] {
     const key = fold(t);
     if (key.length < 2 || seen.has(key)) continue;
     seen.add(key);
-    out.push({ t, c: "van-hoa-viet", l: 1 });
+    out.push({ t, c: "custom", l: 1 });
     if (out.length >= 100) break;
   }
   return out;

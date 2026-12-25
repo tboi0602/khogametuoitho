@@ -19,8 +19,8 @@ import { buildPool } from "../src/games/ve-doan-tu/logic/words/pool";
 import type { WordEntry } from "../src/games/ve-doan-tu/logic/words/types";
 import { rules as paint, reconcile as paintReconcile } from "../src/games/tron-trong-tranh/logic/rules";
 import { settings as paintSettings } from "../src/games/tron-trong-tranh/logic/settings";
-import corePack1 from "../public/games/ve-doan-tu/words/core-1.b9fde2.json";
-import corePack2 from "../public/games/ve-doan-tu/words/core-2.25d6d7.json";
+import corePack1 from "../public/games/ve-doan-tu/words/doi-thuong-1.cf0f14.json";
+import corePack2 from "../public/games/ve-doan-tu/words/doi-thuong-2.6108d2.json";
 
 const DRAW_CATALOG: readonly WordEntry[] = [
   ...(corePack1.words as WordEntry[]),
@@ -242,13 +242,20 @@ export class GroupMatch {
   }
 
   connection(side: number, missing: boolean) {
-    if (!missing) {
-      this.absent.delete(side);
-      return;
-    }
-    if (this.absent.has(side)) return;
-    this.absent.add(side);
+    if (this.absent.has(side) === missing) return;
+    if (missing) this.absent.add(side);
+    else this.absent.delete(side);
     const s = this.state;
+    if (s.game === "ve-doan-tu") {
+      // Send fresh avatar flags even during word selection. A late guesser
+      // can score on their very first action, before the next clock tick.
+      s.value.scoresRev++;
+      const id = this.players[side].id;
+      if (!missing && id !== s.value.drawerId && (s.value.phase === "picking" || s.value.phase === "drawing")) {
+        s.value.eligibleGuessers.add(id);
+      }
+    }
+    if (!missing) return;
     if (s.game === "tank-maze") {
       const input = s.value.inputs[this.players[side].id];
       Object.assign(input, {

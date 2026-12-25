@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FilmStrip, Image as ImageIcon } from "@phosphor-icons/react";
+import { useState, type ReactNode } from "react";
+import { Image as ImageIcon } from "@phosphor-icons/react";
 import type { Op } from "../../../logic/canvas-ops";
 import type { RecapChain } from "../../../logic/relay/types";
 import type { GameMode } from "../../../logic/types";
 import { saveAlbumImage } from "../../export/album-image";
-import { saveAlbumVideo, videoFormat, videoSeconds } from "../../export/album-video";
+import { ShowButtons, type ShowExport } from "../../export/ShowExport";
 import { slidesFor } from "../../export/slides";
 import theme from "../../theme/theme.module.css";
 import styles from "../relay.module.css";
@@ -15,7 +15,8 @@ import { StitchedPicture } from "./StitchedPicture";
 
 const ALL = -1;
 
-export function AlbumStage({ mode, chains, drawings, nameOf, abortedReason, actions }: {
+export function AlbumStage({ job, mode, chains, drawings, nameOf, abortedReason, actions }: {
+  job: ShowExport;
   mode: GameMode;
   chains: readonly RecapChain[];
   drawings: ReadonlyMap<string, readonly Op[]>;
@@ -24,11 +25,8 @@ export function AlbumStage({ mode, chains, drawings, nameOf, abortedReason, acti
   actions: ReactNode;
 }) {
   const [picked, setPicked] = useState(mode === "stitch" ? ALL : 0);
-  const [progress, setProgress] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState("");
-  const recording = useRef<AbortController | null>(null);
-  useEffect(() => () => recording.current?.abort(), []);
+  const { progress, message, setMessage } = job;
 
   const filled = chains.filter((chain) => chain.entries.length > 0);
   const visible = picked === ALL ? filled : filled.slice(picked, picked + 1);
@@ -36,7 +34,6 @@ export function AlbumStage({ mode, chains, drawings, nameOf, abortedReason, acti
     e.kind === "text" || (drawings.get(e.id)?.length ?? 0) >= e.total));
   const slides = (video: boolean) => visible.map((chain) => slidesFor(mode, chain, nameOf, (id) => drawings.get(id) ?? [], video));
   const title = picked === ALL ? mode === "stitch" ? "ve-noi-tiep" : "tam-sao-that-ban" : `tu-cua-${nameOf(visible[0]?.ownerId ?? "")}`;
-  const canRecord = videoFormat() !== null;
   const busy = saving || progress !== null;
 
   const saveImage = async () => {
@@ -49,20 +46,6 @@ export function AlbumStage({ mode, chains, drawings, nameOf, abortedReason, acti
       setMessage("Chưa lưu được ảnh. Hãy thử lại.");
     } finally {
       setSaving(false);
-    }
-  };
-  const saveVideo = async () => {
-    const controller = new AbortController();
-    recording.current = controller;
-    setMessage("");
-    setProgress(0);
-    try {
-      await saveAlbumVideo(slides(true).flat(), title, controller.signal, setProgress);
-      setMessage("Đã lưu video.");
-    } catch {
-      if (!controller.signal.aborted) setMessage("Chưa lưu được video. Bạn vẫn có thể lưu ảnh.");
-    } finally {
-      setProgress(null);
     }
   };
 
@@ -86,18 +69,10 @@ export function AlbumStage({ mode, chains, drawings, nameOf, abortedReason, acti
             <button type="button" className={theme.button} disabled={!ready || busy} onClick={() => void saveImage()}>
               <ImageIcon size={20} weight="bold" aria-hidden="true" /> {saving ? "Đang tạo ảnh…" : "Lưu ảnh"}
             </button>
-            {canRecord && (progress === null ? (
-              <button type="button" className={theme.button} disabled={!ready || busy} onClick={() => void saveVideo()}>
-                <FilmStrip size={20} weight="bold" aria-hidden="true" /> Lưu video ({videoSeconds(slides(true).flat())}s)
-              </button>
-            ) : (
-              <button type="button" className={theme.button} onClick={() => recording.current?.abort()}>
-                Đang quay {Math.round(progress * 100)}% · Huỷ
-              </button>
-            ))}
+            <ShowButtons job={job} slides={slides(true).flat()} title={title} disabled={!ready || saving} />
           </div>
           <p className={styles.status} role="status">
-            {progress !== null ? "Giữ tab này mở cho đến khi quay xong." : !ready ? "Đang tải tranh…" : message}
+            {progress === null && !ready ? "Đang tải tranh…" : message}
           </p>
         </>
       )}

@@ -7,8 +7,6 @@ export const WRITE_MS = 45_000;
 export const GUESS_MS = 45_000;
 /** Clients hand in unfinished work at zero; this leaves time for it to arrive. */
 export const SUBMIT_GRACE_MS = 2_500;
-/** A short network drop must not cost someone their turn. */
-export const AWAY_MS = 8_000;
 const RECAP_TEXT_MS = 3_000;
 const RECAP_DRAWING_MS = 5_000;
 /** Stitch: a part joins the picture; the finished picture stays longer. */
@@ -24,18 +22,10 @@ export function isConnected(state: RelayState, id: PlayerId): boolean {
   return !state.connected || state.connected().some((p) => p.id === id);
 }
 
-/** Players still taking part: connected, or away only briefly. */
-function presentPlayers(state: RelayState, nowMs: number) {
+function presentPlayers(state: RelayState) {
   if (!state.connected) return state.players;
   const live = new Set(state.connected().map((p) => p.id));
-  return state.players.filter(({ id }) => {
-    if (live.has(id)) {
-      delete state.awaySince[id];
-      return true;
-    }
-    state.awaySince[id] ??= nowMs;
-    return nowMs - state.awaySince[id] < AWAY_MS;
-  });
+  return state.players.filter((p) => live.has(p.id));
 }
 
 export function startStep(state: RelayState, step: number, nowMs: number): void {
@@ -106,7 +96,8 @@ export function finishMatch(state: RelayState, abortedReason: string | null = nu
 /** Move on once everyone still here has handed in their work. */
 export function advanceIfReady(state: RelayState, nowMs: number): boolean {
   if (state.phase === "recap" || state.phase === "final") return false;
-  if (!presentPlayers(state, nowMs).every((p) => state.submitted.has(p.id))) return false;
+  const live = presentPlayers(state);
+  if (!live.length || !live.every((p) => state.submitted.has(p.id))) return false;
   closeStep(state, nowMs);
   return true;
 }
@@ -124,8 +115,8 @@ export function tick(state: RelayState, nowMs: number): void {
     return;
   }
   // Absences never end the match; with the whole room gone, leave it be.
-  if (!presentPlayers(state, nowMs).length) return;
-  if (!advanceIfReady(state, nowMs) && expired) closeStep(state, nowMs);
+  if (expired && presentPlayers(state).length) closeStep(state, nowMs);
+  else advanceIfReady(state, nowMs);
 }
 
 /** True while a connected player is still downloading drawings. */

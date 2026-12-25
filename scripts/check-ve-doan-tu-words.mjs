@@ -4,24 +4,8 @@ import path from "node:path";
 const WORDS_DIR = path.resolve("public/games/ve-doan-tu/words");
 const MANIFEST_PATH = path.join(WORDS_DIR, "manifest.json");
 
-const VALID_CATEGORIES = new Set([
-  "dong-vat",
-  "thuc-vat",
-  "do-an-viet",
-  "do-an-the-gioi",
-  "do-uong",
-  "do-dung",
-  "quan-ao",
-  "phuong-tien",
-  "nghe-nghiep",
-  "co-the",
-  "thien-nhien",
-  "dia-diem",
-  "the-thao",
-  "nhac-cu",
-  "truong-hoc",
-  "van-hoa-viet",
-]);
+const labels = JSON.parse(fs.readFileSync("src/games/ve-doan-tu/logic/words/category-labels.json", "utf8"));
+const VALID_CATEGORIES = new Set(Object.keys(labels));
 
 function fold(s) {
   return s
@@ -87,6 +71,14 @@ for (const packMeta of manifest.packs ?? []) {
     if (w.l === 1) easyCount++;
     if (w.a !== undefined && (!Array.isArray(w.a) || !w.a.every((x) => typeof x === "string" && fold(x).length > 0))) {
       errors.push(`Invalid aliases for '${w.t}'`);
+      continue;
+    }
+    for (const alias of w.a ?? []) {
+      const aliasKey = fold(alias);
+      if (seen.has(aliasKey)) {
+        errors.push(`Alias '${alias}' for '${w.t}' conflicts with '${seen.get(aliasKey)}'`);
+      }
+      seen.set(aliasKey, w.t);
     }
   }
 }

@@ -3,7 +3,7 @@ import {useEffect,useState} from "react";
 import {ConnectionToast} from "./ConnectionToast";
 
 export function PairStatus({match,exit}:{match:string;exit:()=>void}){
-  const [{message,passing},setStatus]=useState({message:"Đang chờ cả hai người kết nối máy chủ…",passing:false});
+  const [{message,passing},setStatus]=useState({message:"Đang kết nối máy chủ…",passing:false});
   useEffect(()=>{
     const update=(event:Event)=>{
       const detail=(event as CustomEvent).detail;

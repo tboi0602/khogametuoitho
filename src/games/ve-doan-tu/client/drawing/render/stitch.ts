@@ -1,15 +1,13 @@
-import { CANVAS_HEIGHT, CANVAS_WIDTH, SEAM_HEIGHT, type Op } from "../../../logic/canvas-ops";
+import { STITCH_HEIGHT, CANVAS_WIDTH, type Op } from "../../../logic/canvas-ops";
 import { replayOps } from "./replay";
 
-const STEP = CANVAS_HEIGHT - SEAM_HEIGHT;
-
 /** Height of a picture made of `parts` overlapping boards. */
-export const stitchedHeight = (parts: number) => CANVAS_HEIGHT + Math.max(0, parts - 1) * STEP;
+export const stitchedHeight = (parts: number, height = STITCH_HEIGHT) => height + Math.max(0, parts - 1) * height * 0.75;
 
-function board(): CanvasRenderingContext2D {
+function board(height: number): CanvasRenderingContext2D {
   const canvas = document.createElement("canvas");
   canvas.width = CANVAS_WIDTH;
-  canvas.height = CANVAS_HEIGHT;
+  canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Canvas unavailable");
   return ctx;
@@ -18,14 +16,14 @@ function board(): CanvasRenderingContext2D {
 function seamOf(part: HTMLCanvasElement): HTMLCanvasElement {
   const seam = document.createElement("canvas");
   seam.width = CANVAS_WIDTH;
-  seam.height = SEAM_HEIGHT;
-  seam.getContext("2d")?.drawImage(part, 0, -STEP);
+  seam.height = part.height / 4;
+  seam.getContext("2d")?.drawImage(part, 0, seam.height - part.height);
   return seam;
 }
 
 /** Paints parts one after another, exactly as their artists saw them. */
-function paintParts(parts: readonly (readonly Op[])[], onPart: (part: HTMLCanvasElement, index: number) => void): HTMLCanvasElement | null {
-  const ctx = board();
+function paintParts(parts: readonly (readonly Op[])[], height: number, onPart: (part: HTMLCanvasElement, index: number) => void): HTMLCanvasElement | null {
+  const ctx = board(height);
   let seam: HTMLCanvasElement | null = null;
   parts.forEach((ops, index) => {
     replayOps(ctx, ops, seam);
@@ -38,13 +36,13 @@ function paintParts(parts: readonly (readonly Op[])[], onPart: (part: HTMLCanvas
 }
 
 /** The strip handed to whoever draws the next part. */
-export const seamAfter = (parts: readonly (readonly Op[])[]) => paintParts(parts, () => {});
+export const seamAfter = (parts: readonly (readonly Op[])[]) => paintParts(parts, STITCH_HEIGHT, () => {});
 
 /** Draws the whole picture, or only its last part, into a box `width` wide. */
-export function drawParts(ctx: CanvasRenderingContext2D, parts: readonly (readonly Op[])[], x: number, y: number, width: number, lastOnly = false): void {
+export function drawParts(ctx: CanvasRenderingContext2D, parts: readonly (readonly Op[])[], x: number, y: number, width: number, lastOnly = false, height = STITCH_HEIGHT): void {
   const scale = width / CANVAS_WIDTH;
-  paintParts(parts, (part, index) => {
+  paintParts(parts, height, (part, index) => {
     if (lastOnly && index < parts.length - 1) return;
-    ctx.drawImage(part, x, y + (lastOnly ? 0 : index * STEP * scale), width, CANVAS_HEIGHT * scale);
+    ctx.drawImage(part, x, y + (lastOnly ? 0 : index * height * 0.75 * scale), width, height * scale);
   });
 }

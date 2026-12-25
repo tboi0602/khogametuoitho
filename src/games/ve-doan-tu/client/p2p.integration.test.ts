@@ -45,7 +45,7 @@ it.each([30, 200, 3200])("plays both seats and rematches over the same P2P link 
         random: () => 0,
         settings: {
           rules, now: () => performance.now(),
-          pool: seat ? [] : [{ t: "con mèo", c: "dong-vat", l: 1 }, { t: "con chó", c: "dong-vat", l: 1 }],
+          pool: seat ? [] : [{ t: "con mèo", c: "thu-cung", l: 1 }, { t: "con chó", c: "thu-cung", l: 1 }],
         },
         onView(view) { views[seat] = view; counts[seat] = sync.receive(view).ops.length; },
       });

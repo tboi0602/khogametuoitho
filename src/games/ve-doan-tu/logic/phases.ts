@@ -126,7 +126,7 @@ export function startTurn(state: State, nowMs: number): void {
     picked = drawChoices(state.pool, desiredCount, state.random);
   }
   if (picked.length === 0) {
-    picked = [{ t: "con mèo", c: "dong-vat", l: 1 }];
+    picked = [{ t: "con mèo", c: "thu-cung", l: 1 }];
   }
 
   state.choices = picked;

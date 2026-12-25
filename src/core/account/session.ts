@@ -1,6 +1,7 @@
 /** Signing in and out on this browser, and keeping it in step with the account. */
 import { forgetDrawings, listStoredDrawings } from "@/games/ve-doan-tu/client/gallery/gallery-store";
 import { api } from "./api";
+import { withDrawingSync } from "./drawings";
 import { displayName, isSyncKey, MAX_VALUE_CHARS, type Profile } from "./contracts";
 import { drawingFingerprint, readState, writeState } from "./local-state";
 import { planSync, type Values } from "./sync-plan";
@@ -100,7 +101,7 @@ export function syncNow(): Promise<SyncResult> {
     const account = readState()?.profile.username;
     if (!account) return "guest";
     const data = await syncData(account);
-    return data === "done" ? uploadDrawings(account) : data;
+    return data === "done" ? withDrawingSync(() => uploadDrawings(account)) : data;
   })().catch((): SyncResult => "failed").finally(() => { running = null; });
   return running;
 }

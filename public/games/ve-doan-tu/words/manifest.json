@@ -2,16 +2,16 @@
   "schema": 1,
   "packs": [
     {
-      "id": "core-1",
-      "file": "core-1.b9fde2.json",
-      "words": 763,
-      "added": "2026-12-17"
+      "id": "doi-thuong-1",
+      "file": "doi-thuong-1.cf0f14.json",
+      "words": 1221,
+      "added": "2026-12-25"
     },
     {
-      "id": "core-2",
-      "file": "core-2.25d6d7.json",
-      "words": 691,
-      "added": "2026-12-17"
+      "id": "doi-thuong-2",
+      "file": "doi-thuong-2.6108d2.json",
+      "words": 1190,
+      "added": "2026-12-25"
     }
   ]
 }

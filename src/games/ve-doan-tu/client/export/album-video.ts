@@ -1,15 +1,11 @@
 import { createCanvas, drawSlide } from "./draw-slide";
 import { saveFile } from "./save-file";
-import { fileName, type Slide } from "./slides";
+import { fileName, slideMs, type Slide } from "./slides";
 
 const WIDTH = 1024;
 const HEIGHT = 872; // Even, and leaves the drawing uncropped under its heading.
 const FPS = 10;
-const TEXT_MS = 2000;
-const DRAWING_MS = 3000;
 const FORMATS = ["video/mp4;codecs=avc1.640028", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"];
-
-const slideMs = (slide: Slide) => slide.kind === "drawing" ? DRAWING_MS : TEXT_MS;
 
 export function videoFormat(): string | null {
   if (typeof MediaRecorder === "undefined" || !("captureStream" in HTMLCanvasElement.prototype)) return null;

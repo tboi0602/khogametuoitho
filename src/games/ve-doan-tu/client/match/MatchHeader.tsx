@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { House, SignOut } from "@phosphor-icons/react";
+import { AudioControls } from "../audio/AudioControls";
 import { GalleryButton } from "../gallery/GalleryButton";
 import theme from "../theme/theme.module.css";
 import styles from "./match.module.css";
@@ -26,6 +27,7 @@ export function MatchHeader({ matchId, onExit, onOpenLounge, timer, children }: 
           </button>
         )}
         <GalleryButton matchId={matchId} />
+        <AudioControls />
       </div>
       <div className={styles.headline}>{children}</div>
       <div className={styles.clock}>{timer}</div>

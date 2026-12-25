@@ -75,7 +75,6 @@ export const relayRules: GameRules<RelayState, RelayAction, RelayView, RuntimeSe
       submitted: new Set(),
       recap: { chain: 0, shown: 0 },
       delivered: {},
-      awaySince: {},
       rev: 0,
       abortedReason: null,
     };

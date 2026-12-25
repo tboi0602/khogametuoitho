@@ -1,4 +1,4 @@
-import type { Op } from "../../logic/canvas-ops";
+import { STITCH_HEIGHT, type Op } from "../../logic/canvas-ops";
 import type { RelayView } from "../../logic/relay/types";
 import { artistNames, NO_GUESS } from "../export/slides";
 import { saveDrawing } from "../gallery/gallery-store";
@@ -45,6 +45,7 @@ function saveStitched(view: RelayView, drawings: ReadonlyMap<string, readonly Op
       matchId: view.matchId,
       order: c,
       mode: "stitch",
+      partHeight: STITCH_HEIGHT,
       group: 0,
       groupLabel: "Tranh ghép",
       word: word?.text ?? "",

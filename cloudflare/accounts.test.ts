@@ -102,6 +102,13 @@ it("keeps profile, saved data, drawings and avatar for their owner only", async 
   expect(served.headers.get("Content-Type")).toBe("image/png");
   expect(served.headers.get("X-Content-Type-Options")).toBe("nosniff");
   expect(new Uint8Array(await served.arrayBuffer())).toEqual(png);
+  const del = { method: "DELETE", cookie };
+  expect((await call(env, "avatar", del)).status).toBe(405);
+  expect((await call(env, "drawings", { ...del, origin: "https://other" })).status).toBe(403);
+  expect((await call(env, "drawings", { ...del, account: "lan" })).status).toBe(409);
+  expect((await call(env, "drawings", del)).status).toBe(200);
+  expect(await (await call(env, "drawings", { cookie })).json()).toEqual({ drawings: [], used: png.length });
+  expect((await call(env, "avatar", { cookie })).status).toBe(200);
 });
 
 it("takes only exact action names, so an encoded one cannot skip the address limit or a check", async () => {

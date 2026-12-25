@@ -108,6 +108,10 @@ export const veDoanTuRules: GameRules<State, Action, View, RuntimeSettings> = {
     };
 
     for (const p of sorted) ensurePlayerTracked(state, p);
+    // Start with a connected drawer without losing earlier seats in round one.
+    const live = getConnectedSet(state);
+    const first = state.turnOrder.findIndex(id => live.has(id));
+    if (first > 0) state.turnOrder.push(...state.turnOrder.splice(0, first));
     startTurn(state, nowMs);
     return state;
   },

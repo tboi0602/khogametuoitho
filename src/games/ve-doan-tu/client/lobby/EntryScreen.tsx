@@ -1,5 +1,7 @@
 "use client";
 
+import { AudioControls } from "../audio/AudioControls";
+import { GalleryButton } from "../gallery/GalleryButton";
 import Link from "next/link";
 import { ArrowLeft } from "@phosphor-icons/react";
 import type { EntryProps } from "@/core/game/client";
@@ -29,7 +31,11 @@ export default function EntryScreen({
   );
   return (
     <Desk className={styles.page}>
-      <Link href="/games/ve-doan-tu/" className={theme.onMat}><ArrowLeft size={18} weight="bold" aria-hidden="true" /> Thoát</Link>
+      <header className={styles.tools}>
+        <Link href="/games/ve-doan-tu/" className={theme.onMat}><ArrowLeft size={18} weight="bold" aria-hidden="true" /> Thoát</Link>
+        <AudioControls />
+        <GalleryButton />
+      </header>
       <div className={styles.table}>
         <ScribblePad />
         <section className={`${theme.paper} ${styles.form}`} aria-label="Vào phòng chơi">

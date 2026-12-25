@@ -49,12 +49,12 @@ export function createPairRuntime<V>(
       pending.clear();
     }
     paused=blocked;
-    const text=others
+    const text=others && game==="ve-doan-tu" ? "" : others
       ? wait!.seats.map(i=>roster[i]?.name ?? "P"+(i+1)).join(", ")+" đang mất kết nối, chỗ vẫn được giữ"
       : message;
     window.dispatchEvent(new CustomEvent("pair-status",{detail:{match,message:text,passing:!!wait}}));
   }
-  status("Đang chờ người chơi kết nối máy chủ…");
+  status("Đang kết nối máy chủ…");
   const key=new TextEncoder().encode(session+"/"+match);
   void Promise.all([crypto.subtle.digest("SHA-256",key),seatKey(session+"/"+match)]).then(([hash,own])=>{
     if(disposed) return;

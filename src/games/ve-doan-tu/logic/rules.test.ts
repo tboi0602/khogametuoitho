@@ -11,15 +11,36 @@ const PLAYERS: Player[] = [
 ];
 
 const POOL: WordEntry[] = [
-  { t: "bánh chưng", c: "van-hoa-viet", l: 1 },
-  { t: "con mèo", c: "dong-vat", l: 1 },
-  { t: "xe đạp", c: "phuong-tien", l: 1 },
-  { t: "phở bò", c: "do-an-viet", l: 1 },
-  { t: "mặt trời", c: "thien-nhien", l: 1 },
-  { t: "quả táo", c: "thuc-vat", l: 1 },
+  { t: "bánh chưng", c: "tet-nha-ba", l: 1 },
+  { t: "con mèo", c: "thu-cung", l: 1 },
+  { t: "xe đạp", c: "di-duong", l: 1 },
+  { t: "phở bò", c: "com-nha", l: 1 },
+  { t: "mặt trời", c: "troi-mua", l: 1 },
+  { t: "quả táo", c: "di-cho", l: 1 },
 ];
 
 describe("ve-doan-tu rules", () => {
+  it("lets a guest draw first and keeps the returning host in round one", () => {
+    let live = [PLAYERS[1]];
+    const state = veDoanTuRules.create({
+      matchId: "guest-first", players: PLAYERS.slice(0, 2), random: () => 0,
+      settings: {
+        rules: { ...DEFAULT_RULES, rounds: 1, choices: "1" },
+        pool: POOL, now: () => 0, connected: () => live,
+      },
+    });
+    expect(state.phase).toBe("drawing");
+    expect(state.drawerId).toBe("p1");
+    live = PLAYERS.slice(0, 2);
+    if (veDoanTuRules.mode !== "turn-based") throw new Error("Expected turn-based rules");
+    veDoanTuRules.onDeadline!(state, 1);
+    expect(state.eligibleGuessers.has("p0")).toBe(true);
+    veDoanTuRules.onDeadline!(state, state.phaseEndsAt!);
+    veDoanTuRules.onDeadline!(state, state.phaseEndsAt!);
+    expect(state.drawerId).toBe("p0");
+    expect(state.round).toBe(1);
+  });
+
   it("admits a queued peer before assigning the next round's drawers and guesses", () => {
     const initial = PLAYERS.slice(0, 2);
     let connected = initial;

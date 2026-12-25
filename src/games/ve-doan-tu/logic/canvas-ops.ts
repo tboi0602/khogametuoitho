@@ -1,7 +1,7 @@
 export const CANVAS_WIDTH = 1024;
 export const CANVAS_HEIGHT = 768;
 /** Stitched pictures: the bottom quarter of a part is the top of the next one. */
-export const SEAM_HEIGHT = CANVAS_HEIGHT / 4;
+export const STITCH_HEIGHT = CANVAS_HEIGHT / 2;
 
 /** 24-color curated palette (high-contrast, friendly for drawing on white). */
 export const PALETTE = [

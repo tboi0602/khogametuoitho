@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Op } from "../canvas-ops";
 import { DEFAULT_RULES } from "../settings";
-import { AWAY_MS } from "./phases";
 import { chainFor } from "./rotation";
 import { relayRules } from "./rules";
 import type { RulesConfig } from "../types";
 import type { RelayAction, RelayState } from "./types";
 
-const POOL = ["con mèo", "xe đạp", "phở bò", "mặt trời", "quả táo"].map((t) => ({ t, c: "dong-vat" as const, l: 1 as const }));
+const POOL = ["con mèo", "xe đạp", "phở bò", "mặt trời", "quả táo"].map((t) => ({ t, c: "thu-cung" as const, l: 1 as const }));
 const STROKE: Op[] = [["b", "pen", 0, 8, 10, 10], ["p", 5, 5]];
 
 function match(count: number, rules: Partial<RulesConfig> = {}) {
@@ -88,20 +87,19 @@ describe("relay rules", () => {
     expect(act("p0", { type: "ink-done", step: 1, total: 3 })).toBe(true);
   });
 
-  it("waits briefly for a dropped player, then goes on without them", () => {
-    const { state, players, room, act, tick } = match(4);
-    room.live = players.slice(0, 3);
-    room.live.forEach((p) => work(state, p.id, act));
-    tick(1000);
+  it.each(["relay", "stitch"] as const)("advances %s without waiting for offline seats", (mode) => {
+    const { state, players, room, act, tick } = match(4, { mode });
+    players.slice(0, 3).forEach((p) => work(state, p.id, act));
     expect(state.step).toBe(0);
-    tick(AWAY_MS);
+    room.live = players.slice(0, 3);
+    tick(1);
+    expect(state.step).toBe(1);
+    room.live = [];
+    tick(100_000);
     expect(state.step).toBe(1);
     room.live = players.slice(0, 1);
-    tick(1000);
-    tick(AWAY_MS);
-    expect(state.phase).not.toBe("final");
     work(state, players[0].id, act);
-    tick(1000);
+    tick(1);
     expect(state.step).toBe(2);
   });
 

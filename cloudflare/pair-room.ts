@@ -118,7 +118,9 @@ export class PairRoom {
           this.budget.seats.forEach((s,i)=>{s.last=at;s.missing=absent.includes(i);});
           if(game!=="caro") this.loop=setInterval(()=>this.step(),isTurnGame(game)?250:50);
         };
-        if(!this.match && this.seats.every(s=>s.socket)) this.begin(now);
+        // Drawing seats are reserved in the lobby. Start on the first hello and
+        // let slower seats join the current turn from their own snapshot.
+        if(!this.match && (game==="ve-doan-tu" || this.seats.every(s=>s.socket))) this.begin(now);
         else if(this.match){
           this.budget.seats[side].missing=true;
           this.budget.signal(side,now);

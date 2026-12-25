@@ -41,7 +41,7 @@ it("keeps 10-player Vẽ Đoán Từ incremental delta snapshots compact", () =>
     ...context,
     settings: {
       rules: { ...DEFAULT_RULES, choices: "1" },
-      pool: [{ t: "bánh chưng", c: "van-hoa-viet", l: 1 }],
+      pool: [{ t: "bánh chưng", c: "tet-nha-ba", l: 1 }],
       now: () => clock,
     },
   });

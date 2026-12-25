@@ -79,10 +79,11 @@ export default function VeDoanTuDetail({
           </p>
         </div>
         <div>
-          <h2>Kho từ 1.450+ từ tự làm mới</h2>
+          <h2>29 chủ đề với hơn 2.400 gợi ý</h2>
           <p>
-            16 chủ đề quen thuộc, dễ vẽ. Từ đã vẽ tự động bị loại khỏi kho trên
-            máy chủ phòng để không lặp lại và tự làm mới khi cạn từ.
+            Từ nhảy dây giờ ra chơi đến đứt quai dép, mèo nằm trên bàn phím hay
+            gói bánh chưng ở nhà bà. Chọn chủ đề cả nhóm thích hoặc bật mức dễ
+            để bắt đầu với những hình quen thuộc.
           </p>
         </div>
       </section>

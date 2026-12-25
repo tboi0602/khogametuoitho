@@ -6,7 +6,7 @@ import {
 } from "@/games/ve-doan-tu/client/gallery/gallery-store";
 import { api } from "./api";
 import type { Profile } from "./contracts";
-import { loadAccountDrawings } from "./drawings";
+import { deleteDrawings, loadAccountDrawings } from "./drawings";
 import { readState } from "./local-state";
 import { signedIn, signOut, syncNow } from "./session";
 
@@ -43,6 +43,38 @@ afterAll(() => vi.unstubAllGlobals());
 
 const drawing = { matchId: "match_a", order: 0, mode: "classic" as const, group: 1, groupLabel: "Vòng 1", word: "con mèo", drawer: "Bi", ops: [] };
 const longAfter = () => Date.now() + 4 * 24 * 60 * 60 * 1000;
+
+it("removes guest drawings without signing in and ignores repeated match snapshots", async () => {
+  const guest = { ...drawing, matchId: "guest" };
+  saveDrawing(guest);
+  await deleteDrawings(undefined, "guest:0");
+  saveDrawing(guest);
+  expect(await listDrawings()).toEqual([]);
+});
+
+it("deletes one picture and then all matches without restoring them on sync", async () => {
+  const made = await api<{ profile: Profile }>("register", {
+    method: "POST", json: { username: "delete_test", password: "mat-khau-dai", name: "An" },
+  });
+  if (!made.ok) throw new Error(made.message);
+  const { profile } = made.data;
+  await signedIn(profile);
+  saveDrawing(drawing);
+  saveDrawing({ ...drawing, matchId: "other" });
+  await syncNow();
+  await expect(deleteDrawings("another", null)).rejects.toThrow();
+  await deleteDrawings(profile.username, "match_a:0");
+  saveDrawing(drawing);
+  await syncNow();
+  await loadAccountDrawings();
+  expect((await listDrawings()).map(r => r.id)).toEqual(["other:0"]);
+  await deleteDrawings(profile.username, null);
+  await syncNow();
+  await loadAccountDrawings();
+  expect(await listDrawings()).toEqual([]);
+  expect(readState()?.drawings).toEqual({});
+  await signOut();
+});
 
 it("moves a guest's saves into the account, cleans only the browser, and brings them back", async () => {
   storage.setItem("lat-dat:look", '{"hat":1}');

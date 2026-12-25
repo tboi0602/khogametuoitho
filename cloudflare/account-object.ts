@@ -245,6 +245,10 @@ export class UserAccount {
       return body ? this.saveData(body) : fail(400, "Dữ liệu không hợp lệ.");
     }
     if (action === "drawings") {
+      if (method === "DELETE") {
+        this.sql.exec("DELETE FROM files WHERE id LIKE 'd:%'");
+        return json({ ok: true });
+      }
       const rows = this.rows<{ id: string; size: number }>(
         "SELECT id, size FROM files WHERE id != 'avatar' ORDER BY updated DESC");
       return json({ drawings: rows.map((item) => ({ id: item.id.slice(2), size: item.size })), used: this.used("") });
@@ -253,6 +257,10 @@ export class UserAccount {
       const id = action.slice("drawings/".length);
       if (!isDrawingId(id)) return fail(400, "Dữ liệu không hợp lệ.");
       if (method === "GET") return this.file("d:" + id);
+      if (method === "DELETE") {
+        this.sql.exec("DELETE FROM files WHERE id = ?", "d:" + id);
+        return json({ ok: true });
+      }
       return this.saveFile("d:" + id, "application/json", await request.arrayBuffer());
     }
     return fail(404, "Không tìm thấy.");

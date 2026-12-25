@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BRUSH_SIZES,
-  CANVAS_HEIGHT,
+  CANVAS_HEIGHT, STITCH_HEIGHT,
   CANVAS_WIDTH,
   MAX_POINTS_PER_OP,
   resolveColor,
@@ -12,6 +12,7 @@ import {
   type DrawTool,
   type Op,
 } from "../../logic/canvas-ops";
+import { cue } from "../audio/game-audio";
 import styles from "./board.module.css";
 import { applySingleOp, clearCanvas, drawShape, type Seam, type StrokeCursor } from "./render/draw-op";
 import { replayOps } from "./render/replay";
@@ -31,6 +32,7 @@ type Props = {
   seam?: Seam;
   /** Stitched pictures: someone continues below this part. */
   continues?: boolean;
+  stitched?: boolean;
 };
 
 function rgbToHex(r: number, g: number, b: number): string {
@@ -42,7 +44,8 @@ function rgbToHex(r: number, g: number, b: number): string {
   );
 }
 
-export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, action, seam = null, continues = false }: Props) {
+export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, action, seam = null, continues = false, stitched = false }: Props) {
+  const height = stitched ? STITCH_HEIGHT : CANVAS_HEIGHT;
   const baseRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
 
@@ -119,7 +122,7 @@ export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, acti
     if (deltas.length === 0) return;
     pendingDeltas.current = [];
 
-    overlayRef.current?.getContext("2d")?.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    overlayRef.current?.getContext("2d")?.clearRect(0, 0, CANVAS_WIDTH, height);
     const out: Op[] = [];
     for (let i = 0; i < deltas.length; i += MAX_POINTS_PER_OP * 2) {
       out.push(["p", ...deltas.slice(i, i + MAX_POINTS_PER_OP * 2)]);
@@ -133,7 +136,7 @@ export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, acti
       }
       onEmitOps(out);
     }
-  }, [onEmitOps, seam]);
+  }, [height, onEmitOps, seam]);
 
   useEffect(() => {
     return () => window.clearTimeout(flushTimer.current);
@@ -144,10 +147,10 @@ export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, acti
     if (!canvas) return { x: 0, y: 0 };
     const rect = canvas.getBoundingClientRect();
     const x = Math.round(((e.clientX - rect.left) / Math.max(1, rect.width)) * CANVAS_WIDTH);
-    const y = Math.round(((e.clientY - rect.top) / Math.max(1, rect.height)) * CANVAS_HEIGHT);
+    const y = Math.round(((e.clientY - rect.top) / Math.max(1, rect.height)) * height);
     return {
       x: Math.max(0, Math.min(CANVAS_WIDTH, x)),
-      y: Math.max(0, Math.min(CANVAS_HEIGHT, y)),
+      y: Math.max(0, Math.min(height, y)),
     };
   };
 
@@ -203,7 +206,7 @@ export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, acti
 
   const clearOverlay = () => {
     const octx = overlayRef.current?.getContext("2d");
-    if (octx) octx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    if (octx) octx.clearRect(0, 0, CANVAS_WIDTH, height);
   };
 
   const constrainEnd = (sx: number, sy: number, ex: number, ey: number, shift: boolean) => {
@@ -213,7 +216,7 @@ export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, acti
     const side = Math.max(Math.abs(dx), Math.abs(dy));
     return {
       x: Math.max(0, Math.min(CANVAS_WIDTH, sx + Math.sign(dx || 1) * side)),
-      y: Math.max(0, Math.min(CANVAS_HEIGHT, sy + Math.sign(dy || 1) * side)),
+      y: Math.max(0, Math.min(height, sy + Math.sign(dy || 1) * side)),
     };
   };
 
@@ -226,7 +229,7 @@ export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, acti
       if (ctx) {
         const px = ctx.getImageData(
           Math.min(CANVAS_WIDTH - 1, pt.x),
-          Math.min(CANVAS_HEIGHT - 1, pt.y),
+          Math.min(height - 1, pt.y),
           1,
           1,
         ).data;
@@ -236,8 +239,9 @@ export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, acti
       return;
     }
 
+    cue("pencil");
     if (tool === "fill") {
-      emitImmediate(["f", color, Math.min(CANVAS_WIDTH - 1, pt.x), Math.min(CANVAS_HEIGHT - 1, pt.y)]);
+      emitImmediate(["f", color, Math.min(CANVAS_WIDTH - 1, pt.x), Math.min(height - 1, pt.y)]);
       return;
     }
 
@@ -256,13 +260,14 @@ export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, acti
 
   const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!canDraw || activePointerId.current !== e.pointerId) return;
+    cue("pencil");
     const pt = toCanvasCoords(e);
 
     if (tool === "line" || tool === "rect" || tool === "ellipse") {
       const end = constrainEnd(shapeStart.current.x, shapeStart.current.y, pt.x, pt.y, e.shiftKey);
       const octx = overlayRef.current?.getContext("2d");
       if (octx) {
-        octx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+        octx.clearRect(0, 0, CANVAS_WIDTH, height);
         drawShape(
           octx,
           tool,
@@ -286,7 +291,7 @@ export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, acti
     // batched operation on both boards so their final pixels stay identical.
     const overlay = overlayRef.current?.getContext("2d");
     if (overlay) {
-      overlay.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+      overlay.clearRect(0, 0, CANVAS_WIDTH, height);
       applySingleOp(overlay, ["p", ...pendingDeltas.current], localAppliedRef.current, cursorRef.current, seam);
     }
 
@@ -317,17 +322,17 @@ export function Whiteboard({ ops, canDraw, onEmitOps, flushMs = 32, status, acti
 
   return (
     <div className={`${styles.board} ${canDraw ? "" : styles.watching}`}>
-      <div className={styles.sheet}>
+      <div className={styles.sheet} style={{ aspectRatio: `${CANVAS_WIDTH} / ${height}` }}>
         <canvas
           ref={baseRef}
           width={CANVAS_WIDTH}
-          height={CANVAS_HEIGHT}
+          height={height}
           className={styles.base}
         />
         <canvas
           ref={overlayRef}
           width={CANVAS_WIDTH}
-          height={CANVAS_HEIGHT}
+          height={height}
           className={`${styles.overlay} ${canDraw ? styles.drawable : ""}`}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}

@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import type { RulesSchema } from "@/core/game/rules-schema";
 import { normalizeSettings } from "../../logic/settings";
 import type { GameMode } from "../../logic/types";
-import { WORD_CATEGORIES, type WordCategoryId } from "../../logic/words/categories";
+import { ALL_CATEGORY_IDS, WORD_CATEGORIES, type WordCategoryId } from "../../logic/words/categories";
 import { entryId } from "../../logic/words/pool";
 import type { WordEntry } from "../../logic/words/types";
 import { readUsedWords, resetUsedWords } from "../words/used-store";
@@ -63,6 +63,7 @@ export function WordSettings({ value, onChange, readOnly = false }: Props) {
   const rules = normalizeSettings(value);
   const [catalog, setCatalog] = useState<readonly WordEntry[]>([]);
   const [usedIds, setUsedIds] = useState<Set<string>>(() => new Set(Object.keys(readUsedWords().ids)));
+  const [pickOne, setPickOne] = useState(false);
   const [customDraft, setCustomDraft] = useState(() => rules.customWords.join(", "));
 
   useEffect(() => {
@@ -88,23 +89,30 @@ export function WordSettings({ value, onChange, readOnly = false }: Props) {
     let selectedLeft = 0;
     const selectedSet = new Set<string>(rules.categories);
 
+    let usedCount = 0;
     for (const entry of catalog) {
+      const isLeft = !usedIds.has(entryId(entry));
+      if (!isLeft) usedCount++;
       if (entry.l > maxLevel) continue;
       const bucket = perCat[entry.c];
       if (!bucket) continue;
       bucket.total++;
-      const isLeft = !usedIds.has(entryId(entry));
       if (isLeft) bucket.left++;
       if (selectedSet.has(entry.c)) {
         selectedTotal++;
         if (isLeft) selectedLeft++;
       }
     }
-    return { perCat, selectedTotal, selectedLeft, usedCount: usedIds.size };
+    return { perCat, selectedTotal, selectedLeft, usedCount };
   }, [catalog, rules.categories, rules.level, usedIds]);
 
   const toggleCategory = (catId: WordCategoryId) => {
     if (readOnly) return;
+    if (pickOne) {
+      setPickOne(false);
+      update({ categories: [catId] });
+      return;
+    }
     const exists = rules.categories.includes(catId);
     const next = exists
       ? rules.categories.filter((c) => c !== catId)
@@ -164,11 +172,25 @@ export function WordSettings({ value, onChange, readOnly = false }: Props) {
               ))}
             </div>
           </div>
+          {!readOnly && (
+            <div className={styles.choice}>
+              <span>{pickOne ? "Chọn một chủ đề bên dưới" : `Đã chọn ${rules.categories.length}/${ALL_CATEGORY_IDS.length} chủ đề`}</span>
+              <div className={styles.segments}>
+                <button type="button" onClick={() => {
+                  setPickOne(false);
+                  update({ categories: [...ALL_CATEGORY_IDS] });
+                }}>Chọn tất cả</button>
+                <button type="button" aria-pressed={pickOne} onClick={() => setPickOne(!pickOne)}>
+                  {pickOne ? "Hủy" : "Chọn một chủ đề"}
+                </button>
+              </div>
+            </div>
+          )}
           <div className={styles.categories} role="group" aria-label="Chủ đề">
             {WORD_CATEGORIES.map((cat) => {
               const info = stats.perCat[cat.id];
               return (
-                <button key={cat.id} type="button" aria-pressed={rules.categories.includes(cat.id)}
+                <button key={cat.id} type="button" aria-pressed={!pickOne && rules.categories.includes(cat.id)}
                   className={info.total > 0 && info.left === 0 ? styles.depleted : undefined} onClick={() => toggleCategory(cat.id)}>
                   {cat.label}{info.total > 0 && <small>{info.left}/{info.total}</small>}
                 </button>

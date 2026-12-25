@@ -8,6 +8,8 @@ const STORE = "drawings";
 const session = new Map<string, DrawingRecord>();
 // Loaded from the signed-in account to look at; never written back to the browser.
 const fromAccount = new Map<string, DrawingRecord>();
+// Later snapshots of the same match may still contain manually deleted pictures.
+const dismissed = new Set<string>();
 const listeners = new Set<() => void>();
 let database: Promise<IDBDatabase> | undefined;
 
@@ -37,6 +39,7 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
 /** Safe to call for every snapshot: unchanged drawings are not written again. */
 export function saveDrawing(input: Omit<DrawingRecord, "id" | "savedAt">): void {
   const id = `${input.matchId}:${input.order}`;
+  if (dismissed.has(id)) return;
   const known = session.get(id);
   if (known && known.ops.length === input.ops.length && known.word === input.word && known.guess === input.guess) return;
   const record: DrawingRecord = { ...input, id, savedAt: known?.savedAt ?? Date.now() };
@@ -58,13 +61,31 @@ export async function listDrawings(): Promise<DrawingRecord[]> {
   return [...new Map([...fromAccount, ...local.map((record) => [record.id, record] as const)]).values()];
 }
 
+export function dropMissingAccountCopies(remote: ReadonlySet<string>) {
+  for (const id of fromAccount.keys()) if (!remote.has(id)) fromAccount.delete(id);
+  listeners.forEach(notify => notify());
+}
+
 export function showAccountDrawings(records: readonly DrawingRecord[]): void {
-  for (const record of records) fromAccount.set(record.id, record);
+  for (const record of records) if (!dismissed.has(record.id)) fromAccount.set(record.id, record);
   listeners.forEach((notify) => notify());
+}
+
+export async function removeDrawings(ids: readonly string[]) {
+  if (ids.length && database) {
+    await run("readwrite", store => { for (const id of ids) store.delete(id); });
+  }
+  for (const id of ids) {
+    dismissed.add(id);
+    session.delete(id);
+    fromAccount.delete(id);
+  }
+  listeners.forEach(notify => notify());
 }
 
 /** On sign-out: the account keeps them, this browser does not. */
 export async function forgetDrawings(): Promise<void> {
+  dismissed.clear();
   session.clear();
   fromAccount.clear();
   await run("readwrite", (store) => { store.clear(); }).catch(() => {});

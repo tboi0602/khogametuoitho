@@ -24,6 +24,7 @@ import { saveDrawing } from "./gallery/gallery-store";
 import { MatchHeader } from "./match/MatchHeader";
 import styles from "./match/match.module.css";
 import { Desk } from "./theme/Desk";
+import { useMatchSounds } from "./audio/use-match-sounds";
 import { useCountdown } from "./use-countdown";
 import { markWordUsed } from "./words/used-store";
 import { loadWordCatalog, prepareMatchPool } from "./words/word-bank";
@@ -46,6 +47,7 @@ export default function VeDoanTuGame({
   transport,
   rulesConfig,
   getConnectedPlayers,
+  awayPlayerIds,
   getRoundPlayers,
   onExit,
   onMatchEnd,
@@ -215,6 +217,8 @@ export default function VeDoanTuGame({
 
   const secondsLeft = useCountdown(client?.view.endsInMs ?? null, client?.receivedAt ?? 0);
 
+  useMatchSounds(client?.view.matchId, client?.view.phase, client?.view.turn, secondsLeft, playerId, client?.log);
+
   const emitOps = useCallback((ops: Op[]) => {
     dispatchRef.current?.({ type: "op", ops });
   }, []);
@@ -252,7 +256,7 @@ export default function VeDoanTuGame({
 
       <div className={`${styles.workspace} ${styles.withRoster}`}>
         <aside className={styles.roster}>
-          <PlayerSidebar players={rows} drawerId={view.drawerId} selfId={playerId} />
+          <PlayerSidebar awayPlayerIds={awayPlayerIds} players={rows} drawerId={view.drawerId} selfId={playerId} />
         </aside>
 
         <div className={styles.stage}>

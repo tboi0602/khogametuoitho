@@ -65,7 +65,8 @@ export async function accounts(request: Request, env: AccountsEnv): Promise<Resp
   const action = actionName(url.pathname.slice("/api/account/".length).replace(/\/$/, ""));
   if (action === null) return fail(404, "Không tìm thấy.");
   const method = request.method;
-  if (!["GET", "POST", "PUT"].includes(method)) return fail(405, "Không hỗ trợ.");
+  const deletingDrawing = method === "DELETE" && (action === "drawings" || action.startsWith("drawings/"));
+  if (!deletingDrawing && !["GET", "POST", "PUT"].includes(method)) return fail(405, "Không hỗ trợ.");
   // Cookies go with cross-site requests too, so changes must come from this site.
   if (method !== "GET" && request.headers.get("Origin") !== url.origin) return fail(403, "Yêu cầu bị từ chối.");
 

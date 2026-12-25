@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { cue } from "../audio/game-audio";
 import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
 import styles from "./entry.module.css";
 
@@ -34,6 +35,7 @@ export function ScribblePad() {
     const from = last.current;
     const ctx = e.currentTarget.getContext("2d");
     if (!from || !ctx) return;
+    cue("pencil");
     const to = at(e);
     ctx.strokeStyle = CRAYONS[stroke.current % CRAYONS.length];
     ctx.lineWidth = 6 * devicePixelRatio;

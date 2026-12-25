@@ -1,4 +1,4 @@
-import { CANVAS_WIDTH } from "../../logic/canvas-ops";
+import { CANVAS_HEIGHT, CANVAS_WIDTH } from "../../logic/canvas-ops";
 import { stitchedHeight } from "../drawing/render/stitch";
 import { createCanvas, drawSlide, HEADING_RATIO, MAT } from "./draw-slide";
 import { saveFile } from "./save-file";
@@ -10,7 +10,7 @@ const GAP = 20;
 const MAX_PIXELS = 16_000_000;
 
 const slideHeight = (slide: Slide) =>
-  COLUMN * (HEADING_RATIO + (slide.kind === "drawing" ? stitchedHeight(slide.parts.length) / CANVAS_WIDTH : 0.22));
+  COLUMN * (HEADING_RATIO + (slide.kind === "drawing" ? stitchedHeight(slide.parts.length, slide.partHeight ?? CANVAS_HEIGHT) / CANVAS_WIDTH : 0.22));
 
 export function albumSize(columns: readonly Slide[][]): { width: number; height: number; scale: number } {
   const width = columns.length * (COLUMN + GAP) + GAP;

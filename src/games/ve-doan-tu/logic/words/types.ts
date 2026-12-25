@@ -6,7 +6,7 @@ export type WordEntry = {
   /** Display Vietnamese word, e.g. "bánh chưng" */
   t: string;
   /** Category ID */
-  c: WordCategoryId;
+  c: WordCategoryId | "custom";
   /** 1 = easy, 2 = medium */
   l: WordLevel;
   /** Optional accepted aliases */

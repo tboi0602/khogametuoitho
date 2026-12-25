@@ -20,6 +20,7 @@ export type DrawingRecord = {
   guess?: string;
   ops: readonly Op[];
   /** Stitch only: every part from top to bottom; `ops` is empty. */
+  partHeight?: number;
   parts?: readonly (readonly Op[])[];
   savedAt: number;
 };

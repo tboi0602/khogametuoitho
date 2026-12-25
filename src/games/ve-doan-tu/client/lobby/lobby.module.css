@@ -13,9 +13,13 @@
   color: var(--mat-ink);
 }
 
+.actionsTop { display: flex; justify-self: end; width: max-content; gap: 8px; }
+@media (max-width: 520px) {
+  .actionsTop > button span { display: none; }
+  .top > button, .actionsTop > button { padding-inline: 10px; }
+}
 .top h1 { font-size: 28px; text-shadow: 0 2px 0 var(--title-pop); }
 .top > :first-child { justify-self: start; }
-.top > :last-child { justify-self: end; }
 
 .table {
   width: min(1200px, 100%);

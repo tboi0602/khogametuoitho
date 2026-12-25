@@ -40,6 +40,8 @@ export type GameViewProps<O> = {
   onRulesChange?: (value: unknown) => void;
   /** Online only. Live list of currently connected player IDs in the room. */
   connectedPlayerIds?: string[];
+  /** Reserved seats whose room link is down, independent of the match simulation. */
+  awayPlayerIds?: string[];
 };
 
 // Game-specific pre-match settings shown in the shared lobby (controls, difficulty...).
@@ -114,6 +116,8 @@ export type EntryProps = {
 
 /** Optional game-owned layout after the shared invitation step, or for the whole lobby when the game has an `Entry`. */
 export type PreparationProps = {
+  onKick?: (id: string) => void;
+  linkDown?: boolean;
   options: ReactNode;
   rules: ReactNode;
   room: RoomState | null;

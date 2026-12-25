@@ -10,6 +10,7 @@ import RoomRulesEditor from "@/components/RoomRulesEditor";
 import { returnToLounge, setAppearance } from "@/core/room/room";
 import { preserveMatchSettings } from "@/core/room/preserve-match-settings";
 import { createRematchRequest } from "@/core/room/rematch-request";
+import { createLobbyKick } from "@/core/room/lobby-kick";
 import { hasPersistentMatches, resumesAfterDrop as resumes } from "@/games/connections";
 import { enterRoomFullscreen, useRoomBrowser } from "@/core/room/use-room-browser";
 import { leaveRoomFullscreen } from "@/core/room/room-fullscreen";
@@ -81,9 +82,10 @@ export default function PlayClient() {
   const [remember, setRemember] = useState(false);
   const [localPlayers, setLocalPlayers] = useState(game?.localPlayers[0] ?? 2);
   const guestsRef = useRef(new Map<string, Transport>());
+  const kickRef = useRef<((id: string) => void) | null>(null);
   const [roomCode, setRoomCode] = useState(initialRoom);
   const [room, setRoom] = useState<RoomState | null>(null);
-  useRoomBrowser(!!room?.inLounge);
+  useRoomBrowser(!!room && intent !== "local");
   const roomRef = useRef<RoomState | null>(null);
   const preparingFight = gameId === "bleach-vs-naruto" && !!room && (screen === "lobby" || screen === "game");
   useEffect(() => {
@@ -127,6 +129,7 @@ export default function PlayClient() {
   }, []);
 
   const cleanup = useCallback(() => {
+    kickRef.current = null;
     connectionAttemptRef.current?.abort();
     connectionAttemptRef.current = null;
     if (connectionTimerRef.current) clearTimeout(connectionTimerRef.current);
@@ -259,6 +262,8 @@ export default function PlayClient() {
 
   const beginConnection = () => {
     cleanup();
+    // Only create/join use this path. Ask while the player's gesture is still fresh.
+    void enterRoomFullscreen().catch(() => {});
     roomRef.current = null;
     setRoom(null);
     const controller = new AbortController();
@@ -295,14 +300,15 @@ export default function PlayClient() {
 
   const beginCreate = async () => {
     if (!game) return;
-    const allowed = available(await refreshPolicy(), gameId);
-    if (!allowed.max) return;
     const playerName = cleanName(name);
     if (!playerName) { setError("Hãy nhập tên trước khi tạo phòng."); return; }
     persistName(playerName);
     const savedConnections = readConnections();
     const signal = beginConnection();
     try {
+      const allowed = available(await refreshPolicy(), gameId);
+      if (signal.aborted) return;
+      if (!allowed.max) throw new Error("Game đang tạm khóa phòng online.");
       const connection = pickConnection(gameId, (await savedConnections)[gameId]);
       const { createPeerHost } = await import("@/core/network/peer-adapter");
       let code = createRoomCode();
@@ -353,6 +359,11 @@ export default function PlayClient() {
       const seatTokens = new Map<string, string>();
       const graces = new Map<string, ReturnType<typeof setTimeout>>();
       const keepSeat = (id: string) => { clearTimeout(graces.get(id)); graces.delete(id); };
+      const moderation = createLobbyKick(hostId, guests, seatTokens, keepSeat, broadcastRoom);
+      kickRef.current = id => {
+        const current = roomRef.current;
+        if (current && current.sessionId === initialRoomState.sessionId && !signal.aborted) moderation.kick(current, id);
+      };
       unsubscribeRef.current.push(() => graces.forEach((timer) => clearTimeout(timer)));
       const setAway = (id: string, away: boolean) => {
         const current = roomRef.current;
@@ -379,6 +390,7 @@ export default function PlayClient() {
           const current = roomRef.current;
           if (!message || !current) return;
           const senderId = guestId();
+          if (!senderId && moderation.reject(nextTransport, current.sessionId, message.type === "HELLO" ? message.payload.rejoin : undefined)) return;
           if (senderId && raw && typeof raw === "object") hubListeners.forEach((listener) => listener({ ...raw, senderId }));
           if(message.type==="LEAVE" && message.sessionId===current.sessionId && senderId) {
             if(seats?.cloudSession(current)) departed.add(senderId);
@@ -500,7 +512,6 @@ export default function PlayClient() {
   };
 
   const beginJoin = async () => {
-    if (!available(await refreshPolicy(), gameId).max) return;
     const playerName = cleanName(name);
     const code = normalizeRoomCode(roomCode);
     if (!playerName) { setError("Hãy nhập tên trước khi vào phòng."); return; }
@@ -508,6 +519,9 @@ export default function PlayClient() {
     persistName(playerName);
     const signal = beginConnection();
     try {
+      const allowed = available(await refreshPolicy(), gameId);
+      if (signal.aborted) return;
+      if (!allowed.max) throw new Error("Game đang tạm khóa phòng online.");
       const { connectToPeer } = await import("@/core/network/peer-adapter");
       const proof=gameId==="lat-dat"?await (await import("@/games/lat-dat/client/return-seat")).seatProof(code):undefined;
       const { peer, transport: channel, directOnly: guestDirectOnly } = await connectToPeer(hostPeerId(code), signal);
@@ -601,7 +615,12 @@ export default function PlayClient() {
           setLocalCharacterReady([]);
           setScreen(gameModule?.PreMatch ? "character" : "game");
         }
-        if (message.type === "ERROR") { cleanup(); setError(message.payload.message); setScreen("error"); }
+        if (message.type === "ERROR") {
+          if (message.payload.code === "KICKED") {
+            try { localStorage.removeItem(storageKey); } catch { /* Storage may be disabled. */ }
+          }
+          cleanup(); setError(message.payload.message); setScreen(message.payload.code === "KICKED" ? "setup" : "error");
+        }
       });
       unsubscribeRef.current.push(stopMessages);
       const stopStatus = nextTransport.subscribeStatus((status) => {
@@ -737,8 +756,8 @@ export default function PlayClient() {
 
   const getConnectedPlayers = useCallback((): Player[] =>
     [...(roomRef.current?.members ?? []), ...(roomRef.current?.gameId === "mist-herd" ? roomRef.current.queue ?? [] : [])]
-      // Keep a dropped player in a running match, but never wait for their vote afterwards.
-      .filter(member => member.connected && !(member.away && roomRef.current?.phase === "finished")).map(({ id, name, seat }) => ({ id, name, seat })), []);
+      // Drawing skips absent seats immediately. Other games keep them until the vote.
+      .filter(member => member.connected && !(member.away && (roomRef.current?.phase === "finished" || roomRef.current?.gameId === "ve-doan-tu"))).map(({ id, name, seat }) => ({ id, name, seat })), []);
 
   const exitToSetup = useCallback(() => {
     const room=roomRef.current;
@@ -778,7 +797,7 @@ export default function PlayClient() {
   // A server match reports its own connections, so the room channel stays quiet there.
   const serverMatch = screen === "game" && !!gameStart && usesPairServer(gameId, gameStart.players.length);
   const connectionToast = room && intent !== "local" && !serverMatch ? (
-    <ConnectionToast message={linkDown ? "Mất kết nối, đang nối lại…" : hostAway ? "Chủ phòng đang bận, đợi họ quay lại nhé…" : awayNames ? awayNames + " đang mất kết nối, chỗ vẫn được giữ" : ""} />
+    <ConnectionToast message={linkDown ? "Mất kết nối, đang nối lại…" : gameId === "ve-doan-tu" && screen === "game" ? "" : hostAway ? "Chủ phòng đang bận, đợi họ quay lại nhé…" : awayNames ? awayNames + " đang mất kết nối, chỗ vẫn được giữ" : ""} />
   ) : null;
   const ping = room && transport && intent !== "local" ? (
     <><NetworkPing transport={transport} sessionId={room.sessionId} matchId="room-ping"
@@ -856,7 +875,9 @@ export default function PlayClient() {
         const updated = { ...current, rulesConfig: value };
         setRoomBoth(updated);
         transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated });
-      } : undefined} getRoundPlayers={isHost && gameModule.supportsRoundQueue ? getRoundPlayers : undefined} getConnectedPlayers={isHost ? getConnectedPlayers : undefined} onMatchEnd={isHost ? onMatchEnd : undefined} onNextRound={isHost && gameModule.supportsInPlaceRematch ? startNextRound : undefined} onOpenLounge={isHost ? openLounge : undefined} connectedPlayerIds={room ? room.members.filter((member) => member.connected).map((member) => member.id) : undefined} /></>;
+      } : undefined} getRoundPlayers={isHost && gameModule.supportsRoundQueue ? getRoundPlayers : undefined} getConnectedPlayers={isHost ? getConnectedPlayers : undefined} onMatchEnd={isHost ? onMatchEnd : undefined} onNextRound={isHost && gameModule.supportsInPlaceRematch ? startNextRound : undefined} onOpenLounge={isHost ? openLounge : undefined}
+        awayPlayerIds={serverMatch ? undefined : room?.members.filter(m => m.away || !m.connected || (linkDown && m.id === playerId)).map(m => m.id)}
+        connectedPlayerIds={room ? room.members.filter((member) => member.connected).map((member) => member.id) : undefined} /></>;
   }
   if (screen === "character" && gameStart && gameModule?.PreMatch) {
     const PreMatch = gameModule.PreMatch;
@@ -931,6 +952,8 @@ export default function PlayClient() {
         value={solo ? rulesConfig : room!.rulesConfig}
         onChange={solo ? value => { setRulesConfig(value); persistRules(value); } : updateRoomRules} />}
       room={solo ? null : room} playerId={playerId} inviteUrl={inviteUrl}
+      onKick={!solo && isHost && room?.phase === "waiting" ? id => kickRef.current?.(id) : undefined}
+      linkDown={linkDown}
       localName={name} onName={setName}
       canStart={solo ? modes.keys.includes(localKey(localPlayers)) : !!seatsOpen && canStartRoom(present!)}
       onStart={solo ? beginLocal : startOnlineGame}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Copy, SignOut } from "@phosphor-icons/react";
 import type { PreparationProps } from "@/core/game/client";
+import { AudioControls } from "../audio/AudioControls";
 import { GalleryButton } from "../gallery/GalleryButton";
 import { Desk } from "../theme/Desk";
 import theme from "../theme/theme.module.css";
@@ -10,12 +11,14 @@ import { PlayerCard } from "./PlayerCard";
 import styles from "./lobby.module.css";
 
 /** The room, from the first person in until the match starts. Replaces the site's lobby. */
-export default function LobbyScreen({ rules, room, playerId, inviteUrl, canStart, onStart, onExit }: PreparationProps) {
+export default function LobbyScreen({ rules, room, playerId, inviteUrl, canStart, onStart, onExit, onKick, linkDown }: PreparationProps) {
   const [copied, setCopied] = useState("");
   if (!room) return null;
   const waiting = room.phase === "waiting";
   const host = room.members.find((m) => m.id === playerId)?.host ?? false;
-  const missing = room.minPlayers - room.members.length;
+  const present = room.members.filter(m => m.connected && !m.away).length;
+  const missing = room.minPlayers - present;
+  const kick = host && waiting ? onKick : undefined;
 
   const invite = async () => {
     try {
@@ -28,7 +31,7 @@ export default function LobbyScreen({ rules, room, playerId, inviteUrl, canStart
   };
 
   const status = !waiting ? "Ván đang diễn ra. Bạn sẽ tự vào chơi khi ván này xong."
-    : missing > 0 ? `Cần thêm ${missing} người để chơi chế độ này.`
+    : missing > 0 ? `Cần thêm ${missing} người kết nối để bắt đầu.`
       : !canStart ? "Số người này chưa được mở."
         : host ? "" : "Chờ chủ phòng bắt đầu.";
 
@@ -37,7 +40,7 @@ export default function LobbyScreen({ rules, room, playerId, inviteUrl, canStart
       <header className={styles.top}>
         <button type="button" className={theme.onMat} onClick={onExit}><SignOut size={18} weight="bold" aria-hidden="true" /> Rời phòng</button>
         <h1>Vẽ Đoán Từ</h1>
-        <GalleryButton />
+        <div className={styles.actionsTop}><AudioControls /><GalleryButton /></div>
       </header>
 
       <div className={styles.table}>
@@ -51,8 +54,7 @@ export default function LobbyScreen({ rules, room, playerId, inviteUrl, canStart
           </div>
           <ul className={styles.cards}>
             {room.members.map((m) => (
-              <PlayerCard key={m.id} seat={m.seat} name={m.name} away={!m.connected}
-                note={!m.connected ? "mất kết nối" : [m.host && "chủ phòng", m.id === playerId && "bạn"].filter(Boolean).join(", ") || undefined} />
+              <PlayerCard key={m.id} member={m} self={m.id === playerId} linkDown={linkDown} onKick={kick} />
             ))}
             {waiting && room.members.length < room.maxPlayers && (
               <li className={styles.slot}>Còn {room.maxPlayers - room.members.length} chỗ trống</li>
@@ -62,7 +64,10 @@ export default function LobbyScreen({ rules, room, playerId, inviteUrl, canStart
             <div className={styles.queue}>
               <h2>Chờ ván sau</h2>
               <ul className={styles.cards}>
-                {room.queue.map((m) => <PlayerCard key={m.id} seat={room.members.length + room.queue!.indexOf(m)} name={m.name} note={m.id === playerId ? "bạn" : undefined} />)}
+                {room.queue.map((m, index) => (
+                  <PlayerCard key={m.id} member={m} seat={room.members.length + index} self={m.id === playerId}
+                    linkDown={linkDown} onKick={kick} />
+                ))}
               </ul>
             </div>
           )}

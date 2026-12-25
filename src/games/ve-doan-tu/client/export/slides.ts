@@ -1,4 +1,4 @@
-import type { Op } from "../../logic/canvas-ops";
+import { STITCH_HEIGHT, type Op } from "../../logic/canvas-ops";
 import type { RecapChain } from "../../logic/relay/types";
 import type { GameMode } from "../../logic/types";
 
@@ -6,9 +6,10 @@ import type { GameMode } from "../../logic/types";
 export type Slide =
   | { kind: "text"; heading: string; text: string }
   /** Several parts are stitched together, unless only the last one is asked for. */
-  | { kind: "drawing"; heading: string; parts: readonly (readonly Op[])[]; lastOnly?: boolean };
+  | { kind: "drawing"; heading: string; parts: readonly (readonly Op[])[]; partHeight?: number; lastOnly?: boolean };
 
 export const NO_GUESS = "(bỏ lượt đoán)";
+export const slideMs = (slide: Slide) => slide.kind === "drawing" ? 3000 : 2000;
 
 export function chainSlides(
   chain: RecapChain,
@@ -39,10 +40,10 @@ export function stitchSlides(
   const slides: Slide[] = [{ kind: "text", heading: `Từ khoá của ${nameOf(chain.ownerId)}`, text: word?.text ?? "" }];
   if (partByPart) {
     drawn.forEach((entry, i) => slides.push({
-      kind: "drawing", heading: `${nameOf(entry.playerId)} vẽ phần ${i + 1}`, parts: parts.slice(0, i + 1), lastOnly: true,
+      kind: "drawing", heading: `${nameOf(entry.playerId)} vẽ phần ${i + 1}`, parts: parts.slice(0, i + 1), partHeight: STITCH_HEIGHT, lastOnly: true,
     }));
   }
-  if (parts.length) slides.push({ kind: "drawing", heading: artistNames(drawn.map((entry) => nameOf(entry.playerId))), parts });
+  if (parts.length) slides.push({ kind: "drawing", heading: artistNames(drawn.map((entry) => nameOf(entry.playerId))), parts, partHeight: STITCH_HEIGHT });
   return slides;
 }
 
