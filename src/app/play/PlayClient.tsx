@@ -9,7 +9,7 @@ import RoomRulesEditor from "@/components/RoomRulesEditor";
 import { returnToLounge, setAppearance } from "@/core/room/room";
 import { preserveMatchSettings } from "@/core/room/preserve-match-settings";
 import { createRematchRequest } from "@/core/room/rematch-request";
-import { hasPersistentMatches } from "@/core/network/persistent-games";
+import { hasPersistentMatches, resumesAfterDrop as resumes } from "@/games/connections";
 import { enterRoomFullscreen, useRoomBrowser } from "@/core/room/use-room-browser";
 import { leaveRoomFullscreen } from "@/core/room/room-fullscreen";
 import loungeStyles from "./lounge.module.css";
@@ -17,7 +17,8 @@ import { sessionLifetime } from "@/core/room/session-lifetime";
 import { RoundQueueList } from "@/components/RoundQueueList";
 import { useSearchParams } from "next/navigation";
 import { PairStatus } from "@/components/PairStatus";
-import { fightServerPreview } from "@/core/network/match-transport";
+import { pickConnection } from "@/core/network/connection-options";
+import { readConnections, setRoomConnection, usesFightServer } from "@/core/network/room-connection";
 import { usesPairServer } from "@/core/network/pair-runtime";
 import { NetworkPing } from "@/components/NetworkPing";
 import { VoicePanel } from "@/components/VoicePanel";
@@ -42,8 +43,6 @@ import { isTankCharacter, type TankCharacter } from "@/games/tank-maze/client/re
 
 /** How long the host keeps the seat of a dropped player. */
 const AWAY_GRACE_MS = 30_000;
-// Lockstep fights cannot replay missed frames, so that game keeps failing fast.
-const resumes = (game: string) => game !== "bleach-vs-naruto";
 
 type Screen = "setup" | "connecting" | "lobby" | "character" | "game" | "error";
 type GameStart = { matchId: string; seed: number; players: Player[] };
@@ -116,6 +115,7 @@ export default function PlayClient() {
 
   const setRoomBoth = useCallback((next: RoomState) => {
     roomRef.current = next;
+    setRoomConnection(next);
     setRoom(next);
   }, []);
 
@@ -153,6 +153,7 @@ export default function PlayClient() {
     activeMatchRef.current = null;
     ownPlayerIdRef.current = "";
     roomRef.current = null;
+    setRoomConnection(null);
     setRoom(null);
     setGameStart(null);
     setTransport(null);
@@ -291,8 +292,10 @@ export default function PlayClient() {
     const playerName = cleanName(name);
     if (!playerName) { setError("Hãy nhập tên trước khi tạo phòng."); return; }
     persistName(playerName);
+    const savedConnections = readConnections();
     const signal = beginConnection();
     try {
+      const connection = pickConnection(gameId, (await savedConnections)[gameId]);
       const { createPeerHost } = await import("@/core/network/peer-adapter");
       let code = createRoomCode();
       let host: PeerHost | null = null;
@@ -317,6 +320,7 @@ export default function PlayClient() {
         code, sessionId: randomId("session"), gameId, phase: "waiting", minPlayers: Math.max(allowed.online[0], gameModule?.roomMinimum?.(rulesConfig) ?? 1), maxPlayers: Math.min(allowed.max, gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers),
         members: [{ id: hostId, name: playerName, seat: 0, host: true, connected: true }],
         rulesConfig,
+        connection,
       };
       setRoomBoth(initialRoomState);
 
@@ -591,7 +595,7 @@ export default function PlayClient() {
           const inMatch = roomRef.current?.phase === "playing";
           // The fight socket owns selection and play after the lobby hands off.
           if (inMatch && activeMatchRef.current && (usesPairServer(gameId, activeMatchRef.current.players.length) ||
-            (gameId === "bleach-vs-naruto" && fightServerPreview))) return;
+            (gameId === "bleach-vs-naruto" && usesFightServer()))) return;
           if(inMatch&&gameId==="lat-dat"&&((roomRef.current?.rulesConfig as {map?:string})?.map??"cloud")==="cloud"){
             void import("@/games/lat-dat/client/cloud-recovery").then(m=>m.interrupted());
           }

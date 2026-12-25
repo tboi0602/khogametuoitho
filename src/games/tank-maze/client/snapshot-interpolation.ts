@@ -1,60 +1,69 @@
+import { createPredictor } from "../../../core/netcode/predictor";
+import { createSnapshotBuffer } from "../../../core/netcode/snapshot-buffer";
 import { moveTank } from "../logic/movement";
 import type { TankMazeView, TankInput, TankMazeSettings } from "../logic/types";
 
+type Tank = TankMazeView["tanks"][number];
+
+function blend(previous: TankMazeView, current: TankMazeView, alpha: number): TankMazeView {
+  if (alpha >= 1) return current;
+  const bullets = new Map(previous.bullets.map((bullet) => [bullet.id, bullet]));
+  const tanks = new Map(previous.tanks.map((tank) => [tank.playerId, tank]));
+  const mix = (old: { x: number; y: number }, next: { x: number; y: number }) => ({ x: old.x + (next.x - old.x) * alpha, y: old.y + (next.y - old.y) * alpha });
+  return { ...current,
+    tanks: current.tanks.map((tank) => {
+      const old = tanks.get(tank.playerId);
+      if (!old || !tank.alive || !old.alive || Math.hypot(old.x - tank.x, old.y - tank.y) > 80) return tank;
+      const delta = Math.atan2(Math.sin(tank.angle - old.angle), Math.cos(tank.angle - old.angle));
+      return { ...tank, ...mix(old, tank), angle: old.angle + delta * alpha };
+    }),
+    bullets: current.bullets.map((bullet) => {
+      const old = bullets.get(bullet.id);
+      return old && Math.hypot(old.x - bullet.x, old.y - bullet.y) < 80 ? { ...bullet, ...mix(old, bullet) } : bullet;
+    }),
+  };
+}
+
+/** The guest's picture of the match: others from the shared buffer, its own tank predicted. */
 export function createSnapshotInterpolator() {
-  let previous: TankMazeView | null = null;
-  let current: TankMazeView | null = null;
-  const bullets = new Map<number, TankMazeView["bullets"][number]>();
-  const tanks = new Map<string, TankMazeView["tanks"][number]>();
-  let receivedAt = 0;
-  let interval = 50;
+  const buffer = createSnapshotBuffer<TankMazeView>({
+    blend, margin: 0, minDelay: 25, maxDelay: 120,
+    continuous: (a, b) => a.matchId === b.matchId && a.round === b.round && a.phase === b.phase,
+  });
+  const predictor = createPredictor<Tank>({ axes: ["x", "y"], angles: ["angle"], snap: 40 });
+  let sampledAt: number | undefined;
+  let self: Tank | undefined;
   return {
-    push(view: TankMazeView, now: number) {
-      const continuous = current?.matchId === view.matchId && current.round === view.round && current.phase === view.phase;
-      previous = continuous ? current : null;
-      bullets.clear();
-      tanks.clear();
-      if (previous) {
-        for (const bullet of previous.bullets) bullets.set(bullet.id, bullet);
-        for (const tank of previous.tanks) tanks.set(tank.playerId, tank);
-      }
-      interval = previous ? Math.max(25, Math.min(100, now - receivedAt)) : 50;
-      current = view; receivedAt = now;
+    /** `lag` is how old, in seconds, the input behind this state is. */
+    push(view: TankMazeView, now: number, playerId?: string, lag = 0.14) {
+      const last = buffer.latest();
+      if (last && (last.matchId !== view.matchId || last.round !== view.round || last.phase !== view.phase)) predictor.reset();
+      buffer.push(view, now);
+      const mine = view.tanks.find((tank) => tank.playerId === playerId);
+      if (mine) predictor.correct(mine, lag);
     },
     sample(now: number, playerId?: string, input?: TankInput | null,
       settings?: Pick<TankMazeSettings, "turnSpeed" | "moveSpeed">): TankMazeView | null {
-      if (!current || !previous) return current;
-      const alpha = Math.max(0, Math.min(1, (now - receivedAt) / interval));
-      const authority = current;
-      const predict = input && settings && authority.phase === "playing" && now > receivedAt;
-      if (alpha >= 1 && !predict) return current;
-      const blend = (old: { x: number; y: number }, next: { x: number; y: number }) => ({ x: old.x + (next.x - old.x) * alpha, y: old.y + (next.y - old.y) * alpha });
-      return { ...current,
-        tanks: current.tanks.map((tank) => {
-          if (tank.playerId === playerId && tank.alive && predict) {
-            const local = { ...tank };
-            // Reconcile from the latest authority every frame. Never extrapolate
-            // beyond 80 ms, or predict collisions with other players or scoring.
-            let remaining = Math.min(80, now - receivedAt) / 1000;
-            while (remaining > 0) {
-              const dt = Math.min(remaining, 1 / 60);
-              moveTank(local, input, authority.maze, settings, dt);
-              remaining -= dt;
-            }
-            return local;
-          }
-          if (alpha >= 1) return tank;
-          const old = tanks.get(tank.playerId);
-          if (!old || !tank.alive || !old.alive || Math.hypot(old.x - tank.x, old.y - tank.y) > 80) return tank;
-          const delta = Math.atan2(Math.sin(tank.angle - old.angle), Math.cos(tank.angle - old.angle));
-          return { ...tank, ...blend(old, tank), angle: old.angle + delta * alpha };
-        }),
-        bullets: alpha >= 1 ? current.bullets : current.bullets.map((bullet) => {
-          const old = bullets.get(bullet.id);
-          return old && Math.hypot(old.x - bullet.x, old.y - bullet.y) < 80 ? { ...bullet, ...blend(old, bullet) } : bullet;
-        }),
-      };
+      const frame = buffer.sample(now);
+      const authority = buffer.latest();
+      const dt = sampledAt === undefined ? 0 : Math.min(0.05, Math.max(0, (now - sampledAt) / 1000));
+      sampledAt = now;
+      const mine = authority?.tanks.find((tank) => tank.playerId === playerId);
+      if (!frame || !authority || !mine?.alive || !input || !settings || authority.phase !== "playing") {
+        predictor.reset();
+        self = undefined;
+        return frame;
+      }
+      predictor.step(mine, dt, (body, time) => {
+        const next = { ...mine, x: body.x, y: body.y, angle: body.angle };
+        moveTank(next, input, authority.maze, settings, time);
+        body.x = next.x; body.y = next.y; body.angle = next.angle;
+      });
+      self = predictor.view(mine);
+      return { ...frame, tanks: frame.tanks.map((tank) => tank.playerId === playerId ? self! : tank) };
     },
-    reset() { bullets.clear(); tanks.clear(); previous = null; current = null; },
+    /** Where this screen shows its own tank, so the mouse aims from there. */
+    self: () => self,
+    reset() { buffer.reset(); predictor.reset(); sampledAt = undefined; self = undefined; },
   };
 }

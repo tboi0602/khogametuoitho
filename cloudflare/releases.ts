@@ -1,4 +1,5 @@
 import { supported, type Policy } from "../src/core/release/policy";
+import { connectionChoices, type Connections } from "../src/core/network/connection-options";
 import type { FightNamespace } from "./fight-room";
 
 type Env = {
@@ -9,8 +10,8 @@ type Env = {
 type Entry = { open: boolean; version: string; evidence: string; updated: string };
 type Ledger = Record<string, Record<string, Entry>>;
 interface Storage {
-  get(key: string): Promise<Ledger | undefined>;
-  put(key: string, data: Ledger): Promise<void>;
+  get<T = Ledger>(key: string): Promise<T | undefined>;
+  put<T = Ledger>(key: string, data: T): Promise<void>;
 }
 const json = (data: unknown, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
@@ -33,6 +34,7 @@ export class ReleaseRegistry {
     const pathname = new URL(request.url).pathname;
     const admin = pathname === "/admin";
     const toggleGame = pathname === "/toggle-game";
+    if (pathname === "/connections") return this.connections(request);
     const body =
       request.method === "PUT" && (admin || toggleGame)
         ? await request.json().catch(() => null)
@@ -65,13 +67,27 @@ export class ReleaseRegistry {
       policy[id] = supported(id).filter(key => entries[key]?.open);
     return json(policy);
   }
+
+  private async connections(request: Request) {
+    const saved = await this.state.storage.get<Connections>("connections") ?? {};
+    if (request.method === "PUT") {
+      const { game, connection } = await request.json().catch(() => null) ?? {};
+      // Only a game with more than one way to connect has anything to save.
+      const choices = typeof game === "string" && supported(game).length ? connectionChoices(game) : [];
+      if (choices.length < 2 || !choices.includes(connection))
+        return json({ error: "Invalid game or connection" }, 400);
+      saved[game] = connection;
+      await this.state.storage.put("connections", saved);
+    }
+    return json(saved);
+  }
 }
 
 export async function settingsGames(request: Request, env: Env) {
   if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
   const raw = await request.text();
   if (raw.length > 2048) return json({ error: "Payload too large" }, 413);
-  let body: { password?: unknown; action?: unknown; game?: unknown; open?: unknown } | null = null;
+  let body: { password?: unknown; action?: unknown; game?: unknown; open?: unknown; connection?: unknown } | null = null;
   try {
     body = JSON.parse(raw);
   } catch {
@@ -88,7 +104,19 @@ export async function settingsGames(request: Request, env: Env) {
   if (body.action === "verify") {
     const res = await stub.fetch(new Request("https://internal/public"));
     const policy = res.ok ? await res.json() : {};
-    return json({ ok: true, policy });
+    const saved = await stub.fetch(new Request("https://internal/connections"));
+    const connections = saved.ok ? await saved.json() : {};
+    return json({ ok: true, policy, connections });
+  }
+  if (body.action === "connection") {
+    const res = await stub.fetch(
+      new Request("https://internal/connections", {
+        method: "PUT",
+        body: JSON.stringify({ game: body.game, connection: body.connection }),
+      }),
+    );
+    if (!res.ok) return res;
+    return json({ ok: true, connections: await res.json() });
   }
   if (body.action === "toggle") {
     if (typeof body.game !== "string" || typeof body.open !== "boolean") {
@@ -105,6 +133,14 @@ export async function settingsGames(request: Request, env: Env) {
     return json({ ok: true, policy });
   }
   return json({ error: "Hành động không hợp lệ" }, 400);
+}
+
+/** Public, read-only: rooms ask which connection to use before they open. */
+export async function connections(request: Request, env: Env) {
+  if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+  const ns = env.RELEASES;
+  if (!ns) return json({}, 503);
+  return ns.get(ns.idFromName("registry")).fetch(new Request("https://internal/connections"));
 }
 
 export async function releases(request: Request, env: Env) {

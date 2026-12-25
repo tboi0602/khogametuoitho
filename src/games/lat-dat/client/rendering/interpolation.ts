@@ -1,8 +1,6 @@
 import type { View } from "../../logic/rules";
+import { createSnapshotBuffer } from "../../../../core/netcode/snapshot-buffer";
 import { BODY_STRIDE, packRotation, unpackRotation } from "../../logic/snapshot";
-
-/** Guests render this far behind the newest snapshot so there is usually a pair to blend between. */
-const DELAY_MS = 110;
 
 function blendBodies(a: number[], b: number[], t: number): number[] {
   if (a.length !== b.length) return b;
@@ -24,39 +22,30 @@ function blendBodies(a: number[], b: number[], t: number): number[] {
   return out;
 }
 
+function blend(from: View, to: View, t: number): View {
+  return {
+    ...to,
+    racers: to.racers.map((r) => {
+      const prev = from.racers.find((p) => p.id === r.id);
+      if (!prev || prev.generation !== r.generation) return r;
+      const inputs = t < 0.5 ? prev : r;
+      return { ...r, ack: inputs.ack, anchors: inputs.anchors, grip: inputs.grip, b: blendBodies(prev.b, r.b, t) };
+    }),
+    props: from.reset !== to.reset ? to.props : blendBodies(from.props, to.props, t),
+  };
+}
+
 /** Buffers guest snapshots and returns a smoothly interpolated view for the render clock. */
 export function snapshotBuffer() {
-  const frames: { at: number; view: View }[] = [];
+  const buffer = createSnapshotBuffer<View>({ blend, margin: 10, minDelay: 40, maxDelay: 140 });
   return {
     push(view: View, at: number) {
-      const previous = frames.at(-1);
-      if (previous && view.tick < previous.view.tick) return;
-      if (previous && view.tick === previous.view.tick) {
-        previous.view = view;
-        return;
-      }
-      frames.push({ at, view });
-      if (frames.length > 8) frames.shift();
+      const previous = buffer.latest();
+      if (previous && view.tick < previous.tick) return;
+      // The host steps sixty times a second, so its ticks are its clock.
+      buffer.push(view, at, (view.tick * 1000) / 60);
     },
-    latest: () => frames.at(-1)?.view ?? null,
-    sample(now: number): View | null {
-      if (!frames.length) return null;
-      const t = now - DELAY_MS;
-      let i = frames.length - 1;
-      while (i > 0 && frames[i - 1].at > t) i--;
-      if (i === 0 || frames[i].at <= t) return frames[Math.max(0, i)].view;
-      const a = frames[i - 1], b = frames[i];
-      const f = Math.min(1, Math.max(0, (t - a.at) / (b.at - a.at)));
-      return {
-        ...b.view,
-        racers: b.view.racers.map((r) => {
-          const prev = a.view.racers.find((p) => p.id === r.id);
-          if (!prev || prev.generation !== r.generation) return r;
-          const inputs = f < 0.5 ? prev : r;
-          return { ...r, ack: inputs.ack, anchors: inputs.anchors, grip: inputs.grip, b: blendBodies(prev.b,r.b,f) };
-        }),
-        props: a.view.reset !== b.view.reset ? b.view.props : blendBodies(a.view.props, b.view.props, f),
-      };
-    },
+    latest: buffer.latest,
+    sample: buffer.sample,
   };
 }

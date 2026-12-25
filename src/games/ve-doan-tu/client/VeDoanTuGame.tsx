@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
-import { createGameRuntime } from "@/core/game/runtime";
-import { usesPairServer } from "@/core/network/pair-runtime";
+import { createGameRuntime, matchRole } from "@/core/game/runtime";
 import type { Op } from "../logic/canvas-ops";
 import { checkDisconnects } from "../logic/phases";
 import { veDoanTuRules } from "../logic/rules";
@@ -69,13 +68,13 @@ export default function VeDoanTuGame({
     let dispose: (() => void) | undefined;
 
     const rules = normalizeSettings(rulesConfig);
-    const serverHosted = mode !== "local" && usesPairServer("ve-doan-tu", players.length);
+    const { serverHosted, remote } = matchRole("ve-doan-tu", mode, players.length);
 
     void (async () => {
       // The server already owns its word bank. Do not delay every rematch with
       // an unrelated manifest download on the host's browser.
       let pool: ReturnType<typeof prepareMatchPool> = [];
-      if (mode !== "guest" && !serverHosted) {
+      if (!remote) {
         const { catalog } = await loadWordCatalog();
         if (cancelled) return;
         const minNeeded = Math.max(12, players.length * rules.rounds * 3);
@@ -172,7 +171,7 @@ export default function VeDoanTuGame({
             });
           }
 
-          if (mode !== "guest" && !serverHosted) queueMicrotask(scheduleDeadline);
+          if (!remote) queueMicrotask(scheduleDeadline);
 
           setClient({
             view,

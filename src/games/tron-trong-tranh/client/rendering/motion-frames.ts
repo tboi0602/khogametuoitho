@@ -1,3 +1,4 @@
+import { createSnapshotBuffer } from "../../../../core/netcode/snapshot-buffer";
 import type { View } from "../../logic/rules";
 
 const blend = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -70,24 +71,22 @@ export function interpolateView(
   };
 }
 
+/** Other players on a guest screen, drawn from the shared snapshot buffer. */
 export function guestFrames() {
-  let from: View | undefined,
-    to: View | undefined,
-    at = 0,
-    duration = 50;
-  function read(now: number) {
-    return to && interpolateView(from, to, Math.max(0, (now - at) / duration));
-  }
+  const buffer = createSnapshotBuffer<View>({
+    blend: interpolateView, margin: 0, minDelay: 32, maxDelay: 120,
+    continuous: (a, b) => a.matchId === b.matchId && a.phase === b.phase,
+  });
+  let sent = 0, arrived = 0;
   return {
-    read,
+    read: (now: number) => buffer.sample(now) ?? undefined,
     push(next: View, now: number) {
-      from = read(now);
-      duration = Math.max(
-        32,
-        Math.min(90, 1000 * ((to?.time ?? next.time) - next.time)),
-      );
-      to = next;
-      at = now;
+      // While the phase clock runs it times the states better than their arrival does.
+      const last = buffer.latest();
+      const counted = last ? (last.time - next.time) * 1000 : 0;
+      sent = !last ? now : sent + (counted > 0 && counted < 500 ? counted : now - arrived);
+      arrived = now;
+      buffer.push(next, now, sent);
     },
   };
 }

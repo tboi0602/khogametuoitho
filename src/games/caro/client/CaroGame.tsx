@@ -7,7 +7,6 @@ import type { PointerEvent } from "react";
 import { ArrowLeft, ArrowsOut } from "@phosphor-icons/react";
 import type { GameViewProps } from "@/core/game/client";
 import GameAvatar from "@/components/GameAvatar";
-import { createPairRuntime, usesPairServer } from "@/core/network/pair-runtime";
 import { createGameRuntime } from "@/core/game/runtime";
 import { caroRules } from "../logic/rules";
 import type { CaroOptions, CaroView } from "../logic/types";
@@ -54,9 +53,8 @@ export default function CaroGame({ mode, players, playerId, sessionId, matchId, 
         setView(next);
         redraw();
     }
-    const runtime = mode!=="local" && usesPairServer("caro",players.length)
-      ? createPairRuntime("caro",sessionId,matchId,players,playerId,onView)
-      : createGameRuntime({
+    const runtime = createGameRuntime({
+        group: { game: "caro", settings: null },
         allowAction: action => action.type !== "rematch" || canPlay(policyNow(), "caro", mode === "local" ? "local-2" : "online-2"),
         rules: caroRules, mode, players, playerId, sessionId, matchId, transport, settings: options, random: () => 0, onView,
       });

@@ -2,10 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RoomState } from "@/core/room/room";
 import type { Transport } from "@/core/network/transport";
-import {
-  PROTOCOL_VERSION,
-  parseProtocolMessage,
-} from "@/core/protocol/messages";
+import { loungeLink } from "@/core/room/lounge-link";
 import { lobbyAudio, readLobbyMuted } from "../audio/lobby-audio";
 import { controls } from "./input";
 import {
@@ -127,47 +124,29 @@ export function useLounge(props: LoungeProps) {
       },
     };
     const inputs = new Map<string, { input: LoungeInput; at: number }>();
-    const packet = (type: "GAME_ACTION" | "GAME_STATE", payload: unknown) => ({
-      type,
-      protocol: PROTOCOL_VERSION,
-      sessionId: latest.current.room.sessionId,
-      matchId: "lounge",
-      ...(type === "GAME_STATE" && { replaceable: true }),
-      payload,
-    });
-    const stop = props.transport?.subscribe((raw) => {
-      const m = parseProtocolMessage(raw);
-      if (
-        !m ||
-        !("matchId" in m) ||
-        m.matchId !== "lounge" ||
-        m.sessionId !== latest.current.room.sessionId
-      )
-        return;
-      if (props.host && m.type === "GAME_ACTION") {
-        const sender = (raw as { senderId?: string }).senderId,
-          parsed = parseLoungeInput(m.payload);
-        if (
-          parsed &&
-          sender &&
-          latest.current.room.members.some(
-            (a) => a.id === sender && a.connected,
-          )
-        ) {
-          const prev = inputs.get(sender)?.input;
-          inputs.set(sender, {
-            input: {
-              ...parsed,
-              dash: parsed.dash || !!prev?.dash,
-              jump: parsed.jump || !!prev?.jump,
-              call: parsed.call || !!prev?.call,
-              use: parsed.use || !!prev?.use,
-            },
-            at: performance.now(),
-          });
-        }
-      } else if (!props.host && m.type === "GAME_STATE") {
-        const next = m.payload.view as Snapshot;
+    const link = loungeLink(
+      props.transport,
+      { session: () => latest.current.room.sessionId, channel: "lounge", host: props.host },
+      () => latest.current.room.members,
+    );
+    const stop = link.subscribe({
+      onAction(sender, payload) {
+        const parsed = parseLoungeInput(payload);
+        if (!parsed) return;
+        const prev = inputs.get(sender)?.input;
+        inputs.set(sender, {
+          input: {
+            ...parsed,
+            dash: parsed.dash || !!prev?.dash,
+            jump: parsed.jump || !!prev?.jump,
+            call: parsed.call || !!prev?.call,
+            use: parsed.use || !!prev?.use,
+          },
+          at: performance.now(),
+        });
+      },
+      onState(received) {
+        const next = received as Snapshot;
         if (
           Array.isArray(next?.actors) &&
           typeof next.panel === "boolean" &&
@@ -176,7 +155,7 @@ export function useLounge(props: LoungeProps) {
           state = next;
           setView({ ...state, actors: [...state.actors] });
         }
-      }
+      },
     });
     const frame = (now: number, paint: boolean) => {
       const p = latest.current,
@@ -289,12 +268,10 @@ export function useLounge(props: LoungeProps) {
       if (now - sent > 50) {
         sent = now;
         if (props.host) {
-          props.transport?.send(
-            packet("GAME_STATE", { seq: Math.floor(now), view: state }),
-          );
+          link.broadcast(Math.floor(now), state);
           setView({ ...state, actors: state.actors.map((a) => ({ ...a })) });
         } else {
-          props.transport?.send(packet("GAME_ACTION", pending));
+          link.action(pending);
           pending = {
             ...command,
             jump: false,

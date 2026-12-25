@@ -1,25 +1,19 @@
-import { isTurnGame, matchTransport } from "./match-transport";
+import { matchRoomSeats } from "./connection-options";
+import { matchTransport } from "./match-transport";
+import { roomConnection } from "./room-connection";
 import { pairCheck } from "./pair-check";
-import { hasPersistentMatches } from "./persistent-games";
+import { hasPersistentMatches } from "../../games/connections";
+import { noteServerRtt } from "../netcode/echo-delay";
 import type { Player } from "../game/contracts";
 import { fightSample } from "../diagnostics/monitor";
 import { reconnectingSocket, type Wait } from "./reconnecting-socket";
 import { seatKey } from "./seat-key";
 import { silenceTimeout } from "./reconnect";
 
-const GROUP_LIMITS: Record<string, number> = {
-  caro: 2,
-  "tien-len": 4,
-  "tron-trong-tranh": 6,
-  "tank-maze": 10,
-  "mist-herd": 10,
-  "ve-doan-tu": 10,
-};
-
 export function usesPairServer(game:string,count:number) {
-  const max = GROUP_LIMITS[game];
+  const max = matchRoomSeats(game);
   if(!max || count<2 || count>max) return false;
-  if(matchTransport==="mixed") return isTurnGame(game);
+  if(matchTransport==="mixed") return roomConnection(game)==="cloud";
   return matchTransport==="preview-groups" || (matchTransport==="preview-pair" && game==="caro");
 }
 
@@ -72,6 +66,7 @@ export function createPairRuntime<V>(
       if(kind==="rtt" && typeof data==="number"){
         if(previous>=0) jitter+= (Math.abs(data-previous)-jitter)/8;
         previous=data;
+        noteServerRtt(data);
         ping(data);
         fightSample({rtt:data,jitter});
       }
@@ -130,6 +125,7 @@ export function createPairRuntime<V>(
       disposed=true;
       finishRestart(false);
       link?.close();
+      noteServerRtt(undefined);
       ping(null);
     }
   };
