@@ -11,7 +11,8 @@ import { getRoomRtt } from "@/core/network/ping";
 import { createFramePacer, fightRules, parsePacket, selectionGuard, type Packet } from "../logic/fight-relay";
 
 import { normalizeMatch } from "../logic/match-settings";
-import { serverChannel, serverEnabled } from "./server-channel";
+import { serverChannel } from "./server-channel";
+import { usesFightServer } from "@/core/network/room-connection";
 import { deliver } from "./deliver";
 import FightScreen from "./FightScreen";
 
@@ -21,6 +22,7 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
   const frame = useRef<HTMLIFrameElement>(null);
   const [disconnected, setDisconnected] = useState("");
   const [status, setStatus] = useState("Đang tải game…");
+  const serverEnabled = usesFightServer();
   useEffect(() => {
     let active = true;
     async function onFinish(event: MessageEvent) {
@@ -150,7 +152,7 @@ export default function FightGame({ mode, players, playerId, sessionId, matchId,
       window.removeEventListener("message", fromGame);
       runtime?.dispose();
     };
-  }, [mode, players, playerId, sessionId, matchId, transport]);
+  }, [mode, players, playerId, sessionId, matchId, transport, serverEnabled]);
   const rules = normalizeMatch(rulesConfig);
   const query = new URLSearchParams({ mode, ...rules });
   if (serverEnabled && mode !== "local") query.set("server","1");

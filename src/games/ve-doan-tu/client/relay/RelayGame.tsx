@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
-import { createGameRuntime } from "@/core/game/runtime";
-import { usesPairServer } from "@/core/network/pair-runtime";
+import { createGameRuntime, matchRole } from "@/core/game/runtime";
 import type { Op } from "../../logic/canvas-ops";
 import { GUESS_MS, hasPendingInk, WRITE_MS } from "../../logic/relay/phases";
 import { relayRules } from "../../logic/relay/rules";
@@ -50,11 +49,11 @@ export default function RelayGame({
     let cancelled = false;
     let dispose: (() => void) | undefined;
     const rules = normalizeSettings(rulesConfig);
-    const serverHosted = mode !== "local" && usesPairServer("ve-doan-tu", players.length);
+    const { serverHosted, remote } = matchRole("ve-doan-tu", mode, players.length);
 
     void (async () => {
       let pool: ReturnType<typeof prepareMatchPool> = [];
-      if (mode !== "guest" && !serverHosted) {
+      if (!remote) {
         const { catalog } = await loadWordCatalog();
         pool = prepareMatchPool(catalog, rules, players.length * 3);
       }

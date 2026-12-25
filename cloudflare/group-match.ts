@@ -130,7 +130,7 @@ export class GroupMatch {
           },
         }),
       } as const;
-    } else {
+    } else if (game === "tank-maze") {
       const room = parseRoomRules(raw);
       this.state = {
         game: "tank-maze" as const,
@@ -143,6 +143,9 @@ export class GroupMatch {
           },
         }),
       } as const;
+    } else {
+      // A game registered with a match room but not added here must not run as another game.
+      throw new Error("Chưa có phòng server cho " + String(game));
     }
   }
 

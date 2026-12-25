@@ -1,4 +1,4 @@
-import { isTurnGame } from "./match-transport";
+import { isTurnGame } from "../../games/connections";
 
 export const budget = 20000;
 export const silence = 2200;

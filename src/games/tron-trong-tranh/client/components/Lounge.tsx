@@ -1,10 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { GameLoungeProps } from "@/core/game/client";
-import {
-  PROTOCOL_VERSION,
-  parseProtocolMessage,
-} from "@/core/protocol/messages";
+import { loungeLink } from "@/core/room/lounge-link";
 import { rules, type View } from "../../logic/rules";
 import { lobbySeats, nearbyStation, moveInLobby } from "../../logic/lobby";
 import { schema, settings } from "../../logic/settings";
@@ -79,6 +76,11 @@ export default function Lounge(props: GameLoungeProps) {
     stageRef.current = scene;
     setQualityTier(scene.qualityTier());
     const ring = brushRing.current;
+    const link = loungeLink(
+      initial.transport,
+      { session: () => initial.room.sessionId, channel: "paint-lounge", host: initial.host },
+      () => latest.current.room.members,
+    );
     let view: View = rules.getPlayerView(state, initial.playerId);
     const loungeAction = (type?: string) =>
       type === "move" ||
@@ -96,40 +98,19 @@ export default function Lounge(props: GameLoungeProps) {
         if (!loungeAction(action.type)) return;
         if (initial.host)
           rules.apply(state, initial.playerId, action, performance.now());
-        else
-          initial.transport?.send({
-            type: "GAME_ACTION",
-            protocol: PROTOCOL_VERSION,
-            sessionId: initial.room.sessionId,
-            matchId: "paint-lounge",
-            payload: action,
-          });
+        else link.action(action);
       },
     );
-    const unsubscribe = initial.transport?.subscribe((raw) => {
-      const message = parseProtocolMessage(raw);
-      if (
-        !message ||
-        !("matchId" in message) ||
-        message.matchId !== "paint-lounge" ||
-        message.sessionId !== initial.room.sessionId
-      )
-        return;
-      if (initial.host && message.type === "GAME_ACTION") {
-        const sender = (raw as { senderId?: string }).senderId;
-        const action = rules.parseAction(message.payload);
-        if (
-          sender &&
-          (loungeAction(action?.type) || action?.type === "received") &&
-          latest.current.room.members.some(
-            (m) => m.id === sender && m.connected,
-          )
-        )
+    const unsubscribe = link.subscribe({
+      onAction(sender, payload) {
+        const action = rules.parseAction(payload);
+        if (loungeAction(action?.type) || action?.type === "received")
           rules.apply(state, sender, action, performance.now());
-      } else if (!initial.host && message.type === "GAME_STATE") {
-        const next = message.payload.view as View;
+      },
+      onState(received) {
+        const next = received as View;
         if (next?.phase === "lobby" && Array.isArray(next.lobby)) view = next;
-      }
+      },
     });
     control.current = input;
     let raf = 0,
@@ -176,35 +157,17 @@ export default function Lounge(props: GameLoungeProps) {
             ? status
             : old,
         );
-        const envelope = {
-          protocol: PROTOCOL_VERSION,
-          sessionId: initial.room.sessionId,
-          matchId: "paint-lounge",
-        };
         const ack = view.preview
           ? receiver.receive(view.preview)
           : receiver.recover(view.lobby);
         if (ack) {
           if (initial.host) rules.apply(state, initial.playerId, ack, now);
-          else
-            initial.transport?.send({
-              ...envelope,
-              type: "GAME_ACTION",
-              payload: ack,
-            });
+          else link.action(ack);
         }
         if (initial.host)
           for (const player of state.players) {
             if (player.id === initial.playerId) continue;
-            initial.transport?.sendTo?.(player.id, {
-              ...envelope,
-              type: "GAME_STATE",
-              replaceable: true,
-              payload: {
-                seq: Math.floor(now),
-                view: rules.getPlayerView(state, player.id),
-              },
-            });
+            link.sendView(player.id, Math.floor(now), rules.getPlayerView(state, player.id));
           }
       }
       scene.draw(view, initial.playerId, skins, input.look);
