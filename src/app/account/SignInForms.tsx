@@ -56,7 +56,7 @@ export function SignInForms({ onSignedIn }: { onSignedIn: (profile: Profile, rec
           <button key={other} type="button" className="text-button" onClick={() => { setMode(other); setError(""); }}>{TITLES[other]}</button>
         ))}
       </div>
-      <p className={styles.note}>Không cần tài khoản để chơi. Đăng nhập để giữ tên, ảnh, tiến độ và tranh đã vẽ.</p>
+      <p className={styles.note}>Không cần tài khoản để chơi. Đăng nhập để giữ tên, ảnh, tiến độ và dữ liệu của bạn</p>
     </>
   );
 }
