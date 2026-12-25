@@ -36,6 +36,7 @@ import { getGame } from "@/games/catalog";
 import { gameLoaders } from "@/games/loaders.client";
 import { SEAT_COLORS, addMember, canStartRoom, createRoomCode, getRematchRoom, hostPeerId, markAway, normalizeRoomCode, randomId, restoreMember, roomPlayers, setCharacter, startFromCharacterSelect, withoutAway, type RoomMember, type RoomState } from "@/core/room/room";
 import { ConnectionToast } from "@/components/ConnectionToast";
+import { announceHostPresence } from "@/core/network/host-presence";
 import { createResumableTransport } from "@/core/network/resumable-transport";
 import { holdSeat } from "@/core/network/seat-key";
 import { admitQueue, disconnectRoomMember, enqueueForNextRound } from "@/core/room/round-queue";
@@ -103,6 +104,7 @@ export default function PlayClient() {
   const ownPlayerIdRef = useRef("");
   const [directOnly, setDirectOnly] = useState(false);
   const [linkDown, setLinkDown] = useState(false);
+  const [hostAway, setHostAway] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
 
@@ -150,6 +152,7 @@ export default function PlayClient() {
     if (goodbye) setTimeout(shut, 250);
     else shut();
     setLinkDown(false);
+    setHostAway(false);
     activeMatchRef.current = null;
     ownPlayerIdRef.current = "";
     roomRef.current = null;
@@ -337,6 +340,8 @@ export default function PlayClient() {
         close: () => { guests.forEach((guestTransport) => guestTransport.close()); guests.clear(); hubListeners.clear(); },
       };
       transportRef.current = hub; setTransport(hub);
+      const presence = announceHostPresence(hub, () => roomRef.current?.sessionId);
+      unsubscribeRef.current.push(presence.stop);
       const broadcastRoom = (updated: RoomState) => { setRoomBoth(updated); hub.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: updated }); };
 
       const resumable = resumes(gameId);
@@ -397,6 +402,7 @@ export default function PlayClient() {
                 const restored = restoreMember(current, returning);
                 guests.set(returning, nextTransport);
                 nextTransport.send({ type: "WELCOME", protocol: PROTOCOL_VERSION, sessionId: restored.sessionId, payload: { playerId: returning, resumeToken: claim!, room: restored } });
+                presence.greet(nextTransport);
                 broadcastRoom(restored);
                 // Only used if the drop swallowed the start of this match.
                 const match = activeMatchRef.current;
@@ -419,6 +425,7 @@ export default function PlayClient() {
                 keepSeat(identity);
                 guests.set(identity,nextTransport);
                 nextTransport.send({type:"WELCOME",protocol:PROTOCOL_VERSION,sessionId:restored.sessionId,payload:{playerId:identity,resumeToken:issueToken(identity),room:restored}});
+                presence.greet(nextTransport);
                 broadcastRoom(restored);
                 nextTransport.send({type:"ROUND_JOIN",protocol:PROTOCOL_VERSION,sessionId:restored.sessionId,matchId:match.matchId,payload:{seed:match.seed,players:match.players}});
                 return;
@@ -445,6 +452,7 @@ export default function PlayClient() {
               : addMember(gameId === "mist-herd" ? { ...current, inLounge: true } : current, guest);
             guests.set(guest.id, nextTransport);
             nextTransport.send({ type: "WELCOME", protocol: PROTOCOL_VERSION, sessionId: updated.sessionId, payload: { playerId: guest.id, resumeToken: issueToken(guest.id), room: updated } });
+            presence.greet(nextTransport);
             broadcastRoom(updated);
           }
           if (message.type === "SET_APPEARANCE" && senderId && message.sessionId === current.sessionId) {
@@ -522,6 +530,8 @@ export default function PlayClient() {
         if (!message) return;
         if (message.type === "WELCOME") {
           finishConnection();
+          // A host who is still away says so again right after this.
+          setHostAway(false);
           const rejoined = !!seatToken;
           const previousId = ownPlayerIdRef.current;
           seatToken = message.payload.resumeToken;
@@ -547,6 +557,7 @@ export default function PlayClient() {
             !(activeMatchRef.current && usesPairServer(gameId, activeMatchRef.current.players.length))) {
           cleanup(); setError("Chủ phòng đã đóng phòng."); setScreen("error");
         }
+        if (message.type === "HOST_AWAY" && message.sessionId === roomRef.current?.sessionId) setHostAway(message.payload.away === true);
         if (message.type === "ROOM_STATE") {
           if (message.sessionId !== roomRef.current?.sessionId) return;
           if (message.payload.phase === "waiting" && message.payload.inLounge) {
@@ -762,7 +773,7 @@ export default function PlayClient() {
   // A server match reports its own connections, so the room channel stays quiet there.
   const serverMatch = screen === "game" && !!gameStart && usesPairServer(gameId, gameStart.players.length);
   const connectionToast = room && intent !== "local" && !serverMatch ? (
-    <ConnectionToast message={linkDown ? "Mất kết nối, đang nối lại…" : awayNames ? awayNames + " đang mất kết nối, chỗ vẫn được giữ" : ""} />
+    <ConnectionToast message={linkDown ? "Mất kết nối, đang nối lại…" : hostAway ? "Chủ phòng đang bận, đợi họ quay lại nhé…" : awayNames ? awayNames + " đang mất kết nối, chỗ vẫn được giữ" : ""} />
   ) : null;
   const ping = room && transport && intent !== "local" ? (
     <><NetworkPing transport={transport} sessionId={room.sessionId} matchId="room-ping"
