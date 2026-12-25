@@ -28,7 +28,7 @@ export function motionBuffer() {
       // Grow quickly for jitter; shrink slowly after delivery stabilizes.
       // Bound latency rather than predicting actors through collisions.
       const gap = Math.max(0, (now - lastArrival) / 1000 / tickSeconds);
-      delay = Math.max(publishEvery + 1.5, Math.min(12, gap + 1.5), delay - 0.03);
+      delay = Math.max(publishEvery + 1.5, Math.min(12, gap + 1.5), delay - 0.1);
     }
     lastArrival = now;
     if (!last || v.tick - last.tick > 15) {

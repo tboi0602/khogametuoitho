@@ -2,7 +2,7 @@ import { GroupBudget } from "./group-budget";
 import { hasPersistentMatches } from "../src/core/network/persistent-games";
 import { GroupMatch, groupSettings, type GroupGame } from "./group-match";
 import { pairCheck } from "../src/core/network/pair-check";
-import { DisconnectBudget, silenceTimeout, type Outcome } from "../src/core/network/reconnect";
+import { silenceTimeout, type Outcome } from "../src/core/network/reconnect";
 import type { FightNamespace } from "./fight-room";
 import { PairMatch, parseRoster, type PairGame } from "./pair-match";
 
@@ -30,17 +30,19 @@ export function upgradePair(request:Request, rooms:FightNamespace, groups=false)
   return room.fetch(new Request(url,request));
 }
 
+// After this long the match starts without whoever has not connected.
+const START_WAIT_MS = 10_000;
+
 function matchBudget(game:string, count:number) {
-  return count>2 ? new GroupBudget(count,silenceTimeout(game)) :
-    new DisconnectBudget(silenceTimeout(game));
+  return new GroupBudget(count,silenceTimeout(game));
 }
 
 export class PairRoom {
   private seats=[0,1].map(()=>({key:"",socket:undefined as Socket|undefined,ping:0,ack:0}));
-  private budget=new DisconnectBudget();
+  private budget=new GroupBudget(2);
+  private begin?:(now:number)=>void;
   private match?:PairMatch|GroupMatch;
   private previous?:{number:number;winner:string};
-  private expelled=new Set<number>();
   private revision=0;
   private lastPublished=0;
   private last=0;
@@ -90,7 +92,7 @@ export class PairRoom {
         const roster=JSON.stringify([players,settings]);
         if(kind!=="hello" || !players || side>=players.length || typeof key!=="string" || !/^[a-f0-9-]{36}$/.test(key) ||
            (this.roster && this.roster!==roster) ||
-           (seat?.key ? key!==seat.key : url.searchParams.has("resume") || this.match)) return reject();
+           (seat?.key ? key!==seat.key : url.searchParams.has("resume"))) return reject();
         if(!this.roster){
           while(this.seats.length<players.length)this.seats.push({key:"",socket:undefined,ping:0,ack:0});
           this.budget=matchBudget(game,players.length);
@@ -102,10 +104,6 @@ export class PairRoom {
           this.previous={number:meta.previous.number,winner:meta.previous.winner};
         seat=this.seats[side];
         this.check(now);
-        if(this.expelled.has(side)){
-          socket.send(JSON.stringify(["removed"]));
-          return socket.close(1000,"Removed");
-        }
         if(this.ended!==undefined){
           socket.send(JSON.stringify([this.ended==="complete"?"complete":"end",this.ended]));
           return socket.close(1000,"Finished");
@@ -119,16 +117,18 @@ export class PairRoom {
         old?.close(4003,"Replaced");
         this.send(side,["hello",0]);
         if(!this.beat) this.beat=setInterval(()=>this.heartbeat(),500);
-        if(!this.match && this.seats.every(s=>s.socket)){
-          this.match=grouped ? new GroupMatch(game as GroupGame,players,id,settings,this.previous) : new PairMatch(game as PairGame,players,id);
+        this.begin??=(at:number)=>{
+          const absent=players.flatMap((_,i)=>this.seats[i].socket ? [] : [i]);
+          this.match=grouped ? new GroupMatch(game as GroupGame,players,id,settings,this.previous,undefined,undefined,absent) : new PairMatch(game as PairGame,players,id);
           if(hasPersistentMatches(game)) this.matchSettings=settings;
-          this.last=now;
-          for(const s of this.budget.seats) s.last=now;
+          this.last=at;
+          this.budget.seats.forEach((s,i)=>{s.last=at;s.missing=absent.includes(i);});
           if(game!=="caro") this.loop=setInterval(()=>this.step(),game==="tien-len" || game==="ve-doan-tu"?250:50);
-        } else if(this.match){
+        };
+        if(!this.match && this.seats.every(s=>s.socket)) this.begin(now);
+        else if(this.match){
           this.budget.seats[side].missing=true;
           this.budget.signal(side,now);
-          if(players.length===2)this.last=now;
         }
         this.check(now,true);
         this.publish();
@@ -141,14 +141,14 @@ export class PairRoom {
         if(side!==0 || !Number.isSafeInteger(msg[1]) || !(this.match instanceof GroupMatch)) return;
         // A retry after a committed transition returns the current epoch only.
         if(msg[1]<this.epoch){this.publish();return;}
-        if(msg[1]!==this.epoch || !this.match.canRestart || this.budget.paused ||
-          this.seats.some((s,i)=>!s.socket || this.budget.seats[i].missing) || this.expelled.size){
+        if(msg[1]!==this.epoch || !this.match.canRestart){
           this.send(side,["restart-rejected"]);return;
         }
         const players=this.match.players;
-        this.match=this.match.next(id+":"+(++this.epoch),this.matchSettings);
+        const absent=players.flatMap((_,i)=>this.seats[i].socket && !this.budget.seats[i].missing ? [] : [i]);
+        this.match=this.match.next(id+":"+(++this.epoch),this.matchSettings,absent);
         this.budget=matchBudget(game,players.length);
-        for(const s of this.budget.seats)s.last=now;
+        this.budget.seats.forEach((s,i)=>{s.last=now;s.missing=absent.includes(i);});
         this.last=now;
         this.check(now,true);
         this.publish();
@@ -160,7 +160,7 @@ export class PairRoom {
         if(this.match) this.budget.signal(side,now);
         return;
       }
-      if(msg[0]==="refresh" && this.match instanceof PairMatch && this.seats.length===2 && !this.budget.paused){
+      if(msg[0]==="refresh" && this.match instanceof PairMatch && this.seats.length===2 && !this.budget.seats[side].missing){
         this.publish();
         return;
       }
@@ -168,7 +168,7 @@ export class PairRoom {
       // Old clients work in the initial match only. Every later match requires
       // its epoch, even when its turn/round numbers happen to be identical.
       if(hasPersistentMatches(game) && (msg[4] ?? 0)!==this.epoch) return;
-      if(!this.match || this.budget.paused || msg[0]!=="action" ||
+      if(!this.match || this.budget.seats[side].missing || msg[0]!=="action" ||
          !Number.isSafeInteger(seq) || seq<=seat.ack || !Number.isSafeInteger(round)) return;
       seat.ack=seq;
       const series=this.match.series;
@@ -176,8 +176,6 @@ export class PairRoom {
       if(changed){
         this.budget.signal(side,now);
         if(series!==this.match.series){
-          this.budget=matchBudget(game,this.seats.length);
-          for(const s of this.budget.seats) s.last=now;
           this.last=now;
           this.check(now,true);
         }
@@ -193,40 +191,30 @@ export class PairRoom {
 
   private check(now:number,notify=false){
     if(!this.match || this.ended!==undefined) return;
-    const paused=this.budget.paused;
     this.budget.check(now);
-    if(this.budget.result!==undefined){
-      if(this.match.finished) return this.finish("complete");
-      if(this.budget.result!=="cancel"){
-        this.match.forfeit(this.budget.result,now);
-        this.publish();
-      }
-      return this.finish(this.budget.result);
-    }
+    if(this.budget.result!==undefined) return this.finish(this.match.finished ? "complete" : this.budget.result);
     if(this.match instanceof GroupMatch){
       for(const [i,s] of this.budget.seats.entries())this.match.connection(i,s.missing);
     }
-    if(this.budget instanceof GroupBudget){
-      for(const i of this.budget.removed){
-        if(this.expelled.has(i))continue;
-        this.expelled.add(i);
-        this.match.forfeit(i,now);
-        this.publish();
-      }
-    }
-    if(!notify && paused===this.budget.paused && !this.budget.seats.some((s,i)=>s.missing && this.seats[i].socket)) return;
-    const left=this.budget.seats.map((s,i)=>s.missing && this.seats.length===2?this.budget.remaining(i,now):null);
+    if(!notify && !this.budget.seats.some((s,i)=>s.missing && this.seats[i].socket)) return;
+    const left=this.budget.seats.map(()=>null);
+    const away=this.budget.seats.flatMap((s,i)=>s.missing ? [i] : []);
     this.seats.forEach((seat,i)=>{
       if(this.budget.seats[i].missing && seat.socket){
         const socket=seat.socket;
         seat.socket=undefined;
         socket.close(4001,"Silent");
-      } else this.send(i,["status",left,this.budget.seats[i].left]);
+      } else this.send(i,["status",left,this.budget.seats[i].left,away]);
     });
   }
 
   private heartbeat(){
     const now=Date.now();
+    if(!this.match && this.seats.filter(s=>s.socket).length>1 && now-this.created>START_WAIT_MS){
+      this.begin?.(now);
+      this.check(now,true);
+      this.publish();
+    }
     if(!this.match && now-this.created>60000) return this.finish("cancel");
     this.check(now,true);
     if(this.ended!==undefined) return;
@@ -243,7 +231,7 @@ export class PairRoom {
     this.check(now);
     const elapsed=now-this.last;
     this.last=now;
-    if(!this.match || this.match.finished || this.budget.paused || this.ended!==undefined) return;
+    if(!this.match || this.match.finished || this.ended!==undefined) return;
     if(this.match instanceof GroupMatch){
       const changed=this.match.step(elapsed);
       // Keep deadlines at 250 ms, but only refresh an idle drawing board once

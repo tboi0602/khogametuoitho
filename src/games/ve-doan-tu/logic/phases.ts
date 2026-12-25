@@ -75,11 +75,14 @@ export function startTurn(state: State, nowMs: number): void {
       for (const player of roster) ensurePlayerTracked(state, player);
       connected = new Set(roster.map(player => player.id));
     }
+    // Everyone keeps a place in the order, so whoever is back in time still draws.
+    const roster = state.roundPlayers ? connected : new Set(state.players.map((p) => p.id));
     state.turnOrder = [...state.players]
-      .filter((p) => connected.has(p.id))
+      .filter((p) => roster.has(p.id))
       .sort((a, b) => a.seat - b.seat)
       .map((p) => p.id);
-    state.turnIndexInRound = 0;
+    const first = state.turnOrder.findIndex((id) => connected.has(id));
+    state.turnIndexInRound = Math.max(0, first);
   }
 
   if (state.turnOrder.length < 2) {
@@ -226,14 +229,8 @@ export function advanceAfterReveal(state: State, nowMs: number): void {
 export function checkDisconnects(state: State, nowMs: number): boolean {
   if (!state.connected || state.phase === "final") return false;
   const connected = getConnectedSet(state);
-  if (connected.size < 2) {
-    state.phase = "final";
-    state.phaseStartedAt = nowMs;
-    state.phaseEndsAt = null;
-    state.abortedReason = "Không đủ người chơi để tiếp tục.";
-    state.scoresRev++;
-    return true;
-  }
+  // The match never stops for absences. With the whole room gone, leave it be.
+  if (!connected.size) return false;
 
   if (
     (state.phase === "picking" || state.phase === "drawing") &&
@@ -245,6 +242,13 @@ export function checkDisconnects(state: State, nowMs: number): boolean {
 
   if (state.phase === "drawing") {
     let changed = false;
+    // A guesser who comes back takes up the seat again for this same turn.
+    for (const { id } of state.players) {
+      if (id !== state.drawerId && connected.has(id) && !state.eligibleGuessers.has(id)) {
+        state.eligibleGuessers.add(id);
+        changed = true;
+      }
+    }
     for (const id of [...state.eligibleGuessers]) {
       if (!connected.has(id) && !state.solvedOrder.includes(id)) {
         state.eligibleGuessers.delete(id);

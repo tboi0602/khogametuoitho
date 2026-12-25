@@ -39,7 +39,7 @@ export const tienLenRules: GameRules<State, TurnAction, PlayerView, Config> = {
   apply(state, id, action, now) {
     const { match, config, errors } = state;
     if (match.result) return false;
-    if (expire(match, config.settings, now, connectedPlayers(state).has(match.players[match.turn].id))) errors.clear();
+    if (expire(match, config.settings, now)) errors.clear();
     if (action.number !== match.number || action.revision !== match.revision) {
       errors.set(id, "Bàn bài đã đổi. Hãy thử lại.");
       return true;
@@ -52,7 +52,7 @@ export const tienLenRules: GameRules<State, TurnAction, PlayerView, Config> = {
   getNextDeadline: ({ match }) => match.result ? null : match.deadline,
   onDeadline(state, now) {
     const { match, config } = state;
-    expire(match, config.settings, now, connectedPlayers(state).has(match.players[match.turn].id));
+    expire(match, config.settings, now);
     state.errors.clear();
   },
   getPlayerView(state, you) {

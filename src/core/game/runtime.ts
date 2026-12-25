@@ -80,8 +80,9 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
         const requested = (message.payload as { codec?: unknown } | null)?.codec;
         if (config.codec && requested === config.codec.id) compact.add(message.senderId);
         else compact.delete(message.senderId);
+        // The answer to a request is not marked replaceable, so it is never dropped.
         transport!.sendTo!(message.senderId, {
-          ...envelope, type: "GAME_STATE", ...(config.replaceable && { replaceable: true }),
+          ...envelope, type: "GAME_STATE",
           payload: { seq: ++revision, view: rules.getPlayerView(state, message.senderId) },
         });
       }
@@ -105,6 +106,12 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
       }
     }
   });
+  // A recovered channel may have dropped updates: ask for the whole view at once.
+  const unlink = mode === "guest" ? transport?.subscribeLink?.((up) => {
+    if (!up || disposed) return;
+    lastSync = performance.now();
+    transport.send({ ...envelope, type: "GAME_SYNC", payload: config.codec ? { codec: config.codec.id } : {} });
+  }) : undefined;
   // Retry covers a guest mounting before the host subscribes (especially turn-based games).
   let lastSync = -Infinity;
   const sync = () => {
@@ -143,6 +150,6 @@ export function createGameRuntime<S, A, V, C>(config: Config<S, A, V, C>) {
       }
     },
     publish,
-    dispose() { disposed = true; unsubscribe?.(); if (retry !== undefined) clearInterval(retry); },
+    dispose() { disposed = true; unlink?.(); unsubscribe?.(); if (retry !== undefined) clearInterval(retry); },
   };
 }

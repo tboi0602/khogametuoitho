@@ -5,6 +5,12 @@ import { QUEUE_LIMIT, type LinkHealth, type Transport, type TransportStatus } fr
 import { recordSnapshot, recordIncoming, trackConnection } from "../game/performance-monitor";
 import { compressSnapshot, readPacket } from "./snapshot-codec";
 import { loadRtcConfiguration } from "./ice-config";
+import { keepSignaling } from "./keep-signaling";
+
+/** Both ends open this side channel by number, so it needs no new handshake. */
+const STATE_CHANNEL_ID = 100;
+/** A lost fragment loses the whole message, so big states stay on the reliable channel. */
+const STATE_PACKET_LIMIT = 16_000;
 
 export type PeerHost = {
   directOnly: boolean;
@@ -25,6 +31,10 @@ export class PeerTransport implements Transport {
   private retry?: ReturnType<typeof setTimeout>;
   private draining?: RTCDataChannel;
   private iceLossTimer?: ReturnType<typeof setTimeout>;
+  private linkListeners = new Set<(up: boolean) => void>();
+  private linkUp = true;
+  private fast?: RTCDataChannel;
+  private newest = new Map<unknown, number>();
   private untrack: () => void;
   private encoder = new TextEncoder();
   private decoder = new TextDecoder();
@@ -32,11 +42,13 @@ export class PeerTransport implements Transport {
   constructor(private connection: DataConnection, private peer: Peer) {
     this.untrack = trackConnection(connection.peerConnection);
     this.status = connection.open ? "connected" : "connecting";
-    connection.on("open", () => this.setStatus("connected"));
+    connection.on("open", () => { this.openStateChannel(); this.setStatus("connected"); });
     // A vanished browser can leave an apparently open DataChannel for a
     // minute. Only a sustained ICE disconnect qualifies, never slow frames,
     // a missing signaling connection or late application-level ping replies.
     connection.on("iceStateChanged", (state) => {
+      if (state === "disconnected") this.setLink(false);
+      else if (state === "connected" || state === "completed") this.setLink(true);
       if (state !== "disconnected") {
         this.cancelIceLoss();
         return;
@@ -49,20 +61,7 @@ export class PeerTransport implements Transport {
         }
       }, 10_000);
     });
-    connection.on("data", (data) => {
-      let message = data;
-      // PeerJS returns Uint8Array after reassembling a chunked binary message.
-      if (data instanceof ArrayBuffer || data instanceof Uint8Array) {
-        try {
-          recordIncoming(data.byteLength);
-          message = JSON.parse(this.decoder.decode(readPacket(data)));
-        } catch {
-          console.warn("[P2P] Invalid JSON payload", { bytes: data.byteLength });
-          return;
-        }
-      }
-      this.messageListeners.forEach((listener) => listener(message));
-    });
+    connection.on("data", (data) => this.receive(data));
     connection.on("close", () => this.setStatus("closed"));
     connection.on("error", (error) => {
       if (connection.open && error.type === "message-too-big") {
@@ -92,6 +91,57 @@ export class PeerTransport implements Transport {
   private onPeerDisconnected = () => {
     if (this.status === "connecting") this.setStatus("error");
   };
+
+  private receive(data: unknown) {
+    let message = data;
+    // PeerJS returns Uint8Array after reassembling a chunked binary message.
+    if (data instanceof ArrayBuffer || data instanceof Uint8Array) {
+      try {
+        recordIncoming(data.byteLength);
+        message = JSON.parse(this.decoder.decode(readPacket(data)));
+      } catch {
+        console.warn("[P2P] Invalid JSON payload", { bytes: data.byteLength });
+        return;
+      }
+    }
+    if (this.outdated(message)) return;
+    this.messageListeners.forEach((listener) => listener(message));
+  }
+
+  /** States travel on two channels and one is unordered: never step back in time. */
+  private outdated(message: unknown) {
+    const state = message as { type?: unknown; replaceable?: unknown; matchId?: unknown; payload?: { seq?: unknown } } | null;
+    const seq = state?.payload?.seq;
+    if (state?.type !== "GAME_STATE" || state.replaceable !== true || typeof seq !== "number") return false;
+    if (seq < (this.newest.get(state.matchId) ?? -Infinity)) return true;
+    this.newest.set(state.matchId, seq);
+    return false;
+  }
+
+  /**
+   * Positions are worth nothing late. This channel never resends, so one lost
+   * packet no longer holds back every state behind it.
+   */
+  private openStateChannel() {
+    if (this.fast || this.connection.metadata?.lossyState !== 1) return;
+    const channel = this.connection.peerConnection?.createDataChannel?.("kgt-state",
+      { negotiated: true, id: STATE_CHANNEL_ID, ordered: false, maxRetransmits: 0 });
+    if (!channel) return;
+    channel.binaryType = "arraybuffer";
+    channel.onmessage = (event) => this.receive(event.data);
+    this.fast = channel;
+  }
+
+  private setLink(up: boolean) {
+    if (up === this.linkUp) return;
+    this.linkUp = up;
+    this.linkListeners.forEach((listener) => listener(up));
+  }
+
+  subscribeLink(listener: (up: boolean) => void) {
+    this.linkListeners.add(listener);
+    return () => { this.linkListeners.delete(listener); };
+  }
 
   private cancelIceLoss() {
     clearTimeout(this.iceLossTimer);
@@ -183,6 +233,13 @@ export class PeerTransport implements Transport {
         if (isSnapshot) recordSnapshot(packet.raw.length, bytes.byteLength, this.connection.dataChannel?.bufferedAmount ?? 0, !!this.pending);
       }
       if (isSnapshot) {
+        if (bytes && "replaceable" in message && message.replaceable === true &&
+            this.fast?.readyState === "open" && bytes.byteLength <= STATE_PACKET_LIMIT) {
+          this.clearPending();
+          // While the channel is backed up, skip: the next state replaces this one.
+          if (this.fast.bufferedAmount <= QUEUE_LIMIT) this.fast.send(bytes);
+          return;
+        }
         if (bytes && "replaceable" in message && message.replaceable === true) {
           this.pending = bytes;
           // A fresh simulation snapshot is also an opportunity to flush.
@@ -214,6 +271,8 @@ export class PeerTransport implements Transport {
     this.peer.off("error", this.onPeerError);
     this.peer.off("disconnected", this.onPeerDisconnected);
     this.statusListeners.clear();
+    this.linkListeners.clear();
+    this.fast?.close();
     this.connection.close();
     this.messageListeners.clear();
     this.setStatus("closed");
@@ -242,10 +301,10 @@ export function waitForPeer(peer: Peer, signal?: AbortSignal): Promise<void> {
 }
 
 export async function createPeerHost(id: string, signal?: AbortSignal): Promise<PeerHost> {
-  const { directOnly = false, ...config } = await loadRtcConfiguration(signal);
-  const { default: Peer } = await import("peerjs");
+  const [{ directOnly = false, ...config }, { default: Peer }] = await Promise.all([loadRtcConfiguration(signal), import("peerjs")]);
   const peer = new Peer(id, { debug: 1, config });
   await waitForPeer(peer, signal);
+  const stopSignaling = keepSignaling(peer);
   const handlers = new Set<(transport: Transport, connection: DataConnection) => void>();
   peer.on("connection", (connection) => {
     const transport = new PeerTransport(connection, peer);
@@ -254,16 +313,15 @@ export async function createPeerHost(id: string, signal?: AbortSignal): Promise<
   return {
     peer, directOnly,
     onConnection(listener) { handlers.add(listener); return () => handlers.delete(listener); },
-    close() { handlers.clear(); peer.destroy(); },
+    close() { handlers.clear(); stopSignaling(); peer.destroy(); },
   };
 }
 
 export async function connectToPeer(id: string, signal?: AbortSignal): Promise<{ peer: Peer; transport: Transport; directOnly: boolean }> {
-  const { directOnly = false, ...config } = await loadRtcConfiguration(signal);
-  const { default: Peer } = await import("peerjs");
+  const [{ directOnly = false, ...config }, { default: Peer }] = await Promise.all([loadRtcConfiguration(signal), import("peerjs")]);
   const peer = new Peer({ debug: 1, config });
   await waitForPeer(peer, signal);
-  const connection = peer.connect(id, { reliable: true, serialization: "binary", metadata: { snapshotDeflate: 1 } });
+  const connection = peer.connect(id, { reliable: true, serialization: "binary", metadata: { snapshotDeflate: 1, lossyState: 1 } });
   const transport = new PeerTransport(connection, peer);
   return { peer, transport, directOnly };
 }

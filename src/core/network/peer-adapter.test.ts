@@ -267,3 +267,53 @@ describe("PeerJS connection lifecycle", () => {
     }
   });
 });
+
+describe("state side channel", () => {
+  const state = (seq: number) => ({ type: "GAME_STATE", replaceable: true, matchId: "m", payload: { seq } });
+  const setup = (lossyState?: number) => {
+    const fast = { readyState: "open", bufferedAmount: 0, binaryType: "", send: vi.fn(), close: vi.fn(),
+      onmessage: undefined as undefined | ((event: { data: unknown }) => void) };
+    const createDataChannel = vi.fn(() => fast);
+    const wire = Object.assign(new FakeConnection(), {
+      open: false, metadata: { lossyState }, peerConnection: { createDataChannel }, dataChannel: { bufferedAmount: 0 },
+    });
+    const transport = new PeerTransport(wire as unknown as DataConnection, new FakePeer() as unknown as Peer);
+    wire.open = true;
+    wire.emit("open");
+    return { fast, wire, transport, createDataChannel };
+  };
+
+  it("sends replaceable states without retransmits and keeps actions reliable", () => {
+    const { fast, wire, transport, createDataChannel } = setup(1);
+    expect(createDataChannel).toHaveBeenCalledWith("kgt-state", { negotiated: true, id: 100, ordered: false, maxRetransmits: 0 });
+    transport.send(state(1));
+    transport.send({ type: "GAME_ACTION" });
+    expect(fast.send).toHaveBeenCalledOnce();
+    expect(wire.send).toHaveBeenCalledOnce();
+    fast.bufferedAmount = 1_000_000;
+    transport.send(state(2));
+    expect(fast.send).toHaveBeenCalledOnce();
+    expect(wire.send).toHaveBeenCalledOnce();
+    transport.close();
+  });
+
+  it("ignores a state that arrives after a newer one", () => {
+    const { fast, wire, transport } = setup(1);
+    const seen: number[] = [];
+    transport.subscribe((message) => seen.push((message as ReturnType<typeof state>).payload.seq));
+    fast.onmessage!({ data: state(2) });
+    fast.onmessage!({ data: state(1) });
+    wire.emit("data", state(1));
+    wire.emit("data", state(3));
+    expect(seen).toEqual([2, 3]);
+    transport.close();
+  });
+
+  it("stays on the reliable channel with an older peer", () => {
+    const { createDataChannel, wire, transport } = setup(undefined);
+    expect(createDataChannel).not.toHaveBeenCalled();
+    transport.send(state(1));
+    expect(wire.send).toHaveBeenCalledOnce();
+    transport.close();
+  });
+});
