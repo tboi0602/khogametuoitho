@@ -1,15 +1,29 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "@phosphor-icons/react/dist/ssr";
+import { Play, UsersThree } from "@phosphor-icons/react/dist/ssr";
+import { AnimalPeek, AnimalPet } from "@/components/avatars/AnimalFigure";
 import { GameBadge, ReleasedOnly } from "@/components/ReleaseControls";
-import { games } from "@/games/catalog";
+import { games, type GameId } from "@/games/catalog";
 import { SiteHeader } from "@/components/SiteHeader";
+
+// Each game's mascot, picked through the same first-letter animals as the players.
+const MASCOTS: Record<GameId, string> = {
+  "ve-doan-tu": "Mèo", "tron-trong-tranh": "Ếch", "mist-herd": "Nai", "lat-dat": "Gấu",
+  "tank-maze": "Cáo", caro: "P", "tien-len": "Thỏ", "bleach-vs-naruto": "Lợn",
+};
 
 export default function HomePage() {
   return (
     <main>
-      <div className="page-shell">
+      <div className="page-shell home">
         <SiteHeader />
+
+        <div className="home-hello">
+          <AnimalPet name="Thỏ" size={104} wave className="home-pet home-pet--left" />
+          <h1 id="games-title">Hôm nay chơi gì nè?</h1>
+          <p>Chọn một trò, gửi mã phòng cho bạn bè là vào chơi.</p>
+          <AnimalPet name="Gấu" size={104} className="home-pet home-pet--right" />
+        </div>
 
         <section className="catalog-section" id="games" aria-labelledby="games-title">
           <div className="game-grid">
@@ -17,9 +31,10 @@ export default function HomePage() {
               return (
                 <ReleasedOnly id={game.id} key={game.id}>
                 <article
-                  className="game-card reveal"
+                  className={`game-card game-card--${game.id} reveal`}
                   style={{ animationDelay: `${index * 90}ms` }}
                 >
+                  <AnimalPeek name={MASCOTS[game.id]} size={82} className="game-card-peek" />
                   <Link prefetch={false} href={`/games/${game.id}/`} aria-label={`Mở trang ${game.name}`}>
                     <div className={`game-card-media game-card-media--${game.id}`}>
                       <Image
@@ -32,15 +47,10 @@ export default function HomePage() {
                     </div>
 
                     <div className="game-card-copy">
-                      <div>
-                        <h2>{game.name}</h2>
-                        <p>{game.shortName}</p>
-                      </div>
-                      <div className="game-card-meta">
-                        <span>{game.players}</span>
-                        <span>{game.genre}</span>
-                        <ArrowUpRight size={22} weight="bold" aria-hidden="true" />
-                      </div>
+                      <h2>{game.name}</h2>
+                      <p>{game.shortName}</p>
+                      <span className="game-card-players"><UsersThree size={16} weight="fill" aria-hidden="true" />{game.players}</span>
+                      <span className="game-card-play" aria-hidden="true"><Play size={22} weight="fill" />Chơi ngay</span>
                     </div>
                   </Link>
                 </article>

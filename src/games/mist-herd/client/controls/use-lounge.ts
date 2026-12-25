@@ -73,8 +73,19 @@ export function useLounge(props: LoungeProps) {
       lastAim = false,
       isMuted = readLobbyMuted();
     let pending = { ...idleLoungeInput };
-    const scene = loungeScene(canvas.current!, setError),
-      audio = lobbyAudio(),
+    // Without WebGL 2 the renderer throws: keep the room running and say so,
+    // instead of letting the whole page crash.
+    let scene: ReturnType<typeof loungeScene> | undefined;
+    let noGraphics: ReturnType<typeof setTimeout> | undefined;
+    try {
+      scene = loungeScene(canvas.current!, setError);
+    } catch {
+      noGraphics = setTimeout(
+        () => setError("Cần bật WebGL 2 để chơi trên thiết bị này."),
+        0,
+      );
+    }
+    const audio = lobbyAudio(),
       keys = new Set<string>(),
       countdown = loungeCountdown();
     const input = controls(
@@ -307,7 +318,7 @@ export function useLounge(props: LoungeProps) {
       if (paint) {
         const paintDt = Math.max(0, Math.min(0.2, (now - lastPaint) / 1000));
         lastPaint = now;
-        scene.draw(
+        scene?.draw(
           state.actors,
           p.room.members,
           p.playerId,
@@ -324,7 +335,8 @@ export function useLounge(props: LoungeProps) {
       stop?.();
       audio?.dispose();
       input.dispose();
-      scene.dispose();
+      scene?.dispose();
+      clearTimeout(noGraphics);
     };
   }, [props.transport, props.host]);
   return {

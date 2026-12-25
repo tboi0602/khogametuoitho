@@ -1,7 +1,7 @@
 import { Check, PencilSimple } from "@phosphor-icons/react";
 import { SEAT_COLORS } from "@/core/room/room";
 import type { RelayPlayerRow } from "../../../logic/relay/types";
-import { AnimalAvatar } from "../../avatars/AnimalAvatar";
+import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
 import side from "../../components/side.module.css";
 
 /** Who has handed in this step. */

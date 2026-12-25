@@ -36,18 +36,22 @@ function NumberChoice({ label, presets, value, min, max, step = 1, onChange }: {
 }) {
   // Half-typed numbers ("1" on the way to "120") stay in the box until they are valid.
   const [draft, setDraft] = useState<string | null>(null);
+  const [custom, setCustom] = useState(false);
+  // The box only shows for a number the chips do not offer, so the same value is never written twice.
+  const typing = custom || !presets.includes(value);
   return (
     <div className={styles.choice}>
       <span>{label}</span>
       <div className={styles.segments} role="group" aria-label={label}>
-        {presets.map((n) => <button key={n} type="button" aria-pressed={value === n} onClick={() => onChange(n)}>{n}</button>)}
-        <input type="number" aria-label={`${label}, từ ${min} đến ${max}`} min={min} max={max} step={step} value={draft ?? value}
+        {presets.map((n) => <button key={n} type="button" aria-pressed={!typing && value === n} onClick={() => { setCustom(false); onChange(n); }}>{n}</button>)}
+        <button type="button" aria-pressed={typing} onClick={() => setCustom(true)}>Khác</button>
+        {typing && <input type="number" aria-label={`${label}, từ ${min} đến ${max}`} min={min} max={max} step={step} value={draft ?? value}
           onChange={(e) => {
             setDraft(e.target.value);
             const next = Number(e.target.value);
             if (e.target.value && next >= min && next <= max) onChange(next);
           }}
-          onBlur={() => setDraft(null)} />
+          onBlur={() => setDraft(null)} />}
       </div>
     </div>
   );

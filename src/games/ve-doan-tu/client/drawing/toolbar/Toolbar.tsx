@@ -116,9 +116,6 @@ export function Toolbar({
           <Trash size={22} weight="bold" aria-hidden="true" />
           {confirmClear && <span className={styles.confirm} aria-hidden="true">Bấm lần nữa để xoá hết</span>}
         </button>
-      </div>
-
-      <div className={styles.strip}>
         <div className={styles.sizes} role="group" aria-label="Cỡ nét">
           {BRUSH_SIZES.map((s) => {
             const dot = Math.max(4, Math.min(24, s * 0.6 + 3));
@@ -129,6 +126,9 @@ export function Toolbar({
             );
           })}
         </div>
+      </div>
+
+      <div className={styles.strip}>
         <div className={styles.palette} role="group" aria-label="Bảng màu">
           {PALETTE.map((hex, index) => (
             <button

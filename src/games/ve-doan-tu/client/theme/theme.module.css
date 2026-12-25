@@ -1,45 +1,48 @@
-/* Paper, pencils and tape on a green cutting mat. The site's tokens are
-   redefined here, so shared pieces inside the desk follow the same look. */
+/* The site's light game look: pale sky with paw prints, white panels with a lip,
+   one amber. The tokens are redefined here, so shared pieces inside the desk match. */
 .desk {
-  --mat: #14584c;
-  --mat-line: #1d6a5c;
-  --mat-ink: #f2f8f1;
+  --mat: #e7eefb;
+  --mat-ink: #2a2f52;
   --bg: var(--mat);
   --surface: #ffffff;
-  --surface-strong: #edf3f1;
-  --ink: #17233b;
-  --muted: #526073;
-  --line: #17233b;
-  --line-soft: #c9d5d3;
-  --accent: #ffc62e;
-  --accent-ink: #17233b;
-  --red: #d63a32;
-  --blue: #2468c4;
-  --green: #1f8a53;
-  --shadow-color: rgb(6 32 27 / .45);
-  --shadow: 0 4px 0 var(--shadow-color);
-  --shadow-lg: 0 8px 0 var(--shadow-color);
-  --radius: 8px;
-  --font-display: var(--font-hand);
+  --surface-strong: #eef2fb;
+  --field: #f2f5fc;
+  --ink: #2a2f52;
+  --muted: #5d668f;
+  --line: #c3cce6;
+  --line-soft: #dde3f4;
+  --edge: #cbd4ec;
+  --accent: #ffc857;
+  --accent-deep: #d99f2b;
+  --accent-ink: #33260a;
+  --title-pop: #f4c35a;
+  --sun-soft: #fff4d6;
+  --ok-bg: #e3f6ec;
+  --ok-line: #7ccf9c;
+  --ok-ink: #14653c;
+  --red: #c93458;
+  --blue: #3d6fe0;
+  --green: #14784a;
+  --shadow-color: transparent;
+  --shadow: none;
+  --shadow-lg: none;
+  --radius: 12px;
+  --font-display: var(--font-title);
+  --font-body: var(--font-game);
   min-height: 100dvh;
   color: var(--ink);
   color-scheme: light;
-  font-family: var(--font-hand), var(--font-body), sans-serif;
-  font-weight: 500;
-  background-color: var(--mat);
-  background-image:
-    linear-gradient(var(--mat-line) 2px, transparent 2px),
-    linear-gradient(90deg, var(--mat-line) 2px, transparent 2px),
-    linear-gradient(rgb(29 106 92 / .55) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(29 106 92 / .55) 1px, transparent 1px);
-  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+  font-family: var(--font-game), sans-serif;
+  font-weight: 700;
+  background: var(--paws), radial-gradient(1240px 1240px at 50% 60px, #fff, rgb(255 255 255 / 0) 50%), var(--mat);
 }
 
 .desk h1,
 .desk h2,
 .desk h3 {
-  font-weight: 700;
-  line-height: 1.25;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 800;
+  line-height: 1.35;
 }
 
 .desk button:focus-visible,
@@ -47,73 +50,72 @@
 .desk textarea:focus-visible,
 .desk select:focus-visible,
 .desk summary:focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--blue);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--ink);
 }
 
 .paper {
   background: var(--surface);
+  border: 2px solid var(--edge);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: 0 6px 0 var(--edge);
 }
 
 .button {
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 18px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
+  box-shadow: 0 4px 0 var(--line);
   color: var(--ink);
-  font: inherit;
-  font-weight: 700;
+  font-family: var(--font-display), sans-serif;
+  font-size: 17px;
+  font-weight: 800;
   cursor: pointer;
 }
 
 .button:hover:not(:disabled) { background: var(--surface-strong); }
-.button:active:not(:disabled) { transform: translateY(2px); }
+.button:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
 .button:disabled { opacity: .5; cursor: not-allowed; }
 
 .main {
   composes: button;
+  border-color: var(--accent-deep);
   background: var(--accent);
-  box-shadow: 0 4px 0 var(--ink);
+  box-shadow: 0 4px 0 var(--accent-deep);
+  color: var(--accent-ink);
 }
 
-.main:hover:not(:disabled) { background: #ffd565; }
-.main:active:not(:disabled) { transform: translateY(4px); box-shadow: none; }
+.main:hover:not(:disabled) { background: #ffd175; }
+.main:active:not(:disabled) { box-shadow: 0 1px 0 var(--accent-deep); }
 
-/* Lies directly on the mat. */
+/* Lies directly on the page or a white bar. */
 .onMat {
   composes: button;
-  min-height: 40px;
-  padding: 0 12px;
-  border-color: transparent;
-  background: rgb(4 34 28 / .42);
-  color: var(--mat-ink);
-  font-size: 14px;
+  min-height: 42px;
+  padding: 0 16px;
+  font-size: 16px;
 }
-
-.onMat:hover:not(:disabled) { background: rgb(4 34 28 / .7); }
 
 .input {
   width: 100%;
   min-width: 0;
-  height: 48px;
+  height: 46px;
   padding: 0 14px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--line);
   border-radius: 10px;
-  background: var(--surface);
+  background: var(--field);
   color: var(--ink);
   font: inherit;
-  font-size: 17px;
+  font-size: 16px;
 }
 
-.input::placeholder { color: #6b778a; }
+.input::placeholder { color: #6d7398; }
 
 @media (prefers-reduced-motion: reduce) {
   .button:active:not(:disabled) { transform: none; }

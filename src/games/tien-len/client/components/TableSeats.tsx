@@ -1,5 +1,6 @@
 import { TrophyIcon } from "@phosphor-icons/react/dist/ssr/Trophy";
 import type { PlayerView } from "../../logic/protocol";
+import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
 import styles from "../table.module.css";
 
 const clockwise = {
@@ -26,7 +27,7 @@ export function TableSeats({ view }: { view: PlayerView }) {
 
     return <div key={seat.id} className={styles.tableSeat} data-position={position}>
       <div className={`member ${styles.seatLabel}`} data-active={!won && seat.id === turn} data-winner={won}>
-        <span className="avatar" aria-hidden="true">{won ? <TrophyIcon size={19} weight="fill" /> : seat.name.slice(0, 1).toUpperCase()}</span>
+        <span className="avatar" aria-hidden="true">{won ? <TrophyIcon size={19} weight="fill" /> : <AnimalAvatar name={seat.name} size={30} />}</span>
         <div className={styles.seatIdentity}>
           <strong title={seat.name}>{own ? "Bạn" : seat.name}</strong>
           {won ? <span className={styles.winnerTitle}>Về nhất</span>

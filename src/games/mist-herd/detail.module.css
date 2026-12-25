@@ -1,79 +1,67 @@
 .detail {
-  --gold: #ffda8b;
-  background: #0c2221;
-  color: #fff8e5;
   min-height: 100dvh;
-  padding-bottom: 60px;
-}
-.detail header {
-  border-color: #fae4ae38;
-}
-.detail header a {
-  color: var(--gold);
-}
-.detail h1,
-.detail h2 {
-  font-family: Georgia, serif;
-  font-weight: bold;
-  letter-spacing: -0.04em;
-  color: #fff4d4;
-}
-.detail h1 {
-  font-size: clamp(44px, 6vw, 90px);
-  line-height: 1.02;
-  text-wrap: balance;
-}
-.detail p {
-  color: #c7d9ce;
-  line-height: 1.64;
+  padding-bottom: 40px;
 }
 .detail img {
   object-fit: cover;
 }
+.detail p {
+  line-height: 1.65;
+}
+.detail small {
+  display: block;
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--muted);
+}
 .detail section:last-child {
-  max-width: 830px;
+  max-width: 860px;
+}
+.detail h2 {
+  font-size: 30px;
+  line-height: 1.3;
 }
 .worlds {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  padding-block: 20px 32px;
+  gap: 20px;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: 20px 32px 36px;
 }
 .worlds article {
   overflow: hidden;
-  border-radius: 18px;
-  background: #163331;
-  padding-bottom: 16px;
-  transition: transform 0.26s;
-}
-.worlds article:hover {
-  transform: translateY(-4px);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--surface);
+  padding-bottom: 14px;
 }
 .worlds img {
   width: 100%;
   height: auto;
   display: block;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 .worlds strong,
 .worlds span {
   display: block;
   padding-inline: 16px;
 }
-.worlds span {
-  font-size: 13px;
-  color: #b4cabd;
+.worlds strong {
+  font: 700 18px/1.35 var(--font-display), sans-serif;
 }
-.detail small {
-  text-transform: uppercase;
-  letter-spacing: 0.2em;
-  color: var(--gold);
+.worlds span {
+  font-size: 14px;
+  color: var(--muted);
 }
 @media (max-width: 760px) {
   .worlds {
     grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding-inline: 18px;
   }
   .worlds span {
-    font-size: 11px;
+    font-size: 12px;
   }
 }

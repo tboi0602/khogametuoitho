@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
-import { Be_Vietnam_Pro, Bungee, VT323 } from "next/font/google";
+import { Baloo_2, Be_Vietnam_Pro, Bungee, Nunito, VT323 } from "next/font/google";
 import "./globals.css";
 
 const bodyFont = Be_Vietnam_Pro({
@@ -25,6 +25,21 @@ const pixelFont = VT323({
   display: "swap",
 });
 
+// The faces of the current look; the three above stay for screens that keep the old one.
+const gameFont = Nunito({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-game",
+  weight: ["500", "600", "700", "800", "900"],
+  display: "swap",
+});
+
+const titleFont = Baloo_2({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-title",
+  weight: ["600", "700", "800"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: { default: "Kho game lỏ", template: "%s | Kho game lỏ" },
   description: "Rủ bạn bè vào phòng và chơi lại những game tuổi thơ ngay trên trình duyệt.",
@@ -32,15 +47,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f0dd" },
-    { media: "(prefers-color-scheme: dark)", color: "#17182b" },
-  ],
+  themeColor: "#e7eefb",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="vi" className={`${bodyFont.variable} ${displayFont.variable} ${pixelFont.variable}`}>
+    <html lang="vi" className={`${bodyFont.variable} ${displayFont.variable} ${pixelFont.variable} ${gameFont.variable} ${titleFont.variable}`}>
       <body>
         {children}
         <SiteFooter />

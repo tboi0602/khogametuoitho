@@ -61,7 +61,7 @@ export default function ReportProblem({game,mode,match,seat}:{
     dialog.current?.showModal();
   }
   return <>
-    <button className={styles.trigger} onClick={open}>Báo lỗi</button>
+    <button className={styles.trigger} onClick={open} data-report-trigger>Báo lỗi</button>
     <dialog className={styles.box} ref={dialog} onClose={()=>monitor.current?.reset()}
       onKeyDown={e=>e.stopPropagation()} onKeyUp={e=>e.stopPropagation()}>
       <h2>Báo lỗi trận đấu</h2>
