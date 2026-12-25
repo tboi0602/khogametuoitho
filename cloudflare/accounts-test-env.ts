@@ -16,7 +16,7 @@ function sqlite() {
   };
 }
 
-export function accountsEnv(vars: Pick<AccountsEnv, "ADMIN_USERNAMES"> = {}) {
+export function accountsEnv(vars: Pick<AccountsEnv, "ADMINNAME" | "PASSWORDADMIN"> = {}) {
   const objects = new Map<string, UserAccount>();
   const env: AccountsEnv = {
     ...vars,

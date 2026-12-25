@@ -115,19 +115,50 @@ it("takes only exact action names, so an encoded one cannot skip the address lim
     expect((await send(path, "PUT")).status).toBe(404);
 });
 
-it("marks only the listed accounts as admin, whatever the client sends", async () => {
-  const env = setup({ ADMIN_USERNAMES: "chu_kho" });
-  const profileOf = async (response: Response) => ((await response.json()) as { profile: { admin: boolean } }).profile;
-  const admin = await register(env, "Chu_Kho");
+const ADMIN = { ADMINNAME: "Chu_Kho", PASSWORDADMIN: "gia-tri-chi-de-test" };
+const signIn = (env: AccountsEnv, username: string, password: string) =>
+  call(env, "login", { method: "POST", json: { username, password } });
+const profileOf = async (response: Response) => ((await response.json()) as { profile: { admin: boolean } }).profile;
+
+it("signs the admin in from the secrets, without signing up first", async () => {
+  const env = setup(ADMIN);
+  expect((await signIn(env, "chu_kho", "sai-mat-khau")).status).toBe(401);
+  const response = await signIn(env, "chu_kho", ADMIN.PASSWORDADMIN);
+  expect(response.status).toBe(200);
+  const cookie = cookieOf(response);
+  expect(await profileOf(await call(env, "me", { cookie }))).toMatchObject({ username: "chu_kho", admin: true });
   const player = await register(env, "nguoi_choi");
-  expect(await profileOf(await call(env, "me", { cookie: admin.cookie }))).toMatchObject({ admin: true });
   const edited = await call(env, "profile", { method: "PUT", cookie: player.cookie, json: { name: "X", admin: true } });
   expect(await profileOf(edited)).toMatchObject({ admin: false });
 });
 
-it("has no admin until the list is set", async () => {
-  const env = setup();
-  const { cookie } = await register(env, "chu_kho");
-  const response = await call(env, "me", { cookie });
-  expect(((await response.json()) as { profile: { admin: boolean } }).profile.admin).toBe(false);
+it("keeps the admin name from being registered, recovered or guessed", async () => {
+  const env = setup(ADMIN);
+  const taken = await call(env, "register", { method: "POST", json: { username: "chu_kho", password: "mat-khau-dai", name: "X" } });
+  expect(taken.status).toBe(409);
+  for (let i = 0; i < 8; i++) expect((await signIn(env, "chu_kho", "doan-mo-" + i)).status).toBe(401);
+  expect((await signIn(env, "chu_kho", ADMIN.PASSWORDADMIN)).status).toBe(429);
+});
+
+it("gives nothing to someone who held the name before it became the admin's", async () => {
+  const vars: typeof ADMIN | Record<string, string> = {};
+  const env = setup(vars);
+  const early = await register(env, "chu_kho");
+  Object.assign(env, ADMIN);
+  expect((await call(env, "me", { cookie: early.cookie })).status).toBe(401);
+  expect((await signIn(env, "chu_kho", "mat-khau-dai")).status).toBe(401);
+  const recovered = await call(env, "recover", {
+    method: "POST", json: { username: "chu_kho", password: "mat-khau-moi", recoveryCode: early.data.recoveryCode },
+  });
+  expect(recovered.status).toBe(401);
+});
+
+it("signs the admin out when the password secret changes or goes", async () => {
+  const env = setup(ADMIN);
+  const cookie = cookieOf(await signIn(env, "chu_kho", ADMIN.PASSWORDADMIN));
+  env.PASSWORDADMIN = "gia-tri-da-doi";
+  expect((await call(env, "me", { cookie })).status).toBe(401);
+  delete env.PASSWORDADMIN;
+  expect((await call(env, "me", { cookie })).status).toBe(401);
+  expect((await signIn(env, "chu_kho", "")).status).toBe(401);
 });

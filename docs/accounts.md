@@ -18,9 +18,19 @@ Chơi không cần tài khoản. Đăng nhập để tên, biệt danh, ảnh đ
 
 ## Quản trị
 
-Có hai vai trò: quản trị (admin) và người chơi. Admin là các tài khoản có tên đăng nhập nằm trong secret `ADMIN_USERNAMES` của Worker (nhiều tên cách nhau bằng dấu phẩy). Chỉ admin thấy nút cài đặt và đọc, đổi được dữ liệu của `/setting`; máy chủ kiểm tra phiên đăng nhập ở mỗi yêu cầu. Chưa đặt secret thì không ai vào được.
+Có hai vai trò: quản trị (admin) và người chơi. Admin đăng nhập ở `/account/` bằng cặp tên và mật khẩu đặt trong hai secret của Worker, không cần đăng ký trước:
 
-Đăng ký tài khoản trước ở `/account/`, rồi mới thêm tên đó vào secret (nếu làm ngược, người khác có thể đăng ký mất tên). Đặt trong Cloudflare: Workers & Pages → `khogametuoitho` → Settings → Variables and Secrets, loại Secret; hoặc `pnpm exec wrangler secret put ADMIN_USERNAMES`. Deploy không xoá secret. Chạy thử trên máy: ghi `ADMIN_USERNAMES=ten_cua_ban` vào `.dev.vars`.
+- `ADMINNAME`: tên đăng nhập, 3 đến 20 chữ không dấu, số hoặc `_`.
+- `PASSWORDADMIN`: mật khẩu, 8 đến 72 ký tự.
+
+Tên trong `ADMINNAME` không ai đăng ký hay khôi phục được, và chỉ vào được bằng `PASSWORDADMIN`. Đổi `PASSWORDADMIN` thì admin bị đăng xuất. Đăng nhập sai bị giới hạn như mọi tài khoản. Chỉ admin thấy nút cài đặt và đọc, đổi được dữ liệu của `/setting`; máy chủ kiểm tra ở mỗi yêu cầu. Thiếu một trong hai secret thì không ai vào được.
+
+Đặt một trong hai nơi:
+
+- GitHub: repo → Settings → Secrets and variables → Actions → New repository secret. Mỗi lần deploy, giá trị ở đây được chép sang Worker và ghi đè giá trị cũ. Xoá secret trên GitHub không xoá giá trị đã chép.
+- Cloudflare: Workers & Pages → `khogametuoitho` → Settings → Variables and Secrets, loại **Secret** (loại biến thường sẽ bị deploy sau xoá); hoặc `pnpm exec wrangler secret put ADMINNAME` và `pnpm exec wrangler secret put PASSWORDADMIN`.
+
+Chạy thử trên máy: ghi hai biến này vào `.dev.vars`. Không ghi giá trị thật vào repo.
 
 ## Chạy thử trên máy
 

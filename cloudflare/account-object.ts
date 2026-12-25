@@ -1,6 +1,6 @@
 import {
   cleanProfileText, isDrawingId, isSyncKey, MAX_DATA_KEYS, MAX_VALUE_CHARS, normalizeUsername, STORAGE_QUOTA_BYTES,
-  validPassword,
+  validPassword, validUsername,
   type Profile,
 } from "../src/core/account/contracts";
 import { hashPassword, hashRecoveryCode, newRecoveryCode, randomToken, safeEqual, sha256 } from "./account-secrets";
@@ -9,12 +9,16 @@ import { hashPassword, hashRecoveryCode, newRecoveryCode, randomToken, safeEqual
 export type Sql = { exec(query: string, ...bindings: unknown[]): { toArray(): unknown[] } };
 
 export type AdminEnv = {
-  /** Comma-separated usernames with the admin role. A Worker secret, so it stays out of the repository. */
-  ADMIN_USERNAMES?: string;
+  /** The admin's sign-in name and password: Worker secrets, so neither is in the repository. */
+  ADMINNAME?: string;
+  PASSWORDADMIN?: string;
 };
 
-const isAdmin = (env: AdminEnv, username: string) =>
-  (env.ADMIN_USERNAMES ?? "").split(",").some((item) => normalizeUsername(item) === username);
+/** The username kept for the admin, or "" when none is set. */
+const adminName = (env: AdminEnv) => {
+  const name = normalizeUsername(env.ADMINNAME);
+  return validUsername(name) ? name : "";
+};
 
 export const SESSION_SECONDS = 90 * 24 * 60 * 60;
 const MAX_SESSIONS = 10;
@@ -29,6 +33,7 @@ const json = (body: unknown, status = 200, headers: Record<string, string> = {})
 const fail = (status: number, message: string) => json({ message }, status);
 
 const WRONG_LOGIN = "Sai tên đăng nhập hoặc mật khẩu.";
+const TAKEN = "Tên đăng nhập này đã có người dùng.";
 const WRONG_CODE = "Sai tên đăng nhập hoặc mã khôi phục.";
 const TOO_MANY = "Bạn thử quá nhiều lần. Đợi 15 phút rồi thử lại.";
 const FULL = "Kho lưu của tài khoản đã đầy.";
@@ -65,7 +70,7 @@ export class UserAccount {
 
   private profile(row: AccountRow): Profile {
     const { username, name, nickname, avatar } = row;
-    return { username, name, nickname, avatar, admin: isAdmin(this.env, username) };
+    return { username, name, nickname, avatar, admin: username === adminName(this.env) };
   }
 
   private count(kind: string, source?: string) {
@@ -93,9 +98,18 @@ export class UserAccount {
     return this.count("wrong", ip) >= 8 || this.count("wrong") >= 50;
   }
 
+  /**
+   * What a session is stored as. The admin's also depends on the admin password,
+   * so changing it signs the admin out, and a session opened under that name in
+   * any other way never counts.
+   */
+  private sessionKey(token: string, username: string) {
+    return sha256(username === adminName(this.env) ? token + "\n" + this.env.PASSWORDADMIN : token);
+  }
+
   private async startSession(row: AccountRow, extra: Record<string, unknown> = {}) {
     const token = randomToken();
-    const hash = await sha256(token);
+    const hash = await this.sessionKey(token, row.username);
     this.sql.exec("DELETE FROM sessions WHERE expires < ?", Date.now());
     this.sql.exec("INSERT INTO sessions VALUES (?, ?)", hash, Date.now() + SESSION_SECONDS * 1000);
     this.sql.exec(
@@ -111,16 +125,32 @@ export class UserAccount {
     const code = newRecoveryCode();
     const password = await hashPassword(body.password);
     const recovery = await hashRecoveryCode(code);
-    if (this.account()) return fail(409, "Tên đăng nhập này đã có người dùng.");
+    if (this.account() || username === adminName(this.env)) return fail(409, TAKEN);
     this.sql.exec("INSERT INTO account VALUES (1, ?, ?, ?, ?, ?, ?, 0)",
       username, name, cleanProfileText(body.nickname), password.salt, password.hash, recovery);
     return this.startSession(this.account(), { recoveryCode: code });
   }
 
-  private async login(body: Record<string, unknown>, ip: string) {
+  /** The admin signs in with the secret, and needs no sign-up first. */
+  private async loginAdmin(password: string, ip: string, username: string) {
+    const expected = this.env.PASSWORDADMIN;
+    // Hashed so that the comparison takes the same time whatever the lengths.
+    const [given, wanted] = await Promise.all([sha256(password), sha256(expected ?? "")]);
+    if (!validPassword(expected) || !safeEqual(given, wanted)) {
+      this.hit("wrong", ip);
+      return fail(401, WRONG_LOGIN);
+    }
+    if (!this.account()) {
+      this.sql.exec("INSERT INTO account VALUES (1, ?, ?, '', '', '', '', 0)", username, username);
+    }
+    return this.startSession(this.account());
+  }
+
+  private async login(body: Record<string, unknown>, ip: string, username: string) {
     if (this.locked(ip)) return fail(429, TOO_MANY);
     const row = this.account();
     const password = validPassword(body.password) ? body.password : "";
+    if (username === adminName(this.env)) return this.loginAdmin(password, ip, username);
     // Hash for unknown names too, so timing does not tell which names exist.
     const attempt = await hashPassword(password, row?.salt ?? "no-account");
     if (!row || !password || !safeEqual(attempt.hash, this.account().hash)) {
@@ -139,7 +169,7 @@ export class UserAccount {
     const password = await hashPassword(body.password);
     const recovery = await hashRecoveryCode(code);
     const row = this.account();
-    if (!row || !safeEqual(given, row.recovery)) {
+    if (!row || row.username === adminName(this.env) || !safeEqual(given, row.recovery)) {
       this.hit("wrong", ip);
       return fail(401, WRONG_CODE);
     }
@@ -233,11 +263,12 @@ export class UserAccount {
     if (action === "register" || action === "login" || action === "recover") {
       const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
       if (!body) return fail(400, "Dữ liệu không hợp lệ.");
-      if (action === "register") return this.register(body, request.headers.get("X-Username") ?? "");
-      return action === "login" ? this.login(body, ip) : this.recover(body, ip);
+      const username = request.headers.get("X-Username") ?? "";
+      if (action === "register") return this.register(body, username);
+      return action === "login" ? this.login(body, ip, username) : this.recover(body, ip);
     }
-    const session = await sha256(request.headers.get("X-Session") ?? "");
     const row = this.account();
+    const session = await this.sessionKey(request.headers.get("X-Session") ?? "", row?.username ?? "");
     const valid = row && this.rows("SELECT 1 FROM sessions WHERE hash = ? AND expires > ?", session, Date.now()).length;
     if (!valid) return json({ message: "Bạn cần đăng nhập lại.", profile: null }, 401);
     return this.signedIn(request, action, row, session);
