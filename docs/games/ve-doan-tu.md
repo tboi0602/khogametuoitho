@@ -23,13 +23,13 @@ Bảng vẽ lấy hết chiều cao còn lại của màn hình (`--chrome` tron
 
 `rulesConfig.mode` chọn chế độ; `client/GameModes.tsx` mở màn chơi tương ứng. Ba chế độ dùng chung phòng, kho từ, bảng vẽ và kho tranh.
 
-- `classic` (vẽ đoán từ): luật trong `logic/rules.ts`. Chủ phòng chọn 2, 3, 5 vòng hoặc nhập 1–10. Hết vòng, chủ phòng có thể chơi ván mới hoặc quay lại sảnh.
+- `classic` (vẽ đoán từ): luật trong `logic/rules.ts`. Chủ phòng chọn 2, 3, 5 vòng hoặc nhập 1–10. Hết vòng, chủ phòng có thể chơi ván mới hoặc quay lại sảnh. Người đoán thấy mỗi từ là một nhóm gạch riêng, mỗi gạch một chữ cái. Mỗi lần có người đoán đúng, đồng hồ vẽ bớt 10 giây; khi đã có người đoán đúng và chỉ còn một người chưa đoán, đồng hồ còn tối đa 30 giây. Danh sách người chơi nằm bên trái, khung đoán bên phải. Khung đoán được dọn khi sang lượt mới. Câu đoán gần đúng và dòng "Gần đúng rồi!" chỉ người đoán thấy. Ở cả ba chế độ, mỗi người chơi hiện bằng một con vật theo chữ cái đầu của tên (`client/avatars/`: `animals.ts` chọn con vật, `AnimalAvatar.tsx` vẽ), viền theo màu ghế.
 - `relay` (tam sao thất bản): luật trong `logic/relay/`, cần ít nhất 3 người (`roomMinimum` trong `index.ts`). Một ván là một vòng chuyền, không dùng `rounds`.
 - `stitch` (vẽ nối tiếp): cùng bộ máy `logic/relay/`, từ 2 người. `parts` (2–8, mặc định 4) là số phần của mỗi tranh.
 
 ### Vẽ nối tiếp
 
-- Bước 0 ai cũng ra một từ khoá. Người ra từ vẽ phần 1, rồi mỗi bước chuyển cho người ngồi kế; ít người hơn số phần thì quay vòng lại. Ai cũng thấy từ khoá.
+- Bước 0 ai cũng ra một từ khoá. Người ra từ vẽ phần 1, rồi mỗi bước chuyển cho người ngồi kế. Mỗi người chỉ vẽ một lần trên một bức, nên số phần không vượt quá số người. Ai cũng thấy từ khoá.
 - Người sau thấy 1/4 dưới của phần trước (`SEAM_HEIGHT`) ở đầu bảng mình và vẽ tiếp từ đó. Có thể vẽ đè lên dải này để nối cho khớp, nhưng tẩy và "Xoá hết" không xoá được nó.
 - `drawing/render/stitch.ts` vẽ lại lần lượt từng phần với đúng dải nối mà người vẽ đã thấy, mỗi phần chồng lên phần trước 1/4 bảng. Vì đổ màu có thể loang từ dải nối, `partsAbove` gửi thêm các phần trước đó khi phần liền trên có đổ màu.
 - Cuối ván tranh hiện dần từng phần, rồi vào album để lưu ảnh ghép hoặc video. Kho tranh giữ mỗi tranh ghép thành một mục (`parts`).
@@ -39,7 +39,7 @@ Bảng vẽ lấy hết chiều cao còn lại của màn hình (`--chrome` tron
 - `rotation.ts` (`planFor` quyết định số bước, việc cần làm và ai giữ cuốn nào): ở bước `k`, mỗi người giữ cuốn của người ngồi trước mình `k` ghế. Bước 0 ra từ, bước lẻ vẽ, bước chẵn đoán, tổng số bước bằng số người. Vì vậy không ai nhận lại từ của mình và mỗi cuốn qua tay mỗi người đúng một lần. Số người chẵn thì cuốn kết thúc bằng một bức tranh.
 - `phases.ts`: đồng hồ, chuyển bước, màn chiếu lại. Hết giờ thì nộp phần đang làm. Người mất kết nối được chờ 8 giây trước khi bỏ qua.
 - `delivery.ts` và `client/relay/relay-sync.ts`: mỗi snapshot chỉ chở tối đa khoảng 24 KB nét vẽ còn thiếu; client xác nhận số nét đã có. Nét của người vẽ được gửi lại đến khi máy giữ luật xác nhận. Mỗi tranh tối đa 200 KB.
-- Màn tổng kết chiếu lần lượt từng cuốn, đồng bộ cho cả phòng. Chủ phòng có thể bấm để đi nhanh hơn.
+- Màn tổng kết chiếu lần lượt từng cuốn, đồng bộ cho cả phòng. Có đồng hồ đếm ngược tới phần kế, người kế hoặc album (dùng chung với vẽ nối tiếp). Chủ phòng có thể bấm để đi nhanh hơn.
 - `client/export/`: ảnh PNG (mỗi cuốn một cột) và video MP4 hoặc WebM tùy trình duyệt. Video quay theo thời gian thực bằng `MediaRecorder`; trình duyệt không hỗ trợ thì chỉ hiện nút lưu ảnh.
 
 ## Kho tranh trên trình duyệt

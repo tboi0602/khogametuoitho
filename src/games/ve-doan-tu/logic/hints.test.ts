@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { buildMask, computeHintSchedule, maxRevealable, pickRevealIndex } from "./hints";
 
 describe("ve-doan-tu hints", () => {
-  it("keeps spaces visible and masks unrevealed letters", () => {
-    expect(buildMask("bánh mì", new Set())).toBe("_ _ _ _    _ _");
-    expect(buildMask("bánh mì", new Set([0, 5]))).toBe("b _ _ _    m _");
+  it("keeps word breaks and masks each unrevealed letter", () => {
+    expect(buildMask("xin chào", new Set())).toBe("___ ____");
+    expect(buildMask("bánh mì", new Set([0, 5]))).toBe("b___ m_");
   });
 
   it("caps revealable letters to floor(letters / 3)", () => {

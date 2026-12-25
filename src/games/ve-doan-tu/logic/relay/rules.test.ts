@@ -128,22 +128,26 @@ describe("relay rules", () => {
     expect(state.abortedReason).toContain("3");
   });
 
-  it.each([2, 3, 5, 10])("stitch: %i players take turns on every picture, starting with its author", (count) => {
+  it.each([2, 3, 5, 10])("stitch: %i players draw each picture at most once each, starting with its author", (count) => {
     const { state, players, act } = match(count, { mode: "stitch", parts: 4 });
-    for (let step = 0; step < 5; step++) {
+    const parts = Math.min(4, count);
+    expect(state.plan.steps).toBe(1 + parts);
+    for (let step = 0; step <= parts; step++) {
       expect(state.step).toBe(step);
       if (step) players.forEach((p) => expect(relayRules.getPlayerView(state, p.id).prompt).toMatch(/^write p/));
       players.forEach((p) => work(state, p.id, act));
     }
     expect(state.phase).toBe("recap");
     state.chains.forEach((chain, owner) => {
-      expect(chain.entries.map((e) => e.kind)).toEqual(["text", "drawing", "drawing", "drawing", "drawing"]);
-      expect(chain.entries.slice(1).map((e) => e.playerId)).toEqual([0, 1, 2, 3].map((k) => `p${(owner + k) % count}`));
+      expect(chain.entries.map((e) => e.kind)).toEqual(["text", ...Array(parts).fill("drawing")]);
+      const artists = chain.entries.slice(1).map((e) => e.playerId);
+      expect(artists).toEqual(Array.from({ length: parts }, (_, k) => `p${(owner + k) % count}`));
+      expect(new Set(artists).size).toBe(parts);
     });
   });
 
   it("stitch: sends the part above, and older parts only when a fill depends on them", () => {
-    const { state, players, act } = match(2, { mode: "stitch", parts: 4 });
+    const { state, players, act } = match(3, { mode: "stitch", parts: 4 });
     players.forEach((p) => work(state, p.id, act));
     expect(relayRules.getPlayerView(state, "p0").above).toBeNull();
     players.forEach((p) => work(state, p.id, act));
@@ -155,8 +159,9 @@ describe("relay rules", () => {
     act("p1", { type: "ink", step: 2, base: 0, ops: [["f", 4, 5, 5]] });
     act("p1", { type: "ink-done", step: 2, total: 1 });
     work(state, "p0", act);
-    expect(relayRules.getPlayerView(state, "p0").above!.map((d) => d.id)).toEqual(["0:1", "0:2"]);
-    expect(relayRules.getPlayerView(state, "p1").above!.map((d) => d.id)).toEqual(["1:2"]);
+    work(state, "p2", act);
+    expect(relayRules.getPlayerView(state, "p2").above!.map((d) => d.id)).toEqual(["0:1", "0:2"]);
+    expect(relayRules.getPlayerView(state, "p0").above!.map((d) => d.id)).toEqual(["1:2"]);
   });
 
   it("rejects malformed actions", () => {

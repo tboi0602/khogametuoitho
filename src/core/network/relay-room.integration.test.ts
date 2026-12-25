@@ -16,7 +16,8 @@ it.each([
   { mode: "stitch", count: 2, rtt: 200, loss: 7 }, { mode: "stitch", count: 10, rtt: 100, loss: 11 },
 ])("plays a whole $mode match with $count players, $rtt ms RTT, losing 1 in $loss actions", ({ mode, count, rtt, loss }) => {
   const stitch = mode === "stitch";
-  const steps = stitch ? 5 : count;
+  // Stitch: the word, then one part each, up to the four parts asked for.
+  const steps = stitch ? 1 + Math.min(4, count) : count;
   vi.useFakeTimers();
   vi.setSystemTime(0);
   const sockets: Socket[] = [];

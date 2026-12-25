@@ -171,7 +171,7 @@ export default function RelayGame({
         <div className={styles.show}>
           {phase === "recap" && view.recap && (
             <RecapStage mode={view.mode} parts={steps - 1} recap={view.recap} drawings={client.drawings} nameOf={nameOf} total={view.players.length}
-              leader={view.leaderId === playerId} leaderName={nameOf(view.leaderId)}
+              leader={view.leaderId === playerId} leaderName={nameOf(view.leaderId)} secondsLeft={secondsLeft}
               onNext={() => dispatchRef.current?.({ type: "next", chain: view.recap!.chain, shown: view.recap!.shown })}
               onFinish={() => dispatchRef.current?.({ type: "finish" })} />
           )}

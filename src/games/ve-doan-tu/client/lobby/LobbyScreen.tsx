@@ -6,7 +6,7 @@ import type { PreparationProps } from "@/core/game/client";
 import { GalleryButton } from "../gallery/GalleryButton";
 import { Desk } from "../theme/Desk";
 import theme from "../theme/theme.module.css";
-import { Pencil } from "./Pencil";
+import { PlayerCard } from "./PlayerCard";
 import styles from "./lobby.module.css";
 
 /** The room, from the first person in until the match starts. Replaces the site's lobby. */
@@ -49,9 +49,9 @@ export default function LobbyScreen({ rules, room, playerId, inviteUrl, canStart
               <Copy size={18} weight="bold" aria-hidden="true" /> {copied || "Chép link mời"}
             </button>
           </div>
-          <ul className={styles.pencils}>
+          <ul className={styles.cards}>
             {room.members.map((m) => (
-              <Pencil key={m.id} seat={m.seat} name={m.name} away={!m.connected}
+              <PlayerCard key={m.id} seat={m.seat} name={m.name} away={!m.connected}
                 note={!m.connected ? "mất kết nối" : [m.host && "chủ phòng", m.id === playerId && "bạn"].filter(Boolean).join(", ") || undefined} />
             ))}
             {waiting && room.members.length < room.maxPlayers && (
@@ -61,8 +61,8 @@ export default function LobbyScreen({ rules, room, playerId, inviteUrl, canStart
           {!!room.queue?.length && (
             <div className={styles.queue}>
               <h2>Chờ ván sau</h2>
-              <ul className={styles.pencils}>
-                {room.queue.map((m) => <Pencil key={m.id} seat={room.members.length + room.queue!.indexOf(m)} name={m.name} note={m.id === playerId ? "bạn" : undefined} />)}
+              <ul className={styles.cards}>
+                {room.queue.map((m) => <PlayerCard key={m.id} seat={room.members.length + room.queue!.indexOf(m)} name={m.name} note={m.id === playerId ? "bạn" : undefined} />)}
               </ul>
             </div>
           )}

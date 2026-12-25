@@ -251,7 +251,11 @@ export default function VeDoanTuGame({
         <WordHeadline view={view} isDrawer={isDrawer} />
       </MatchHeader>
 
-      <div className={styles.workspace}>
+      <div className={`${styles.workspace} ${styles.withRoster}`}>
+        <aside className={styles.roster}>
+          <PlayerSidebar players={rows} drawerId={view.drawerId} selfId={playerId} />
+        </aside>
+
         <div className={styles.stage}>
           <Whiteboard
             key={view.matchId + ":" + view.turn}
@@ -293,7 +297,6 @@ export default function VeDoanTuGame({
         </div>
 
         <aside className={styles.side}>
-          <PlayerSidebar players={rows} drawerId={view.drawerId} selfId={playerId} />
           <GuessPanel
             log={log}
             phase={view.phase}

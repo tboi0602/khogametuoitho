@@ -141,7 +141,7 @@ export function WordSettings({ value, onChange, readOnly = false }: Props) {
           <NumberChoice label="Số vòng" presets={ROUND_PRESETS} value={rules.rounds} min={1} max={10} onChange={(rounds) => update({ rounds })} />
         )}
         {rules.mode === "stitch" && (
-          <NumberChoice label="Số phần mỗi tranh" presets={PART_PRESETS} value={rules.parts} min={2} max={8} onChange={(parts) => update({ parts })} />
+          <NumberChoice label="Số phần mỗi tranh (tối đa bằng số người)" presets={PART_PRESETS} value={rules.parts} min={2} max={8} onChange={(parts) => update({ parts })} />
         )}
         <NumberChoice label="Giây cho mỗi lượt vẽ" presets={DRAW_PRESETS} value={rules.drawSeconds} min={30} max={180} step={10} onChange={(drawSeconds) => update({ drawSeconds })} />
       </div>
