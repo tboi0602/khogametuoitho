@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Level } from "../../../logic/levels/cloud-isle";
-import { merged, plain } from "../assets/kit";
+import { mergedSlices, plain } from "../assets/kit";
 
 // Air currents are read from the host's authored volumes, including at side islands.
 export function airways(level: Level) {
@@ -86,9 +86,12 @@ export function airways(level: Level) {
   place(new T.CylinderGeometry(2.6, 2.6, 4, 20), "#ffdd66", 0, 94, 534);
   place(new T.ConeGeometry(3.9, 3.8, 16), "#ae3f32", 0, 98, 534);
   const stone = new T.MeshLambertMaterial({ vertexColors: true });
-  const objects = new T.Mesh(merged(parts), stone);
-  objects.castShadow = objects.receiveShadow = true;
-  group.add(objects);
+  const objects = mergedSlices(parts).map((slice) => new T.Mesh(slice, stone));
+  for (const mesh of objects) {
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.matrixAutoUpdate = false;
+    group.add(mesh);
+  }
   const glow = new T.Mesh(new T.SphereGeometry(2.75, 14, 12), new T.MeshBasicMaterial({ color: "#fff3a6" }));
   glow.position.set(0, 94, 534);
   group.add(glow);
@@ -128,10 +131,8 @@ export function airways(level: Level) {
       air.instanceMatrix.needsUpdate = true;
     },
     dispose() {
-      for (const m of [objects, glow, air]) {
-        m.geometry.dispose();
-        m.material.dispose();
-      }
+      for (const mesh of [...objects, glow, air]) mesh.geometry.dispose();
+      for (const material of [stone, glow.material, air.material]) material.dispose();
       air.dispose();
     },
   };

@@ -1,4 +1,5 @@
 import * as T from "three";
+import { castInstancedShadow } from "../shadow-materials";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
@@ -73,6 +74,26 @@ export function merged(parts: T.BufferGeometry[]) {
   return out;
 }
 
+/** Metres per slice, as for the islands. Shorter ones save fewer triangles than their extra draws cost. */
+const SLICE = 65;
+
+/**
+ * Merges like `merged`, but into slices along the route (z). One mesh for a whole course is never
+ * out of view, so every frame would pay for all of it, twice with shadows.
+ */
+export function mergedSlices(parts: readonly T.BufferGeometry[]) {
+  const slices = new Map<number, T.BufferGeometry[]>();
+  for (const part of parts) {
+    part.computeBoundingBox();
+    const { min, max } = part.boundingBox!;
+    const key = Math.floor((min.z + max.z) / 2 / SLICE);
+    const slice = slices.get(key);
+    if (slice) slice.push(part);
+    else slices.set(key, [part]);
+  }
+  return Array.from(slices.values(), merged);
+}
+
 const matrix = new T.Matrix4(), quaternion = new T.Quaternion(), euler = new T.Euler();
 /** Transform from position, yaw (around y) and per-axis scale. */
 export function transform(x: number, y: number, z: number, yaw = 0, sx = 1, sy = sx, sz = sx) {
@@ -90,6 +111,7 @@ export function kitInstances(kit: Kit, name: KitPiece, spots: readonly Spot[], m
   mesh.instanceMatrix.needsUpdate = true;
   mesh.computeBoundingSphere();
   mesh.castShadow = castShadow;
+  castInstancedShadow(mesh);
   mesh.receiveShadow = true;
   return mesh;
 }

@@ -21,7 +21,7 @@ function batch(kit: Kit) {
     box,
     finish() {
       return new T.Group().add(
-        kit.mesh(merged(parts), kit.material({ vertexColors: true, roughness: 0.78, side: T.DoubleSide })),
+        kit.mesh(merged(parts), kit.gear),
       );
     },
   };
@@ -78,9 +78,7 @@ export function flyingGear(kit: Kit, type: Wing) {
     }
     box(0.1, 0.08, 1.88, gold, 0, 1.49);
   }
-  const group = finish();
-  group.userData.sail = true;
-  return group;
+  return finish();
 }
 
 export function machinery(kit: Kit, m: Machine) {

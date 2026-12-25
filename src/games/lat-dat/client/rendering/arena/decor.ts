@@ -14,7 +14,9 @@ import { SCENERY } from "./palette";
 export function buildDecor(level: Level, kit: Kit, density = 1) {
   const group = new T.Group();
   const rand = seeded(97);
-  const material = kitMaterial();
+  // Instanced and plain meshes compile to different programs. Sharing one material would make
+  // Three look the program up again on every switch, every frame.
+  const material = kitMaterial(), isletMaterial = kitMaterial();
   const lists = decorLayout(level);
   for (const [name, spots] of Object.entries(lists) as [KitPiece, Spot[]][]) {
     group.add(kitInstances(kit, name, spots, material, name !== "pebble"));
@@ -34,7 +36,7 @@ export function buildDecor(level: Level, kit: Kit, density = 1) {
     if (rand() > 0.3) parts.push(placed(kit, plants[i % 3], transform((rand() - 0.5) * size * 0.3, 0, (rand() - 0.5) * size * 0.3, rand() * 6.28, 0.8 + rand() * 0.4)));
     const geometry = merged(parts);
     // Islets sit far outside the shadow camera: no shadow work for them.
-    const mesh = new T.Mesh(geometry, material);
+    const mesh = new T.Mesh(geometry, isletMaterial);
     const side = i % 2 === 0 ? -1 : 1;
     const base = (level.route? i*59*0.115-8:-4) + rand()*14;
     mesh.position.set(side * ((level.route?58:26) + rand() * 24), base, level.route ? i*59 : -10 + rand() * 80);
@@ -51,6 +53,7 @@ export function buildDecor(level: Level, kit: Kit, density = 1) {
     },
     dispose() {
       material.dispose();
+      isletMaterial.dispose();
       for (const child of group.children) {
         if ((child as T.InstancedMesh).isInstancedMesh) (child as T.InstancedMesh).dispose();
         else (child as T.Mesh).geometry.dispose();

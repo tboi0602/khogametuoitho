@@ -1,6 +1,6 @@
 import * as T from "three";
 import type { Block, Level } from "../../../logic/levels/cloud-isle";
-import { kitMaterial, plain, merged, placed, transform, type Kit, type KitPiece } from "../assets/kit";
+import { kitMaterial, plain, mergedSlices, placed, transform, type Kit, type KitPiece } from "../assets/kit";
 import { kitSizes } from "../assets/kit-sizes";
 
 /**
@@ -8,7 +8,7 @@ import { kitSizes } from "../assets/kit-sizes";
  * merlons) and the wooden swing frame (posts on stone footings, a beam with rope lashings).
  * The kit models them at the level's own sizes, standing on their base, so each sits exactly
  * in its collision box. A block of another size gets the nearest piece stretched to fit.
- * Everything is merged into one vertex-coloured mesh.
+ * Everything is merged into a few vertex-coloured meshes along the route.
  */
 
 function piece(block: Block, sizes: ReturnType<typeof kitSizes>): [KitPiece, readonly number[]] {
@@ -33,10 +33,12 @@ export function buildArchitecture(level: Level, kit: Kit) {
     const [w, h, d] = block.size;
     parts.push(placed(kit, name, transform(x, y - h / 2, z, 0, w / model[0], h / model[1], d / model[2])));
   }
-  const geometry = merged(parts);
+  const geometry = mergedSlices(parts);
   const material = kitMaterial();
-  const mesh = new T.Mesh(geometry, material);
-  mesh.castShadow = mesh.receiveShadow = true;
-  group.add(mesh);
-  return { group, dispose: () => { geometry.dispose(); material.dispose(); } };
+  for (const slice of geometry) {
+    const mesh = new T.Mesh(slice, material);
+    mesh.castShadow = mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return { group, dispose: () => { geometry.forEach((slice) => slice.dispose()); material.dispose(); } };
 }

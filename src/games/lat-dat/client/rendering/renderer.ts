@@ -20,6 +20,7 @@ import { buildEffects } from "./effects/effects";
 import { buildLighting, SUN_DIRECTION } from "./lighting";
 import { postProcessing } from "./post-processing";
 import { nameplates } from "./nameplates";
+import { freeze } from "./static-layer";
 import { cameraRig } from "./camera-rig";
 import { cameraObstacles } from "./camera-obstacles";
 import { PRESETS, type Quality } from "./quality";
@@ -37,12 +38,16 @@ function placeNode(node: T.Object3D, packed: readonly number[], index: number) {
 export function createRenderer(canvas: HTMLCanvasElement, level: Level, models: Models, initialQuality: Quality = "medium") {
   const { kit } = models;
   let quality = initialQuality;
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  // The canvas only ever receives the final full-screen pass, so it needs no samples or depth.
+  const renderer = new T.WebGLRenderer({ canvas, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, PRESETS[quality].pixelRatio));
   renderer.shadowMap.enabled = true;
   // Plain PCF: soft shadows cost several extra taps per pixel for little visible gain here.
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.outputColorSpace = T.SRGBColorSpace;
+  // Nearest first. Every surface is lit per pixel, so hiding what is behind saves far more than
+  // Three's default order, which groups by material.
+  renderer.setOpaqueSort((a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || a.z - b.z || a.id - b.id);
   // Count every pass of a frame (shadows, scene, post), reset by hand in `render`.
   renderer.info.autoReset = false;
 
@@ -62,6 +67,7 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level, models: 
   const props = buildProps(level, kit);
   const effects = buildEffects(level);
   scene.add(backdrop.group, islands.group, architecture.group, foliage.group, decor.group, signs.group, landmarks.group, props.group, effects.group);
+  for (const layer of [backdrop, islands, architecture, foliage, signs]) freeze(layer.group);
   const post = postProcessing(renderer, scene, camera, PRESETS[quality]);
   const labels = nameplates(scene);
   const solids = cameraObstacles([islands.group, architecture.group, ...(level.route?[]:[signs.group])]);
@@ -126,6 +132,7 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level, models: 
           node.visible=!level.route || Math.abs(node.position.z-localZ)<184;
           if(node.visible)node.updateMatrixWorld();
         });
+        props.drawSails();
         const seen = new Set<string>();
         for (const racer of view.racers) {
           seen.add(racer.id);
@@ -135,8 +142,12 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level, models: 
             dolls.set(racer.id, doll);
             scene.add(doll.root);
           }
-          const key = JSON.stringify(racer.look);
-          if (doll.root.userData.look !== key) { doll.setLook(racer.look); doll.root.userData.look = key; }
+          // A guest gets a new, usually equal, object with every snapshot.
+          if (doll.root.userData.shown !== racer.look) {
+            doll.root.userData.shown = racer.look;
+            const key = JSON.stringify(racer.look);
+            if (doll.root.userData.look !== key) { doll.setLook(racer.look); doll.root.userData.look = key; }
+          }
           doll.parts.forEach((part, i) => placeNode(part, racer.b, i));
           if (pending && racer.id === selfId) previewReach(doll, look, pending);
           doll.update(dt);
@@ -147,7 +158,7 @@ export function createRenderer(canvas: HTMLCanvasElement, level: Level, models: 
             rig.update(chest, look.yaw, look.pitch, dt, racer.flying);
             if(breeze) signs.fade(camera,chest);
             breeze?.update(view.time,chest.z);
-            landmarks.update(view.checkpoint, clock, racer.visited, chest.z);
+            landmarks.update(view.checkpoint, clock, camera, racer.visited, chest.z);
             lighting.follow(chest.x, chest.y, chest.z);
           }
         }

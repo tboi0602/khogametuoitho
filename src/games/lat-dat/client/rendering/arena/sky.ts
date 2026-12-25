@@ -96,20 +96,26 @@ export function buildSky(scene: T.Scene, sunDirection: T.Vector3, route=false) {
   const initialX=clouds.map(c=>c.x);
   const puffs = new T.InstancedMesh(puff, cloudMat, lumps.length);
   puffs.frustumCulled = false;
-  const o = new T.Object3D();
+  // Lumps only move and scale, so their matrices are written directly.
+  const matrices = puffs.instanceMatrix.array;
   const frustum = new T.Frustum(), clip = new T.Matrix4(), sphere = new T.Sphere();
   const placeLumps = (camera: T.Camera) => {
     let visible = 0;
     for (const l of lumps) {
       const c = clouds[l.cloud];
-      o.position.set(c.x + l.x, c.y + l.y, c.z + l.z);
-
-      if(route && Math.abs(o.position.z-camera.position.z)>182)continue;
-      sphere.set(o.position, Math.max(l.sx, l.sy, l.sz));
+      const x = c.x + l.x, y = c.y + l.y, z = c.z + l.z;
+      if(route && Math.abs(z-camera.position.z)>182)continue;
+      sphere.center.set(x, y, z);
+      sphere.radius = Math.max(l.sx, l.sy, l.sz);
       if (!frustum.intersectsSphere(sphere)) continue;
-      o.scale.set(l.sx, l.sy, l.sz);
-      o.updateMatrix();
-      puffs.setMatrixAt(visible++, o.matrix);
+      const at = visible++ * 16;
+      matrices[at] = l.sx;
+      matrices[at + 5] = l.sy;
+      matrices[at + 10] = l.sz;
+      matrices[at + 12] = x;
+      matrices[at + 13] = y;
+      matrices[at + 14] = z;
+      matrices[at + 15] = 1;
     }
     puffs.count = visible;
     puffs.instanceMatrix.needsUpdate = true;

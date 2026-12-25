@@ -88,6 +88,7 @@ it.each(["climb", "fall", "grab", "run"])("keeps the skinned mesh connected duri
     world.createCollider(RAPIER.ColliderDesc.cuboid(0.6, 0.6, 0.6).setMass(22).setCollisionGroups(propGroups), box);
   }
   const pilot = createPilot(0);
+  let reach = 0;
   let stretched = 0, grabbed = false, fell = false;
   let peakBend = 0, lowestHand = Infinity;
   const hips = new T.Quaternion(), chest = new T.Quaternion();
@@ -123,6 +124,7 @@ it.each(["climb", "fall", "grab", "run"])("keeps the skinned mesh connected duri
       model.root.updateMatrixWorld(true);
       vertices.forEach((p, j) => {
         skin.applyBoneTransform(j, p.fromArray(mesh.positions, 3 * j));
+        reach = Math.max(reach, p.distanceTo(skin.boundingSphere!.center));
         if (mesh.faceGroups[j] === 1) lowestHand = Math.min(lowestHand, p.y);
       });
       for (let j = 0; j < indices.length; j++) {
@@ -132,6 +134,8 @@ it.each(["climb", "fall", "grab", "run"])("keeps the skinned mesh connected duri
         else stretched = Math.max(stretched, distance - rest[j]);
       }
     }
+    // Culling uses this sphere: nothing may stick out of it.
+    expect(reach).toBeLessThan(skin.boundingSphere!.radius);
     // Allow bending at the waist but catch long spikes like a hand dragging the hip.
     expect(stretched).toBeLessThan(0.20);
     if (action === "climb") {
