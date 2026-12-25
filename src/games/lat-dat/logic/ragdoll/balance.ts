@@ -45,7 +45,7 @@ export function balance(world: World, doll: Ragdoll, pilot: Pilot, dt: number, t
   pilot.floorVelocity = ground?.body?.isKinematic() ? ground.body.velocityAtPoint(ground.point) : undefined;
   pilot.ice = !!ground?.ice;
   const support = recover(doll, pilot, dt);
-  const hanging = pilot.grips.L !== null || pilot.grips.R !== null;
+  const hanging = [pilot.grips.L, pilot.grips.R].some(grip => grip && !grip.carried);
   const walking = pilot.grounded && !hanging ? Math.min(1, speed / 2) * support : 0;
   const bounce = 0.048 * Math.cos(2 * pilot.gait) * walking;
   const jumping = time - pilot.lastJump < JUMP_GRACE;

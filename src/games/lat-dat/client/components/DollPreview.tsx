@@ -2,14 +2,14 @@
 import { useEffect, useRef } from "react";
 import * as T from "three";
 import { createLineup, type PreviewPlayer } from "./preview-lineup";
-import { cloudIsle } from "../../logic/levels/cloud-isle";
+import type { DollMesh } from "../rendering/characters/doll/doll-mesh";
 import { buildDoll } from "../rendering/characters/doll/body";
 import { buildLighting } from "../rendering/lighting";
-import { loadModels, type Models } from "../rendering/assets/models";
+import { loadDollMesh } from "../rendering/assets/models";
 import styles from "./customizer.module.css";
 import { outfits } from "./wardrobe";
 
-function startPreview(canvas: HTMLCanvasElement, players: PreviewPlayer[], models: Models, portraits: (urls: string[]) => void) {
+function startPreview(canvas: HTMLCanvasElement, players: PreviewPlayer[], mesh: DollMesh, portraits: (urls: string[]) => void) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -21,7 +21,7 @@ function startPreview(canvas: HTMLCanvasElement, players: PreviewPlayer[], model
   const fill = new T.DirectionalLight(0xfff7ee, 1.35);
   fill.position.set(-2, 3, 5);
   scene.add(fill);
-  const doll = buildDoll(players[0].look, models.doll);
+  const doll = buildDoll(players[0].look, mesh);
   scene.add(doll.root);
   // Render the cards once with this same WebGL context, before the first full frame.
   const portrait = new T.PerspectiveCamera(32, 1, 0.1, 10);
@@ -36,7 +36,7 @@ function startPreview(canvas: HTMLCanvasElement, players: PreviewPlayer[], model
   }));
   scene.remove(doll.root);
   doll.dispose();
-  const lineup = createLineup(scene, models.doll);
+  const lineup = createLineup(scene, mesh);
   lineup.sync(players);
   let pointer: number | null = null, lastX = 0;
   canvas.onpointerdown = e => {
@@ -93,9 +93,9 @@ export default function DollPreview({ players, portraits }: { players: PreviewPl
 
   useEffect(() => {
     let disposed = false;
-    void loadModels(cloudIsle).then((models) => {
+    void loadDollMesh().then((mesh) => {
       if (disposed || !canvasRef.current) return;
-      preview.current = startPreview(canvasRef.current, roster.current, models, portraits);
+      preview.current = startPreview(canvasRef.current, roster.current, mesh, portraits);
     });
     return () => { disposed = true; preview.current?.stop(); preview.current = null; };
   }, [portraits]);

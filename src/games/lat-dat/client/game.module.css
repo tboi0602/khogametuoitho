@@ -1,4 +1,4 @@
-/* Match shell: canvas, crosshair, toast and the F3 overlay. Menus are in components/menu.module.css. */
+/* Match shell: canvas, crosshair and the F3 overlay. Menus are in components/menu.module.css. */
 .shell {
   position: fixed;
   inset: 0;
@@ -20,27 +20,6 @@
   cursor: none;
 }
 
-.toast {
-  position: absolute;
-  bottom: 12vh;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #fff;
-  font-size: clamp(1.05rem, 2.2vw, 1.5rem);
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  text-shadow: 0 2px 14px rgb(20 28 36 / 0.55), 0 1px 2px rgb(20 28 36 / 0.6);
-  animation: toast 2.6s ease forwards;
-  pointer-events: none;
-}
-
-@keyframes toast {
-  0% { opacity: 0; transform: translate(-50%, 10px); }
-  12%, 80% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; }
-}
-
 .crosshair {
   position: absolute;
   left: 50%;
@@ -57,42 +36,11 @@
 .perf {
   position: absolute;
   top: 12px;
-  left: 12px;
+  right: 12px;
   padding: 8px 12px;
   border-radius: 10px;
   background: rgb(20 28 36 / 0.6);
   color: #fff;
   font: 600 0.8rem/1.45 ui-monospace, monospace;
   pointer-events: none;
-}
-
-.area {
-  pointer-events:none;
-  position:absolute;
-  top: 18px;
-  right: 18px;
-  color:#fff;
-  background:#173e4dda;
-  font-weight:700;
-  border-radius:22px;
-  padding:6px 15px 6px 6px;
-  box-shadow:0 3px 0 #14374a38;
-}
-.area strong {
-  display:inline-block;
-  background:#ffda75;
-  color:#243946;
-  padding:3px 9px;
-  border-radius:16px;
-  margin-right:6px;
-}
-
-.area small {
-  display:block;
-  max-width:min(74vw, 320px);
-  margin:4px 0 3px 9px;
-  color:#fff2d0;
-  font-size:0.8rem;
-  font-weight:600;
-  line-height:1.5;
 }

@@ -19,7 +19,7 @@ export function cameraRig(camera: T.PerspectiveCamera, solids: T.Object3D[], mov
   let boom = DISTANCE;
   let ready = false;
   return {
-    update(chest: { x: number; y: number; z: number }, yaw: number, pitch: number, dt: number, flying=false) {
+    update(chest: { x: number; y: number; z: number }, yaw: number, pitch: number, dt: number) {
       const target = new T.Vector3(chest.x, chest.y + HEIGHT, chest.z);
       if (!ready || focus.distanceTo(target) > 6) focus.copy(target);
       else focus.lerp(target, 1 - Math.exp(-dt * 14));
@@ -28,14 +28,14 @@ export function cameraRig(camera: T.PerspectiveCamera, solids: T.Object3D[], mov
       const back = new T.Vector3(-d.x, -d.y, -d.z);
       side.set(Math.cos(yaw),0,-Math.sin(yaw)).multiplyScalar(0.13);
       up.crossVectors(back,side).normalize().multiplyScalar(0.09);
-      let want = DISTANCE*(flying?1.18:1);
+      let want = DISTANCE;
       // One conservative broad phase for the whole bundle of five rays.
       end.copy(focus).addScaledVector(back, want);
       region.makeEmpty().expandByPoint(focus).expandByPoint(end).expandByScalar(0.16);
       candidates.length = 0;
       for (const { object, box } of fixed) if (region.intersectsBox(box)) candidates.push(object);
       moving.traverseVisible(object => {
-        if (!(object instanceof T.Mesh)||object.parent?.userData.sail) return;
+        if (!(object instanceof T.Mesh)) return;
         if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
         bounds.copy(object.geometry.boundingBox).applyMatrix4(object.matrixWorld);
         if (region.intersectsBox(bounds)) candidates.push(object);

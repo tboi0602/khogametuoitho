@@ -6,30 +6,54 @@ const KEYS: [string[], string][] = [
   [["W", "A", "S", "D"], "Đi"],
   [["Space"], "Nhảy"],
   [["Chuột"], "Nhìn — nhìn lên để giơ tay"],
-  [["Trái"], "Giữ để bám tay trái"],
-  [["Phải"], "Giữ để bám tay phải"],
-  [["Kéo xuống"], "Đu người lên khi đang bám"],
+  [["Trái", "Phải"], "Giữ để cầm, nhả để thả"],
+  [["Rê chuột"], "Vung món đang cầm"],
+  [["F"], "Ném món vừa nhặt"],
   [["E"], "Thoát khi bị giữ"],
-  [["Esc"], "Tạm dừng"],
+  [["Esc"], "Mở menu"],
   [["F3"], "Xem FPS"],
 ];
 
 /** Start and pause screen: big title and options on the left, controls and graphics on the right. */
-export default function PauseMenu({ name, first, quality, onQuality, onResume, onRespawn, onExit, onLounge }: {
+export default function PauseMenu({
+  name,
+  first,
+  quality,
+  onQuality,
+  onResume,
+  onExit,
+  onLounge,
+}: {
   onLounge?: () => void;
-  name: string; first: boolean; quality: Quality; onQuality: (q: Quality) => void; onResume: () => void; onRespawn: () => void; onExit: () => void;
+  name: string;
+  first: boolean;
+  quality: Quality;
+  onQuality: (q: Quality) => void;
+  onResume: () => void;
+  onExit: () => void;
 }) {
   return (
     <div className={styles.overlay}>
       <div className={styles.main}>
-        <p className={styles.kicker}>{first ? "Lật Đật" : "Tạm dừng"}</p>
+        <p className={styles.kicker}>{first ? "Lật Đật · SOLO" : "SOLO · Trận vẫn tiếp tục"}</p>
         <h2 className={styles.title}>{name}</h2>
-        {first && <p className={styles.lead}>Đưa cả nhóm tới cổng ở cuối đảo. Rơi xuống thì quay lại cờ gần nhất.</p>}
+        {first && (
+          <p className={styles.lead}>
+            Đến kho giữa đảo, giữ chuột lấy đồ rồi nhấn F ném vào tủ kính. Kính vỡ, ai cũng có thể lấy món bên trong.
+          </p>
+        )}
         <nav className={styles.options}>
-          <button className={styles.option} data-main="true" type="button" onClick={onResume}>{first ? "Bắt đầu" : "Tiếp tục"}</button>
-          {!first && <button className={styles.option} type="button" onClick={onRespawn}>Về cờ gần nhất</button>}
-          {onLounge && <button className={styles.option} type="button" onClick={onLounge}>Về sảnh</button>}
-          <button className={styles.option} type="button" onClick={onExit}>Thoát</button>
+          <button className={styles.option} data-main="true" type="button" onClick={onResume}>
+            {first ? "Bắt đầu" : "Tiếp tục"}
+          </button>
+          {onLounge && (
+            <button className={styles.option} type="button" onClick={onLounge}>
+              Về sảnh
+            </button>
+          )}
+          <button className={styles.option} type="button" onClick={onExit}>
+            Thoát
+          </button>
         </nav>
       </div>
       <aside className={styles.side}>
@@ -37,7 +61,9 @@ export default function PauseMenu({ name, first, quality, onQuality, onResume, o
           <p className={styles.label}>Đồ hoạ</p>
           <div className={styles.pills} role="group" aria-label="Đồ hoạ">
             {QUALITIES.map((q) => (
-              <button key={q} type="button" aria-pressed={quality === q} onClick={() => onQuality(q)}>{QUALITY_LABEL[q]}</button>
+              <button key={q} type="button" aria-pressed={quality === q} onClick={() => onQuality(q)}>
+                {QUALITY_LABEL[q]}
+              </button>
             ))}
           </div>
         </div>
@@ -45,7 +71,14 @@ export default function PauseMenu({ name, first, quality, onQuality, onResume, o
           <p className={styles.label}>Điều khiển</p>
           <dl className={styles.keys}>
             {KEYS.map(([keys, what]) => (
-              <div key={what}><dt>{keys.map((k) => <kbd key={k}>{k}</kbd>)}</dt><dd>{what}</dd></div>
+              <div key={what}>
+                <dt>
+                  {keys.map((k) => (
+                    <kbd key={k}>{k}</kbd>
+                  ))}
+                </dt>
+                <dd>{what}</dd>
+              </div>
             ))}
           </dl>
         </div>

@@ -6,6 +6,7 @@ import type { Pilot } from "./pilot";
 
 const REACH = 0.62 * ARM_SCALE;
 const FREE = { stiffness: 260, damping: 22, max: 230 };
+const CARRYING = { stiffness: 950, damping: 68, max: 340 };
 // Strong enough for two hands to lift the whole doll (≈590 N) — this is what makes climbing work.
 const GRIPPING = { stiffness: 2200, damping: 160, max: 720 };
 
@@ -24,7 +25,7 @@ export function reachTarget(doll: Ragdoll, pilot: Pilot, side: Side, length = RE
   const wing = (pilot.grips[side]?.body.userData as {wing?: string}|undefined)?.wing;
   const dir = lookDirection(yaw, wing ? 1.15 : pitch);
   // Hauling up while walking forward: the hands push back past the body so the torso rolls over the hold.
-  if (!wing && pilot.grips[side] && pitch < -0.3 && mz > 0) {
+  if (!wing && pilot.grips[side] && !pilot.grips[side]?.carried && pitch < -0.3 && mz > 0) {
     const flip = 1 - 3.2 * mz * Math.min(1, -pitch);
     dir.x *= flip;
     dir.z *= flip;
@@ -43,7 +44,7 @@ export function reach(doll: Ragdoll, pilot: Pilot, side: Side, dt: number) {
   const arm = doll.part(lowerArm(side));
   const chest = doll.part("chest");
   const hand = handPoint(doll, side);
-  const gains = pilot.grips[side] ? GRIPPING : FREE;
+  const gains = pilot.grips[side]?.carried ? CARRYING : pilot.grips[side] ? GRIPPING : FREE;
   const relative = sub(arm.velocityAtPoint(hand), chest.linvel());
   // A gripping arm locks straight (slightly past rest length) so pushing down lifts the shoulders above the hold.
   const target = reachTarget(doll, pilot, side, pilot.grips[side] ? REACH + 0.14 : REACH);

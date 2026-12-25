@@ -6,13 +6,13 @@ export type RigidBody = RAPIER.RigidBody;
 export type Collider = RAPIER.Collider;
 
 let ready: Promise<void> | undefined;
-/** Loads the embedded WASM once; must resolve before `latDatRules.create`. Guests never need it. */
+/** Loads the embedded WASM once; must resolve before `soloRules.create`. Guests never need it. */
 export function initPhysics() {
   return (ready ??= RAPIER.init());
 }
 
 export const GRAVITY = -9.81;
-export const MAX_PLAYERS = 8;
+export const MAX_PLAYERS = 10;
 const WORLD_BIT = 1 << 12;
 const PROP_BIT = 1 << 13;
 const groups = (membership: number, filter: number) => ((membership & 0xffff) << 16) | (filter & 0xffff);

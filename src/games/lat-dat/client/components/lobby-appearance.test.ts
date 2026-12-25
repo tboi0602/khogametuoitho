@@ -6,7 +6,7 @@ import { outfits } from "./wardrobe";
 
 const room: RoomState = {
   gameId: "lat-dat", code: "1234", sessionId: "test", inLounge: true, phase: "waiting",
-  minPlayers: 2, maxPlayers: 4,
+  minPlayers: 2, maxPlayers: 10,
   members: ["host", "guest"].map((id, seat) => ({ id, name: id, host: seat === 0, seat, connected: true })),
 };
 

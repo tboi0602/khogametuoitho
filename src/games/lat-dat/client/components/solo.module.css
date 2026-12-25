@@ -1,0 +1,111 @@
+.hud,
+.effects {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.hud {
+  color: white;
+  font-size: clamp(13px, 1.25vw, 17px);
+  font-weight: 700;
+}
+.status,
+.spectator,
+.center {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.status,
+.feed {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.status,
+.feed span,
+.spectator,
+.center b {
+  background: #182f48df;
+  padding: 9px 15px;
+  box-shadow: 0 3px 0 #142f4829;
+  border-radius: 18px;
+  white-space: nowrap;
+  text-align: center;
+}
+.status,
+.spectator {
+  bottom: 6vh;
+}
+.status {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  padding: 13px 20px;
+  font-size: 14px;
+}
+.status div {
+  height: 11px;
+  width: 100%;
+  min-width: 170px;
+  background: #3c5269;
+  border-radius: 10px;
+}
+.status i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #68e4ae;
+  transition: width 0.22s ease-out;
+}
+.status span {
+  color: #ffe39f;
+}
+.feed {
+  position: absolute;
+  right: 2vw;
+  top: 16vh;
+  flex-direction: column;
+  align-items: end;
+  font-size: 14px;
+}
+.center {
+  top: 34%;
+  text-align: center;
+}
+.center strong,
+.winner {
+  display: block;
+  margin: 0;
+  font-size: clamp(40px, 6vw, 86px);
+  font-weight: 900;
+  line-height: 1.04;
+  overflow-wrap: anywhere;
+  color: #ffe183;
+  text-shadow: 0 5px #724837;
+}
+.center strong {
+  font-size: 108px;
+  animation: pulse 0.7s ease-out;
+}
+.kd {
+  font-variant-numeric: tabular-nums;
+}
+.kd small {
+  opacity: 0.8;
+}
+.reason {
+  margin: 2px 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+@keyframes pulse {
+  from {
+    transform: scale(1.5);
+  }
+  to {
+    transform: scale(1);
+  }
+}

@@ -20,10 +20,10 @@ export type GameCatalogItem = {
 
 export const games: readonly GameCatalogItem[] = [
   {
-    id: "lat-dat", name: "Lật Đật", shortName: "Leo trèo vật lý",
-    description: "Điều khiển hai tay riêng biệt để bám, leo, kéo thùng và đu xà qua các hòn đảo mây. Lắc lư, ngã nhào và cùng nhau về đích!",
-    players: "2–4 người · Solo", minPlayers: 2, maxPlayers: 4, localPlayers: [1], online: true,
-    genre: "Giải đố vật lý 3D", status: "available", accent: "#ffb3c7",
+    id: "lat-dat", name: "Lật Đật", shortName: "Đấu trường SOLO",
+    description: "Chọn đấu trường, tranh vũ khí và hất bạn bè khỏi đảo. Ai đạt số ván thắng đã chọn trước sẽ giành cúp SOLO!",
+    players: "2–10 người", minPlayers: 2, maxPlayers: 10, localPlayers: [], online: true,
+    genre: "Đối kháng vật lý 3D", status: "available", accent: "#ffb3c7",
   },
   {
     id: "ve-doan-tu",

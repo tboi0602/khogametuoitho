@@ -4,7 +4,7 @@ import styles from "./SiteFooter.module.css";
 
 const references: Record<GameId, React.ReactNode> = {
   "lat-dat": (
-    <>Cùng thể loại giải đố vật lý ragdoll với <a href="https://store.steampowered.com/app/477160/Human_Fall_Flat/">Human: Fall Flat</a> của No Brakes Games. Nhân vật, màn chơi, hình ảnh và âm thanh là bản tự làm.</>
+    <>Đấu trường đối kháng với chuyển động ragdoll lấy cảm hứng từ <a href="https://store.steampowered.com/app/477160/Human_Fall_Flat/">Human: Fall Flat</a> của No Brakes Games. Nhân vật, màn chơi, hình ảnh và âm thanh là bản tự làm.</>
   ),
   "ve-doan-tu": (
     <>Cùng thể loại vẽ hình đoán từ với <a href="https://skribbl.io/">skribbl.io</a>, dùng bộ từ tiếng Việt tự soạn và công thức điểm riêng.</>

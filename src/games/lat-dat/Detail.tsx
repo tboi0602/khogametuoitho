@@ -8,22 +8,26 @@ export default function LatDatDetail({ roomEntry }: { roomEntry: React.ReactNode
     <header className="compact-header"><Link href="/"><ArrowLeft size={20}/> Kho game</Link><span>Lật Đật</span></header>
     <section className="game-detail-hero">
       <div className="detail-copy reveal">
-        <p className="kicker">Giải đố vật lý 3D · Solo hoặc 2–4 người · Máy tính</p>
-        <h1>Lắc lư.<br/>Bám chặt.<br/>Đừng rơi.</h1>
-        <p>Bám diều lượn qua Đảo Mây, né búa quét rồi rủ bạn mở cổng gió. Muốn tập đẩy thùng, hãy ghé Bến Gỗ. Trạm Kéo Mây và Đèo Băng cần ít nhất hai người.</p>
+        <p className="kicker">Đối kháng 3D · 2–10 người online · Máy tính</p>
+        <h1>Lắc lư.<br/>Vung gậy.<br/>Đừng rơi.</h1>
+        <p>Đấu SOLO cùng bạn bè trên ba đấu trường giữa trời. Cầm gậy, ném đá và giữ thăng bằng để trở thành người cuối cùng còn trên đảo.</p>
         {roomEntry}
         <div className="button-row">
           <ModeLink className="button primary" id="lat-dat" mode="create">Tạo phòng <ArrowRight size={19}/></ModeLink>
-          <ModeLink className="button secondary" id="lat-dat" mode="local">Chơi một mình</ModeLink>
         </div>
       </div>
       <div className="detail-art reveal delay-1"><Image src="/games/lat-dat/cover-1280.webp" alt="Chú lật đật áo hồng đứng trên đảo mây, nhìn về các tầng đảo phía trước" fill priority sizes="(max-width: 767px) 100vw, 50vw"/></div>
     </section>
     <section className="game-instructions">
       <h2>Cách chơi</h2>
-      <p>Cần bàn phím và chuột. W A S D để đi, Space để nhảy, di chuột để nhìn. Giữ chuột trái hoặc phải để bám bằng tay trái hoặc phải vào gần như mọi thứ: tường, thùng, xà và cả bạn chơi cùng. Tay giơ lên theo hướng bạn nhìn: nhìn lên để với cao, đang bám thì kéo chuột xuống và bấm W để đu người lên. Đảo Mây có cờ hồi sinh riêng cho từng người. Ba màn còn lại dùng chung cờ. Trận kết thúc khi mọi người đều chui qua cổng mây.</p>
-      <p>Ở Đảo Mây, giữ hai nút cùng lúc để mở cổng. Một người có thể kê bao cát hoặc đi đảo tím để giữ nút xanh và hãm búa cho cả đội. Nhấn E để thoát khi bị giữ.</p>
-      <p>Nếu rớt mạng, bấm “Kết nối lại”. Khi mất chủ phòng ở Đảo Mây, một khách có thể tạo phòng mới trong cùng thẻ trình duyệt và chọn “Tiếp tục lượt bị ngắt”.</p>
+      <p><strong>SOLO · 2–10 người online.</strong> Mỗi đấu trường có một kho riêng ở giữa map. Giữ chuột trái hoặc phải ở gần đồ để nhặt, rê chuột để vung và nhả để thả. Nhấn F để ném món vừa nhặt gần nhất theo hướng nhìn. Nhắm vào tủ kính và ném đồ để phá kính. Ai đến trước đều có thể nhặt món hiếm bên trong. Kho chỉ được bổ sung khi sang ván mới.</p>
+      <p>Chủ phòng chọn 100, 200, 500 hoặc 1.000 HP cho tất cả người chơi. Hết máu hoặc rơi khỏi đảo là bị loại. Người sống cuối thắng ván. Nếu cùng bị loại, đấu lại và giữ nguyên điểm. Chủ phòng chọn từ 1 đến 10 ván cần thắng. Ai đạt mốc đó trước sẽ thắng trận.</p>
+      <p>Bảng bên trái hiển thị máu, số ván thắng cạnh cúp và số lần hạ đối thủ / số lần chết. Ví dụ 2/9 nghĩa là bạn đã hạ 2 người và chết 9 lần trong trận.</p>
+      <h3>Di chuyển và thoát hiểm</h3>
+      <p>Dùng W A S D để di chuyển, Space để nhảy và chuột để nhìn. Giữ nút chuột tương ứng để bám bằng tay trái hoặc phải. Nhấn E để thoát khi bị giữ.</p>
+      <h3>Đấu trường</h3>
+      <p>Phế Tích Trên Mây có binh khí cổ, Công Trường Lơ Lửng có dụng cụ xây dựng, Quần Đảo Cầu Treo có đồ đi biển và đồ vui. Sau trận, chủ phòng có thể cho chơi lại hoặc về sảnh đổi đấu trường.</p>
+      <p>Nếu khách mất mạng giữa ván, nhân vật vẫn ở trên sân và có thể bị đánh. Bấm “Kết nối lại” để tiếp tục khi phòng còn mở.</p>
       <p>Trong sảnh chờ, bạn chọn màu da, tóc, áo, quần và kiểu tóc cho nhân vật. Mọi người trong phòng đều thấy.</p>
     </section>
   </main>;

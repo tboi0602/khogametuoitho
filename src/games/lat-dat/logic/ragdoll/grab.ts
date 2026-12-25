@@ -30,6 +30,7 @@ export function updateGrip(world: World, doll: Ragdoll, pilot: Pilot, side: Side
   const gaze = lookDirection(pilot.input.yaw, pilot.input.pitch);
   world.intersectionsWithShape(hand, qIdentity(), probe(), (collider) => {
     const parent=collider.parent();
+    if ((parent?.userData as { handheld?: boolean } | undefined)?.handheld) return true;
     if (!parent || ((parent.userData as {wing?:string}|undefined)?.wing && parent.collider(0).handle!==collider.handle)) return true;
     const point = collider.projectPoint(hand, false)?.point;
     if (!point) return true;

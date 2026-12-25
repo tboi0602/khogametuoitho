@@ -59,7 +59,7 @@ export function stride(doll: Ragdoll, pilot: Pilot, dt: number, time: number) {
   // tip over a ledge (mantle). The hands push the hold the other way: a ledge doesn't move, but
   // a crate carried through the air takes it all back, so holding something is never a way to
   // fly. With the feet down, a doll holding a crate just walks and drags it along.
-  const holds = (["L", "R"] as Side[]).filter((side) => pilot.grips[side] !== null);
+  const holds = (["L", "R"] as Side[]).filter((side) => pilot.grips[side] && !pilot.grips[side]?.carried);
   const hanging = !pilot.flying && holds.length > 0 && !pilot.grounded;
   const mover = hanging ? doll.part("chest") : pelvis;
   const impulse = scale(hanging ? scale(move, CLIMB_ACCEL * dt) : pilot.flying && !pilot.grounded ? v3() : step, TOTAL_MASS);

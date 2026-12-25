@@ -76,7 +76,8 @@ export default function PlayClient() {
   const [options, setOptions] = useState<unknown>(null);
   const [rulesConfig, setRulesConfig] = useState<unknown>(null);
   const initialRoom = normalizeRoomCode(searchParams.get("room") ?? "");
-  const initialMode = game?.online === false ? "local" : readPlayIntent(new URLSearchParams(searchParams.toString()));
+  const supportsLocal = !!game?.localPlayers.length;
+  const initialMode = game?.online === false ? "local" : readPlayIntent(new URLSearchParams(searchParams.toString()), supportsLocal);
   const [screen, setScreen] = useState<Screen>("setup");
   const [intent, setIntent] = useState<"choose" | "local" | "create" | "join">(initialMode);
   const [name, setName] = useState("");
@@ -208,10 +209,10 @@ export default function PlayClient() {
       setGameStart(null);
       setError("");
       setRoomCode(normalizeRoomCode(params.get("room") ?? ""));
-      setIntent(game?.online === false ? "local" : readPlayIntent(params));
+      setIntent(game?.online === false ? "local" : readPlayIntent(params, supportsLocal));
       setScreen("setup");
       replacingHistory.current = true;
-      window.history.replaceState(window.history.state, "", playUrl(gameId, readPlayIntent(params), "setup", params.get("room") ?? undefined));
+      window.history.replaceState(window.history.state, "", playUrl(gameId, readPlayIntent(params, supportsLocal), "setup", params.get("room") ?? undefined));
     };
     window.addEventListener("popstate", onPopState);
     const onPageHide = () => {
@@ -226,7 +227,7 @@ export default function PlayClient() {
       window.removeEventListener("popstate", onPopState);
       window.removeEventListener("pagehide", onPageHide);
     };
-  }, [cleanup, gameId, game?.online]);
+  }, [cleanup, gameId, game?.online, supportsLocal]);
 
   useEffect(() => {
     const step = screen === "error" ? "setup" : screen;
@@ -251,7 +252,8 @@ export default function PlayClient() {
       const storageKey = `kgt-room-rules:${gameId}:v1`;
       let savedRules: unknown = null;
       try { const raw = localStorage.getItem(storageKey); if (raw) savedRules = JSON.parse(raw); } catch { savedRules = null; }
-      setRulesConfig(savedRules ?? loaded.defaultRulesConfig ?? null);
+      const initial = savedRules ?? loaded.defaultRulesConfig ?? null;
+      setRulesConfig(loaded.freshRules?.(initial) ?? initial);
     });
     return () => { alive = false; };
   }, [gameId, loadGame]);
@@ -400,7 +402,7 @@ export default function PlayClient() {
           if (!senderId && moderation.reject(nextTransport, current.sessionId, message.type === "HELLO" ? message.payload.rejoin : undefined)) return;
           if (senderId && raw && typeof raw === "object") hubListeners.forEach((listener) => listener({ ...raw, senderId }));
           if(message.type==="LEAVE" && message.sessionId===current.sessionId && senderId) {
-            if(seats?.cloudSession(current)) departed.add(senderId);
+            if (seats) departed.add(senderId);
             if(resumable){
               guests.delete(senderId);
               release(senderId);
@@ -643,9 +645,6 @@ export default function PlayClient() {
           // The fight socket owns selection and play after the lobby hands off.
           if (inMatch && activeMatchRef.current && (usesPairServer(gameId, activeMatchRef.current.players.length) ||
             (gameId === "bleach-vs-naruto" && usesFightServer()))) return;
-          if(inMatch&&gameId==="lat-dat"&&((roomRef.current?.rulesConfig as {map?:string})?.map??"cloud")==="cloud"){
-            void import("@/games/lat-dat/client/cloud-recovery").then(m=>m.interrupted());
-          }
           cleanup();
           setError(nextTransport.errorMessage ?? (inMatch
             ? "Đã mất kết nối với chủ phòng giữa trận. Kiểm tra mạng và mở lại phòng để chơi tiếp."
@@ -774,10 +773,7 @@ export default function PlayClient() {
   const exitToSetup = useCallback(() => {
     const room=roomRef.current;
     if(room?.gameId==="lat-dat" && !hostRef.current) transportRef.current?.send({type:"LEAVE",protocol:PROTOCOL_VERSION,sessionId:room.sessionId,payload:{}});
-    if(room?.gameId==="lat-dat" && room.phase==="playing" && ((room.rulesConfig as {map?:string})?.map??"cloud")==="cloud"){
-      void import("@/games/lat-dat/client/return-seat").then(m=>m.forgetIdentity());
-      void import("@/games/lat-dat/client/cloud-recovery").then(m=>m.clearInterruption());
-    }
+    if (room?.gameId === "lat-dat") void import("@/games/lat-dat/client/return-seat").then(m => m.forgetIdentity());
     cleanup(); setGameStart(null); setRoom(null); roomRef.current = null; setScreen("setup");
   }, [cleanup]);
   const isHost = room?.members.find((member) => member.id === playerId)?.host ?? false;

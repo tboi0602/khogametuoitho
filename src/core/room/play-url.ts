@@ -1,6 +1,7 @@
 export type PlayIntent = "choose" | "local" | "create" | "join";
-export function readPlayIntent(params: URLSearchParams): PlayIntent {
+export function readPlayIntent(params: URLSearchParams, supportsLocal = true): PlayIntent {
   const mode = params.get("mode");
+  if (mode === "local" && !supportsLocal) return params.get("room") ? "join" : "choose";
   if (mode === "local" || mode === "create" || mode === "join") return mode;
   return params.get("room") ? "join" : "choose";
 }

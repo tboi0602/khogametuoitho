@@ -47,11 +47,8 @@ export async function seatId(code: string, proof: unknown) {
     return null;
   }
 }
-export function cloudSession(room: RoomState | null) {
-  return room?.gameId === "lat-dat" && ((room.rulesConfig as { map?: string } | undefined)?.map ?? "cloud") === "cloud";
-}
 export function recoverSeat(room: RoomState, id: string, excluded: Set<string>) {
-  if (!cloudSession(room) || room.phase !== "playing" || excluded.has(id)) return null;
+  if (room.gameId !== "lat-dat" || room.phase !== "playing" || excluded.has(id)) return null;
   const old = room.members.find((m) => m.id === id);
   if (!old || (old.connected && !old.away) || old.host) return null;
   return { ...room, members: room.members.map((m) => (m === old ? { ...m, connected: true, away: false } : m)) };

@@ -5,7 +5,7 @@ import type { Side } from "./anatomy";
 
 /** What a player is asking for this tick; yaw/pitch are the camera's look angles. */
 export type Input = { mx: number; mz: number; yaw: number; pitch: number; left: boolean; right: boolean; jump: boolean };
-export type Grip = { joint: ImpulseJoint; body: RigidBody; aboveHip?: boolean };
+export type Grip = { joint: ImpulseJoint; body: RigidBody; aboveHip?: boolean; carried?: boolean };
 
 /** Controller memory for one doll, kept on the host only. */
 export type Pilot = {

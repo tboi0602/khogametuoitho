@@ -61,13 +61,17 @@ it("keeps 10-player Vẽ Đoán Từ incremental delta snapshots compact", () =>
 
 it("keeps a 4-player Lật Đật ragdoll snapshot compact", async () => {
   const { initPhysics } = await import("./lat-dat/logic/physics");
-  const { latDatRules, disposeState } = await import("./lat-dat/logic/rules");
+  const { soloRules } = await import("./lat-dat/logic/solo/rules");
   await initPhysics();
   const context = room(4);
-  const state = latDatRules.create({ ...context, settings: {} });
-  for (let i = 0; i < 120; i++) latDatRules.step(state, 1 / 60, i * 1000 / 60);
-  const view = latDatRules.getPlayerView(state, context.players[1].id);
-  check(view);
-  expect(new TextEncoder().encode(JSON.stringify(view)).byteLength).toBeLessThan(4500);
-  disposeState(state);
+  const state = soloRules.create({ ...context, settings: { mode: "solo", map: "sky-ruins", maxHp: 100, target: 3 } });
+  try {
+    for (const p of context.players) soloRules.apply(state, p.id, { type: "ready", round: 1 }, 0);
+    for (let i = 0; i < 300; i++) soloRules.step(state, 1 / 60, i * 1000 / 60);
+    const view = soloRules.getPlayerView(state, context.players[1].id);
+    check(view);
+    expect(new TextEncoder().encode(JSON.stringify(view)).byteLength).toBeLessThan(4500);
+  } finally {
+    state.game.world.free();
+  }
 });

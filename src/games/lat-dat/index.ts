@@ -1,5 +1,6 @@
 import type { GameClientModule } from "@/core/game/client";
-import { CoursePicker, freshCourse } from "./client/components/CoursePicker";
+import { ArenaPicker } from "./client/components/ArenaPicker";
+import { soloConfig } from "./logic/mode";
 import Game from "./client/Game";
 import Preparation from "./client/components/Preparation";
 import { parseLook } from "./logic/look";
@@ -11,10 +12,10 @@ export default {
   Preparation,
   parseAppearance: parseLook,
   handlesLoungeAction: true,
-  RulesEditor: CoursePicker,
-  rulesSchema: { fields: [], normalize: freshCourse },
-  defaultRulesConfig: {map:"cloud"},
-  freshRules: freshCourse,
+  RulesEditor: ArenaPicker,
+  rulesSchema: { fields: [], normalize: soloConfig },
+  defaultRulesConfig: soloConfig(null),
+  freshRules: soloConfig,
   Options: Customizer,
   defaultOptions,
   supportsInPlaceRematch: true,

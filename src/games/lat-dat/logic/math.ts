@@ -1,4 +1,5 @@
 // Minimal vector/quaternion helpers for the ragdoll controllers (Rapier uses plain {x,y,z(,w)} objects).
+export type Vec = [number, number, number];
 export type V3 = { x: number; y: number; z: number };
 export type Q = { x: number; y: number; z: number; w: number };
 

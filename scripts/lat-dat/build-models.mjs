@@ -1,7 +1,6 @@
 // node scripts/lat-dat/build-models.mjs D:/appDev/blender/blender.exe [kit|doll]
 // Rebuilds public/games/lat-dat/models/{kit,doll}.glb with Blender in the background.
-// Palette, level sizes and joint positions are read from the game's own TypeScript (Node 22.18+
-// strips the types), so the baked models can never drift from what the game draws and simulates.
+// Node 22.18+ reads the palette and joint positions from TypeScript.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -11,9 +10,7 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const game = resolve(root, "src/games/lat-dat");
 const { SCENERY, INTERACTIVE } = await import(`file://${game}/client/rendering/arena/palette.ts`);
-const { cloudIsle } = await import(`file://${game}/logic/levels/cloud-isle.ts`);
 const { BIND_PARTS: PARTS, BIND_JOINTS: JOINTS } = await import(`file://${game}/logic/ragdoll/anatomy.ts`);
-const { kitSizes } = await import(`file://${game}/client/rendering/assets/kit-sizes.ts`);
 
 const blender = process.argv[2] || "blender";
 const only = process.argv[3];
@@ -22,7 +19,11 @@ const work = resolve(root, ".next/cache/lat-dat-models");
 mkdirSync(out, { recursive: true });
 mkdirSync(work, { recursive: true });
 
-const sizes = kitSizes(cloudIsle);
+// Preserve the original Blender kit for offline use. SOLO builds its scenery in Three.js.
+const sizes = {
+  gatePier: [2.5, 3.4, 0.6], gateLintel: [4, 1.2, 0.6], post: [0.5, 5.2, 0.5], beam: [7.3, 0.4, 0.4],
+  postX: 3.4, door: [4, 2.2, 0.4], crate: [1.2, 1.2, 1.2], weight: [0.8, 0.8, 0.8], signBoard: [2.26, 1.26, 1.65],
+};
 
 const jobs = {
   kit: { script: "kit.py", data: { scenery: SCENERY, interactive: INTERACTIVE, sizes }, budget: 1.5e6 },

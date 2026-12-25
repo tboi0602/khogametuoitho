@@ -6,9 +6,7 @@ import { steer } from "../../logic/ragdoll/control";
 import { createPilot } from "../../logic/ragdoll/pilot";
 import { handPoint } from "../../logic/ragdoll/arms";
 import { packBodies, readBody } from "../../logic/snapshot";
-import { snapshotBuffer } from "./interpolation";
-import type { View } from "../../logic/rules";
-import { defaultLook } from "../../logic/look";
+import { soloBuffer } from "./solo-interpolation";
 
 beforeAll(() => initPhysics());
 
@@ -30,7 +28,7 @@ it.each(["pull", "carry", "climb"])("two dolls can %s without losing the grip or
     });
     let held = 0, penetration = 0, height = 0;
     let handGap = 0;
-    const guest = snapshotBuffer();
+    const guest = soloBuffer();
     let last: ReturnType<typeof readBody> | undefined;
     let jump = 0;
     for (let i = 0; i < 420; i++) {
@@ -74,10 +72,18 @@ it.each(["pull", "carry", "climb"])("two dolls can %s without losing the grip or
         if (hit) penetration = Math.max(penetration, -hit.distance);
       }
       if (i % 3 === 0) {
-        const racers = team.map(({ doll }, j) => ({ id: String(j), b: packBodies(doll.bodies), look: defaultLook(j), generation: 0 }));
-        guest.push({ tick: i, racers, props: box ? packBodies([box]) : [] } as View, i * dt * 1000);
+        const fighters = team.map(({ doll }, j) => ({
+          id: String(j), b: packBodies(doll.bodies), out: null, hp: 100,
+          yaw: 0, ack: i, stunned: false, left: undefined, right: undefined, next: undefined,
+        }));
+        const now = i * dt * 1000;
+        guest.push({
+          map: "sky-ruins", revision: 3, tick: i, round: 1, number: 1, phase: "fight",
+          winner: "", remaining: 0, seconds: i * dt, scores: [], maxHp: 100, target: 3, racks: [], sealed: [], hits: [],
+          fighters, weapons: [], bridges: [],
+        }, now, now);
       }
-      const current = readBody(guest.sample(i * dt * 1000)!.racers[1].b, 0);
+      const current = readBody(guest.sample(i * dt * 1000)!.fighters[1].b, 0);
       if (last) jump = Math.max(jump, Math.hypot(current.x - last.x, current.y - last.y, current.z - last.z));
       last = current;
     }
