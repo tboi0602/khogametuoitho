@@ -17,10 +17,11 @@ export type WorkerEnv = TurnEnv & ReportsEnv & AccountsEnv & { RELEASES?: FightN
 const worker = {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     const path = new URL(request.url).pathname;
+    // Under /api/account/ because the session cookie is only sent there.
+    if (path === "/api/account/settings/games") return settingsGames(request, env);
     if (path.startsWith("/api/account/")) return accounts(request, env);
     if (path === "/api/reports" || path === "/api/reports/admin") return reports(request, env);
     if (path === "/api/releases" || path === "/api/releases/admin") return releases(request, env);
-    if (path === "/api/settings/games") return settingsGames(request, env);
     if (path === "/api/connections") return connections(request, env);
     if (path.startsWith("/api/pair/") && env.PAIRS) return upgradePair(request, env.PAIRS, true);
     if (path.startsWith("/api/fight/")) {

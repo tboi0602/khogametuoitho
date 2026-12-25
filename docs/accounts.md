@@ -16,6 +16,12 @@ Chơi không cần tài khoản. Đăng nhập để tên, biệt danh, ảnh đ
 - Không có email: mã khôi phục hiện một lần khi đăng ký, dùng một lần để đặt lại mật khẩu và đăng xuất mọi nơi.
 - Giới hạn theo địa chỉ IP: 10 lần đăng ký và 40 lần đăng nhập mỗi 15 phút; 8 lần sai cho một tài khoản thì khoá 15 phút với địa chỉ đó.
 
+## Quản trị
+
+Có hai vai trò: quản trị (admin) và người chơi. Admin là các tài khoản có tên đăng nhập nằm trong secret `ADMIN_USERNAMES` của Worker (nhiều tên cách nhau bằng dấu phẩy). Chỉ admin thấy nút cài đặt và đọc, đổi được dữ liệu của `/setting`; máy chủ kiểm tra phiên đăng nhập ở mỗi yêu cầu. Chưa đặt secret thì không ai vào được.
+
+Đăng ký tài khoản trước ở `/account/`, rồi mới thêm tên đó vào secret (nếu làm ngược, người khác có thể đăng ký mất tên). Đặt trong Cloudflare: Workers & Pages → `khogametuoitho` → Settings → Variables and Secrets, loại Secret; hoặc `pnpm exec wrangler secret put ADMIN_USERNAMES`. Deploy không xoá secret. Chạy thử trên máy: ghi `ADMIN_USERNAMES=ten_cua_ban` vào `.dev.vars`.
+
 ## Chạy thử trên máy
 
 `next dev` không có máy chủ tài khoản. Dùng `pnpm preview:cloudflare` (`wrangler dev`): dữ liệu nằm trong `.wrangler/`.

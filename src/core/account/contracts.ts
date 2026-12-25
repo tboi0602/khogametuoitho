@@ -1,5 +1,9 @@
 /** Rules shared by the Worker and the browser, so both reject the same input. */
-export type Profile = { username: string; name: string; nickname: string; avatar: number };
+export type Profile = {
+  username: string; name: string; nickname: string; avatar: number;
+  /** Set by the server for accounts listed in ADMIN_USERNAMES. The server checks it again on every admin call. */
+  admin?: boolean;
+};
 
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 72;

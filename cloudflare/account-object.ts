@@ -1,11 +1,20 @@
 import {
-  cleanProfileText, isDrawingId, isSyncKey, MAX_DATA_KEYS, MAX_VALUE_CHARS, STORAGE_QUOTA_BYTES, validPassword,
+  cleanProfileText, isDrawingId, isSyncKey, MAX_DATA_KEYS, MAX_VALUE_CHARS, normalizeUsername, STORAGE_QUOTA_BYTES,
+  validPassword,
   type Profile,
 } from "../src/core/account/contracts";
 import { hashPassword, hashRecoveryCode, newRecoveryCode, randomToken, safeEqual, sha256 } from "./account-secrets";
 
 /** The part of Durable Object SQLite storage used here. */
 export type Sql = { exec(query: string, ...bindings: unknown[]): { toArray(): unknown[] } };
+
+export type AdminEnv = {
+  /** Comma-separated usernames with the admin role. A Worker secret, so it stays out of the repository. */
+  ADMIN_USERNAMES?: string;
+};
+
+const isAdmin = (env: AdminEnv, username: string) =>
+  (env.ADMIN_USERNAMES ?? "").split(",").some((item) => normalizeUsername(item) === username);
 
 export const SESSION_SECONDS = 90 * 24 * 60 * 60;
 const MAX_SESSIONS = 10;
@@ -35,7 +44,7 @@ const FULL = "Kho lưu của tài khoản đã đầy.";
 export class UserAccount {
   private sql: Sql;
 
-  constructor(state: { storage: { sql: Sql } }) {
+  constructor(state: { storage: { sql: Sql } }, private env: AdminEnv = {}) {
     this.sql = state.storage.sql;
     for (const table of [
       "account (one INTEGER PRIMARY KEY CHECK (one = 1), username TEXT, name TEXT, nickname TEXT, salt TEXT, hash TEXT, recovery TEXT, avatar INTEGER)",
@@ -55,7 +64,8 @@ export class UserAccount {
   }
 
   private profile(row: AccountRow): Profile {
-    return { username: row.username, name: row.name, nickname: row.nickname, avatar: row.avatar };
+    const { username, name, nickname, avatar } = row;
+    return { username, name, nickname, avatar, admin: isAdmin(this.env, username) };
   }
 
   private count(kind: string, source?: string) {

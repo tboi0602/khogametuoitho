@@ -16,14 +16,15 @@ function sqlite() {
   };
 }
 
-export function accountsEnv() {
+export function accountsEnv(vars: Pick<AccountsEnv, "ADMIN_USERNAMES"> = {}) {
   const objects = new Map<string, UserAccount>();
   const env: AccountsEnv = {
+    ...vars,
     ACCOUNTS: {
       idFromName: (name) => name,
       get: (id) => {
         const name = id as string;
-        const object = objects.get(name) ?? new UserAccount({ storage: { sql: sqlite() } });
+        const object = objects.get(name) ?? new UserAccount({ storage: { sql: sqlite() } }, env);
         objects.set(name, object);
         return { fetch: (request) => object.fetch(request) };
       },
