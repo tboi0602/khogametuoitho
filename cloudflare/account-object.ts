@@ -1,6 +1,6 @@
 import {
   cleanProfileText, isDrawingId, isSyncKey, MAX_DATA_KEYS, MAX_VALUE_CHARS, normalizeUsername, STORAGE_QUOTA_BYTES,
-  validPassword, validUsername,
+  validPassword,
   type Profile,
 } from "../src/core/account/contracts";
 import { hashPassword, hashRecoveryCode, newRecoveryCode, randomToken, safeEqual, sha256 } from "./account-secrets";
@@ -9,16 +9,19 @@ import { hashPassword, hashRecoveryCode, newRecoveryCode, randomToken, safeEqual
 export type Sql = { exec(query: string, ...bindings: unknown[]): { toArray(): unknown[] } };
 
 export type AdminEnv = {
-  /** The admin's sign-in name and password: Worker secrets, so neither is in the repository. */
+  /**
+   * The admin's sign-in name and password: Worker secrets, so neither is in the repository.
+   * Any text works; the rules for ordinary accounts do not apply to them.
+   */
   ADMINNAME?: string;
   PASSWORDADMIN?: string;
 };
 
-/** The username kept for the admin, or "" when none is set. */
-const adminName = (env: AdminEnv) => {
-  const name = normalizeUsername(env.ADMINNAME);
-  return validUsername(name) ? name : "";
-};
+export const isAdminName = (env: AdminEnv, username: string) =>
+  username !== "" && username === normalizeUsername(env.ADMINNAME);
+
+/** Spaces at the end are lost when a secret is saved, and keyboards differ in how they build accents. */
+const secretText = (value: unknown) => (typeof value === "string" ? value.trimEnd().normalize("NFC") : "");
 
 export const SESSION_SECONDS = 90 * 24 * 60 * 60;
 const MAX_SESSIONS = 10;
@@ -70,7 +73,7 @@ export class UserAccount {
 
   private profile(row: AccountRow): Profile {
     const { username, name, nickname, avatar } = row;
-    return { username, name, nickname, avatar, admin: username === adminName(this.env) };
+    return { username, name, nickname, avatar, admin: isAdminName(this.env, username) };
   }
 
   private count(kind: string, source?: string) {
@@ -104,7 +107,7 @@ export class UserAccount {
    * any other way never counts.
    */
   private sessionKey(token: string, username: string) {
-    return sha256(username === adminName(this.env) ? token + "\n" + this.env.PASSWORDADMIN : token);
+    return sha256(isAdminName(this.env, username) ? token + "\n" + this.env.PASSWORDADMIN : token);
   }
 
   private async startSession(row: AccountRow, extra: Record<string, unknown> = {}) {
@@ -125,7 +128,7 @@ export class UserAccount {
     const code = newRecoveryCode();
     const password = await hashPassword(body.password);
     const recovery = await hashRecoveryCode(code);
-    if (this.account() || username === adminName(this.env)) return fail(409, TAKEN);
+    if (this.account() || isAdminName(this.env, username)) return fail(409, TAKEN);
     this.sql.exec("INSERT INTO account VALUES (1, ?, ?, ?, ?, ?, ?, 0)",
       username, name, cleanProfileText(body.nickname), password.salt, password.hash, recovery);
     return this.startSession(this.account(), { recoveryCode: code });
@@ -133,15 +136,15 @@ export class UserAccount {
 
   /** The admin signs in with the secret, and needs no sign-up first. */
   private async loginAdmin(password: string, ip: string, username: string) {
-    const expected = this.env.PASSWORDADMIN;
+    const expected = secretText(this.env.PASSWORDADMIN);
     // Hashed so that the comparison takes the same time whatever the lengths.
-    const [given, wanted] = await Promise.all([sha256(password), sha256(expected ?? "")]);
-    if (!validPassword(expected) || !safeEqual(given, wanted)) {
+    const [given, wanted] = await Promise.all([sha256(password), sha256(expected)]);
+    if (!expected || !safeEqual(given, wanted)) {
       this.hit("wrong", ip);
       return fail(401, WRONG_LOGIN);
     }
     if (!this.account()) {
-      this.sql.exec("INSERT INTO account VALUES (1, ?, ?, '', '', '', '', 0)", username, username);
+      this.sql.exec("INSERT INTO account VALUES (1, ?, ?, '', '', '', '', 0)", username, cleanProfileText(username) || "Admin");
     }
     return this.startSession(this.account());
   }
@@ -149,8 +152,8 @@ export class UserAccount {
   private async login(body: Record<string, unknown>, ip: string, username: string) {
     if (this.locked(ip)) return fail(429, TOO_MANY);
     const row = this.account();
+    if (isAdminName(this.env, username)) return this.loginAdmin(secretText(body.password), ip, username);
     const password = validPassword(body.password) ? body.password : "";
-    if (username === adminName(this.env)) return this.loginAdmin(password, ip, username);
     // Hash for unknown names too, so timing does not tell which names exist.
     const attempt = await hashPassword(password, row?.salt ?? "no-account");
     if (!row || !password || !safeEqual(attempt.hash, this.account().hash)) {
@@ -169,7 +172,7 @@ export class UserAccount {
     const password = await hashPassword(body.password);
     const recovery = await hashRecoveryCode(code);
     const row = this.account();
-    if (!row || row.username === adminName(this.env) || !safeEqual(given, row.recovery)) {
+    if (!row || isAdminName(this.env, row.username) || !safeEqual(given, row.recovery)) {
       this.hit("wrong", ip);
       return fail(401, WRONG_CODE);
     }
@@ -263,7 +266,8 @@ export class UserAccount {
     if (action === "register" || action === "login" || action === "recover") {
       const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
       if (!body) return fail(400, "Dữ liệu không hợp lệ.");
-      const username = request.headers.get("X-Username") ?? "";
+      // Encoded by the Worker: a header cannot carry every character a name may have.
+      const username = decodeURIComponent(request.headers.get("X-Username") ?? "");
       if (action === "register") return this.register(body, username);
       return action === "login" ? this.login(body, ip, username) : this.recover(body, ip);
     }
