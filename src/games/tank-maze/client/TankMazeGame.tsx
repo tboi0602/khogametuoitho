@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createRenderQuality } from "@/core/game/render-quality";
-import { usesPairServer } from "@/core/network/pair-runtime";
-import { createGameRuntime } from "@/core/game/runtime";
+import { createGameRuntime, matchRole } from "@/core/game/runtime";
 import { parseRoomRules } from "../logic/settings";
 import { renderTankMaze } from "./rendering/renderer";
 import { tankIdentity } from "./rendering/characters/tank/identity";
@@ -42,8 +41,8 @@ function drawCanvas(canvas: HTMLCanvasElement | null, currentView: TankMazeView 
 }
 
 export default function TankMazeGame({ mode: originalMode, players, playerId, sessionId, matchId, seed, transport, options, rulesConfig, getRoundPlayers, onMatchEnd, onExit }: GameViewProps<TankMazeOptions>) {
-  const server = originalMode !== "local" && usesPairServer("tank-maze", players.length);
-  const mode = server ? "guest" : originalMode;
+  const { serverHosted: server, remote } = matchRole("tank-maze", originalMode, players.length);
+  const mode = remote ? "guest" : originalMode;
   const roomRules = useMemo(() => parseRoomRules(rulesConfig), [rulesConfig]);
   const roundPlayersRef = useRef(getRoundPlayers);
   useEffect(() => { roundPlayersRef.current = getRoundPlayers; }, [getRoundPlayers]);

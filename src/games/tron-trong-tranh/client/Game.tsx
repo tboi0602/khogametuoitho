@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
-import { createGameRuntime } from "@/core/game/runtime";
-import { usesPairServer } from "@/core/network/pair-runtime";
+import { createGameRuntime, matchRole } from "@/core/game/runtime";
 import { rules, reconcile, type View } from "../logic/rules";
 import { mapInfo } from "../logic/maps/catalog";
 import { settings } from "../logic/settings";
@@ -88,10 +87,7 @@ export default function Game(props: GameViewProps<unknown>) {
     const ring = brushRing.current!;
     let guests = guestFrames();
     let previous: View | undefined, current: View | undefined;
-    const isRemote =
-      mode === "guest" ||
-      (mode !== "local" &&
-        usesPairServer("tron-trong-tranh", initial.players.length));
+    const isRemote = matchRole("tron-trong-tranh", mode, initial.players.length).remote;
     const runtime = createGameRuntime({
       ...initial,
       group: {

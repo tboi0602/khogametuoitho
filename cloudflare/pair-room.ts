@@ -1,5 +1,6 @@
 import { GroupBudget } from "./group-budget";
-import { hasPersistentMatches } from "../src/core/network/persistent-games";
+import { matchRoomSeats } from "../src/core/network/connection-options";
+import { hasPersistentMatches, isTurnGame } from "../src/games/connections";
 import { GroupMatch, groupSettings, type GroupGame } from "./group-match";
 import { pairCheck } from "../src/core/network/pair-check";
 import { silenceTimeout, type Outcome } from "../src/core/network/reconnect";
@@ -9,21 +10,13 @@ import { PairMatch, parseRoster, type PairGame } from "./pair-match";
 type Socket=WebSocket & {accept():void};
 declare const WebSocketPair:new()=>{0:WebSocket;1:Socket};
 
-const GROUP_MAX: Record<string, number> = {
-  caro: 2,
-  "tien-len": 4,
-  "tron-trong-tranh": 6,
-  "tank-maze": 10,
-  "mist-herd": 10,
-  "ve-doan-tu": 10,
-};
-
 export function upgradePair(request:Request, rooms:FightNamespace, groups=false) {
   const url=new URL(request.url);
-  const match=groups ? /^\/api\/pair\/(caro|tien-len|tank-maze|mist-herd|ve-doan-tu|tron-trong-tranh)\/([a-f0-9]{64})\/([0-9])$/.exec(url.pathname) : /^\/api\/pair\/(caro)\/([a-f0-9]{64})\/([01])$/.exec(url.pathname);
+  const match=groups ? /^\/api\/pair\/([a-z0-9-]+)\/([a-f0-9]{64})\/([0-9])$/.exec(url.pathname) : /^\/api\/pair\/(caro)\/([a-f0-9]{64})\/([01])$/.exec(url.pathname);
   if(!match || request.headers.get("Origin")!==url.origin ||
       request.headers.get("Upgrade")?.toLowerCase()!=="websocket") return new Response(null,{status:403});
-  const maxSeats = groups ? (GROUP_MAX[match[1]] ?? 2) : 2;
+  // Only games registered with a match room in the catalog get one.
+  const maxSeats = groups ? matchRoomSeats(match[1]) : 2;
   if (Number(match[3]) >= maxSeats) return new Response(null, { status: 403 });
   const room=rooms.get(rooms.idFromName(match[1]+"/"+match[2]));
   url.searchParams.set("seats", String(maxSeats));
@@ -123,7 +116,7 @@ export class PairRoom {
           if(hasPersistentMatches(game)) this.matchSettings=settings;
           this.last=at;
           this.budget.seats.forEach((s,i)=>{s.last=at;s.missing=absent.includes(i);});
-          if(game!=="caro") this.loop=setInterval(()=>this.step(),game==="tien-len" || game==="ve-doan-tu"?250:50);
+          if(game!=="caro") this.loop=setInterval(()=>this.step(),isTurnGame(game)?250:50);
         };
         if(!this.match && this.seats.every(s=>s.socket)) this.begin(now);
         else if(this.match){

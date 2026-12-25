@@ -1,3 +1,4 @@
+import type { Connection } from "../network/connection-options";
 import { matchTransport } from "../network/match-transport";
 import type { Player } from "@/core/game/contracts";
 
@@ -21,6 +22,8 @@ export type RoomState = {
   queue?: RoomMember[];
   rulesConfig?: unknown;
   inLounge?: boolean;
+  /** Chosen by the host when the room opens. Old rooms without it use the game's default. */
+  connection?: Connection;
 };
 
 export function returnToLounge(room: RoomState): RoomState {

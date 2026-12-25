@@ -18,7 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Quy tắc tổ chức mã nguồn
 
-- Bắt buộc đọc [quy ước tổ chức file](docs/architecture.md#tổ-chức-file-theo-trách-nhiệm) trước khi thêm hoặc mở rộng tính năng. Game mới tuân theo [hướng dẫn thêm game](docs/add-game.md).
+- Bắt buộc đọc [quy ước tổ chức file](docs/architecture.md#tổ-chức-file-theo-trách-nhiệm) trước khi thêm hoặc mở rộng tính năng. Game mới tuân theo [hướng dẫn thêm game](docs/add-game.md), gồm bước [đăng ký kết nối online](docs/add-game.md#đăng-ký-kết-nối-online).
 - Phân thư mục theo tính năng và trách nhiệm. Không dồn logic, UI, hình vẽ nhân vật, vũ khí và hiệu ứng vào một file lớn.
 - Hình vẽ bằng Canvas/SVG cũng là mã nguồn cần quản lý: mỗi loại nhân vật có thư mục riêng trong `client/rendering/characters/`; tách thân, trang bị, avatar khi có trách nhiệm riêng. Không viết thêm nhân vật trực tiếp trong renderer tổng.
 - Renderer tổng chỉ điều phối camera, các lớp vẽ và thứ tự vẽ. Luật/va chạm thuộc `logic/`; vẽ không được thay đổi state gameplay.
