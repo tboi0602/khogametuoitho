@@ -2,7 +2,7 @@ import {
   isDrawingId, MAX_AVATAR_BYTES, MAX_DRAWING_BYTES, normalizeUsername, validUsername,
   type Profile,
 } from "../src/core/account/contracts";
-import { SESSION_SECONDS, type AdminEnv } from "./account-object";
+import { isAdminName, SESSION_SECONDS, type AdminEnv } from "./account-object";
 import type { FightNamespace } from "./fight-room";
 
 export { UserAccount } from "./account-object";
@@ -26,9 +26,15 @@ export function imageType(bytes: Uint8Array) {
   return null;
 }
 
+/** The name is percent-encoded, which leaves an ordinary username unchanged. */
 function readSession(request: Request) {
-  const cookie = request.headers.get("Cookie")?.match(new RegExp("(?:^|;\\s*)" + COOKIE + "=([a-z0-9_]{3,20})\\.([a-f0-9]{64})"));
-  return cookie ? { username: cookie[1], token: cookie[2] } : null;
+  const cookie = request.headers.get("Cookie")?.match(new RegExp("(?:^|;\\s*)" + COOKIE + "=([^;\\s]+)\\.([a-f0-9]{64})"));
+  if (!cookie) return null;
+  try {
+    return { username: decodeURIComponent(cookie[1]), token: cookie[2] };
+  } catch {
+    return null;
+  }
 }
 
 function cookie(url: URL, value: string, seconds: number) {
@@ -81,7 +87,7 @@ export async function accounts(request: Request, env: AccountsEnv): Promise<Resp
   const object = (name: string) => namespace.get(namespace.idFromName(name));
   const session = readSession(request);
   const expected = request.headers.get("X-Account");
-  if (expected && session && expected !== session.username) return fail(409, "Trình duyệt đang đăng nhập tài khoản khác.");
+  if (expected && session && expected !== encodeURIComponent(session.username)) return fail(409, "Trình duyệt đang đăng nhập tài khoản khác.");
   let username = session?.username ?? "";
 
   if (PUBLIC_ACTIONS.has(action)) {
@@ -89,14 +95,17 @@ export async function accounts(request: Request, env: AccountsEnv): Promise<Resp
     let parsed: { username?: unknown } | null = null;
     try { parsed = JSON.parse(new TextDecoder().decode(body)); } catch { /* Rejected below. */ }
     username = normalizeUsername(parsed?.username);
-    if (!validUsername(username)) return fail(400, "Tên đăng nhập gồm 3 đến 20 chữ thường không dấu, số hoặc _.");
+    if (action !== "login" && !validUsername(username))
+      return fail(400, "Tên đăng nhập gồm 3 đến 20 chữ thường không dấu, số hoặc _.");
     const allowed = await object("ip:" + ip).fetch(new Request("https://account/limit", { headers: { "X-Kind": action } }));
     if (!allowed.ok) return allowed;
+    // Only the admin's name may break the rules that ordinary usernames follow.
+    if (!validUsername(username) && !isAdminName(env, username)) return fail(401, "Sai tên đăng nhập hoặc mật khẩu.");
   } else if (!session) {
     return fail(401, "Bạn cần đăng nhập lại.");
   }
 
-  const headers: Record<string, string> = { "X-Ip": ip, "X-Username": username, "Content-Type": type };
+  const headers: Record<string, string> = { "X-Ip": ip, "X-Username": encodeURIComponent(username), "Content-Type": type };
   if (session && !PUBLIC_ACTIONS.has(action)) headers["X-Session"] = session.token;
   const answer = await object("user:" + username).fetch(
     new Request("https://account/" + action, { method, headers, body }));
@@ -106,7 +115,7 @@ export async function accounts(request: Request, env: AccountsEnv): Promise<Resp
   const out = new Response(answer.body, answer);
   out.headers.delete("X-Session");
   out.headers.set("Set-Cookie", token
-    ? cookie(url, username + "." + token, SESSION_SECONDS)
+    ? cookie(url, encodeURIComponent(username) + "." + token, SESSION_SECONDS)
     : cookie(url, "", 0));
   return out;
 }

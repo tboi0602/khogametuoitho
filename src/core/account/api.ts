@@ -9,7 +9,7 @@ export async function api<T>(path: string, init: { method?: string; json?: unkno
       headers: {
         ...(init.json === undefined ? {} : { "Content-Type": "application/json" }),
         // Another tab may have signed in as someone else; the Worker then refuses.
-        ...(init.account ? { "X-Account": init.account } : {}),
+        ...(init.account ? { "X-Account": encodeURIComponent(init.account) } : {}),
       },
       body: init.json === undefined ? init.body : JSON.stringify(init.json),
       signal: AbortSignal.timeout(20_000),

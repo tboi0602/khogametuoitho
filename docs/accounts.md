@@ -20,8 +20,10 @@ Chơi không cần tài khoản. Đăng nhập để tên, biệt danh, ảnh đ
 
 Có hai vai trò: quản trị (admin) và người chơi. Admin đăng nhập ở `/account/` bằng cặp tên và mật khẩu đặt trong hai secret của Worker, không cần đăng ký trước:
 
-- `ADMINNAME`: tên đăng nhập, 3 đến 20 chữ không dấu, số hoặc `_`.
-- `PASSWORDADMIN`: mật khẩu, 8 đến 72 ký tự.
+- `ADMINNAME`: tên đăng nhập.
+- `PASSWORDADMIN`: mật khẩu.
+
+Hai giá trị này đặt gì cũng được, không theo quy định độ dài hay ký tự của tài khoản thường. Tên không phân biệt hoa thường. Mật khẩu quá ngắn thì dễ bị đoán, dù đã giới hạn số lần thử.
 
 Tên trong `ADMINNAME` không ai đăng ký hay khôi phục được, và chỉ vào được bằng `PASSWORDADMIN`. Đổi `PASSWORDADMIN` thì admin bị đăng xuất. Đăng nhập sai bị giới hạn như mọi tài khoản. Chỉ admin thấy nút cài đặt và đọc, đổi được dữ liệu của `/setting`; máy chủ kiểm tra ở mỗi yêu cầu. Thiếu một trong hai secret thì không ai vào được.
 

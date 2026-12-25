@@ -33,7 +33,7 @@ export const isSyncKey = (key: string) =>
 export const isDrawingId = (id: string) => /^[\w:.-]{1,120}$/.test(id);
 
 export const normalizeUsername = (value: unknown) =>
-  typeof value === "string" ? value.trim().toLowerCase() : "";
+  typeof value === "string" ? value.trim().toLowerCase().normalize("NFC") : "";
 
 export const validUsername = (username: string) => /^[a-z0-9_]{3,20}$/.test(username);
 

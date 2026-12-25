@@ -34,7 +34,8 @@ export function SignInForms({ onSignedIn }: { onSignedIn: (profile: Profile, rec
       <h1 className={styles.title}>{TITLES[mode]}</h1>
       <form key={mode} onSubmit={submit}>
         <label className="field"><span>Tên đăng nhập</span>
-          <input name="username" required minLength={3} maxLength={20} pattern="[A-Za-z0-9_]+" autoComplete="username" autoCapitalize="none" placeholder="chữ không dấu, số hoặc _" /></label>
+          {/* Signing in takes any text: the admin's name follows no rules. The server checks the rest. */}
+          <input name="username" required {...(mode === "login" ? {} : { minLength: 3, maxLength: 20, pattern: "[A-Za-z0-9_]+", placeholder: "chữ không dấu, số hoặc _" })} autoComplete="username" autoCapitalize="none" /></label>
         {mode === "register" && <>
           <label className="field"><span>Tên</span>
             <input name="name" required maxLength={NAME_MAX} autoComplete="name" /></label>
@@ -44,7 +45,7 @@ export function SignInForms({ onSignedIn }: { onSignedIn: (profile: Profile, rec
         {mode === "recover" && <label className="field"><span>Mã khôi phục</span>
           <input name="recoveryCode" required maxLength={40} autoComplete="off" autoCapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX" /></label>}
         <label className="field"><span>{mode === "recover" ? "Mật khẩu mới" : "Mật khẩu"}</span>
-          <input name="password" type="password" required minLength={mode === "login" ? undefined : PASSWORD_MIN} maxLength={PASSWORD_MAX} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
+          <input name="password" type="password" required minLength={mode === "login" ? undefined : PASSWORD_MIN} maxLength={mode === "login" ? undefined : PASSWORD_MAX} autoComplete={mode === "login" ? "current-password" : "new-password"} /></label>
         {mode !== "login" && <label className="field"><span>Nhập lại mật khẩu</span>
           <input name="repeat" type="password" required maxLength={PASSWORD_MAX} autoComplete="new-password" /></label>}
         {error && <p role="alert" className="inline-error">{error}</p>}

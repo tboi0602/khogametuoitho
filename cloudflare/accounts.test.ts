@@ -162,3 +162,26 @@ it("signs the admin out when the password secret changes or goes", async () => {
   expect((await call(env, "me", { cookie })).status).toBe(401);
   expect((await signIn(env, "chu_kho", "")).status).toBe(401);
 });
+
+it("takes any admin name and password, and keeps the rules for everyone else", async () => {
+  for (const [name, password] of [["Chủ Kho ✨.x", "1"], ["a", "mật khẩu rất dài ".repeat(12)], ["  Sếp;=%  ", " x "]]) {
+    const env = setup({ ADMINNAME: name, PASSWORDADMIN: password });
+    expect((await signIn(env, name, password + "sai")).status).toBe(401);
+    const response = await signIn(env, name.normalize("NFD"), password);
+    expect(response.status).toBe(200);
+    const cookie = cookieOf(response);
+    const username = name.trim().toLowerCase();
+    const me = await call(env, "me", { cookie, account: encodeURIComponent(username) });
+    expect(await profileOf(me)).toMatchObject({ username, admin: true });
+  }
+  const env = setup(ADMIN);
+  expect((await signIn(env, "không hợp lệ", "gi-do")).status).toBe(401);
+  expect((await signIn(env, "", "")).status).toBe(401);
+  const register = await call(env, "register", { method: "POST", json: { username: "a", password: "mat-khau-dai", name: "X" } });
+  expect(register.status).toBe(400);
+});
+
+it("has no admin when the name is empty", async () => {
+  const env = setup({ ADMINNAME: "  ", PASSWORDADMIN: "1" });
+  expect((await signIn(env, "  ", "1")).status).toBe(401);
+});
