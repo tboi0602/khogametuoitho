@@ -9,14 +9,15 @@ import { useProfile } from "./useProfile";
 
 export function AccountLink() {
   const profile = useProfile();
-  const label = profile ? `Tài khoản của ${displayName(profile)}` : "Đăng nhập";
+  const label = profile ? `Trang cá nhân của ${displayName(profile)}` : "Đăng nhập";
   return (
-    <Link className={`header-action ${styles.link}`} href="/account/" prefetch={false} aria-label={label} title={label}>
+    <Link className={styles.link} href="/account/" prefetch={false} aria-label={label} title={label}>
       {profile?.avatar
         // A private, already-resized picture from the Worker; next/image adds nothing here.
         // eslint-disable-next-line @next/next/no-img-element
         ? <img className={styles.picture} src={avatarUrl(profile.avatar)} alt="" />
         : <UserCircle size={22} weight={profile ? "fill" : "bold"} aria-hidden="true" />}
+      {profile ? <span><strong>{displayName(profile)}</strong>Trang cá nhân</span> : "Đăng nhập"}
     </Link>
   );
 }

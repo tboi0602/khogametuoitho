@@ -532,21 +532,23 @@ body:has([data-report-trigger]) .status-chip { left: calc(max(2px, env(safe-area
 :root:not([data-theme="classic"]) .detail-copy > p:last-child { margin-bottom: 0; }
 :root:not([data-theme="classic"]) .detail-art { border: 8px solid var(--surface); border-radius: 12px; box-shadow: 0 0 0 2px var(--edge), 0 7px 0 2px var(--edge); }
 
-/* Home: the sign, two pets beside the question, then one card per game with a friend peeking. */
-.home .site-header { position: relative; justify-content: center; height: 104px; }
-.home .site-header .brand { font-size: clamp(34px, 5vw, 60px); line-height: 1.4; text-shadow: 0 4px 0 var(--title-pop); }
-.home .site-header .brand svg { width: 68px; height: 68px; }
-.home .site-header .header-action { position: absolute; right: 0; top: 22px; }
-/* The sign-in button sits beside settings instead of under it. */
-.home .site-header .header-action[href^="/account"] { margin: 0; }
-.home .site-header .header-action[href^="/account"]:has(+ .header-action) { right: 56px; }
-.home-hello { position: relative; max-width: 1040px; margin: 0 auto; text-align: center; }
-.home-hello h1 { font-size: clamp(24px, 3vw, 30px); line-height: 1.5; }
+:root:not([data-theme="classic"]) .site-header {
+  margin: 18px auto 0;
+  padding: 0 20px 3px;
+  background: var(--surface);
+  border: 2px solid var(--edge);
+  border-radius: 20px;
+  box-shadow: 0 5px var(--edge), 0 12px 28px rgb(61 90 153 / .09);
+}
+:root:not([data-theme="classic"]) .site-header .brand { font-size: clamp(20px, 3vw, 32px); gap: 8px; }
+.site-header .brand svg { width: 48px; height: 48px; }
+.home-hello { position: relative; max-width: 960px; margin: 56px auto 0; text-align: center; }
+.home-hello h1 { font-size: clamp(26px, 4vw, 44px); line-height: 1.35; }
 .home-hello p { margin: 0; color: var(--muted); font-size: 15px; }
-.home-pet { position: absolute; bottom: -14px; }
+.home-pet { position: absolute; bottom: -32px; }
 .home-pet--left { left: 20px; }
 .home-pet--right { right: 20px; }
-:root:not([data-theme="classic"]) .catalog-section { padding: 70px 0 40px; }
+:root:not([data-theme="classic"]) .catalog-section { padding: 84px 0 40px; }
 :root:not([data-theme="classic"]) .game-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 356px)); justify-content: center; gap: 56px 32px; align-items: stretch; }
 .game-card { position: relative; display: flex; flex-direction: column; }
 .game-card-peek { position: absolute; z-index: 1; top: -62px; right: 24px; pointer-events: none; }
@@ -571,13 +573,24 @@ body:has([data-report-trigger]) .status-chip { left: calc(max(2px, env(safe-area
   .home-pet { display: none; }
 }
 @media (max-width: 640px) {
-  .home .site-header { height: 84px; justify-content: flex-start; }
-  .home .site-header .brand { font-size: 30px; }
-  .home .site-header .brand svg { width: 46px; height: 46px; }
+  :root:not([data-theme="classic"]) .site-header { margin-top: 12px; height: 66px; padding-inline: 10px; }
+  .site-header .brand svg { width: 36px; height: 36px; }
+  .home-hello { margin-top: 28px; }
   :root:not([data-theme="classic"]) :is(.compact-header, .play-header) { height: 66px; }
   :root:not([data-theme="classic"]) .play-header > a { font-size: 0; padding: 0 11px; }
   :root:not([data-theme="classic"]) .game-grid { grid-template-columns: minmax(0, 1fr); }
   :root:not([data-theme="classic"]) .detail-copy { padding: 20px 18px; }
+}
+@media (max-width: 410px) {
+  .site-header .brand svg { display: none; }
+}
+@media (max-width: 365px) {
+  .site-header .brand span { display: none; }
+  .site-header .brand svg { display: block; }
+}
+@media (max-width: 455px) {
+  .site-header:has(.header-action) .brand span { display: none; }
+  .site-header:has(.header-action) .brand svg { display: block; }
 }
 
 /* The waiting room: the code first, then who is in. */
