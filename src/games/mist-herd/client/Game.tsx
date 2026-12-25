@@ -7,7 +7,7 @@ import { GameMenu } from "./components/GameMenu";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime, matchRole } from "@/core/game/runtime";
-import { getRoomRtt } from "@/core/network/ping";
+import { echoDelay } from "@/core/netcode/echo-delay";
 import { selfPrediction } from "./controls/predict-self";
 import { selectedMap, maps } from "../logic/maps";
 import {
@@ -106,7 +106,7 @@ export default function Game(props: GameViewProps<unknown>) {
     const self = selfPrediction();
     let sentKeys = "";
     let hud: View | undefined;
-    const isRemote = matchRole("mist-herd", mode, players.length).remote;
+    const { remote: isRemote, serverHosted } = matchRole("mist-herd", mode, players.length);
     const runtime = createGameRuntime({
       group: { game: "mist-herd", settings: JSON.parse(configKey) },
       rules,
@@ -163,7 +163,7 @@ export default function Game(props: GameViewProps<unknown>) {
         audio?.update(v);
         if (isRemote) {
           motion.receive(v);
-          self.correct(v, ((transport && getRoomRtt(transport)) ?? 100) / 1000 + 0.04);
+          self.correct(v, echoDelay(transport, serverHosted));
         }
         if (
           !hud ||

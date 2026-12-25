@@ -5,4 +5,3 @@
 const BUILDS = ["mixed", "p2p", "preview-pair", "preview-groups", "preview-fight"] as const;
 const build = BUILDS.find(name => name === process.env.NEXT_PUBLIC_MATCH_TRANSPORT);
 export const matchTransport = build ?? (process.env.NODE_ENV === "development" ? "p2p" : "mixed");
-

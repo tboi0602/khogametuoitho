@@ -3,6 +3,7 @@ import { matchTransport } from "./match-transport";
 import { roomConnection } from "./room-connection";
 import { pairCheck } from "./pair-check";
 import { hasPersistentMatches } from "../../games/connections";
+import { noteServerRtt } from "../netcode/echo-delay";
 import type { Player } from "../game/contracts";
 import { fightSample } from "../diagnostics/monitor";
 import { reconnectingSocket, type Wait } from "./reconnecting-socket";
@@ -65,6 +66,7 @@ export function createPairRuntime<V>(
       if(kind==="rtt" && typeof data==="number"){
         if(previous>=0) jitter+= (Math.abs(data-previous)-jitter)/8;
         previous=data;
+        noteServerRtt(data);
         ping(data);
         fightSample({rtt:data,jitter});
       }
@@ -123,6 +125,7 @@ export function createPairRuntime<V>(
       disposed=true;
       finishRestart(false);
       link?.close();
+      noteServerRtt(undefined);
       ping(null);
     }
   };

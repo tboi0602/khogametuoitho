@@ -20,7 +20,20 @@ Khi kênh truyền nghẽn, `peer-adapter.ts` chỉ giữ bản cập nhật m�
 
 Trạng thái `GAME_STATE` có `replaceable: true` và không quá 16 KB đi qua kênh dữ liệu phụ không sắp thứ tự, không gửi lại. Bên nhận bỏ trạng thái cũ hơn bản đã có. Thao tác và câu trả lời `GAME_SYNC` vẫn đi kênh tin cậy.
 
-Trong Giả nai, máy khách cho nhân vật của mình di chuyển ngay (`client/controls/predict-self.ts`) rồi kéo dần về vị trí chủ phòng tính; lướt, mặt băng và cảnh biến hình vẫn lấy từ chủ phòng.
+### Cơ chế mạng dùng chung (`src/core/netcode/`)
+
+Sửa hành vi mạng ở đây, không viết lại trong từng game. Chủ phòng (hoặc Worker) vẫn là nơi quyết định; các file này chỉ đổi cách máy khách vẽ và gửi.
+
+| File | Việc | Cách làm | Game dùng |
+| --- | --- | --- | --- |
+| `predictor.ts` | Nhân vật của mình đi ngay khi bấm | dự đoán ở máy khách, đối chiếu lại với chủ phòng, sửa dần qua nhiều khung hình | Giả nai, Trốn tìm, Bắn xe tăng |
+| `snapshot-buffer.ts` | Vẽ người khác mượt | nội suy giữa các trạng thái, độ trễ tự co theo mạng | Trốn tìm, Bắn xe tăng, Lật Đật |
+| `send-gate.ts` | Khi nào gửi thao tác | phím đổi gửi ngay, hướng nhìn gửi giãn nhịp | Trốn tìm, Bắn xe tăng, Lật Đật |
+| `echo-delay.ts` | Ước tính độ trễ một vòng | RTT của kênh P2P hoặc của phòng cloud | Giả nai, Trốn tìm, Bắn xe tăng |
+
+Mỗi game chỉ cung cấp luật di chuyển của chính nó (cùng hàm chủ phòng dùng) và cách trộn hai trạng thái. Game hành động mới: đưa hàm di chuyển vào `createPredictor` và hàm trộn vào `createSnapshotBuffer`.
+
+Chưa dùng chung: Giả nai còn bộ đệm và nhịp gửi riêng (`client/rendering/motion.ts`). Lật Đật không dự đoán vì nhân vật là vật lý chạy ở chủ phòng. Naruto chạy lockstep trong trình giả lập Flash và có phần đoán di chuyển riêng (`movement-rollback.mjs`). Caro, Tiến lên, Vẽ đoán từ là game theo lượt. Chưa làm bù trễ khi bắn (lag compensation) và gửi phần thay đổi (delta).
 
 ## Bản thử nghiệm máy chủ riêng
 
