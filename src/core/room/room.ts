@@ -7,7 +7,8 @@ export const SEAT_COLORS = ["#e31c17", "#20c51a", "#153ddb", "#f08a0c", "#8e2fd0
 
 export type RoomPhase = "waiting" | "character-select" | "synchronizing" | "countdown" | "playing" | "paused" | "finished" | "closed";
 
-export type RoomMember = Player & { host: boolean; connected: boolean; appearance?: unknown };
+// `away` holds the seat of someone whose connection dropped and may come back.
+export type RoomMember = Player & { host: boolean; connected: boolean; away?: boolean; appearance?: unknown };
 
 export type RoomState = {
   code: string;
@@ -34,6 +35,25 @@ export function returnToLounge(room: RoomState): RoomState {
     members.push({ ...member, seat });
   }
   return { ...room, phase: "waiting", inLounge: true, queue, members };
+}
+
+export function markAway(room: RoomState, playerId: string, away: boolean): RoomState {
+  const stale = (member: RoomMember) => member.id === playerId && !!member.away !== away;
+  if (![...room.members, ...(room.queue ?? [])].some(stale)) return room;
+  const mark = (member: RoomMember) => stale(member) ? { ...member, away } : member;
+  return { ...room, members: room.members.map(mark), ...(room.queue && { queue: room.queue.map(mark) }) };
+}
+
+export function restoreMember(room: RoomState, playerId: string): RoomState {
+  const mark = (member: RoomMember) => member.id === playerId ? { ...member, connected: true, away: false } : member;
+  return { ...room, members: room.members.map(mark), ...(room.queue && { queue: room.queue.map(mark) }) };
+}
+
+/** A new match starts with the people who are here now; the others keep a place in the queue. */
+export function withoutAway(room: RoomState): RoomState {
+  const away = room.members.filter((member) => member.away);
+  if (!away.length) return room;
+  return { ...room, members: room.members.filter((member) => !member.away), queue: [...(room.queue ?? []), ...away.map((member) => ({ ...member, seat: -1 }))] };
 }
 
 export function roomPlayers(members: readonly RoomMember[]): Player[] {

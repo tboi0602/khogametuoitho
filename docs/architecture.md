@@ -12,6 +12,14 @@ Chủ phòng nhận thao tác và gửi trạng thái riêng cho từng khách. 
 
 Khi kênh truyền nghẽn, `peer-adapter.ts` chỉ giữ bản cập nhật mới nhất nếu runtime xác nhận bản này bao gồm mọi thay đổi chưa được nhận. Sự kiện `bufferedamountlow` kích hoạt gửi ngay khi bộ đệm đã vơi. Các lệnh điều khiển và gói bắt buộc nhận đủ vẫn đi theo thứ tự trên kênh tin cậy.
 
+### Mất kết nối tạm thời và trạng thái đến trễ
+
+`resumable-transport.ts` giữ nguyên đối tượng kênh của khách khi đường truyền đứt: nó tạo Peer mới, gửi `HELLO` kèm mã ghế đã nhận từ `WELCOME`, rồi game yêu cầu lại toàn bộ trạng thái. Trong trận, chủ phòng giữ ghế (`member.away`) cho tới khi phòng đóng; ở sảnh chờ thì giữ 30 giây. Trang tải lại hoặc mở lại nhận ghế cũ bằng mã lưu trong `localStorage`, và cùng mã đó tạo khóa socket của ghế trên server. Những người khác chơi tiếp; trận mới không chờ người đang vắng (họ được xếp vào hàng đợi). `keep-signaling.ts` nối lại dịch vụ ghép phòng để khách còn tìm thấy chủ phòng. Naruto chạy lockstep nên không áp dụng.
+
+Trạng thái `GAME_STATE` có `replaceable: true` và không quá 16 KB đi qua kênh dữ liệu phụ không sắp thứ tự, không gửi lại. Bên nhận bỏ trạng thái cũ hơn bản đã có. Thao tác và câu trả lời `GAME_SYNC` vẫn đi kênh tin cậy.
+
+Trong Giả nai, máy khách cho nhân vật của mình di chuyển ngay (`client/controls/predict-self.ts`) rồi kéo dần về vị trí chủ phòng tính; lướt, mặt băng và cảnh biến hình vẫn lấy từ chủ phòng.
+
 ## Bản thử nghiệm máy chủ riêng
 
 Chỉ dùng `NEXT_PUBLIC_MATCH_TRANSPORT=preview-pair`, `preview-groups` hoặc `preview-fight` để kiểm tra tương thích các giao thức cũ với Worker tương ứng. Phần dưới mô tả riêng bản thử nghiệm đối kháng `preview-fight` tại `/api/fight/`.
@@ -110,7 +118,7 @@ Mọi phòng dùng P2P cho sảnh. `core/network/match-transport.ts` chọn nơi
 - `p2p` (mặc định của `next dev` vì không có Worker): mọi trận chạy trên máy chủ phòng.
 - `preview-*`: chỉ cho các bản thử nghiệm riêng.
 
-Game theo lượt coi một ghế là mất kết nối sau 8 giây im lặng (`silenceTimeout`), để người có ping tới khoảng 5 giây không bị loại. Ghế trong trận trên server là cố định: người vào giữa trận Vẽ Đoán Từ chờ ở hàng đợi và được nhận khi chủ phòng bấm chơi ván mới. Khi danh sách người chơi thay đổi, `startNextRound` mở phiên mới với `matchId` mới thay vì gửi `restart`.
+Game theo lượt coi một ghế là mất kết nối sau 8 giây im lặng (`silenceTimeout`), để người có ping tới khoảng 5 giây không bị coi là vắng. Phòng trên server không tạm dừng, không xử thua và không loại ghế: người vắng bị bỏ qua lượt (Vẽ Đoán Từ bỏ lượt vẽ, Tiến Lên bỏ lượt sau 5 giây, riêng lượt mở vòng đánh lá nhỏ nhất), vào lại là nhận đúng ghế cũ. Trận bắt đầu sau tối đa 10 giây khi đã có ít nhất hai người. Phòng không còn ai 10 phút thì được dọn. Caro là game hai người theo lượt nên ván chỉ đi tiếp khi đối thủ quay lại, người ở lại không bị chặn màn hình. Ghế trong trận trên server là cố định: người vào giữa trận Vẽ Đoán Từ chờ ở hàng đợi và được nhận khi chủ phòng bấm chơi ván mới. Khi danh sách người chơi thay đổi, `startNextRound` mở phiên mới với `matchId` mới thay vì gửi `restart`.
 
 ## Vòng đời
 

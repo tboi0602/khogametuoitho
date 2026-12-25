@@ -127,7 +127,7 @@ describe("ve-doan-tu rules", () => {
     ).toBe(false);
   });
 
-  it("revokes turn points when drawer disconnects and aborts when < 2 players remain", () => {
+  it("revokes turn points when drawer disconnects and keeps the match going for one player", () => {
     let clock = 0;
     let connected = [...PLAYERS];
     const state = veDoanTuRules.create({
@@ -156,12 +156,15 @@ describe("ve-doan-tu rules", () => {
     expect(state.scores["p0"]).toBe(0);
     expect(state.scores["p1"]).toBe(0);
 
-    // Another player leaves -> < 2 remaining -> aborted
+    // Another player leaves -> the next turn goes to whoever is here, not the end
     connected = [PLAYERS[1]];
-    if (veDoanTuRules.mode === "turn-based") {
-      veDoanTuRules.onDeadline?.(state, clock + 7000);
-    }
-    expect(state.phase).toBe("final");
-    expect(veDoanTuRules.getResult(state)?.outcome).toBe("aborted");
+    veDoanTuRules.onDeadline?.(state, clock + 7000);
+    expect(state.phase).toBe("drawing");
+    expect(state.drawerId).toBe("p1");
+
+    // Someone back in the middle of a turn may guess again
+    connected = [PLAYERS[1], PLAYERS[2]];
+    veDoanTuRules.onDeadline?.(state, clock + 8000);
+    expect(state.eligibleGuessers.has("p2")).toBe(true);
   });
 });

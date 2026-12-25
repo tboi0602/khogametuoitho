@@ -123,10 +123,8 @@ export function tick(state: RelayState, nowMs: number): void {
     if (expired) advanceRecap(state, nowMs);
     return;
   }
-  if (presentPlayers(state, nowMs).length < 2) {
-    finishMatch(state, "Không đủ người chơi để tiếp tục.");
-    return;
-  }
+  // Absences never end the match; with the whole room gone, leave it be.
+  if (!presentPlayers(state, nowMs).length) return;
   if (!advanceIfReady(state, nowMs) && expired) closeStep(state, nowMs);
 }
 
