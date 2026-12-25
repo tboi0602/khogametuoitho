@@ -50,7 +50,7 @@ it.each([["caro", 2], ["tien-len", 3]] as const)("tells %s players who is away a
   expect(sockets[0].seen.length).toBeGreaterThan(before);
 });
 
-it("starts without a player who never connects and lets them in later", () => {
+it("starts drawing on the first connection and admits late players without restarting", () => {
   vi.useFakeTimers();
   vi.setSystemTime(10000);
   const sockets: Socket[] = [];
@@ -63,12 +63,16 @@ it("starts without a player who never connects and lets them in later", () => {
     sockets.at(-1)!.input(["hello", crypto.randomUUID(), 0, { players, settings: {} }]);
   };
   join(0);
-  join(1);
-  expect(sockets[0].seen).toHaveLength(0);
-  vi.advanceTimersByTime(11000);
   expect(sockets[0].seen.length).toBeGreaterThan(0);
+  expect(sockets[0].waiting.at(-1)).toEqual([1, 2]);
+  join(1);
+  expect(sockets[1].seen.length).toBeGreaterThan(0);
+  expect(sockets[0].waiting.at(-1)).toEqual([2]);
+  const revision = sockets[0].seen.at(-1)!.revision;
+  vi.advanceTimersByTime(11000);
+  expect(sockets[0].seen.at(-1)!.revision).toBeGreaterThan(revision);
   expect(sockets[0].waiting.at(-1)).toEqual([2]);
   join(2);
-  expect(sockets[2].seen.length).toBeGreaterThan(0);
+  expect(sockets[2].seen.at(-1)!.revision).toBe(sockets[0].seen.at(-1)!.revision);
   expect(sockets[0].waiting.at(-1)).toEqual([]);
 });
