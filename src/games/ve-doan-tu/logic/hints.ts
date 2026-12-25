@@ -1,15 +1,10 @@
 /**
- * Build a masked display string from a Vietnamese word and revealed character indices.
- * Spaces remain visible as visual word separators; non-space letters become "_".
+ * Mask a word for guessers: one "_" per hidden letter, one space between words,
+ * so both the word count and each word's length stay readable ("xin chào" -> "___ ____").
  */
 export function buildMask(word: string, revealed: ReadonlySet<number>): string {
   const chars = Array.from(word);
-  return chars
-    .map((ch, idx) => {
-      if (ch === " ") return "  ";
-      return revealed.has(idx) ? ch : "_";
-    })
-    .join(" ");
+  return chars.map((ch, idx) => (ch === " " || revealed.has(idx) ? ch : "_")).join("");
 }
 
 /** Maximum letters allowed to be revealed for a word so it never spoils the whole answer. */

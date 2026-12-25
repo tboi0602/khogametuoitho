@@ -5,6 +5,8 @@ import { drawChoices, entryId } from "./words/pool";
 
 const MAX_LOG_ITEMS = 200;
 export const REVEAL_MS = 6000;
+export const GUESS_CUT_MS = 10_000;
+export const LAST_GUESSER_MS = 30_000;
 
 export function pushLog(
   state: State,
@@ -105,8 +107,11 @@ export function startTurn(state: State, nowMs: number): void {
   for (const p of state.players) {
     state.turnDeltas[p.id] = 0;
   }
+  // Each turn starts with a clean chat; ink and chat cursors start over.
+  state.log = [];
   for (const id of Object.keys(state.acked)) {
     state.acked[id].ops = 0;
+    state.acked[id].log = 0;
     state.acked[id].turn = state.turn;
   }
 
@@ -198,6 +203,20 @@ export function endTurn(
   pushLog(state, { kind: "system", text: msg });
 }
 
+/** Once someone has solved and a single guesser is left, at most 30s remain. */
+export function capForLastGuesser(state: State, nowMs: number): void {
+  if (state.phaseEndsAt === null || state.solvedOrder.length === 0) return;
+  const waiting = [...state.eligibleGuessers].filter((id) => !state.solvedOrder.includes(id));
+  if (waiting.length === 1) state.phaseEndsAt = Math.min(state.phaseEndsAt, nowMs + LAST_GUESSER_MS);
+}
+
+/** Every correct guess takes 10s off the drawing clock. */
+export function shortenAfterGuess(state: State, nowMs: number): void {
+  if (state.phaseEndsAt === null) return;
+  state.phaseEndsAt = Math.max(nowMs, state.phaseEndsAt - GUESS_CUT_MS);
+  capForLastGuesser(state, nowMs);
+}
+
 export function advanceAfterReveal(state: State, nowMs: number): void {
   state.turnIndexInRound++;
   startTurn(state, nowMs);
@@ -241,6 +260,7 @@ export function checkDisconnects(state: State, nowMs: number): boolean {
       return true;
     }
     if (changed) {
+      capForLastGuesser(state, nowMs);
       state.scoresRev++;
       return true;
     }

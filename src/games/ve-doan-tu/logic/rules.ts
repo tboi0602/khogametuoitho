@@ -12,6 +12,7 @@ import {
   getConnectedSet,
   getPlayerName,
   pushLog,
+  shortenAfterGuess,
   startTurn,
 } from "./phases";
 import { guesserScore, rankPlayers } from "./scoring";
@@ -172,11 +173,12 @@ export const veDoanTuRules: GameRules<State, Action, View, RuntimeSettings> = {
     if (action.type === "ack") {
       const cur = state.acked[playerId];
       if (!cur) return false;
+      // A late ACK from the previous turn counts items that no longer exist.
       if (action.turn === state.turn) {
         cur.turn = action.turn;
         cur.ops = Math.max(cur.ops, Math.min(action.ops, state.ops.length));
+        cur.log = Math.max(cur.log, action.log);
       }
-      cur.log = Math.max(cur.log, action.log);
       cur.scoresRev = Math.max(cur.scoresRev, action.scoresRev);
       // Never trigger a publish loop on ack
       return false;
@@ -187,7 +189,7 @@ export const veDoanTuRules: GameRules<State, Action, View, RuntimeSettings> = {
       if (!cur) return false;
       cur.turn = action.turn === state.turn ? state.turn : -1;
       cur.ops = Math.min(action.ops, state.ops.length);
-      cur.log = action.log;
+      cur.log = action.turn === state.turn ? action.log : 0;
       cur.scoresRev = -1;
       return true;
     }
@@ -261,17 +263,20 @@ export const veDoanTuRules: GameRules<State, Action, View, RuntimeSettings> = {
           [...state.eligibleGuessers].every((id) => state.solvedOrder.includes(id))
         ) {
           endTurn(state, nowMs, "all-guessed");
+        } else {
+          shortenAfterGuess(state, nowMs);
         }
         return true;
       }
 
-      // Close guess: show private hint only to guesser (do not leak near-miss publicly)
+      // Close guess: text and note stay with the guesser, since a near-miss gives the word away
       if (isCloseGuess(action.text, state.secretWord.t, state.secretWord.a)) {
         pushLog(state, {
           kind: "guess",
           senderId: playerId,
           senderName,
           text: action.text,
+          onlyFor: playerId,
         });
         pushLog(state, {
           kind: "close",

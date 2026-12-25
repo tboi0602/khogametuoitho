@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Crown } from "@phosphor-icons/react";
+import { AnimalAvatar } from "../avatars/AnimalAvatar";
 import { rankPlayers } from "../../logic/scoring";
 import type { PlayerRow, WordChoice } from "../../logic/types";
 import { CATEGORY_LABELS } from "../../logic/words/categories";
@@ -45,6 +46,7 @@ export function TurnSummaryOverlay({ word, players, drawerId }: {
       <ul className={styles.rows}>
         {sorted.map((p) => (
           <li key={p.id}>
+            <AnimalAvatar name={p.name} seat={p.seat} size={32} />
             <span>{p.name} {p.id === drawerId && <small>người vẽ</small>}</span>
             <strong className={p.turnDelta > 0 ? styles.gain : undefined}>{p.turnDelta > 0 ? `+${p.turnDelta}` : "0"}</strong>
           </li>
@@ -76,6 +78,7 @@ export function FinalPodiumOverlay({ players, abortedReason, actions }: {
         {ranked.map((entry, idx) => (
           <li key={entry.player.id} className={idx === 0 ? styles.first : undefined}>
             <b>{idx === 0 ? <Crown size={22} weight="fill" aria-label="1" /> : idx + 1}</b>
+            <AnimalAvatar name={entry.player.name} seat={entry.player.seat} size={32} />
             <span>{entry.player.name} <small>đoán đúng {entry.correctCount}</small></span>
             <strong>{entry.score} điểm</strong>
           </li>

@@ -9,7 +9,7 @@ import styles from "../relay.module.css";
 import { ChainStrip } from "./ChainStrip";
 import { StitchedPicture } from "./StitchedPicture";
 
-export function RecapStage({ mode, parts, recap, drawings, nameOf, total, leader, leaderName, onNext, onFinish }: {
+export function RecapStage({ mode, parts, recap, drawings, nameOf, total, leader, leaderName, secondsLeft, onNext, onFinish }: {
   mode: GameMode;
   /** Parts in a finished stitched picture. */
   parts: number;
@@ -19,6 +19,8 @@ export function RecapStage({ mode, parts, recap, drawings, nameOf, total, leader
   total: number;
   leader: boolean;
   leaderName: string;
+  /** Until the reveal moves on by itself. */
+  secondsLeft: number | null;
   onNext: () => void;
   onFinish: () => void;
 }) {
@@ -32,6 +34,7 @@ export function RecapStage({ mode, parts, recap, drawings, nameOf, total, leader
   }, [mode, recap.chain, recap.shown]);
   if (!chain) return null;
   const lastEntry = recap.shown >= recap.entries;
+  const nextUp = !lastEntry ? "Xem tiếp" : recap.chain + 1 < total ? "Người kế tiếp" : "Mở album";
   return (
     <section className={styles.recap}>
       <h1>Từ của {nameOf(chain.ownerId)} <span>{recap.chain + 1}/{total}</span></h1>
@@ -39,14 +42,15 @@ export function RecapStage({ mode, parts, recap, drawings, nameOf, total, leader
         ? <StitchedPicture key={recap.chain} chain={chain} drawings={drawings} nameOf={nameOf} slots={parts} />
         : <ChainStrip key={recap.chain} chain={chain} drawings={drawings} nameOf={nameOf} />}
       <div ref={end} className={styles.recapBar}>
+        {secondsLeft !== null && (
+          <p className={styles.countdown} role="timer">{nextUp} sau <strong>{secondsLeft}</strong> giây</p>
+        )}
         {leader ? (
           <>
-            <button type="button" className={theme.main} onClick={onNext}>
-              {!lastEntry ? "Xem tiếp" : recap.chain + 1 < total ? "Người kế tiếp" : "Mở album"}
-            </button>
+            <button type="button" className={theme.main} onClick={onNext}>{nextUp}</button>
             <button type="button" className={theme.onMat} onClick={onFinish}>Bỏ qua, mở album</button>
           </>
-        ) : <p className={styles.status}>Tự chuyển sau vài giây. {leaderName} có thể bấm để xem nhanh hơn.</p>}
+        ) : <p className={styles.status}>{leaderName} có thể bấm để xem nhanh hơn.</p>}
       </div>
     </section>
   );

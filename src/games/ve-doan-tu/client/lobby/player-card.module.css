@@ -1,0 +1,25 @@
+.card {
+  min-height: 60px;
+  padding: 6px 14px 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-left: 8px solid var(--seat);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 4px 0 rgb(6 32 27 / .45);
+  animation: pop-in .35s cubic-bezier(.2, .9, .3, 1);
+}
+
+.card strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+.card small { margin-left: auto; flex: none; color: var(--muted); font-size: 13px; }
+.away { opacity: .5; }
+
+@keyframes pop-in {
+  from { transform: scale(.85); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none; }
+}

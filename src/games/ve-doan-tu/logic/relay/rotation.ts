@@ -25,7 +25,8 @@ export function planFor(rules: Pick<RulesConfig, "mode" | "parts">, count: numbe
   if (rules.mode === "stitch") {
     return {
       minPlayers: STITCH_MIN_PLAYERS,
-      steps: 1 + rules.parts,
+      // Nobody draws on the same picture twice, so a small table makes shorter pictures.
+      steps: 1 + Math.min(rules.parts, count),
       phaseAt: (step) => step === 0 ? "write" : "draw",
       // The author of a word also draws its first part, then passes it on.
       notebookAt: (seat, step) => chainFor(seat, Math.max(0, step - 1), count),
