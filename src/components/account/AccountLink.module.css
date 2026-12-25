@@ -1,0 +1,3 @@
+/* The header spaces its children apart; keep this one beside the settings button. */
+.link { margin: 0 10px 0 auto; overflow: hidden; }
+.picture { width: 100%; height: 100%; object-fit: cover; }

@@ -1,3 +1,4 @@
+import { safeToForget } from "@/core/account/local-state";
 import { expiredIds, type DrawingRecord } from "./records";
 
 const DB_NAME = "kgt-ve-doan-tu";
@@ -5,6 +6,8 @@ const STORE = "drawings";
 
 // Also the fallback when IndexedDB is unavailable (private browsing, full disk).
 const session = new Map<string, DrawingRecord>();
+// Loaded from the signed-in account to look at; never written back to the browser.
+const fromAccount = new Map<string, DrawingRecord>();
 const listeners = new Set<() => void>();
 let database: Promise<IDBDatabase> | undefined;
 
@@ -42,16 +45,37 @@ export function saveDrawing(input: Omit<DrawingRecord, "id" | "savedAt">): void 
   void run("readwrite", (store) => { store.put(record); }).catch(() => { /* Kept for this visit. */ });
 }
 
-export async function listDrawings(): Promise<DrawingRecord[]> {
+/** What this browser holds. */
+export async function listStoredDrawings(): Promise<DrawingRecord[]> {
   const stored = await run<DrawingRecord[]>("readonly", (store) => store.getAll()).catch(() => undefined);
   const all = new Map((stored ?? []).map((record) => [record.id, record]));
   for (const [id, record] of session) all.set(id, record);
   return [...all.values()];
 }
 
+export async function listDrawings(): Promise<DrawingRecord[]> {
+  const local = await listStoredDrawings();
+  return [...new Map([...fromAccount, ...local.map((record) => [record.id, record] as const)]).values()];
+}
+
+export function showAccountDrawings(records: readonly DrawingRecord[]): void {
+  for (const record of records) fromAccount.set(record.id, record);
+  listeners.forEach((notify) => notify());
+}
+
+/** On sign-out: the account keeps them, this browser does not. */
+export async function forgetDrawings(): Promise<void> {
+  session.clear();
+  fromAccount.clear();
+  await run("readwrite", (store) => { store.clear(); }).catch(() => {});
+  listeners.forEach((notify) => notify());
+}
+
 /** A page cannot delete data while closed, so expiry is checked on each visit. */
 export async function pruneGallery(now = Date.now()): Promise<void> {
-  const expired = expiredIds(await listDrawings(), now);
+  const local = await listStoredDrawings();
+  const due = new Set(expiredIds(local, now));
+  const expired = local.filter((record) => due.has(record.id) && safeToForget(record)).map((record) => record.id);
   if (!expired.length) return;
   for (const id of expired) session.delete(id);
   await run("readwrite", (store) => { for (const id of expired) store.delete(id); }).catch(() => {});
