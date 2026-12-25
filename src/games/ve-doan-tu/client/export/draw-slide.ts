@@ -2,9 +2,9 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH } from "../../logic/canvas-ops";
 import { drawParts, stitchedHeight } from "../drawing/render/stitch";
 import type { Slide } from "./slides";
 
-const INK = "#17233b";
-export const MAT = "#14584c";
-const ACCENT = "#ffc62e";
+const INK = "#2a2f52";
+export const MAT = "#e7eefb";
+const ACCENT = "#ffc857";
 /** Share of a slide's width used by its heading. */
 export const HEADING_RATIO = 0.1;
 

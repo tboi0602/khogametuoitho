@@ -1,5 +1,5 @@
 import { SEAT_COLORS } from "@/core/room/room";
-import { AnimalAvatar } from "../avatars/AnimalAvatar";
+import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
 import styles from "./player-card.module.css";
 
 /** Everyone at the table shows up as the animal of their first letter. */

@@ -2,14 +2,14 @@
   width: min(960px, calc(100vw - 24px));
   max-height: calc(100dvh - 24px);
   padding: 0;
-  border: 2px solid var(--line);
+  border: 2px solid var(--edge);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
 }
 
 .dialog::backdrop {
-  background: rgb(4 34 28 / .8);
+  background: rgb(42 47 82 / .6);
 }
 
 .panel {
@@ -39,7 +39,7 @@
   display: grid;
   place-items: center;
   border: 2px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface-strong);
   color: var(--ink);
   cursor: pointer;
@@ -59,7 +59,7 @@
   height: 40px;
   padding: 0 10px;
   border: 2px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
@@ -74,8 +74,8 @@
 .tabs button {
   min-height: 38px;
   padding: 0 14px;
-  border: 2px solid var(--line-soft);
-  border-radius: 10px;
+  border: 2px solid var(--line);
+  border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
   font-weight: 700;
@@ -85,7 +85,7 @@
 .tabs button[aria-pressed="true"] {
   background: var(--accent);
   color: var(--accent-ink);
-  border-color: var(--line);
+  border-color: var(--accent);
 }
 
 .grid {
@@ -100,7 +100,7 @@
 
 .card {
   border: 2px solid var(--line);
-  border-radius: 12px;
+  border-radius: 8px;
   overflow: hidden;
   background: var(--surface-strong);
 }

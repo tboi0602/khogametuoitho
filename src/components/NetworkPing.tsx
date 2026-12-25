@@ -2,9 +2,10 @@
 import { useEffect, useState } from "react";
 import { monitorPing } from "@/core/network/ping";
 import { FullscreenPortal } from "./FullscreenPortal";
+import { StatusChip } from "./StatusChip";
 import { QUEUE_LIMIT, type LinkHealth, type Transport } from "@/core/network/transport";
 
-export function NetworkPing({ transport, sessionId, matchId, host, peers }: { transport: Transport; sessionId: string; matchId: string; host: boolean; peers: readonly string[] }) {
+export function NetworkPing({ transport, sessionId, matchId, host, peers, compact }: { transport: Transport; sessionId: string; matchId: string; host: boolean; peers: readonly string[]; compact?: boolean }) {
   const [serverPing, setServerPing] = useState<number | null>(null);
   useEffect(() => {
     const update = (event: Event) => setServerPing((event as CustomEvent<number | null>).detail);
@@ -35,6 +36,7 @@ export function NetworkPing({ transport, sessionId, matchId, host, peers }: { tr
     });
     return () => { version++; stop(); };
   }, [transport, sessionId, matchId, host, peers]);
+  if (compact) return <StatusChip ms={serverPing ?? ping} />;
   const badge = serverPing !== null ? <span className="network-ping"
     data-quality={serverPing < 100 ? "good" : serverPing < 200 ? "fair" : "poor"}
     title="Độ trễ khứ hồi tới máy chủ trận đấu">Ping server: <b>{serverPing} ms</b></span> : <span className="network-ping" data-quality={ping === null ? "unknown" : ping < 100 ? "good" : ping < 200 ? "fair" : "poor"} title={(host ? "Ping cao nhất tới người chơi trong phòng" : "Ping tới chủ phòng") +

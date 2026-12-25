@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Crown } from "@phosphor-icons/react";
-import { AnimalAvatar } from "../avatars/AnimalAvatar";
+import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
 import { rankPlayers } from "../../logic/scoring";
 import type { PlayerRow, WordChoice } from "../../logic/types";
 import { CATEGORY_LABELS } from "../../logic/words/categories";

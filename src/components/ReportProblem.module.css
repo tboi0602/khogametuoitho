@@ -1,4 +1,8 @@
-.trigger{position:fixed;z-index:9000;bottom:8px;left:8px;font:600 12px system-ui;color:#fff;background:#171a22cf;border:1px solid #ffffff55;border-radius:8px;padding:5px 9px;cursor:pointer}
+.trigger{position:fixed;z-index:9000;bottom:2px;left:2px;font:600 11px/16px system-ui;color:#fff;background:#171a22cf;border:1px solid #ffffff55;border-radius:6px;padding:0 7px;cursor:pointer}
+/* Nothing but the game in full screen. */
+:global(:root:fullscreen) .trigger{display:none}
+:global(:root:has(:fullscreen)) .trigger{display:none}
+@media (display-mode:fullscreen){.trigger{display:none}}
 .box{margin:auto;width:min(92vw,420px);border:2px solid #191a1c;border-radius:16px;background:#fffaf0;color:#171a22;padding:20px;font:15px/1.5 system-ui}
 .box::backdrop{background:#0008}
 .box form,.box label{display:grid;gap:8px}
