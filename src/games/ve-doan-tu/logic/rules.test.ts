@@ -166,6 +166,11 @@ describe("ve-doan-tu rules", () => {
   });
 });
 
+/** `onDeadline` only exists on turn-based rules, so narrow the type before calling it. */
+function tick(state: Parameters<typeof veDoanTuRules.getResult>[0], nowMs: number) {
+  if (veDoanTuRules.mode === "turn-based") veDoanTuRules.onDeadline?.(state, nowMs);
+}
+
 describe("ve-doan-tu chat", () => {
   function started() {
     const state = veDoanTuRules.create({
@@ -194,8 +199,8 @@ describe("ve-doan-tu chat", () => {
     const { state, say, chat } = started();
     say("p1", "sai rồi", 1_000);
     const oldTurn = state.turn;
-    veDoanTuRules.onDeadline!(state, state.phaseEndsAt!);
-    veDoanTuRules.onDeadline!(state, state.phaseEndsAt!);
+    tick(state, state.phaseEndsAt!);
+    tick(state, state.phaseEndsAt!);
     expect(state.turn).toBe(oldTurn + 1);
     veDoanTuRules.apply(state, "p2", { type: "ack", turn: oldTurn, ops: 0, log: 9, scoresRev: 0 }, 2_000);
     expect(state.acked.p2.log).toBe(0);
@@ -247,7 +252,7 @@ describe("ve-doan-tu drawing clock", () => {
     const { state, solve } = drawing(() => live);
     solve("p1", 5_000);
     live = four.filter((p) => p.id !== "p2");
-    veDoanTuRules.onDeadline!(state, 6_000);
+    tick(state, 6_000);
     expect(state.phaseEndsAt).toBe(36_000);
   });
 });
