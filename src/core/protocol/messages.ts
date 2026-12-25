@@ -5,7 +5,7 @@ import type { VoiceSignal } from "@/core/voice/voice-signal";
 export const PROTOCOL_VERSION = 2;
 
 export type ProtocolMessage =
-  | { type: "HELLO"; protocol: number; roomCode: string; payload: { name: string; gameId: string; character?: string; resumeToken?: string } }
+  | { type: "HELLO"; protocol: number; roomCode: string; payload: { name: string; gameId: string; character?: string; resumeToken?: string; rejoin?: string; remembered?: string } }
   | { type: "WELCOME"; protocol: number; sessionId: string; payload: { playerId: string; resumeToken: string; room: RoomState } }
   | { type: "ROOM_STATE"; protocol: number; sessionId: string; payload: RoomState }
   | { type: "SET_APPEARANCE"; protocol: number; sessionId: string; payload: { appearance: unknown } }

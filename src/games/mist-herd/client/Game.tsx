@@ -8,6 +8,8 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
 import { usesPairServer } from "@/core/network/pair-runtime";
+import { getRoomRtt } from "@/core/network/ping";
+import { selfPrediction } from "./controls/predict-self";
 import { selectedMap, maps } from "../logic/maps";
 import {
   hunterForRound,
@@ -102,6 +104,8 @@ export default function Game(props: GameViewProps<unknown>) {
       launching = false;
     let spectator = spectatorCamera(),
       motion = motionBuffer();
+    const self = selfPrediction();
+    let sentKeys = "";
     let hud: View | undefined;
     const isRemote = mode === "guest" || (mode !== "local" && usesPairServer("mist-herd", players.length));
     const runtime = createGameRuntime({
@@ -135,6 +139,7 @@ export default function Game(props: GameViewProps<unknown>) {
       onView(v) {
         if(latest && v.matchId!==latest.matchId){
           motion=motionBuffer();spectator=spectatorCamera();hud=undefined;
+          self.reset();
           input.reset();audio?.clear();launching=false;
         }
         if (v.winner && v.summary) {
@@ -157,7 +162,10 @@ export default function Game(props: GameViewProps<unknown>) {
         }
         latest = v;
         audio?.update(v);
-        if (isRemote) motion.receive(v);
+        if (isRemote) {
+          motion.receive(v);
+          self.correct(v, ((transport && getRoomRtt(transport)) ?? 100) / 1000 + 0.04);
+        }
         if (
           !hud ||
           v.tick - hud.tick >= 6 ||
@@ -232,14 +240,19 @@ export default function Game(props: GameViewProps<unknown>) {
       acc += dt;
       while (acc >= tickSeconds) {
         if (runtime.state) motion.beforeStep(runtime.state);
+        // A guest moves at once, and tells the host as soon as the keys change.
+        const keysNow = isRemote ? input.movement(latest?.hunter === true) : undefined;
+        if (keysNow && latest) self.step(latest, keysNow, tickSeconds);
+        const changed = !!keysNow && `${keysNow.forward},${keysNow.side},${keysNow.run}` !== sentKeys;
         if (
-          (runtime.state || tick % publishEvery === 0) &&
+          (runtime.state || changed || tick % publishEvery === 0) &&
           !latest?.change &&
           latest?.actors[latest.me]?.alive
-        )
-          runtime.dispatch(
-            input.read(latest?.hunter === true, !!latest?.night),
-          );
+        ) {
+          const action = input.read(latest?.hunter === true, !!latest?.night);
+          sentKeys = `${action.forward},${action.side},${action.run}`;
+          runtime.dispatch(action);
+        }
         runtime.step(tickSeconds, now);
         if (tick % publishEvery === 0) runtime.publish();
         tick++;
@@ -257,8 +270,9 @@ export default function Game(props: GameViewProps<unknown>) {
             paintDt,
             latest.edge,
           );
+          const frame = motion.sample(latest, runtime.state, acc, paintDt);
           const listener = scene.draw(
-            motion.sample(latest, runtime.state, acc, paintDt),
+            isRemote && !observer ? self.apply(frame, acc / tickSeconds) : frame,
             yaw,
             pitch,
             now / 1000,

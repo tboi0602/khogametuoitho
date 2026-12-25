@@ -99,8 +99,10 @@ describe("relay rules", () => {
     room.live = players.slice(0, 1);
     tick(1000);
     tick(AWAY_MS);
-    expect(state.phase).toBe("final");
-    expect(relayRules.getResult(state)?.outcome).toBe("aborted");
+    expect(state.phase).not.toBe("final");
+    work(state, players[0].id, act);
+    tick(1000);
+    expect(state.step).toBe(2);
   });
 
   it("reveals one entry at a time and lets only the leader skip ahead", () => {

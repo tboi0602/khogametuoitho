@@ -200,6 +200,15 @@ export function controls(
       yaw %= Math.PI * 2;
       return look(hunter);
     },
+    /** Held movement only. Unlike `read`, it consumes no key taps. */
+    movement(hunter: boolean) {
+      return {
+        yaw: look(hunter).yaw,
+        forward: held("KeyW", "ArrowUp") - held("KeyS", "ArrowDown"),
+        side: held("KeyD") - held("KeyA"),
+        run: !!held("ShiftLeft", "ShiftRight"),
+      };
+    },
     read(hunter: boolean, night: boolean) {
       canZoom = hunter && !night;
       const f = !!held("KeyF"),

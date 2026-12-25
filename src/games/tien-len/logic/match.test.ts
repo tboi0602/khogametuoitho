@@ -31,7 +31,7 @@ describe("Tiến Lên Miền Nam", () => {
       const before = structuredClone(match);
       expect(play(match, match.turn, [match.required! + 1])).toBeTypeOf("string");
       expect(match).toEqual(before);
-      expect(expire(match, settings, 20000, true)).toBe(true);
+      expect(expire(match, settings, 20000)).toBe(true);
       expect(match.table?.combo.cards).toEqual([before.required]);
     }
     const next = startMatch(seats, 2, "Chi", settings, 0, () => 0);
@@ -81,13 +81,14 @@ describe("Tiến Lên Miền Nam", () => {
     expect(match.result?.rows.map((row) => [row.place, row.delta])).toEqual([[1, 3], [2, 1], [3, -1], [4, -3]]);
   });
 
-  it("autopasses a connected player and lets a disconnected player respond at timeout", () => {
+  it("passes for whoever let the clock run out, so the round goes back to the leader", () => {
     const match = scenario([[1, 4], [5, 8], [9, 12]]);
     expect(play(match, 0, [1])).toBeNull();
-    expire(match, settings, 21000, true);
+    expire(match, settings, 21000);
     expect(match.passed).toEqual([1]);
-    expire(match, settings, 41000, false);
-    expect(match.table?.combo.cards).toEqual([9]);
+    expire(match, settings, 41000);
+    expect(match.passed).toEqual([]);
+    expect(match.table).toBeNull();
   });
 
   it("prioritizes simultaneous white wins and records white losses without ranks", () => {

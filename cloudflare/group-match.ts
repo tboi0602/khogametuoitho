@@ -42,6 +42,8 @@ export function groupSettings(game: GroupGame, raw: unknown) {
   return parseRoomRules(raw);
 }
 
+const AWAY_TURN_MS = 5_000;
+
 export class GroupMatch {
   private readonly state;
   private elapsed = 0;
@@ -57,7 +59,9 @@ export class GroupMatch {
     previous?: { number: number; winner: string },
     paintRound?: number,
     mistSeries?: SeriesCarry,
+    away: readonly number[] = [],
   ) {
+    for (const side of away) this.absent.add(side);
     const word = new Uint32Array(1);
     const random = () => crypto.getRandomValues(word)[0] / 2 ** 32;
     const context = { players, matchId, random };
@@ -154,7 +158,7 @@ export class GroupMatch {
     return true;
   }
 
-  next(matchId:string, settings:unknown) {
+  next(matchId:string, settings:unknown, away: readonly number[] = []) {
     const s=this.state;
     const previous=s.game==="tien-len" ? s.value.match.result ?? undefined : undefined;
     const mistSeries =
@@ -167,7 +171,8 @@ export class GroupMatch {
         : undefined;
     return new GroupMatch(this.game,this.players,matchId,settings,previous,
       s.game==="tron-trong-tranh" ? s.value.config.round+1 : undefined,
-      mistSeries);
+      mistSeries,
+      away);
   }
 
   get round() {
@@ -304,8 +309,10 @@ export class GroupMatch {
     const s = this.state;
     if (this.finished) return;
     if (s.game === "tien-len") {
-      if (this.absent.has(s.value.match.turn)) return;
       this.time += ms;
+      // The table never waits on an empty chair: its turn lapses after a moment.
+      const match = s.value.match;
+      if (this.absent.has(match.turn)) match.deadline = Math.min(match.deadline, this.time + AWAY_TURN_MS);
       if (cards.mode === "turn-based" && this.time >= s.value.match.deadline) {
         cards.onDeadline?.(s.value, this.time);
       }

@@ -17,6 +17,7 @@ export function admitQueue(room: RoomState, open = true): { room: RoomState; adm
   const queue: RoomMember[] = [];
   for (const member of room.queue ?? []) {
     if (!member.connected) continue;
+    if (member.away) { queue.push(member); continue; }
     const seat = Array.from({ length: room.maxPlayers }, (_, index) => index).find(index => !taken.has(index));
     if (!open || seat === undefined) { queue.push(member); continue; }
     const next = { ...member, seat };
@@ -28,7 +29,7 @@ export function admitQueue(room: RoomState, open = true): { room: RoomState; adm
 
 export function disconnectRoomMember(room: RoomState, playerId: string): RoomState {
   return { ...room,
-    members: room.phase === "waiting" ? room.members.filter(member => member.id !== playerId) : room.members.map(member => member.id === playerId ? { ...member, connected: false } : member),
+    members: room.phase === "waiting" ? room.members.filter(member => member.id !== playerId) : room.members.map(member => member.id === playerId ? { ...member, connected: false, away: false } : member),
     queue: room.queue?.filter(member => member.id !== playerId),
   };
 }

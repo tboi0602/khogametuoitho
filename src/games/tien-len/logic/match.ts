@@ -158,10 +158,11 @@ function advance(match: Match, settings: Settings, now: number, seat: number) {
   match.deadline = now + settings.seconds * 1000;
 }
 
-export function expire(match: Match, settings: Settings, now: number, connected: boolean) {
+export function expire(match: Match, settings: Settings, now: number) {
   if (match.result || now < match.deadline) return false;
   const table = match.table?.combo ?? null;
-  const cards = table && connected ? [] : suggest(match.hands[match.turn], table, match.required);
+  // Someone who is away passes too; only the player who must open gets a card played.
+  const cards = table ? [] : suggest(match.hands[match.turn], table, match.required);
   applyMove(match, match.turn, cards.length ? { type: "play", cards } : { type: "pass" }, settings, now);
   return true;
 }
