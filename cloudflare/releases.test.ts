@@ -21,7 +21,7 @@ function makeEnv() {
     idFromName: () => "registry",
     get: () => ({ fetch: (req) => registry.fetch(req) }),
   };
-  return { ...accountsEnv({ ADMIN_USERNAMES: "Chu_Kho, phu_kho" }), RELEASES: ns };
+  return { ...accountsEnv({ ADMINNAME: "chu_kho", PASSWORDADMIN: "mat-khau-dai" }), RELEASES: ns };
 }
 
 async function signUp(env: ReturnType<typeof makeEnv>, username: string) {
@@ -29,6 +29,16 @@ async function signUp(env: ReturnType<typeof makeEnv>, username: string) {
     method: "POST",
     headers: { Origin: "https://site" },
     body: JSON.stringify({ username, password: "mat-khau-dai", name: username }),
+  }), env);
+  expect(response.status).toBe(200);
+  return response.headers.get("Set-Cookie")!.split(";")[0];
+}
+
+async function signInAdmin(env: ReturnType<typeof makeEnv>) {
+  const response = await accounts(new Request("https://site/api/account/login", {
+    method: "POST",
+    headers: { Origin: "https://site" },
+    body: JSON.stringify({ username: "chu_kho", password: "mat-khau-dai" }),
   }), env);
   expect(response.status).toBe(200);
   return response.headers.get("Set-Cookie")!.split(";")[0];
@@ -44,7 +54,7 @@ const settingsRequest = (body: unknown, cookie = "", origin = "https://site") =>
 it("lets only a signed-in admin read or change settings", async () => {
   const env = makeEnv();
   const player = await signUp(env, "nguoi_choi");
-  const admin = await signUp(env, "chu_kho");
+  const admin = await signInAdmin(env);
   const toggle = { action: "toggle", game: "mist-herd", open: true };
   const status = async (cookie?: string, origin?: string) =>
     (await settingsGames(settingsRequest(toggle, cookie, origin), env)).status;
@@ -59,14 +69,14 @@ it("lets only a signed-in admin read or change settings", async () => {
 
 it("is reachable through the Worker under the session cookie's path", async () => {
   const env = makeEnv();
-  const admin = await signUp(env, "phu_kho");
+  const admin = await signInAdmin(env);
   const response = await worker.fetch(settingsRequest({ action: "load" }, admin), env as unknown as WorkerEnv);
   expect(response.status).toBe(200);
 });
 
 it("toggles games for an admin", async () => {
   const env = makeEnv();
-  const admin = await signUp(env, "chu_kho");
+  const admin = await signInAdmin(env);
 
   const opened = await settingsGames(
     settingsRequest({ action: "toggle", game: "mist-herd", open: true }, admin),
@@ -87,7 +97,7 @@ it("toggles games for an admin", async () => {
 
 it("saves a connection only for a game that really has it", async () => {
   const env = makeEnv();
-  const admin = await signUp(env, "chu_kho");
+  const admin = await signInAdmin(env);
   const save = (game: string, connection: string, cookie = admin) =>
     settingsGames(settingsRequest({ action: "connection", game, connection }, cookie), env);
   const read = async () => (await connections(new Request("https://site/api/connections"), env)).json();

@@ -1,7 +1,7 @@
 /** Rules shared by the Worker and the browser, so both reject the same input. */
 export type Profile = {
   username: string; name: string; nickname: string; avatar: number;
-  /** Set by the server for accounts listed in ADMIN_USERNAMES. The server checks it again on every admin call. */
+  /** Set by the server for the ADMINNAME account. The server checks it again on every admin call. */
   admin?: boolean;
 };
 
