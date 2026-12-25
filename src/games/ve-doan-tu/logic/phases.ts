@@ -1,4 +1,5 @@
 import type { Player, PlayerId } from "@/core/game/contracts";
+import { computeHintSchedule, maxRevealable } from "./hints";
 import { drawerScore } from "./scoring";
 import type { LogEntryInternal, State } from "./types";
 import { drawChoices, entryId } from "./words/pool";
@@ -153,10 +154,11 @@ export function confirmWord(state: State, index: number, nowMs: number): boolean
 
   state.phase = "drawing";
   state.drawDurationMs = state.rules.drawSeconds * 1000;
+  const count = maxRevealable(chosen.t, state.rules.hints);
   state.phaseStartedAt = nowMs;
   state.phaseEndsAt = nowMs + state.drawDurationMs;
   state.revealedIndices = new Set();
-  state.hintSchedule = [];
+  state.hintSchedule = computeHintSchedule(nowMs, state.drawDurationMs, count);
   state.nextHintIdx = 0;
   state.scoresRev++;
 

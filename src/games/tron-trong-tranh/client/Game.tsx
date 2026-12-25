@@ -146,7 +146,7 @@ export default function Game(props: GameViewProps<unknown>) {
         const patch = next.preview ?? next.update;
         receipt = patch
           ? receiver.receive(patch)
-          : receiver.recover(next.phase === "lobby" ? next.lobby : next.dolls);
+          : receiver.recover(next.phase !== "portal" && next.lobby.length ? next.lobby : next.dolls);
         for (const doll of next.dolls)
           if (!skins.has(doll.id)) skins.set(doll.id, doll.skin);
       },

@@ -321,8 +321,9 @@ export function stage(
     resize(gl, camera, w, h, density);
     const reveal = v.phase === "reveal" || v.phase === "end";
     const me = v.dolls.find((d) => d.id === id);
-    const atGate = v.phase === "lobby" || v.phase === "portal";
-    const lobbyMe = atGate ? v.lobby.find((p) => p.id === id) : undefined;
+    const lobbyMe = v.lobby.find((p) => p.id === id);
+    const training = v.phase === "hide" && !!lobbyMe;
+    const atGate = v.phase === "lobby" || v.phase === "portal" || (training && look.painting);
     sampler.setPose(me ? activePose(me) : (lobbyMe?.pose ?? 0), !atGate);
     const watched =
       !reveal && look.watch
@@ -333,7 +334,7 @@ export function stage(
       : (watched ?? me);
     const viewingHunter =
       !watched && v.phase === "seek" && (id === v.seeker || me?.caught);
-    practice.group.visible = v.phase === "hide" && !me;
+    practice.group.visible = training && !look.painting;
     handheld.visible = false;
     seeker.group.visible = v.phase === "seek" && !viewingHunter;
     const activeArenaLabels = new Set<string>();
@@ -417,7 +418,11 @@ export function stage(
         reveal && subject?.peek
           ? subject.peek
           : local
-            ? { ...v.eye, yaw: look.yaw, pitch: look.pitch, third: look.third }
+            ? {
+                ...v.eye,
+                ...(training && lobbyMe && { x: lobbyMe.x, z: lobbyMe.z, steps: lobbyMe.steps, running: lobbyMe.running }),
+                yaw: look.yaw, pitch: look.pitch, third: look.third,
+              }
             : v.eye;
       const dir = forward(eye),
         o = origin(eye);

@@ -39,17 +39,8 @@ export function computeHintSchedule(
 ): number[] {
   if (hintCount <= 0) return [];
   if (hintCount === 1) return [drawStartedAt + Math.round(drawDurationMs * 0.55)];
-  if (hintCount === 2) {
-    return [
-      drawStartedAt + Math.round(drawDurationMs * 0.5),
-      drawStartedAt + Math.round(drawDurationMs * 0.75),
-    ];
-  }
-  // 3+ hints: evenly spaced between 40% and 82% elapsed
-  const times: number[] = [];
-  for (let i = 0; i < hintCount; i++) {
-    const frac = 0.4 + (0.42 * i) / (hintCount - 1);
-    times.push(drawStartedAt + Math.round(drawDurationMs * frac));
-  }
-  return times;
+  // Spread the letters over the second half, leaving time for the last guess.
+  return Array.from({ length: hintCount }, (_, i) =>
+    drawStartedAt + Math.round(drawDurationMs * (0.5 + i / (2 * hintCount))),
+  );
 }

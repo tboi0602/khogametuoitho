@@ -21,7 +21,7 @@ export function selfPrediction(id: string, mapId: MapId) {
   /** The character this player is steering right now, if the host would move it. */
   function own(view: View): { from: "lobby" | "dolls" | "eye"; walker: Walker } | undefined {
     const spawn = spawnMotion(mapId);
-    if (view.phase === "lobby") {
+    if (view.phase === "lobby" || (view.phase === "hide" && view.lobby.length)) {
       const seat = view.lobby.find((p) => p.id === id);
       return seat && { from: "lobby", walker: { ...spawn, ...seat } as unknown as Walker };
     }

@@ -58,11 +58,12 @@ function setup(others = 0, round = 0) {
     matchId: "test",
     random: () => 0,
   });
+  const lobby = rules.getPlayerView(state, "solo");
   rules.step(state, 10, 0);
   rules.step(state, 3.4, 0);
   const show = (phase: "lobby" | "portal" | "hide" | "seek") => {
     state.phase = phase;
-    input.update(rules.getPlayerView(state, "solo"));
+    input.update(phase === "lobby" ? lobby : rules.getPlayerView(state, "solo"));
   };
   const press = (code: string) =>
     win.dispatchEvent(Object.assign(new Event("keydown"), { code }));
@@ -239,6 +240,32 @@ it.each([0, 1])(
     input.dispose();
   },
 );
+it("lets the hunter walk and paint on the practice deck", () => {
+  const { input, show, press, send } = setup(1);
+  show("hide");
+  press("KeyW");
+  input.poll(100);
+  expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: "move", dz: -1 }));
+  press("KeyF");
+  expect(input.look.painting).toBe(true);
+  input.command("fill");
+  input.poll(300);
+  expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: "paintPart" }));
+  show("seek");
+  expect(input.look.painting).toBe(false);
+  input.dispose();
+});
+
+it("opens the pose wheel for a grounded hider during the hunt", () => {
+  const { input, show, press, send } = setup(1, 1);
+  show("seek");
+  press("KeyR");
+  expect(input.status().poseMenu).toBe(true);
+  window.dispatchEvent(Object.assign(new Event("keyup"), { code: "KeyR" }));
+  expect(send).toHaveBeenCalledWith(expect.objectContaining({ type: "stance" }));
+  input.dispose();
+});
+
 it("binds Q to the living hider during search", () => {
   const { input, press, show, send } = setup(1, 1);
   show("hide");

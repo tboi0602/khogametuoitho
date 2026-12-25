@@ -1,0 +1,35 @@
+.join {
+  display: grid;
+  gap: 8px;
+  max-width: 365px;
+  margin: 10px auto 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.row input {
+  width: 100%;
+  min-width: 0;
+  border: 2px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  font: 800 24px/1.3 var(--font-display), sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .2em;
+  padding: 6px 0 6px .2em;
+}
+.row input::placeholder { letter-spacing: .05em; }
+.row input:focus { outline: 3px solid var(--blue); outline-offset: 2px; }
+.row button { min-width: 144px; min-height: 48px; }
+.join span:empty { display: none; }
+.join span { color: var(--red); line-height: 1.4; }
+@media (max-width: 375px) {
+  .row button { min-width: 0; padding-inline: 10px; }
+}

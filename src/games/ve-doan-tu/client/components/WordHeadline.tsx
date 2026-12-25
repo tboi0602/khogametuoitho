@@ -19,7 +19,8 @@ export function WordHeadline({ view, isDrawer }: { view: View; isDrawer: boolean
       {phase === "picking" && <strong className={styles.tape}>{isDrawer ? "Đến lượt bạn vẽ" : "Đang chọn từ…"}</strong>}
       {(phase === "drawing" || phase === "reveal") && (
         <strong data-word={word ?? undefined} className={`${styles.tape} ${word ? "" : styles.masked}`}
-          aria-label={word ? `Từ bí mật: ${word}` : "Từ đang được ẩn"}>{word ?? <Blanks mask={mask} />}</strong>
+          aria-live="polite" aria-atomic="true"
+          aria-label={word ? `Từ bí mật: ${word}` : `Gợi ý: ${mask}`}>{word ?? <Blanks mask={mask} />}</strong>
       )}
       {phase === "final" && <strong className={styles.tape}>Hết ván!</strong>}
       <span className={styles.turnInfo}>

@@ -74,7 +74,7 @@ export default function Hud({
   const label = {
     lobby: "Chọn vai",
     portal: "Cổng không gian",
-    hide: me ? "Đi trốn" : "Chờ người trốn",
+    hide: me ? "Đi trốn" : "Tập bắn và tô màu",
     sync: "Chốt màu",
     seek: seeker ? "Đi tìm" : me?.caught ? "Quan sát" : "Đang trốn",
     reveal: "Bật mí",
@@ -94,6 +94,7 @@ export default function Hud({
   const roleKeys: [string, string][] = hunting
     ? [
         ["Chuột trái", "Bắn sơn"],
+        ...(phase === "hide" ? [["F", "Mở hộp màu"] as [string, string]] : []),
         ["V", "Cúi hoặc leo xuống"],
         ["X", "Nằm hoặc đứng"],
       ]
@@ -271,7 +272,7 @@ export default function Hud({
             {phase === "hide" && me && <div className={s.ready}>{skip}</div>}
           </>
         )}
-        {phase === "lobby" && ui.painting && (
+        {(phase === "lobby" || (phase === "hide" && !me)) && ui.painting && (
           <PaintPanel
             ui={ui}
             pose={v.lobby.find((p) => p.id === id)?.pose ?? 0}
@@ -291,7 +292,7 @@ export default function Hud({
             climbing={me?.climbing}
           />
         )}
-        {phase === "hide" && !me && (
+        {phase === "hide" && !me && !ui.painting && (
           <>
             <div className={s.aim} />
             {ui.practice && <div className={s.help}>{ui.practice}</div>}

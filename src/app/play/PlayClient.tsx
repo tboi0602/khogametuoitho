@@ -3,6 +3,7 @@
 import { usePolicy, refreshPolicy, policyNow, policyStatus } from "@/core/release/client";
 import { available, canPlay, canSeat, localKey, lockedText } from "@/core/release/policy";
 import Link from "next/link";
+import { takeQuickJoin } from "@/core/room/quick-join";
 import { playUrl, readPlayIntent } from "@/core/room/play-url";
 import ReportProblem from "@/components/ReportProblem";
 import { playerCounts } from "@/core/release/player-counts";
@@ -25,7 +26,7 @@ import { usesPairServer } from "@/core/network/pair-runtime";
 import { NetworkPing } from "@/components/NetworkPing";
 import { VoicePanel } from "@/components/VoicePanel";
 import { useVoice } from "@/core/voice/use-voice";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { Peer } from "peerjs";
 import { ArrowLeft, Check, Copy, GameController, LinkSimple, Users, WifiHigh, X } from "@phosphor-icons/react";
 import type { Player } from "@/core/game/contracts";
@@ -389,6 +390,12 @@ export default function PlayClient() {
           if(closed||signal.aborted)return;
           const current = roomRef.current;
           if (!message || !current) return;
+          if (message.type === "ROOM_LOOKUP") {
+            if (message.roomCode === current.code) {
+              nextTransport.send({ type: "ROOM_GAME", protocol: PROTOCOL_VERSION, roomCode: current.code, payload: { gameId: current.gameId } });
+            }
+            return;
+          }
           const senderId = guestId();
           if (!senderId && moderation.reject(nextTransport, current.sessionId, message.type === "HELLO" ? message.payload.rejoin : undefined)) return;
           if (senderId && raw && typeof raw === "object") hubListeners.forEach((listener) => listener({ ...raw, senderId }));
@@ -511,20 +518,25 @@ export default function PlayClient() {
     }
   };
 
-  const beginJoin = async () => {
-    const playerName = cleanName(name);
+  const beginJoin = async (quick?: ReturnType<typeof takeQuickJoin>) => {
+    const playerName = cleanName(name) || (quick ? "Khách " + createRoomCode() : "");
     const code = normalizeRoomCode(roomCode);
     if (!playerName) { setError("Hãy nhập tên trước khi vào phòng."); return; }
     if (code.length !== 4) { setError("Mã phòng cần đủ 4 chữ số."); return; }
-    persistName(playerName);
+    if (!quick) persistName(playerName);
     const signal = beginConnection();
+    if (quick) {
+      setName(playerName);
+      guestPeerRef.current = quick.peer;
+      transportRef.current = quick.transport;
+    }
     try {
       const allowed = available(await refreshPolicy(), gameId);
       if (signal.aborted) return;
       if (!allowed.max) throw new Error("Game đang tạm khóa phòng online.");
       const { connectToPeer } = await import("@/core/network/peer-adapter");
       const proof=gameId==="lat-dat"?await (await import("@/games/lat-dat/client/return-seat")).seatProof(code):undefined;
-      const { peer, transport: channel, directOnly: guestDirectOnly } = await connectToPeer(hostPeerId(code), signal);
+      const { peer, transport: channel, directOnly: guestDirectOnly } = quick ?? await connectToPeer(hostPeerId(code), signal);
       if (signal.aborted) { channel.close(); peer.destroy(); return; }
       let seatToken: string | undefined;
       const storageKey = `kgt-seat-${gameId}-${code}`;
@@ -827,6 +839,16 @@ export default function PlayClient() {
     setScreen("game");
   };
 
+  const joinFromHome = useEffectEvent(() => {
+    const quick = takeQuickJoin(gameId, initialRoom);
+    if (quick) void beginJoin(quick);
+  });
+  useEffect(() => {
+    if (!gameModule || !initialRoom || intent !== "join" || screen !== "setup") return;
+    const timer = setTimeout(() => joinFromHome(), 0);
+    return () => clearTimeout(timer);
+  }, [gameModule, gameId, initialRoom, intent, screen]);
+
   // A 3D lounge is part of the match, not of creating the room.
   useClassicSkin(gameId, screen === "game" || (screen === "lobby" && !!room?.inLounge && room.phase === "waiting" && !!gameModule?.Lounge));
 
@@ -987,7 +1009,7 @@ export default function PlayClient() {
             {intent === "choose" && <form className="join-room-form" onSubmit={(event) => { event.preventDefault(); setIntent("join"); void beginJoin(); }}><label className="field"><span>Đã có ID phòng?</span><input className="room-input" disabled={!roomOpen} aria-label="ID phòng 4 số" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="Nhập ID 4 số, ví dụ 0427" required /></label><button className="button primary full" disabled={!gameModule || !roomOpen} type="submit">Vào phòng</button></form>}
             {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>{localPlayers === 1 ? "Một mình, theo nhịp của bạn" : "Chơi local"}</strong><span>{localPlayers === 1 ? "Chọn chế độ rồi bắt đầu chơi." : "Mọi người dùng chung một máy"}</span></div></div>{game.localPlayers.length > 1 && <div className="local-player-options" role="group" aria-label="Số người chơi">{game.localPlayers.map((count) => <button key={count} disabled={!modes.keys.includes(localKey(count))} className="button secondary" aria-pressed={localPlayers === count} onClick={() => setLocalPlayers(count)}>{count} người chơi</button>)}</div>}{optionsPanel(false)}<button className="button primary full" disabled={!gameModule || !modes.keys.includes(localKey(localPlayers))} onClick={beginLocal}>{localPlayers === 1 ? "Vào chơi" : "Bắt đầu trận local"}</button></>}
             {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {playerCounts(modes.online.filter(n => n <= (gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)))} người, kết nối trực tiếp qua WebRTC.</span></div></div><button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
-            {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="0427" /></label><button className="button primary full" disabled={!gameModule} onClick={beginJoin}>{screen==="error"&&gameId==="lat-dat"?"Kết nối lại":"Vào phòng"}</button></>}
+            {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="0427" /></label><button className="button primary full" disabled={!gameModule} onClick={() => void beginJoin()}>{screen==="error"&&gameId==="lat-dat"?"Kết nối lại":"Vào phòng"}</button></>}
             {intent !== "choose" && game.online !== false && <button className="text-button" onClick={() => { setIntent("choose"); setError(""); setScreen("setup"); }}>Chọn cách khác</button>}
             {error && screen === "setup" && <p className="inline-error">{error}</p>}
           </div>

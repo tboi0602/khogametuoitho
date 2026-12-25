@@ -60,6 +60,7 @@ Chỉ dùng `NEXT_PUBLIC_MATCH_TRANSPORT=preview-pair`, `preview-groups` hoặc 
 
 - `src/core/game`: hợp đồng rules (`contracts.ts`) và hợp đồng module client mà sảnh `/play/` dùng (`client.ts`).
 - `src/core/room`: mã phòng, member và điều kiện start (không có bước sẵn sàng).
+- `src/app/QuickJoin.tsx` nhận mã 4 số trên trang chủ. `src/core/room/quick-join.ts` hỏi chủ phòng qua `ROOM_LOOKUP` và nhận `ROOM_GAME` chỉ chứa mã phòng và mã game. Trang chơi tiếp nhận kết nối một lần rồi gửi `HELLO` như khi vào từ trang game. Việc tra cứu không chiếm ghế. Nếu chưa có tên đã lưu, người chơi dùng tên khách tạm.
 - `GameViewProps.getConnectedPlayers` cho phép máy chủ đọc danh sách người chơi đang kết nối trong sảnh Tiến Lên và Giả nai.
 - `src/core/room/round-queue.ts`: hàng đợi có giới hạn của game hỗ trợ vào giữa trận. Chỉ host gọi `getRoundPlayers` ở đầu vòng mới để bỏ người mất kết nối và nhận người trong hàng đợi vào ghế trống; gửi `ROUND_JOIN` riêng cho người vừa vào. Runtime cập nhật roster bằng `setPlayers`, không khởi tạo lại trận hoặc điểm. Khách đang chơi nhận roster qua snapshot, không mount lại khi `ROOM_STATE` thay đổi.
 - `src/core/network`: transport contract, local adapter và PeerJS adapter.

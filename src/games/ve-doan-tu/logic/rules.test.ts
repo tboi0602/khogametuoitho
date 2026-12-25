@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Player } from "@/core/game/contracts";
 import { veDoanTuRules } from "./rules";
-import { DEFAULT_RULES } from "./settings";
+import { DEFAULT_RULES, normalizeSettings } from "./settings";
 import type { WordEntry } from "./words/types";
 
 const PLAYERS: Player[] = [
@@ -20,6 +20,46 @@ const POOL: WordEntry[] = [
 ];
 
 describe("ve-doan-tu rules", () => {
+  it("opens the same accented letters for everyone, then resets on the next turn", () => {
+    if (veDoanTuRules.mode !== "turn-based") throw new Error("Expected turn-based rules");
+    const state = veDoanTuRules.create({
+      matchId: "hints", players: PLAYERS, random: () => 0,
+      settings: {
+        rules: normalizeSettings({ choices: "1", hints: 0, drawSeconds: 60 }),
+        pool: POOL, now: () => 1000,
+      },
+    });
+    const view = (id: string) => veDoanTuRules.getPlayerView(state, id);
+    expect(view("p0").word).toBe("bánh chưng");
+    expect(veDoanTuRules.getNextDeadline!(state)).toBe(31_000);
+    veDoanTuRules.onDeadline!(state, 30_999);
+    expect(view("p1").mask).toBe("____ _____");
+    for (const [time, mask] of [[31_000, "b___ _____"], [41_000, "bá__ _____"], [51_000, "bán_ _____"]] as const) {
+      veDoanTuRules.onDeadline!(state, time);
+      expect(view("p1").mask).toBe(mask);
+      expect(view("p2").mask).toBe(mask);
+      expect(view("p1").word).toBeNull();
+    }
+    expect(veDoanTuRules.getNextDeadline!(state)).toBe(61_000);
+    veDoanTuRules.onDeadline!(state, 61_000);
+    veDoanTuRules.onDeadline!(state, state.phaseEndsAt!);
+    expect(view("p2").mask).toBe("___ ___");
+    expect(state.revealedIndices.size).toBe(0);
+  });
+
+  it("ends a shortened turn before the next hint", () => {
+    if (veDoanTuRules.mode !== "turn-based") throw new Error("Expected turn-based rules");
+    const state = veDoanTuRules.create({
+      matchId: "short", players: PLAYERS, random: () => 0,
+      settings: { rules: { ...DEFAULT_RULES, choices: "1" }, pool: POOL, now: () => 0 },
+    });
+    veDoanTuRules.apply(state, "p1", { type: "guess", text: "banh chung" }, 1000);
+    expect(veDoanTuRules.getNextDeadline!(state)).toBe(31_000);
+    veDoanTuRules.onDeadline!(state, 31_000);
+    expect(state.phase).toBe("reveal");
+    expect(state.revealedIndices.size).toBe(0);
+  });
+
   it("lets a guest draw first and keeps the returning host in round one", () => {
     let live = [PLAYERS[1]];
     const state = veDoanTuRules.create({

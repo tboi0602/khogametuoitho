@@ -174,6 +174,8 @@ export function lobby() {
         activeLabels.add(p.id);
         labels.update(p.id, p.name, p.x, 1.76 + (i % 2) * 0.3, p.z, true);
       }
+      // The practice camera renders the local hunter with their paint gun.
+      if (v.phase === "hide" && p.id === id && !look.painting) continue;
       if (hunting) {
         shadow.visible = watching;
         seeker.group.visible = watching;

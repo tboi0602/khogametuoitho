@@ -329,13 +329,13 @@ export class GroupMatch {
       return;
     }
     if (s.game === "ve-doan-tu") {
-      const { phase, turn, scoresRev, nextLogId } = s.value;
+      const { phase, turn, scoresRev, nextLogId, nextHintIdx } = s.value;
       this.time += ms;
       if (draw.mode === "turn-based") {
         draw.onDeadline?.(s.value, this.time);
       }
       return phase !== s.value.phase || turn !== s.value.turn ||
-        scoresRev !== s.value.scoresRev || nextLogId !== s.value.nextLogId;
+        scoresRev !== s.value.scoresRev || nextLogId !== s.value.nextLogId || nextHintIdx !== s.value.nextHintIdx;
     }
     if (s.game === "ve-doan-tu-relay") {
       const { rev } = s.value;

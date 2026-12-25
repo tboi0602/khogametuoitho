@@ -54,7 +54,14 @@ it("locks roles at 10 seconds and waits for hiders, not the hunter", () => {
   expect(s.time).toBe(60);
   expect(s.phase).toBe("hide");
   const hunter = rules.getPlayerView(s, "1");
-  expect(hunter.lobby).toHaveLength(0);
+  expect(hunter.lobby.map(p => p.id)).toEqual(["1"]);
+  expect(rules.apply(s, "1", walk, 0)).toBe(true);
+  rules.step(s, 0.1, 0);
+  expect(s.lobby[0].z).toBeLessThan(hunter.lobby[0].z);
+  expect(rules.apply(s, "1", { type: "paint", skin: "123456", seq: 1 }, 0)).toBe(true);
+  expect(rules.getPlayerView(s, "1").preview?.id).toBe("1");
+  expect(rules.getPlayerView(s, "0").lobby).toHaveLength(0);
+  expect(rules.getPlayerView(s, "0").preview).toBeUndefined();
   expect(hunter.dolls).toHaveLength(0);
   expect(hunter.update).toBeUndefined();
   expect(rules.apply(s, "1", { type: "ready" }, 0)).toBe(false);
@@ -64,6 +71,14 @@ it("locks roles at 10 seconds and waits for hiders, not the hunter", () => {
   rules.apply(s, "2", { type: "ready" }, 0);
   rules.step(s, 0.2, 0);
   expect(s.phase).toBe("sync");
+  rules.step(s, 12, 0);
+  expect(s.phase).toBe("seek");
+  for (const doll of s.dolls) {
+    rules.apply(s, "0", { type: "received", id: doll.id, seq: doll.seq }, 0);
+  }
+  expect(rules.getPlayerView(s, "0").preview).toMatchObject({ id: "1", skin: "123456" });
+  expect(rules.apply(s, "0", { type: "received", id: "1", seq: 1 }, 0)).toBe(true);
+  expect(rules.getPlayerView(s, "0").preview).toBeUndefined();
 });
 it("draws one hunter exactly once when all players enter the pad", () => {
   const random = vi.fn(() => 0.96),

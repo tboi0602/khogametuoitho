@@ -132,29 +132,24 @@ function view(s: State, id: string) {
   const lead = mine ?? s.eyes[0] ?? s.eye;
   const seeker = mine ? id : s.seeker;
   const atGate = phase === "lobby" || phase === "portal";
+  const training = phase === "hide" && !!mine && !solo;
   const preparing = phase === "hide" || atGate;
   const results = phase === "reveal" || phase === "end";
   const update = preparing ? undefined : waiting(s, id);
+  // Keep the two teams' paint separate until the hunt. Arena skins take
+  // priority so the practice deck never delays the start of play.
+  const artists = phase === "lobby" || training || (phase === "seek" && !update)
+    ? s.lobby
+    : phase === "hide" ? s.dolls : undefined;
   return {
     phase,
     time,
     matchId: s.matchId,
-    lobby: atGate
+    lobby: atGate || training
       ? s.lobby.map((p) => ({ ...p, skin: p.skin.slice(0, 6) }))
       : [],
     upload: s.paint.progress(id),
-    preview:
-      phase === "lobby"
-        ? s.paint.pending(
-            id,
-            s.lobby.filter((p) => p.seq > 0),
-          )
-        : phase === "hide" && (!mine || solo)
-          ? s.paint.pending(
-              id,
-              s.dolls.filter((p) => p.seq > 0),
-            )
-          : undefined,
+    preview: artists && s.paint.pending(id, artists.filter((p) => p.seq > 0)),
     eye: { ...lead },
     seeker,
     seekers: s.eyes.map((e) => e.id),
@@ -279,6 +274,9 @@ function advance(s: State) {
       change(s, "portal", portalSeconds);
       break;
     case "portal":
+      // Only hunters stay on the practice deck. Keep their positions separate
+      // from the arena spawn and remove invisible lobby collisions with hiders.
+      s.lobby = s.lobby.filter((seat) => !s.solo && s.eyes.some((eye) => eye.id === seat.id));
       change(s, "hide", s.config.hide);
       break;
     case "hide":
@@ -346,6 +344,7 @@ export function reconcile(s: State, players: Player[]) {
     if (!s.solo && s.lobby.length < 2) return end(s, "Không đủ người chơi.");
     if (s.phase === "lobby") return;
   }
+  if (s.phase === "hide") s.lobby = s.lobby.filter((seat) => ids.has(seat.id));
   s.eyes = s.eyes.filter((e) => ids.has(e.id));
   if (!s.eyes.length) return end(s, "Người tìm đã rời phòng.");
   if (!ids.has(s.seeker)) {
@@ -376,10 +375,11 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
       return true;
     }
     if (a.type === "received") {
-      const owner = (s.phase === "lobby" ? s.lobby : s.dolls).find(
-        (d) => d.id === a.id && d.seq === a.seq,
-      );
-      return !!owner && s.paint.received(id, owner, a.offset);
+      const owner = s.phase === "lobby"
+        ? s.lobby.find((seat) => seat.id === a.id)
+        : s.dolls.find((d) => d.id === a.id) ?? s.lobby.find((seat) => seat.id === a.id);
+      if (owner?.seq !== a.seq) return false;
+      return s.paint.received(id, owner, a.offset);
     }
     if (
       a.type === "ready" &&
@@ -404,8 +404,8 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
     const hunter =
       s.phase === "seek" ? s.eyes.find((e) => e.id === id) : undefined;
     const seeking = !!hunter;
-    const choosing = s.phase === "lobby" && s.lobby.some((p) => p.id === id);
-    if (a.type === "move" && (choosing || hiding || movingHider || seeking)) {
+    const seat = (s.phase === "lobby" || s.phase === "hide") && s.lobby.find((q) => q.id === id);
+    if (a.type === "move" && (seat || hiding || movingHider || seeking)) {
       s.motion.set(id, {
         dx: a.dx,
         dz: a.dz,
@@ -442,8 +442,6 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
       }
       return true;
     }
-    // Everyone may practise painting while waiting in the lobby.
-    const seat = s.phase === "lobby" && s.lobby.find((q) => q.id === id);
     if (a.type === "paint" || a.type === "paintPart") {
       const owner = seat || (hiding || movingHider ? p : undefined);
       if (
@@ -476,7 +474,7 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
         return true;
       }
     }
-    if (!p || (!hiding && !(movingHider && p.climbing))) return false;
+    if (!p || (s.phase !== "hide" && !movingHider)) return false;
     if (a.type === "face") return setStance(p, s.dolls, p.pose, a.turn);
     if (a.type === "stance") return setStance(p, s.dolls, a.pose);
     if (a.type === "pose" || a.type === "rotate") {
@@ -497,7 +495,7 @@ export const rules: RealtimeGameRules<State, Action, View, Config> = {
   },
   step(s, dt) {
     if (s.phase === "end") return;
-    if (s.phase === "lobby")
+    if (s.phase === "lobby" || s.phase === "hide")
       for (const p of s.lobby)
         moveInLobby(p, s.motion.get(p.id), Math.min(s.time, dt), s.lobby);
     // Keep sub-second ticks even for durations exceeding float frame precision.

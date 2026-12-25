@@ -65,7 +65,7 @@ it.each([2, 4, 6])(
       ready(s);
       sync(s);
       expect(rules.getPlayerView(s, s.seeker).update).toBeUndefined();
-      expect(rules.apply(s, s.dolls[0].id, { type: "pose" }, 0)).toBe(false);
+      expect(rules.apply(s, s.dolls[0].id, { type: "pose" }, 0)).toBe(true);
       rules.step(s, 121, 0);
       expect(s.phase).toBe("reveal");
       ready(s);

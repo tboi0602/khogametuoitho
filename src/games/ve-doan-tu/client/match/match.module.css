@@ -52,7 +52,8 @@
 
 .masked { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 1em; min-height: 51px; text-shadow: none; }
 .blankWord { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0 .18em; }
-.blank { width: .65em; height: 1.2em; line-height: 1.2; text-align: center; border-bottom: 3px solid currentColor; }
+.blank:not(:empty) { color: var(--blue); }
+.blank { width: .75em; height: 1.2em; line-height: 1.2; text-align: center; border-bottom: 3px solid currentColor; }
 
 .timer { position: relative; width: 66px; height: 66px; flex: none; color: var(--accent); }
 .timer svg { display: block; width: 100%; height: 100%; }

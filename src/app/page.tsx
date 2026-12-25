@@ -4,6 +4,7 @@ import { Play, UsersThree } from "@phosphor-icons/react/dist/ssr";
 import { AnimalPeek, AnimalPet } from "@/components/avatars/AnimalFigure";
 import { GameBadge, ReleasedOnly } from "@/components/ReleaseControls";
 import { games, type GameId } from "@/games/catalog";
+import QuickJoin from "./QuickJoin";
 import { SiteHeader } from "@/components/SiteHeader";
 
 // Each game's mascot, picked through the same first-letter animals as the players.
@@ -21,7 +22,7 @@ export default function HomePage() {
         <div className="home-hello">
           <AnimalPet name="Thỏ" size={104} wave className="home-pet home-pet--left" />
           <h1 id="games-title">Hôm nay chơi gì nè?</h1>
-          <p>Chọn một trò, gửi mã phòng cho bạn bè là vào chơi.</p>
+          <QuickJoin />
           <AnimalPet name="Gấu" size={104} className="home-pet home-pet--right" />
         </div>
 

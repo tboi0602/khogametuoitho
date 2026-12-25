@@ -39,7 +39,7 @@ export function interpolateView(
         turn: angle(q.turn, p.turn, 4, t),
       };
     });
-  if (current.phase === "lobby")
+  if (current.phase === "lobby" || (current.phase === "hide" && current.lobby.length))
     return { ...current, lobby: people(previous.lobby, current.lobby) };
   if (current.phase === "hide") {
     return { ...current, dolls: people(previous.dolls, current.dolls) };

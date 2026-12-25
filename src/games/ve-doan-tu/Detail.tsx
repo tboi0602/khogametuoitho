@@ -66,7 +66,8 @@ export default function VeDoanTuDetail({
           <h2>Vẽ nhanh, đoán chuẩn</h2>
           <p>
             Người vẽ chọn 1 trong 3 từ gợi ý rồi vẽ trong 80 giây. Những người
-            khác gõ đáp án (không cần gõ dấu). Đáp án đúng sẽ tự động ẩn để
+            khác gõ đáp án (không cần gõ dấu). Từ khoảng nửa lượt, từng chữ cái
+            sẽ hiện dần trên các ô trống. Đáp án đúng sẽ tự động ẩn để
             không làm lộ từ cho người chưa đoán được.
           </p>
         </div>

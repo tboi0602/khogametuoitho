@@ -1,7 +1,7 @@
 import type { GameResult, GameRules, PlayerId } from "@/core/game/contracts";
 import { MAX_OPS_PER_TURN, parseOp, type Op } from "./canvas-ops";
 import { isCloseGuess, matchesWord } from "./guess";
-import { buildMask } from "./hints";
+import { buildMask, pickRevealIndex } from "./hints";
 import { sliceDelta } from "./op-log";
 import {
   advanceAfterReveal,
@@ -304,6 +304,10 @@ export const veDoanTuRules: GameRules<State, Action, View, RuntimeSettings> = {
 
   getNextDeadline(state) {
     if (state.phase === "final") return null;
+    const nextHint = state.hintSchedule[state.nextHintIdx];
+    if (state.phase === "drawing" && nextHint !== undefined && state.phaseEndsAt !== null) {
+      return Math.min(nextHint, state.phaseEndsAt);
+    }
     return state.phaseEndsAt;
   },
 
@@ -321,6 +325,14 @@ export const veDoanTuRules: GameRules<State, Action, View, RuntimeSettings> = {
     if (state.phase === "drawing") {
       if (state.phaseEndsAt !== null && nowMs >= state.phaseEndsAt) {
         endTurn(state, nowMs, "timeout");
+        return;
+      }
+      // Only the host picks letters. Catch up after a delayed timer without
+      // sending future hints or the answer to guessers.
+      while (state.secretWord && state.hintSchedule[state.nextHintIdx] <= nowMs) {
+        const index = pickRevealIndex(state.secretWord.t, state.revealedIndices, state.random);
+        state.nextHintIdx++;
+        if (index !== null) state.revealedIndices.add(index);
       }
       return;
     }

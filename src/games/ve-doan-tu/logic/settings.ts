@@ -8,7 +8,7 @@ export const DEFAULT_RULES: RulesConfig = {
   parts: 4,
   drawSeconds: 80,
   pickSeconds: 15,
-  hints: 0,
+  hints: 3,
   choices: "3",
   level: "mixed",
   categories: [...ALL_CATEGORY_IDS],
@@ -41,7 +41,8 @@ export function normalizeSettings(value: unknown): RulesConfig {
     parts: clampInt(raw.parts, DEFAULT_RULES.parts, 2, 8),
     drawSeconds: clampInt(raw.drawSeconds, DEFAULT_RULES.drawSeconds, 30, 180),
     pickSeconds: clampInt(raw.pickSeconds, DEFAULT_RULES.pickSeconds, 10, 30),
-    hints: clampInt(raw.hints, DEFAULT_RULES.hints, 0, 3),
+    // Older rooms saved 0 before automatic hints were available.
+    hints: raw.hints === 0 ? DEFAULT_RULES.hints : clampInt(raw.hints, DEFAULT_RULES.hints, 1, 3),
     choices: raw.choices === "1" ? "1" : "3",
     level: raw.level === "easy" ? "easy" : "mixed",
     categories: categories.length > 0 ? [...new Set(categories)] : [...ALL_CATEGORY_IDS],

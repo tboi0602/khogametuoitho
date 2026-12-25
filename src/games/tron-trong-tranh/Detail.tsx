@@ -43,7 +43,9 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
           <p>
             Khi tập, bạn sẽ đổi vai để tìm lại chính mình và hai nhân vật khác.
             Nhấp vào cảnh để xoay bằng chuột. WASD di chuyển, Space nhảy và leo,
-            F mở hộp màu. Người tìm bắn sơn bằng chuột trái, đổi góc nhìn bằng
+            F mở hộp màu. Trong lúc chờ, người tìm có thể đi lại và tô màu trong
+            khu tập bắn. Người trốn giữ R để chọn tư thế cả khi đang bị tìm.
+            Người tìm bắn sơn bằng chuột trái, đổi góc nhìn bằng
             chuột phải.
           </p>
         </div>

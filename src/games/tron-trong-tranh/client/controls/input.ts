@@ -62,29 +62,22 @@ export function controls(
   const editable = () =>
     v?.phase === "hide" && (v.solo || v.seeker !== id) && !v.ready.includes(id);
   const inLobby = () =>
-    v?.phase === "lobby" && v.lobby.some((p) => p.id === id);
+    (v?.phase === "lobby" || v?.phase === "hide") && v.lobby.some((p) => p.id === id);
   const activeHider = () =>
     v?.phase === "seek" && !v.seekers.includes(id)
       ? v.dolls.find((d) => d.id === id && !d.caught)
       : undefined;
-  const canPose = () => inLobby() || editable() || !!activeHider()?.climbing;
+  const canPose = () => inLobby() || !!activeHider() ||
+    (v?.phase === "hide" && v.dolls.some((d) => d.id === id && !d.caught));
   const canPaint = () => editable() || inLobby() || !!activeHider();
   // The authoritative paint revision, pose and facing for this player's own body.
-  const ownSeq = () =>
-    (v?.phase === "lobby"
-      ? v.lobby.find((p) => p.id === id)?.seq
-      : v?.dolls.find((d) => d.id === id)?.seq) ?? 0;
-  const ownPose = () =>
-    (v?.phase === "lobby"
-      ? v.lobby.find((p) => p.id === id)?.pose
-      : v?.dolls.find((d) => d.id === id)?.pose) ?? 0;
-  const ownTurn = () =>
-    (v?.phase === "lobby"
-      ? v.lobby.find((p) => p.id === id)?.turn
-      : v?.dolls.find((d) => d.id === id)?.turn) ?? 0;
+  const ownBody = () => (inLobby() ? v?.lobby : v?.dolls)?.find((p) => p.id === id);
+  const ownSeq = () => ownBody()?.seq ?? 0;
+  const ownPose = () => ownBody()?.pose ?? 0;
+  const ownTurn = () => ownBody()?.turn ?? 0;
   const seeking = () => v?.phase === "seek" && v.seeker === id;
   const canMove = () =>
-    v?.phase === "lobby" || editable() || seeking() || !!activeHider();
+    inLobby() || editable() || seeking() || !!activeHider();
   const training = () => v?.phase === "hide" && v.seeker === id && !v.solo;
   // Hiders (alive or caught) may look at where their teammates are hiding.
   const watchable = () =>
@@ -151,7 +144,9 @@ export function controls(
       send({ type: key });
     }
     if (key === "fire" && training() && v) {
-      const hit = target({ ...v.eye, ...look }, [practiceTarget]);
+      const seat = v.lobby.find((p) => p.id === id);
+      if (!seat) return;
+      const hit = target({ ...v.eye, ...look, x: seat.x, z: seat.z }, [practiceTarget]);
       ui.practice = hit ? "Trúng rồi!" : "Trượt rồi, thử lại";
       audio.play(hit ? "caught" : "splat");
       look.kick = ui.flash = performance.now() + 135;
@@ -619,8 +614,8 @@ export function controls(
     if (!canPaint()) {
       if (ui.painting) look.zoom = 3.75;
       ui.painting = look.painting = false;
-      ui.poseMenu = false;
     }
+    if (!canPose()) ui.poseMenu = false;
   }
   let previousPoll = 0;
   function poll(now: number) {
@@ -637,7 +632,7 @@ export function controls(
       if (packet) send(packet);
       nextPaint = now + 130;
     }
-    if (canMove() && !ui.painting && !look.watch) {
+    if (canMove() && (!ui.painting || training()) && !look.watch) {
       const k = (a: string, b: string) =>
         Number(keys.has(a)) - Number(keys.has(b));
       const x = k("KeyD", "KeyA"),
