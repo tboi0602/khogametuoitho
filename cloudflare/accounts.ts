@@ -1,12 +1,13 @@
 import {
   isDrawingId, MAX_AVATAR_BYTES, MAX_DRAWING_BYTES, normalizeUsername, validUsername,
+  type Profile,
 } from "../src/core/account/contracts";
-import { SESSION_SECONDS } from "./account-object";
+import { SESSION_SECONDS, type AdminEnv } from "./account-object";
 import type { FightNamespace } from "./fight-room";
 
 export { UserAccount } from "./account-object";
 
-export type AccountsEnv = { ACCOUNTS?: FightNamespace };
+export type AccountsEnv = AdminEnv & { ACCOUNTS?: FightNamespace };
 
 const COOKIE = "kgt_session";
 const PUBLIC_ACTIONS = new Set(["register", "login", "recover"]);
@@ -108,4 +109,14 @@ export async function accounts(request: Request, env: AccountsEnv): Promise<Resp
     ? cookie(url, username + "." + token, SESSION_SECONDS)
     : cookie(url, "", 0));
   return out;
+}
+
+/** The answer to send instead, or null when the request carries an admin's live session. */
+export async function refuseUnlessAdmin(request: Request, env: AccountsEnv): Promise<Response | null> {
+  const me = await accounts(new Request(new URL("/api/account/me", request.url), {
+    headers: { Cookie: request.headers.get("Cookie") ?? "" },
+  }), env);
+  if (!me.ok) return me;
+  const { profile } = (await me.json()) as { profile: Profile };
+  return profile.admin ? null : fail(403, "Chỉ quản trị viên mới dùng được trang này.");
 }

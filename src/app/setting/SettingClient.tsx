@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { games, type GameCatalogItem } from "@/games/catalog";
 import { connectionOf } from "@/games/connections";
@@ -16,6 +16,19 @@ import styles from "./setting.module.css";
 
 const CONNECTION_NAMES: Record<Connection, string> = { p2p: "P2P", cloud: "Cloud" };
 
+/** "guest": not signed in. "denied": signed in without the admin role. */
+type Access = "checking" | "admin" | "guest" | "denied" | "unreachable";
+
+const callSettings = (body: Record<string, unknown>) =>
+  fetch("/api/account/settings/games", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store",
+    body: JSON.stringify(body),
+  });
+
+const refusal = (status: number): Access | null => (status === 401 ? "guest" : status === 403 ? "denied" : null);
+
 /** Said under a game whose cloud room holds fewer people than the game does. */
 function seatNote({ id, maxPlayers }: GameCatalogItem) {
   const seats = connectionOf(id)?.cloud?.seats;
@@ -25,48 +38,38 @@ function seatNote({ id, maxPlayers }: GameCatalogItem) {
 }
 
 export default function SettingClient() {
-  const [password, setPassword] = useState("");
-  const [unlocked, setUnlocked] = useState(false);
+  const [access, setAccess] = useState<Access>("checking");
   const [policy, setPolicy] = useState<Policy>({});
   const [connections, setConnections] = useState<Connections>({});
-  const [busy, setBusy] = useState(false);
   const [busyGame, setBusyGame] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function handleUnlock(e: FormEvent) {
-    e.preventDefault();
-    if (!password.trim() || busy) return;
-    setBusy(true);
-    setError("");
-    setNotice("");
-    try {
-      const res = await fetch("/api/settings/games", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "verify", password }),
-      });
-      if (res.status === 404) {
-        setError(
-          "API xác thực chỉ chạy trên Cloudflare Worker (npm run preview:cloudflare hoặc bản production).",
-        );
-        return;
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const res = await callSettings({ action: "load" });
+        const data = await res.json().catch(() => null);
+        if (!alive) return;
+        if (res.ok && data) {
+          setPolicy(data.policy ?? {});
+          setConnections(data.connections ?? {});
+          setAccess("admin");
+          return;
+        }
+        setAccess(refusal(res.status) ?? "unreachable");
+        if (res.status === 404)
+          setError("Trang này chỉ chạy trên Cloudflare Worker (npm run preview:cloudflare hoặc bản production).");
+        else if (!refusal(res.status)) setError(data?.error || data?.message || "Máy chủ chưa sẵn sàng.");
+      } catch {
+        if (!alive) return;
+        setAccess("unreachable");
+        setError("Không kết nối được tới máy chủ.");
       }
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error || "Mật khẩu không đúng.");
-        return;
-      }
-      setPolicy(data?.policy ?? {});
-      setConnections(data?.connections ?? {});
-      setUnlocked(true);
-      setNotice("Đã mở khóa quản trị.");
-    } catch {
-      setError("Không kết nối được tới máy chủ.");
-    } finally {
-      setBusy(false);
-    }
-  }
+    })();
+    return () => { alive = false; };
+  }, []);
 
   async function chooseConnection(id: string, connection: Connection) {
     if (busyGame) return;
@@ -74,17 +77,11 @@ export default function SettingClient() {
     setError("");
     setNotice("");
     try {
-      const res = await fetch("/api/settings/games", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "connection", password, game: id, connection }),
-      });
+      const res = await callSettings({ action: "connection", game: id, connection });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        if (res.status === 403) {
-          setUnlocked(false);
-          setPassword("");
-        }
+        const refused = refusal(res.status);
+        if (refused) setAccess(refused);
         setError(data?.error || "Không thể đổi cách kết nối.");
         return;
       }
@@ -104,22 +101,11 @@ export default function SettingClient() {
     setError("");
     setNotice("");
     try {
-      const res = await fetch("/api/settings/games", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "toggle",
-          password,
-          game: id,
-          open: nextOpen,
-        }),
-      });
+      const res = await callSettings({ action: "toggle", game: id, open: nextOpen });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        if (res.status === 403) {
-          setUnlocked(false);
-          setPassword("");
-        }
+        const refused = refusal(res.status);
+        if (refused) setAccess(refused);
         setError(data?.error || "Không thể cập nhật trạng thái game.");
         return;
       }
@@ -134,15 +120,6 @@ export default function SettingClient() {
     }
   }
 
-  function lock() {
-    setUnlocked(false);
-    setPassword("");
-    setPolicy({});
-    setConnections({});
-    setError("");
-    setNotice("");
-  }
-
   return (
     <main className={styles.page}>
       <header className={styles.header}>
@@ -150,26 +127,17 @@ export default function SettingClient() {
         <span>Cài đặt</span>
       </header>
 
-      {!unlocked ? (
-        <section className={styles.card}>
+      {access !== "admin" ? (
+        <section className={styles.card} aria-busy={access === "checking"}>
           <h1>Khu vực quản trị</h1>
-          <p className={styles.sub}>
-            Nhập mật khẩu quản trị để mở khóa.
-          </p>
-          <form onSubmit={handleUnlock} className={styles.form}>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Nhập mật khẩu..."
-              autoComplete="current-password"
-              required
-              disabled={busy}
-            />
-            <button type="submit" className={styles.primary} disabled={busy}>
-              {busy ? "Đang kiểm tra…" : "Mở khóa"}
-            </button>
-          </form>
+          {access === "checking" && <p className={styles.sub}>Đang kiểm tra quyền…</p>}
+          {access === "guest" && (
+            <>
+              <p className={styles.sub}>Đăng nhập tài khoản quản trị để vào trang này.</p>
+              <Link className="button primary" href="/account/" prefetch={false}>Đăng nhập</Link>
+            </>
+          )}
+          {access === "denied" && <p className={styles.sub}>Chỉ tài khoản quản trị mới dùng được trang này.</p>}
           {error && (
             <p role="alert" className={styles.error}>
               {error}
@@ -189,9 +157,6 @@ export default function SettingClient() {
                 Sảnh chờ và mic luôn là P2P.
               </p>
             </div>
-            <button type="button" className={styles.lockBtn} onClick={lock}>
-              Khóa lại
-            </button>
           </div>
 
           {error && (

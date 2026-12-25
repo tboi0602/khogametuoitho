@@ -114,3 +114,20 @@ it("takes only exact action names, so an encoded one cannot skip the address lim
   for (const path of ["%61vatar", "drawings%2Fm1", "drawings/a%2Fb", "drawings/%E0%A4"])
     expect((await send(path, "PUT")).status).toBe(404);
 });
+
+it("marks only the listed accounts as admin, whatever the client sends", async () => {
+  const env = setup({ ADMIN_USERNAMES: "chu_kho" });
+  const profileOf = async (response: Response) => ((await response.json()) as { profile: { admin: boolean } }).profile;
+  const admin = await register(env, "Chu_Kho");
+  const player = await register(env, "nguoi_choi");
+  expect(await profileOf(await call(env, "me", { cookie: admin.cookie }))).toMatchObject({ admin: true });
+  const edited = await call(env, "profile", { method: "PUT", cookie: player.cookie, json: { name: "X", admin: true } });
+  expect(await profileOf(edited)).toMatchObject({ admin: false });
+});
+
+it("has no admin until the list is set", async () => {
+  const env = setup();
+  const { cookie } = await register(env, "chu_kho");
+  const response = await call(env, "me", { cookie });
+  expect(((await response.json()) as { profile: { admin: boolean } }).profile.admin).toBe(false);
+});

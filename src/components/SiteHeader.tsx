@@ -1,6 +1,6 @@
 import { AccountLink } from "@/components/account/AccountLink";
+import { SettingsLink } from "@/components/account/SettingsLink";
 import Link from "next/link";
-import { GearSix } from "@phosphor-icons/react/dist/ssr";
 import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
 
 export function SiteHeader() {
@@ -11,9 +11,7 @@ export function SiteHeader() {
         <span>Kho game lỏ</span>
       </Link>
       <AccountLink />
-      <Link className="header-action" href="/setting/" prefetch={false} aria-label="Cài đặt" title="Cài đặt">
-        <GearSix size={22} weight="bold" aria-hidden="true" />
-      </Link>
+      <SettingsLink />
     </header>
   );
 }

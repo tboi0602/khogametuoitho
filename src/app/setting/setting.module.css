@@ -37,42 +37,6 @@
   font-size: 13px;
   color: var(--muted);
 }
-.form {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.form input {
-  flex: 1 1 200px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 2px solid var(--line);
-  background: var(--surface-strong);
-  color: var(--ink);
-  font: inherit;
-}
-.form input::placeholder {
-  color: var(--muted);
-}
-.primary,
-.lockBtn,
-.toggle {
-  padding: 9px 16px;
-  border-radius: 10px;
-  border: 2px solid var(--line);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-.primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 3px 3px 0 var(--shadow-color);
-}
-.lockBtn {
-  background: var(--surface-strong);
-  color: var(--ink);
-}
 .panelHead {
   display: flex;
   align-items: flex-start;
