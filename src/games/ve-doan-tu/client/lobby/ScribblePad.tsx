@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
 import styles from "./entry.module.css";
 
-const CRAYONS = ["#d63a32", "#2468c4", "#1f8a53", "#f08a0c", "#8e2fd0"];
+const CRAYONS = ["#d9365b", "#3d6fe0", "#1f8a63", "#f08a0c", "#8e2fd0"];
+const FRIENDS = ["Mèo", "Thỏ", "Gấu", "Ếch"];
 
 /** The title sheet can be drawn on while people get ready. Nothing is kept. */
 export function ScribblePad() {
@@ -45,6 +47,9 @@ export function ScribblePad() {
 
   return (
     <div className={styles.pad}>
+      <div className={styles.friends} aria-hidden="true">
+        {FRIENDS.map((friend) => <span key={friend}><AnimalAvatar name={friend} size={64} /></span>)}
+      </div>
       <h1>Vẽ <span>Đoán Từ</span></h1>
       <p>Rủ bạn bè, cầm bút, vẽ thử vào tờ giấy này.</p>
       <canvas ref={ref} aria-hidden="true"

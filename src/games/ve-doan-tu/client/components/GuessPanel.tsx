@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, LockSimple, PaperPlaneRight } from "@phosphor-icons/react";
 import type { LogItem, Phase } from "../../logic/types";
+import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
 import styles from "./side.module.css";
 
 type Props = {
@@ -34,6 +35,7 @@ export function GuessPanel({ log, phase, isDrawer, hasSolved, onSubmitGuess }: P
 
   return (
     <section className={styles.guessPanel} aria-label="Đoán từ">
+      <h2 className={styles.head}>Đoán chữ</h2>
       {hasSolved && phase === "drawing" && (
         <p className={styles.solvedNote}>
           <LockSimple size={15} weight="fill" aria-hidden="true" /> Bạn đã đoán đúng. Chỉ người đã đoán đúng đọc được tin của bạn.
@@ -50,11 +52,13 @@ export function GuessPanel({ log, phase, isDrawer, hasSolved, onSubmitGuess }: P
           if (item.kind === "ok") {
             return (
               <div key={item.id} className={`${styles.logRow} ${styles.logOk}`}>
-                <Check size={15} weight="bold" aria-hidden="true" />
-                <span>{item.text}</span>
-                {item.points !== undefined && item.points > 0 && (
-                  <strong className={styles.logPoints}>+{item.points}</strong>
-                )}
+                <span className={styles.medal}><Check size={18} weight="bold" aria-hidden="true" /></span>
+                <span className={styles.okText}>
+                  {item.text}
+                  {item.points !== undefined && item.points > 0 && (
+                    <span className={styles.logPoints}>+{item.points} điểm</span>
+                  )}
+                </span>
               </div>
             );
           }
@@ -74,15 +78,22 @@ export function GuessPanel({ log, phase, isDrawer, hasSolved, onSubmitGuess }: P
           }
           if (item.kind === "solverChat") {
             return (
-              <div key={item.id} className={`${styles.logRow} ${styles.logSolver}`}>
-                <LockSimple size={13} weight="fill" aria-hidden="true" />
-                <strong>{item.senderName}:</strong> <span>{item.text}</span>
+              <div key={item.id} className={`${styles.logRow} ${styles.say} ${styles.logSolver}`}>
+                <AnimalAvatar name={item.senderName ?? "?"} size={34} />
+                <div className={styles.bubble}>
+                  <b><LockSimple size={12} weight="fill" aria-hidden="true" />{item.senderName}</b>
+                  <span>{item.text}</span>
+                </div>
               </div>
             );
           }
           return (
-            <div key={item.id} className={styles.logRow}>
-              <strong>{item.senderName}:</strong> <span>{item.text}</span>
+            <div key={item.id} className={`${styles.logRow} ${styles.say}`}>
+              <AnimalAvatar name={item.senderName ?? "?"} size={34} />
+              <div className={styles.bubble}>
+                <b>{item.senderName}</b>
+                <span>{item.text}</span>
+              </div>
             </div>
           );
         })}

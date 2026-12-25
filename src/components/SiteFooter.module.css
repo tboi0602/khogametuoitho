@@ -65,3 +65,12 @@ body:has([data-active-match]) .footer { display: none; }
   .footer summary { position: static; margin-left: 0; }
   .footer dl { grid-template-columns: 1fr; }
 }
+
+/* The light look: one quiet centred line with the sources as a link. */
+:global(:root:not([data-theme="classic"])) .footer { padding-top: 12px; border-top: 0; font-size: 13px; text-align: center; }
+:global(:root:not([data-theme="classic"])) .footer .intro { display: inline; padding: 0; }
+:global(:root:not([data-theme="classic"])) .footer .intro strong { display: none; }
+:global(:root:not([data-theme="classic"])) .footer .intro p { display: inline; margin-right: 6px; }
+:global(:root:not([data-theme="classic"])) .footer details { display: inline; }
+:global(:root:not([data-theme="classic"])) .footer summary { position: static; display: inline; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); box-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
+:global(:root:not([data-theme="classic"])) .footer dl { margin-top: 12px; text-align: left; }

@@ -11,7 +11,7 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
       </header>
       <section className="game-detail-hero">
         <div className="detail-copy">
-          <small>Trốn tìm 3D · 2–10 người · Máy tính</small>
+          <p className="kicker">Trốn tìm 3D · 2–10 người · Máy tính</p>
           <h1>Trốn tìm</h1>
           <p>
             Chọn một trong năm bản đồ, tìm góc trốn, tạo dáng và tô nhân vật cho

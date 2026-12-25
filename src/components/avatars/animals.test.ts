@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ANIMALS, animalFor, FALLBACK_ANIMAL, initialOf } from "./animals";
 
-describe("ve-doan-tu animal avatars", () => {
+describe("animal avatars", () => {
   it("picks the animal from the first letter, ignoring Vietnamese marks", () => {
     expect(animalFor("Buê").label).toBe("Bò");
     expect(animalFor("TT").label).toBe("Thỏ");

@@ -5,6 +5,7 @@ import { available, canPlay, canSeat, localKey, lockedText } from "@/core/releas
 import Link from "next/link";
 import { playUrl, readPlayIntent } from "@/core/room/play-url";
 import ReportProblem from "@/components/ReportProblem";
+import { playerCounts } from "@/core/release/player-counts";
 import RoomRulesEditor from "@/components/RoomRulesEditor";
 import { returnToLounge, setAppearance } from "@/core/room/room";
 import { preserveMatchSettings } from "@/core/room/preserve-match-settings";
@@ -32,6 +33,10 @@ import { monitorPerformance } from "@/core/game/performance-monitor";
 import type { Transport } from "@/core/network/transport";
 import { PROTOCOL_VERSION, parseProtocolMessage } from "@/core/protocol/messages";
 import type { GameClientModule } from "@/core/game/client";
+import { useClassicSkin } from "./useClassicSkin";
+import { StatusChip } from "@/components/StatusChip";
+import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
+import { AnimalPeek } from "@/components/avatars/AnimalFigure";
 import { getGame } from "@/games/catalog";
 import { gameLoaders } from "@/games/loaders.client";
 import { SEAT_COLORS, addMember, canStartRoom, createRoomCode, getRematchRoom, hostPeerId, markAway, normalizeRoomCode, randomId, restoreMember, roomPlayers, setCharacter, startFromCharacterSelect, withoutAway, type RoomMember, type RoomState } from "@/core/room/room";
@@ -766,7 +771,7 @@ export default function PlayClient() {
   ) : null;
   const ping = room && transport && intent !== "local" ? (
     <><NetworkPing transport={transport} sessionId={room.sessionId} matchId="room-ping"
-      host={isHost} peers={pingPeers} />{voicePanel}{connectionToast}</>
+      host={isHost} peers={pingPeers} compact={gameId !== "bleach-vs-naruto"} />{voicePanel}{connectionToast}</>
   ) : null;
   const inviteUrl = useMemo(() => typeof window === "undefined" || !room ? "" : `${window.location.origin}/play/?game=${room.gameId}&room=${room.code}`, [room]);
   const updateGamePlayers = (nextPlayers: Player[]) => {
@@ -791,6 +796,9 @@ export default function PlayClient() {
     transportRef.current?.send({ type: "ROOM_STATE", protocol: PROTOCOL_VERSION, sessionId: playing.sessionId, payload: playing });
     setScreen("game");
   };
+
+  // A 3D lounge is part of the match, not of creating the room.
+  useClassicSkin(gameId, screen === "game" || (screen === "lobby" && !!room?.inLounge && room.phase === "waiting" && !!gameModule?.Lounge));
 
   if (!game || !loadGame) {
     return <main className="play-page"><section className="connecting-state"><h1>Game này chưa chơi được.</h1><p><Link href="/">Về trang chủ</Link> để chọn game khác.</p></section></main>;
@@ -818,6 +826,8 @@ export default function PlayClient() {
     const { Game } = gameModule;
     const playingKey = intent === "local" ? localKey(localPlayers) : "online-" + gameStart.players.length;
     return <><span hidden data-active-match />{ping}
+      {/* A match on one device has no round trip to show, only its frame rate. */}
+      {!ping && gameId !== "bleach-vs-naruto" && <StatusChip ms={null} />}
       {isHost && !gameModule.handlesLoungeAction && (
         <nav aria-label="Điều khiển phòng" style={{ position: "fixed", top: 12, right: 12, zIndex: 10000, display: "flex", gap: 8 }}>
           <button className="button secondary" onClick={openLounge}>Về sảnh · Cấu hình</button>
@@ -939,10 +949,10 @@ export default function PlayClient() {
             <label className="field"><span>Tên của bạn</span><input value={name} onChange={(event) => setName(event.target.value)} maxLength={24} autoComplete="nickname" placeholder="Ví dụ: Minh" /></label>
             <label className="remember"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /><span>Ghi nhớ tên trên thiết bị này</span></label>
 
-            {intent === "choose" && <div className="mode-grid"><button disabled={!roomOpen} onClick={() => setIntent("create")}><WifiHigh size={27} /><strong>Tạo phòng online</strong><span>{roomOpen ? modes.online.join(", ") + " người" : lockedText}</span></button>{game.localPlayers.length > 0 && <button disabled={!modes.local} onClick={() => setIntent("local")}><Users size={27} /><strong>{game.localPlayers.length === 1 && game.localPlayers[0] === 1 ? "Chơi đơn" : "Chơi local"}</strong><span>{!modes.local ? lockedText : game.localPlayers.length === 1 && game.localPlayers[0] === 1 ? "Luyện tập trên máy của bạn" : "Nhiều người dùng chung một máy"}</span></button>}</div>}
+            {intent === "choose" && <div className="mode-grid"><button disabled={!roomOpen} onClick={() => setIntent("create")}><WifiHigh size={27} /><strong>Tạo phòng online</strong><span>{roomOpen ? playerCounts(modes.online) + " người" : lockedText}</span></button>{game.localPlayers.length > 0 && <button disabled={!modes.local} onClick={() => setIntent("local")}><Users size={27} /><strong>{game.localPlayers.length === 1 && game.localPlayers[0] === 1 ? "Chơi đơn" : "Chơi local"}</strong><span>{!modes.local ? lockedText : game.localPlayers.length === 1 && game.localPlayers[0] === 1 ? "Luyện tập trên máy của bạn" : "Nhiều người dùng chung một máy"}</span></button>}</div>}
             {intent === "choose" && <form className="join-room-form" onSubmit={(event) => { event.preventDefault(); setIntent("join"); void beginJoin(); }}><label className="field"><span>Đã có ID phòng?</span><input className="room-input" disabled={!roomOpen} aria-label="ID phòng 4 số" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="Nhập ID 4 số, ví dụ 0427" required /></label><button className="button primary full" disabled={!gameModule || !roomOpen} type="submit">Vào phòng</button></form>}
             {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>{localPlayers === 1 ? "Một mình, theo nhịp của bạn" : "Chơi local"}</strong><span>{localPlayers === 1 ? "Chọn chế độ rồi bắt đầu chơi." : "Mọi người dùng chung một máy"}</span></div></div>{game.localPlayers.length > 1 && <div className="local-player-options" role="group" aria-label="Số người chơi">{game.localPlayers.map((count) => <button key={count} disabled={!modes.keys.includes(localKey(count))} className="button secondary" aria-pressed={localPlayers === count} onClick={() => setLocalPlayers(count)}>{count} người chơi</button>)}</div>}{optionsPanel(false)}<button className="button primary full" disabled={!gameModule || !modes.keys.includes(localKey(localPlayers))} onClick={beginLocal}>{localPlayers === 1 ? "Vào chơi" : "Bắt đầu trận local"}</button></>}
-            {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {modes.online.filter(n => n <= (gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)).join(", ")} người, kết nối trực tiếp qua WebRTC.</span></div></div><button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
+            {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {playerCounts(modes.online.filter(n => n <= (gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)))} người, kết nối trực tiếp qua WebRTC.</span></div></div><button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
             {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="0427" /></label><button className="button primary full" disabled={!gameModule} onClick={beginJoin}>{screen==="error"&&gameId==="lat-dat"?"Kết nối lại":"Vào phòng"}</button></>}
             {intent !== "choose" && game.online !== false && <button className="text-button" onClick={() => { setIntent("choose"); setError(""); setScreen("setup"); }}>Chọn cách khác</button>}
             {error && screen === "setup" && <p className="inline-error">{error}</p>}
@@ -954,16 +964,20 @@ export default function PlayClient() {
         <section className="lobby-layout">
           {ping}
           <div className="room-card">
+            {gameId !== "bleach-vs-naruto" && <AnimalPeek name={room.members[0]?.name ?? "Mèo"} size={76} className="room-peek" />}
             {room.inLounge && GameOptions && ownMember && <GameOptions online localPlayers={room.members.length} value={options && typeof options === "object" ? { ...options, takenCharacters: room.members.map((member) => member.character).filter(isTankCharacter) } : options} onChange={(next) => {
               setOptions(next);
               if (gameId === "tank-maze" && next && typeof next === "object" && "character" in next && isTankCharacter(next.character)) changeCharacter(next.character);
             }} />}
             {room.inLounge && rulesSchema && <RulesEditor online occupied={room.members.length} schema={rulesSchema} value={room.rulesConfig} readOnly={!isHost || room.phase !== "waiting"} onChange={updateRoomRules} />}
+            {!room.inLounge && gameId !== "bleach-vs-naruto" && <h1 className="room-title">{game.name}</h1>}
             <div className="room-code-block"><span>Mã phòng</span><strong>{room.code}</strong><button onClick={async () => { await navigator.clipboard.writeText(inviteUrl); setCopied(true); window.setTimeout(() => setCopied(false), 1600); }}>{copied ? <Check size={20} /> : <Copy size={20} />} {copied ? "Đã chép" : "Chép link"}</button></div>
             <div className="member-list">
               {Array.from({ length: Math.min(room.maxPlayers, room.members.length + 1) }, (_, index) => {
                 const member = room.members[index];
-                return member ? <div className="member" key={member.id}><span className="avatar" style={{ background: SEAT_COLORS[member.seat], color: "#fff" }}>{member.name.charAt(0).toUpperCase()}</span><div><strong>{member.name}{member.host ? " (Chủ phòng)" : ""}</strong><span>{!member.connected ? "Đã ngắt kết nối" : member.away ? "Đang nối lại" : room.phase === "playing" ? "Đang trong trận" : "Đã vào phòng"}</span></div><b className={member.connected ? "connected" : ""}>{member.connected ? <Check size={18} /> : "..."}</b></div> : <div className="member empty" key={index}><span className="avatar"><Users size={19} /></span><div><strong>Đang chờ người chơi</strong><span>Gửi mã hoặc link mời</span></div></div>;
+                return member ? <div className="member" key={member.id}>{gameId === "bleach-vs-naruto"
+                  ? <span className="avatar" style={{ background: SEAT_COLORS[member.seat], color: "#fff" }}>{member.name.charAt(0).toUpperCase()}</span>
+                  : <span className="avatar" style={{ borderColor: SEAT_COLORS[member.seat] }}><AnimalAvatar name={member.name} size={36} /></span>}<div><strong>{member.name}{member.host ? " (Chủ phòng)" : ""}</strong><span>{!member.connected ? "Đã ngắt kết nối" : member.away ? "Đang nối lại" : room.phase === "playing" ? "Đang trong trận" : "Đã vào phòng"}</span></div><b className={member.connected ? "connected" : ""}>{member.connected ? <Check size={18} /> : "..."}</b></div> : <div className="member empty" key={index}><span className="avatar"><Users size={19} /></span><div><strong>Đang chờ người chơi</strong><span>Gửi mã hoặc link mời</span></div></div>;
               })}
             </div>
             <RoundQueueList members={room.queue ?? []} playerId={playerId} next={usesPairServer(gameId, room.members.length) ? "trận" : "vòng"} />
@@ -974,7 +988,7 @@ export default function PlayClient() {
             {room.inLounge && isHost && gameId === "tron-trong-tranh" && <button className="button full host-start" disabled={room.members.filter(member => member.connected && !member.away).length < room.minPlayers || !seatsOpen} onClick={openLounge}>Vào sảnh game</button>}
             {room.inLounge && isHost && gameId !== "tron-trong-tranh" && <button className="button full host-start" disabled={!canStartRoom(present!) || !seatsOpen} onClick={startOnlineGame}>Bắt đầu trận</button>}
             {room.phase === "waiting" && room.members.length < room.minPlayers && <p role="status">Cần ít nhất {room.minPlayers} người để bắt đầu.</p>}
-            {!seatsOpen && <p role="status">Số người được mở: {modes.online.join(", ")}.</p>}<p className="room-note"><LinkSimple size={16} /> {directOnly ? "Chỉ hỗ trợ kết nối trực tiếp trên bản thử này." : "Phòng ưu tiên P2P trực tiếp, dùng TURN khi cần."} Không chia sẻ mã ra ngoài nhóm.</p>
+            {!seatsOpen && <p role="status">Số người được mở: {playerCounts(modes.online)}.</p>}<p className="room-note"><LinkSimple size={16} /> {directOnly ? "Chỉ hỗ trợ kết nối trực tiếp trên bản thử này." : "Phòng ưu tiên P2P trực tiếp, dùng TURN khi cần."} Không chia sẻ mã ra ngoài nhóm.</p>
             <div className={loungeStyles.actions}>{room.phase === "waiting" && <button className="button secondary" onClick={exitToSetup}>Rời phòng</button>}</div>
           </div>
         </section>

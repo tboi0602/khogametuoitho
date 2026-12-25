@@ -4,11 +4,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border-left: 8px solid var(--seat);
-  border-radius: 10px;
+  border: 2px solid var(--edge);
+  border-radius: 8px;
   background: #fff;
   color: var(--ink);
-  box-shadow: 0 4px 0 rgb(6 32 27 / .45);
   animation: pop-in .35s cubic-bezier(.2, .9, .3, 1);
 }
 

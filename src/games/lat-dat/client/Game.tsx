@@ -138,7 +138,13 @@ export default function LatDatGame({ mode, players, playerId, sessionId, matchId
       }
       const loaded = await models;
       if (disposed) return;
-      const view3d = createRenderer(canvas, level, loaded, loadQuality());
+      let view3d: ReturnType<typeof createRenderer>;
+      try {
+        view3d = createRenderer(canvas, level, loaded, loadQuality());
+      } catch {
+        setError("Không khởi tạo được WebGL 2. Hãy bật tăng tốc đồ họa.");
+        return;
+      }
       renderer = view3d;
       setQuality(view3d.quality);
       observer.observe(canvas);
