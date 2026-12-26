@@ -2,11 +2,12 @@ import { v3 } from "../math";
 import type { RigidBody, World } from "../physics";
 import type { Arena } from "./maps/arena";
 import { armories } from "./maps/armory";
+import { supplies } from "./maps/train";
 import { items, type ItemKind } from "./items";
 import { glassCover } from "./display-case";
 import type { Round } from "./round";
 
-export const DISPLAY_HEIGHT = 1.04;
+export const DISPLAY_HEIGHT = 1.24;
 type Rack = { at: ReturnType<typeof v3>; kind: ItemKind | null; glass: RigidBody | null };
 
 function drawFrom(pool: ItemKind[], random: () => number) {
@@ -22,12 +23,18 @@ function drawFrom(pool: ItemKind[], random: () => number) {
 }
 
 export function stockRacks(arena: Arena, random: () => number, world: World): Rack[] {
+  if (arena.id === "coal-express") {
+    return supplies.map(({at: [x, y, z], kind}) => ({ at: v3(x, y, z), kind, glass: null }));
+  }
   const theme = armories[arena.id];
-  const open = drawFrom(theme.open, random),
-    rare = drawFrom(theme.rare, random);
-  return arena.drops.map(({ at: [x, y, z], locked }) => ({
+  const draw = {
+    common: drawFrom(theme.common, random),
+    advanced: drawFrom(theme.advanced, random),
+    rare: drawFrom(theme.rare, random),
+  };
+  return arena.drops.map(({ at: [x, y, z], locked, tier }) => ({
     at: v3(x, y + DISPLAY_HEIGHT, z),
-    kind: locked ? rare() : open(),
+    kind: draw[tier](),
     glass: locked ? glassCover(world, v3(x, y, z)) : null,
   }));
 }

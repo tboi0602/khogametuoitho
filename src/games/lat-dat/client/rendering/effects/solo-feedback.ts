@@ -1,5 +1,7 @@
-import { armories } from "../../../logic/solo/maps/armory";
+import { dizzyStars } from "./dizzy-stars";
+import { lootGuides } from "./loot-guides";
 import { items, kinds } from "../../../logic/solo/items";
+import { ENGINE_Z, STORE_Z } from "../../../logic/solo/maps/train";
 import type { Arena } from "../../../logic/solo/maps/arena";
 import * as T from "three";
 import { PART_INDEX } from "../../../logic/ragdoll/anatomy";
@@ -32,6 +34,7 @@ export function feedback(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera,
     }
     return false;
   }
+  const guides = lootGuides(arena.drops);
   const health = new Map<string, number>();
   let pops: { effect: HitEffect; age: number }[] = [],
     last = 0,
@@ -57,7 +60,9 @@ export function feedback(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera,
       if (e.key > last) {
         last = e.key;
         pops.push({ effect: e, age: 0 });
-        if (e.target === self) shake = e.kick * 0.008;
+        if (e.target === self || e.blast) {
+          shake = Math.max(shake, Math.min(0.24, e.kick * (e.blast ? 0.011 : 0.008)));
+        }
       }
     shake *= Math.exp(-dt * 16);
     camera.position.x += shake * Math.sin(performance.now() * 0.12);
@@ -74,37 +79,12 @@ export function feedback(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera,
     const me = view.fighters.find((f) => f.id === self && !f.out);
     if (me && view.phase === "fight") {
       const p = readBody(me.b, PART_INDEX.chest);
-      const dist = Math.hypot(p.x, p.z);
-      if (dist > 10 && view.racks.some((index) => index >= 0)) {
-        const marker = new T.Vector3(0, 5.45, 0).project(camera);
-        const text = armories[arena.id].name + " · " + Math.round(dist) + " m";
-        const width = c.measureText(text).width + 24;
-        const left = Math.min(
-          canvas.clientWidth - width / 2 - 10,
-          Math.max(width / 2 + 10, ((marker.x + 1) * canvas.clientWidth) / 2),
-        );
-        const top = Math.max(44, ((1 - marker.y) * canvas.clientHeight) / 2);
-        if (Math.abs(marker.z) <= 1 && Math.abs(marker.x) < 1 && top < canvas.clientHeight - 60) {
-          labels.push({ x: left, y: top - 11, width });
-          c.fillStyle = "#182e45e8";
-          c.beginPath();
-          c.roundRect(left - width / 2, top - 27, width, 28, 9);
-          c.fill();
-          c.fillStyle = "#ffda72";
-          c.fillText(text, left, top - 8);
-          c.beginPath();
-          c.moveTo(left - 6, top + 5);
-          c.lineTo(left + 6, top + 5);
-          c.lineTo(left, top + 12);
-          c.fill();
-        }
-      }
       for (let i = 0; i < view.racks.length; i++) {
         const [x, y, z] = arena.drops[i].at;
         const k = view.racks[i];
         if (k < 0 || (x - p.x) ** 2 + (y + 1 - p.y) ** 2 + (z - p.z) ** 2 > 36) continue;
         const locked = view.sealed.includes(i);
-        const at = project({ x, y: y + (locked ? 2.78 : 1.82), z });
+        const at = project({ x, y: y + (view.map === "coal-express" ? 0.6 : locked ? 2.78 : 1.82), z });
         if (!at) continue;
         const label = items[kinds[k]].name + (locked ? " · F ném vỡ kính" : "");
         const width = c.measureText(label).width + 22;
@@ -117,31 +97,49 @@ export function feedback(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera,
         c.fillStyle = "#ffda72";
         c.fillText(label, at[0], at[1] - 2);
       }
+      if (view.map === "coal-express") {
+        const furnace = me.onEngine ? "LÒ THAN · +1" : "TOA ĐẦU";
+        for (const [label, z, y] of [[furnace, ENGINE_Z - 0.5, 4.08], ["KHO THAN", STORE_Z, 3.25]] as const) {
+          const at = project({ x: 0, y, z });
+          if (!at || overlaps(at[0], at[1], 112)) continue;
+          labels.push({ x: at[0], y: at[1], width: 112 });
+          c.strokeStyle = "#382614";
+          c.lineWidth = 4;
+          c.strokeText(label, at[0], at[1]);
+          c.fillStyle = "#ffe097";
+          c.fillText(label, at[0], at[1]);
+        }
+      } else guides(c, camera, p, view, labels, overlaps);
     }
     for (const f of view.fighters) {
-      if (f.out || f.id === self) continue;
-      const hp = T.MathUtils.damp(health.get(f.id) ?? f.hp, f.hp, 11, dt);
-      health.set(f.id, hp);
-      const coords = project(readBody(f.b, PART_INDEX.head));
+      if (f.out || (f.id === self && !f.stunned)) continue;
+      const head = readBody(f.b, PART_INDEX.head);
+      const coords = project(head);
       if (!coords) continue;
-      const [x, headY] = coords,
-        name = view.scores.find((p) => p.id === f.id)!.name;
+      const [x, headY] = coords;
+      const train = view.map === "coal-express";
+      const stars = f.stunned ? dizzyStars(c, x, headY, head, project, view.seconds) : null;
+      if (f.id === self) continue;
+      const name = view.scores.find((p) => p.id === f.id)!.name;
       const width = Math.max(76, Math.min(170, c.measureText(name).width + 18));
       // Lift adjacent labels in crowded sight lines without moving the characters.
-      let y = headY;
+      let y = stars === null ? headY : stars + 11;
       while (y > 112 && overlaps(x, y - 49, width)) {
         y -= 38;
       }
       labels.push({ x, y: y - 49, width });
       c.fillStyle = "#142339dc";
       c.beginPath();
-      c.roundRect(x - width / 2, y - 66, width, 34, 10);
+      c.roundRect(x - width / 2, y - 66, width, train ? 24 : 34, 10);
       c.fill();
       c.fillStyle = "white";
       c.fillText(name, x, y - 49, width - 12);
+      if (train) continue;
+      const hp = T.MathUtils.damp(health.get(f.id) ?? f.hp, f.hp, 11, dt);
+      health.set(f.id, hp);
       c.fillStyle = "#ffffff44";
       c.fillRect(x - 32, y - 43, 64, 5);
-      c.fillStyle = hp > view.maxHp * 0.35 ? "#76ebbc" : "#ff7e63";
+      c.fillStyle = "#ff555d";
       c.fillRect(x - 32, y - 43, (64 * hp) / view.maxHp, 5);
     }
     c.strokeStyle = "#49243d";
@@ -153,15 +151,46 @@ export function feedback(canvas: HTMLCanvasElement, camera: T.PerspectiveCamera,
       if (!coords) continue;
       const [x, y] = coords,
         t = pop.age / 0.68;
-      c.globalAlpha = Math.max(0, Math.min(1, 3 * (1 - t)));
-      c.fillStyle = e.kick >= 6 ? "#ffcc56" : "#fff5ce";
-      c.font = "900 " + Math.round(21 + 7 * Math.sin(t * Math.PI)) + "px system-ui";
-      const py = y - 30 - 90 * t + 50 * t * t;
-      c.strokeText("−" + e.amount, x, py);
-      c.fillText("−" + e.amount, x, py);
-      for (let j = 0; j < 11; j++) {
-        const d = t * (j % 2 ? 48 : 80);
-        c.fillRect(x + Math.sin(j * 2.4) * d, y + Math.cos(j * 2.4) * d + 55 * t * t, 5 * (1 - t), 6 * (1 - t));
+      if (e.blast) {
+        // Juicy expanding explosion fireball + shockwave ring + flying flame embers.
+        const maxR = Math.min(180, 42 + e.blast * 16);
+        const ringR = maxR * (0.28 + 0.82 * Math.pow(t, 0.55));
+        c.globalAlpha = Math.max(0, 1 - t);
+        c.beginPath();
+        c.arc(x, y, ringR, 0, Math.PI * 2);
+        c.strokeStyle = "#ff8f28";
+        c.lineWidth = Math.max(2, 11 * (1 - t));
+        c.stroke();
+        if (t < 0.45) {
+          c.globalAlpha = Math.max(0, 1 - t / 0.45) * 0.75;
+          c.fillStyle = "#fff19c";
+          c.beginPath();
+          c.arc(x, y, ringR * 0.62, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.globalAlpha = Math.max(0, 1 - t);
+        for (let j = 0; j < 16; j++) {
+          const ang = (j * Math.PI) / 8 + 0.2;
+          const dist = ringR * (0.65 + (j % 3) * 0.25);
+          c.fillStyle = j % 2 ? "#ff5c28" : "#ffe066";
+          c.beginPath();
+          c.arc(x + Math.cos(ang) * dist, y + Math.sin(ang) * dist + 24 * t * t, Math.max(1.5, 7 * (1 - t)), 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+      if (e.amount > 0) {
+        c.globalAlpha = Math.max(0, Math.min(1, 3 * (1 - t)));
+        c.strokeStyle = "#49243d";
+        c.lineWidth = 4;
+        c.fillStyle = e.kick >= 6 ? "#ffcc56" : "#fff5ce";
+        c.font = "900 " + Math.round(21 + 7 * Math.sin(t * Math.PI)) + "px system-ui";
+        const py = y - 30 - 90 * t + 50 * t * t;
+        c.strokeText("−" + e.amount, x, py);
+        c.fillText("−" + e.amount, x, py);
+        for (let j = 0; j < 11; j++) {
+          const d = t * (j % 2 ? 48 : 80);
+          c.fillRect(x + Math.sin(j * 2.4) * d, y + Math.cos(j * 2.4) * d + 55 * t * t, 5 * (1 - t), 6 * (1 - t));
+        }
       }
     }
     c.globalAlpha = 1;

@@ -78,7 +78,7 @@ it.each(["pull", "carry", "climb"])("two dolls can %s without losing the grip or
         }));
         const now = i * dt * 1000;
         guest.push({
-          map: "sky-ruins", revision: 3, tick: i, round: 1, number: 1, phase: "fight",
+          map: "sky-ruins", revision: 4, tick: i, round: 1, number: 1, phase: "fight",
           winner: "", remaining: 0, seconds: i * dt, scores: [], maxHp: 100, target: 3, racks: [], sealed: [], hits: [],
           fighters, weapons: [], bridges: [],
         }, now, now);

@@ -1,9 +1,14 @@
 import * as T from "three";
+import { animeGear, hatTheme } from "../../../../logic/look";
+import { extraHat } from "../../../../logic/look";
+import { streetHat } from "./street-hats";
+import { animeHeadwear } from "./anime/headwear";
+import { costumeHat } from "./costume-hats";
 import { clayMaterial } from "./material";
 import { HEAD_CENTER, HEAD_R as R, HEAD_STRETCH } from "./proportions";
 
 /**
- * Hats by index of `HATS` (look.ts): none, beanie, conical straw hat, paper crown, bucket hat.
+ * Hats by index of `HATS` (look.ts).
  * Built in the head bone's frame; each hat owns its materials (dispose with `disposeTree`).
  */
 
@@ -73,8 +78,9 @@ function paperCrown() {
     gem.position.set(Math.cos(a) * R * 0.69, -height * 0.18, Math.sin(a) * R * 0.69);
     group.add(gem);
   });
-  group.position.y = R * 0.98;
-  group.rotation.set(-0.1, 0, 0.16);
+  group.position.y = R * 1.067;
+  group.scale.set(1.092, 1, 1.092);
+  group.rotation.set(-0.1, 0, 0.12);
   return group;
 }
 
@@ -127,7 +133,10 @@ function headband(kind: number, color: T.Color) {
 
 export function buildHat(hat: number, color: string): T.Object3D | null {
   const tint = new T.Color(color);
-  const built = hat === 1 ? beanie(tint) : hat === 2 ? strawHat() : hat === 3 ? paperCrown() : hat === 4 ? bucketHat(tint) : hat >= 5 ? headband(hat, tint) : null;
+  const theme = hatTheme(hat);
+  const gear = animeGear(hat);
+  const extra = extraHat(hat);
+  const built = extra ? streetHat(extra, tint) : gear ? animeHeadwear(gear) : theme ? costumeHat(theme, tint) : hat === 1 ? beanie(tint) : hat === 2 ? strawHat() : hat === 3 ? paperCrown() : hat === 4 ? bucketHat(tint) : hat >= 5 ? headband(hat, tint) : null;
   if (!built) return null;
   const holder = new T.Group();
   holder.position.set(...HEAD_CENTER);

@@ -1,0 +1,146 @@
+.wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.trigger {
+  min-width: 42px;
+  padding: 10px 12px !important;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 40;
+  width: 248px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #fffffff6;
+  color: #244262;
+  box-shadow: 0 6px #badcf0, 0 18px 36px rgb(24 62 98 / 0.24);
+  display: grid;
+  gap: 12px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.header strong {
+  font-size: 16px;
+  font-weight: 850;
+  transform: none !important;
+  text-shadow: none !important;
+  color: #244262 !important;
+  letter-spacing: -0.2px !important;
+  text-transform: none !important;
+}
+
+.muteBtn {
+  padding: 5px 11px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  background: #dff2ff !important;
+  color: #146dc1 !important;
+  box-shadow: none !important;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 8px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.rowLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #365778;
+}
+
+.pct {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 800;
+  color: #196ec5;
+}
+
+.row input[type="range"] {
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 0 !important;
+  height: 7px;
+  background: #d9ecf8 !important;
+  accent-color: #1c7fe0;
+  border-radius: 999px;
+}
+
+/* Dark blurred PauseMenu audio controls */
+.pauseGroup {
+  display: grid;
+  gap: 10px;
+}
+
+.pauseHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pauseLabel {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.pauseMute {
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pauseMute:hover {
+  background: rgb(255 255 255 / 0.26);
+}
+
+.pauseRow {
+  display: grid;
+  grid-template-columns: 74px minmax(110px, 1fr) 40px;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.pauseRow input[type="range"] {
+  width: 100%;
+  accent-color: #ffd166;
+  cursor: pointer;
+}
+
+.pauseRow output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.86;
+}

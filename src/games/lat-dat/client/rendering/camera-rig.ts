@@ -1,7 +1,9 @@
 import * as T from "three";
 import { lookDirection } from "../../logic/math";
 
-const DISTANCE = 4.6;
+// At the stage's 60 degree vertical FOV the standing doll fills about 30%
+// of the view. Leave the arm reach, look angles and collider scale alone.
+const DISTANCE = 6.25;
 const HEIGHT = 0.55;
 
 /**

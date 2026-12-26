@@ -7,13 +7,17 @@ let doll: Promise<DollMesh> | undefined;
 
 /** The lobby and all matches share the same character mesh, including the local fallback. */
 export function loadDollMesh() {
-  return (doll ??= load());
+  return (doll ??= load().catch((error) => {
+    doll = undefined;
+    throw error;
+  }));
 }
 
 async function load() {
   const url = `/games/lat-dat/models/doll.glb?v=${MODEL_VERSION}`;
   try {
-    const response = await fetch(url);
+    // A stalled request should eventually use the same local sculpt as a missing asset.
+    const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const gltf = await loader.parseAsync(await response.arrayBuffer(), "");

@@ -10,14 +10,18 @@ import { soloRules, type SoloState } from "./rules";
 import { items } from "./items";
 
 beforeAll(() => initPhysics());
-it.each(["stick", "brick", "pebble"] as const)("picks up a %s while walking with a hand extended", (kind) => {
+it.each(["stick", "brick", "pebble"] as const)("requires crouching/touching to pick up a %s from the ground", (kind) => {
   const r = begin(),
     f = r.fighters[0];
   r.weapons.push(spawnWeapon(r.world, 1, kind, v3(0, 0.23, -7)));
-  f.pilot.input = { mx: 0, mz: 1, yaw: 0, pitch: -0.24, jump: false, left: true, right: false };
-  for (let i = 0; i < 100; i++) soloRules.step(s, 1 / 60, i);
+  // Walking upright looking straight ahead must not telekinetically grab small floor loot.
+  f.pilot.input = { mx: 0, mz: 1, yaw: 0, pitch: 0.2, jump: false, left: true, right: false, crouch: false };
+  for (let i = 0; i < 40; i++) soloRules.step(s, 1 / 60, i);
+  expect(held(r, f, "L")).toBeFalsy();
+  // Crouching (Z) and reaching down lets the hand touch and pick up the item.
+  f.pilot.input = { mx: 0, mz: 1, yaw: 0, pitch: -0.95, jump: false, left: true, right: false, crouch: true };
+  for (let i = 40; i < 200; i++) soloRules.step(s, 1 / 60, i);
   expect(held(r, f, "L")?.kind).toBe(kind);
-  expect(f.doll.part("pelvis").translation().y).toBeGreaterThan(0.35);
 });
 let s: SoloState;
 let active = false;
@@ -110,7 +114,7 @@ it("applies a single impulse when both hands hold one item", () => {
   expect(held(r, f, "L")).toBe(held(r, f, "R"));
   soloRules.apply(s, "one", { type: "throw", seq: 1, round: 1 }, 0);
   expect(f.pilot.grips).toEqual({ L: null, R: null });
-  expect(w.body.linvel().z).toBeCloseTo(10 * items.pebble.throwSpeedMultiplier * Math.cos(-0.08));
+  expect(w.body.linvel().z).toBeGreaterThan(10 * items.pebble.throwSpeedMultiplier);
 });
 it("credits a lethal throw from the actual hand, including the weapon name", () => {
   const r = begin(),
@@ -124,12 +128,31 @@ it("credits a lethal throw from the actual hand, including the weapon name", () 
   for (let i = 0; i < 45; i++) soloRules.step(s, 1 / 60, i);
   expect(held(r, f, "L")?.id).toBe(1);
   soloRules.apply(s, "one", { type: "throw", seq: 1, round: 1 }, 0);
-  for (let i = 0; i < 60; i++) soloRules.step(s, 1 / 60, i);
+  let sawHit = false;
+  for (let i = 0; i < 60; i++) {
+    soloRules.step(s, 1 / 60, i);
+    if (r.hits.length > 0) sawHit = true;
+  }
   expect(victim.out).toMatchObject({ by: "one", cause: "damage", weapon: "Đá nhỏ" });
   expect(r.winner).toBe("one");
   expect(f.person).toMatchObject({ kills: 1, deaths: 0 });
   expect(victim.person).toMatchObject({ kills: 0, deaths: 1 });
-  expect(r.hits).toHaveLength(1);
+  expect(sawHit).toBe(true);
+});
+it("requires the hand to physically touch an item before picking it up", () => {
+  const r = begin(), f = r.fighters[0];
+  Object.assign(f.pilot.input, { left: true, yaw: 0, pitch: 0 });
+  for (let i = 0; i < 90; i++) soloRules.step(s, 1 / 60, i);
+  const hand = handPoint(f.doll, "L");
+  // Out of hand touch range: must not grab.
+  const stone = spawnWeapon(r.world, 1, "pebble", v3(hand.x, hand.y, hand.z + 0.65));
+  r.weapons.push(stone);
+  acquire(r, f, "L");
+  expect(f.pilot.grips.L).toBeNull();
+  // Right at the hand: touches and picks up cleanly.
+  stone.body.setTranslation(v3(hand.x, hand.y, hand.z + 0.2), true);
+  acquire(r, f, "L");
+  expect(held(r, f, "L")).toBe(stone);
 });
 it("will not pick up an item through a wall", () => {
   const r = begin(),

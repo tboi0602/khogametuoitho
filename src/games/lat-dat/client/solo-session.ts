@@ -10,7 +10,9 @@ import type { LatDatOptions } from "./options";
 import { keyboard } from "./controls/keyboard";
 import { mouseLook } from "./controls/mouse-look";
 import { inputSender } from "./controls/input-sender";
-import { createSfx } from "./audio/sfx";
+import { claimAudioSession } from "./audio/engine";
+import { readAudioLevels, toggleMute } from "./audio/settings";
+import { createSoloAudioDriver } from "./audio/solo-audio-driver";
 import { loadDollMesh } from "./rendering/assets/models";
 import { soloRenderer } from "./rendering/solo-renderer";
 import { soloBuffer } from "./rendering/solo-interpolation";
@@ -32,19 +34,31 @@ export function startSolo(
   config: SoloConfig,
   events: Events,
 ) {
-  const { mode, matchId, sessionId, players, playerId, transport, options } = props();
+  const { mode, matchId, sessionId, players: rawPlayers, playerId, transport, options } = props();
+  const dummyId = mode === "local" && rawPlayers.length === 1 ? "dummy-1" : null;
+  const players = dummyId ? [...rawPlayers, { id: dummyId, name: "Hình nộm", seat: 1 }] : rawPlayers;
+  const chosenLook = JSON.stringify(options.look);
   const arena = arenaFor(config.map, players.length),
     buffer = soloBuffer();
   const keys = keyboard(),
     mouse = mouseLook(canvas, events.lock),
-    audio = createSfx();
+    audio = claimAudioSession(config.map),
+    audioDriver = audio.sfx ? createSoloAudioDriver(audio.sfx, playerId, audio.train) : null;
   let stopped = false,
     raf = 0,
-    ready = false;
+    ready = false,
+    drawn = false;
   let scene: ReturnType<typeof soloRenderer> | undefined;
   let cleanup = () => {};
   const resize = new ResizeObserver(() => scene?.resize());
-  function run() {
+  function fail(error: unknown) {
+    if (stopped) return;
+    cancelAnimationFrame(raf);
+    console.error(error);
+    events.error("Không tải được đấu trường. Hãy kiểm tra WebGL 2 và tải lại trang.");
+  }
+
+  function run(stage: ReturnType<typeof soloRenderer>) {
     const runtime = createGameRuntime({
       rules: soloRules,
       mode,
@@ -70,9 +84,7 @@ export function startSolo(
       signal = -Infinity,
       last = performance.now(),
       acc = 0,
-      published = 0,
-      ended = false,
-      lastHit = 0;
+      published = 0;
     let current: SoloView | null = null;
     const send = inputSender((action) => runtime.dispatch({ ...action, seq: ++seq, round }));
     const onKey = (event: KeyboardEvent) => {
@@ -82,9 +94,21 @@ export function startSolo(
         events.perf();
         return;
       }
-      if (!mouse.state.locked || current?.phase !== "fight") return;
-      if (event.code === "KeyE") runtime.dispatch({ type: "escape", round });
-      if (event.code === "KeyF") runtime.dispatch({ type: "throw", round, seq: ++seq });
+      if (event.code === "KeyM") {
+        const next = toggleMute(readAudioLevels());
+        if (next.effects > 0) audio.sfx?.uiPop();
+        return;
+      }
+      const playable = current?.phase === "fight" || current?.phase === "result" || current?.phase === "done";
+      if (!mouse.state.locked || !playable || (current?.map === "coal-express" && current.phase !== "fight")) return;
+      if (event.code === "KeyE") {
+        runtime.dispatch({ type: "escape", round });
+        audioDriver?.onEscape();
+      }
+      if (event.code === "KeyF") {
+        runtime.dispatch({ type: "throw", round, seq: ++seq });
+        audioDriver?.onThrow(current);
+      }
     };
     window.addEventListener("keydown", onKey);
     cleanup = () => {
@@ -112,38 +136,50 @@ export function startSolo(
           runtime.publish();
           published = now;
         }
-        if (!ended && host.game.phase === "done") {
-          ended = true;
-          props().onMatchEnd?.();
-        }
       }
-      const v = host ? soloView(host) : buffer.sample(now);
-      if (!v) return;
+      const snapshot = host ? soloView(host) : buffer.sample(now);
+      if (!snapshot) return;
+      const person = snapshot.scores.find((p) => p.id === playerId);
+      const pendingLook = person && JSON.stringify(person.look) !== chosenLook;
+      // Show the selected outfit from the first frame, while its acknowledgement
+      // is still in flight. Never change the host's view or the guest buffer.
+      const v = pendingLook
+        ? {
+            ...snapshot,
+            scores: snapshot.scores.map((p) => (p === person ? { ...p, look: options.look } : p)),
+          }
+        : snapshot;
       const me = v.fighters.find((f) => f.id === playerId);
-      const person = v.scores.find((p) => p.id === playerId);
+      const revived = !me?.out && current?.fighters.some((f) => f.id === playerId && f.out);
       if (round !== v.round) {
         round = v.round;
-        lastHit = 0;
         signal = -Infinity;
+      }
+      if (current?.round !== v.round || revived) {
         m.yaw = me?.yaw ?? 0;
         m.pitch = -0.24;
         m.left = m.right = false;
       }
       seq = Math.max(seq, me?.ack ?? 0);
-      if (now - signal > 350 && v.phase !== "done") {
+      if (now - signal > 350) {
         if (ready && !person?.ready) runtime.dispatch({ type: "ready", round });
-        if (person && JSON.stringify(person.look) !== JSON.stringify(options.look))
-          runtime.dispatch({ type: "look", look: options.look, round });
+        if (dummyId && !snapshot.scores.find((p) => p.id === dummyId)?.ready) {
+          runtime.dispatch({ type: "ready", round }, dummyId);
+        }
+        if (pendingLook) runtime.dispatch({ type: "look", look: options.look, round });
         signal = now;
       }
-      if (v.phase === "fight" && me && !me.out) {
-        const k = keys.read();
+      const activePhase = v.phase === "fight" || (v.map !== "coal-express" && (v.phase === "result" || v.phase === "done"));
+      const k = keys.read();
+      if (activePhase && me && !me.out) {
         send(
           {
             type: "input",
             mx: m.locked ? k.mx : 0,
             mz: m.locked ? k.mz : 0,
             j: m.locked && k.jump,
+            s: m.locked && k.sprint,
+            c: m.locked && k.crouch,
             yaw: m.yaw,
             pitch: m.pitch,
             l: m.left,
@@ -152,16 +188,34 @@ export function startSolo(
           now,
         );
       }
-      for (const hit of v.hits)
-        if (hit.key > lastHit) {
-          lastHit = hit.key;
-          if (hit.target === playerId) audio.thud(hit.kick + 3);
+      audioDriver?.update(
+        v,
+        {
+          moving: m.locked && (k.mx !== 0 || k.mz !== 0),
+          sprint: m.locked && k.sprint,
+          crouch: m.locked && k.crouch,
+          jump: m.locked && k.jump,
+          left: m.locked && m.left,
+          right: m.locked && m.right,
+        },
+        elapsed,
+        now / 1000,
+      );
+      // A guest may still be waiting for its first host snapshot after the
+      // asset downloads finish. Keep the start controls locked until a real
+      // frame and its player portraits are ready on a measurable canvas.
+      if (!canvas.clientWidth || !canvas.clientHeight) return;
+      try {
+        stage.render(v, playerId, m, elapsed);
+        events.state(v, stage.portraits);
+        current = v;
+        if (!drawn) {
+          drawn = true;
+          events.loaded(stage.stats.quality);
         }
-      if (current?.phase !== v.phase && v.phase === "done" && document.pointerLockElement === canvas)
-        document.exitPointerLock();
-      scene!.render(v, playerId, m, elapsed);
-      current = v;
-      events.state(v, scene!.portraits);
+      } catch (error) {
+        fail(error);
+      }
     };
     raf = requestAnimationFrame(frame);
   }
@@ -172,17 +226,12 @@ export function startSolo(
     scene = soloRenderer(canvas, overlay, arena, mesh, quality);
     scene.resize();
     resize.observe(canvas);
-    run();
-    events.loaded(quality);
+    run(scene);
   }
-  void boot().catch((e) => {
-    if (!stopped) {
-      console.error(e);
-      events.error("Không tải được đấu trường. Hãy kiểm tra WebGL 2 và tải lại trang.");
-    }
-  });
+  void boot().catch(fail);
   return {
     resume() {
+      if (!drawn || stopped) return;
       ready = true;
       mouse.lock();
       audio.unlock();
@@ -200,7 +249,7 @@ export function startSolo(
       scene?.dispose();
       mouse.dispose();
       keys.dispose();
-      audio.dispose();
+      audio.release();
     },
   };
 }

@@ -3,26 +3,29 @@ import type { Arena } from "../../../../logic/solo/maps/arena";
 import { solidShapes } from "../../solid-shapes";
 import { SCENERY as c } from "../palette";
 import { freeze } from "../../static-layer";
-import { storePiece, storeFloor } from "./armory";
+import { cliff, ledge, routeMarks } from "./highlands";
 import { masonry } from "./ruins";
+import { ruinsScenery } from "./ruins-scenery";
 import { worksite } from "./construction";
+import { constructionScenery } from "./construction-scenery";
 import { island, ropeBridge } from "./archipelago";
+import { archipelagoScenery } from "./archipelago-scenery";
+import { coalExpress } from "./coal-express";
 
 export function arenaLayers(arena: Arena) {
+  if (arena.id === "coal-express") return coalExpress(arena);
   const stone = solidShapes(),
     leaves = solidShapes();
   const moving = new T.Group();
-  storeFloor(stone, arena.id);
+  routeMarks(stone, arena);
   for (const p of arena.pieces) {
-    if (p.kind === "storePost" || p.kind === "storeBeam") {
-      storePiece(stone, p, arena.id);
-      continue;
-    }
-    if (p.kind === "bridge") moving.add(ropeBridge(p.size));
+    if (p.kind === "crag") cliff(stone, p, arena.id);
+    else if (p.kind === "ledge") ledge(stone, p, arena.id);
+    else if (p.kind === "bridge") moving.add(ropeBridge(p.size));
     else if (arena.id === "sky-archipelago") island(stone, p);
     else if (arena.id === "floating-construction") worksite(stone, p);
     else masonry(stone, p);
-    if (p.kind === "plaza" || p.kind === "grass") {
+    if ((p.kind === "plaza" || p.kind === "grass") && p.at[1] < 0) {
       const [x, y, z] = p.at,
         [w, h, d] = p.size;
       for (let i = 0; i < 14; i++) {
@@ -37,6 +40,10 @@ export function arenaLayers(arena: Arena) {
       }
     }
   }
+  if (arena.id === "sky-ruins") ruinsScenery(stone, leaves, arena);
+  else if (arena.id === "floating-construction") constructionScenery(stone, leaves, arena);
+  else archipelagoScenery(stone, leaves, arena);
+
   for (const [x, y, z] of arena.bushes) {
     for (let i = 0; i < 10; i++) {
       const a = i * 2.4,
@@ -58,7 +65,7 @@ export function arenaLayers(arena: Arena) {
     }
   }
   const solid = stone.mesh(),
-    bush = arena.bushes.length ? leaves.mesh() : new T.Group();
+    bush = leaves.empty() ? new T.Group() : leaves.mesh();
   const group = new T.Group().add(solid, bush);
   freeze(group);
   return { group, solid, bush, moving };

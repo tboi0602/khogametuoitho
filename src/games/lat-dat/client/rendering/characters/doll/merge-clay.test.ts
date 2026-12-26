@@ -1,5 +1,6 @@
 import * as T from "three";
 import { expect, it } from "vitest";
+import { HATS } from "../../../../logic/look";
 import { clayMaterial } from "./material";
 import { buildHat } from "./hats";
 import { mergeClay } from "./merge-clay";
@@ -29,7 +30,7 @@ it("keeps each piece's place, colour and surface in one mesh", () => {
   [0.82, 0.5, 0.18].forEach((value, k) => expect(clay.getComponent(last, k)).toBeCloseTo(value));
 });
 
-it.each([1, 2, 3, 4, 5, 6, 7])("draws hat %i with every triangle and at most one mesh per side", (hat) => {
+it.each([...HATS.keys()].slice(1))("draws hat %i with every triangle and at most one mesh per side", (hat) => {
   const source = meshesIn(buildHat(hat, "#7cc6fe")!);
   const merged = meshesIn(mergeClay([buildHat(hat, "#7cc6fe")]));
   const sum = (list: T.Mesh[]) => list.reduce((total, mesh) => total + triangles(mesh), 0);

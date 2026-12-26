@@ -34,6 +34,14 @@ describe("sculpted doll body", () => {
     }
     expect(inward).toBe(0);
     // Gaps that must stay open: armpit-to-hip side, and between the knees.
+    // The hand must be free from the hip in the fallback just as in doll.glb.
+    let joined = 0;
+    for (let v = 0; v < sculpt.groups.length; v += 3) {
+      if (sculpt.positions[v * 3 + 1] > 1.2) continue;
+      const arm = (i: number) => sculpt.groups[i].startsWith("arm");
+      if (arm(v) !== arm(v + 1) || arm(v) !== arm(v + 2)) joined++;
+    }
+    expect(joined).toBe(0);
     expect(bodyDistance(0.24, 1.15, 0)).toBeGreaterThan(0);
     expect(bodyDistance(0.2525, 1.3, 0)).toBeGreaterThan(0);
     expect(bodyDistance(0, 0.43, 0)).toBeGreaterThan(0);

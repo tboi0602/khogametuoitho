@@ -206,4 +206,24 @@ describe("ragdoll controller", () => {
     const chest = doll.part("chest").translation();
     for (const side of ["L", "R"] as const) expect(handPoint(doll, side).y).toBeLessThan(chest.y);
   });
+
+  it("keeps reaching arms straight at the elbow when held forward or overhead", () => {
+    const { world, doll, pilot } = flat();
+    try {
+      run(world, doll, pilot, 1);
+      for (const pitch of [0, 0.7]) {
+        pilot.input = { ...pilot.input, pitch, left: true, right: true };
+        run(world, doll, pilot, 0.8, 1);
+        for (const side of ["L", "R"] as const) {
+          const upperDir = rotate(doll.part(`upperArm${side}`).rotation(), v3(0, -1, 0));
+          const lowerDir = rotate(doll.part(`lowerArm${side}`).rotation(), v3(0, -1, 0));
+          const alignment = upperDir.x * lowerDir.x + upperDir.y * lowerDir.y + upperDir.z * lowerDir.z;
+          // Alignment > 0.96 means elbow bend is under ~16 degrees (visibly straight arm).
+          expect(alignment).toBeGreaterThan(0.96);
+        }
+      }
+    } finally {
+      world.free();
+    }
+  });
 });

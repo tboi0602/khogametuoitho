@@ -4,13 +4,18 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 // Bake small painted details into a single vertex-coloured draw call.
 export function solidShapes() {
   const parts: T.BufferGeometry[] = [];
-  function add(shape: T.BufferGeometry, color: string, x = 0, y = 0, z = 0, yaw = 0) {
+  function add(shape: T.BufferGeometry, color: string | ((height: number) => string), x = 0, y = 0, z = 0, yaw = 0) {
     const g = shape.index ? shape.toNonIndexed() : shape;
     if (g !== shape) shape.dispose();
     g.deleteAttribute("uv");
-    const data = new Float32Array(g.getAttribute("position").count * 3),
-      paint = new T.Color(color);
-    for (let i = 0; i < data.length; i += 3) paint.toArray(data, i);
+    const positions = g.getAttribute("position");
+    const data = new Float32Array(positions.count * 3),
+      paint = new T.Color();
+    if (typeof color === "string") paint.set(color);
+    for (let i = 0; i < positions.count; i++) {
+      if (typeof color === "function") paint.set(color(positions.getY(i)));
+      paint.toArray(data, i * 3);
+    }
     g.setAttribute("color", new T.BufferAttribute(data, 3));
     g.rotateY(yaw).translate(x, y, z);
     parts.push(g);
@@ -21,13 +26,13 @@ export function solidShapes() {
   function mesh() {
     const geometry = mergeGeometries(parts)!;
     parts.forEach((p) => p.dispose());
-    const m = new T.Mesh(
-      geometry,
-      new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
-    );
+    const m = new T.Mesh(geometry, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
     m.castShadow = m.receiveShadow = true;
     return m;
   }
-  return { add, box, mesh };
+  function empty() {
+    return parts.length === 0;
+  }
+  return { add, box, mesh, empty };
 }
 export type Shapes = ReturnType<typeof solidShapes>;

@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, expect, it } from "vitest";
 import { initPhysics } from "../physics";
-import { v3 } from "../math";
+import { qMul, qYaw, v3 } from "../math";
 import { soloRules, type SoloState } from "./rules";
 import { markAway } from "./round";
 import { damage } from "./health";
@@ -49,13 +49,25 @@ it("eliminates at full health and keeps a disconnected fighter vulnerable", () =
   expect(s.game.phase).toBe("fight");
   expect(soloRules.parseAction({ type: "respawn", round: 1 })).toBeNull();
 });
-it("awards exactly three wins, ignores stale actions and replays a simultaneous KO at 2–2", () => {
+it("awards exactly three wins, keeps players moving for 5s, and auto-restarts after a match win", () => {
   start();
   for (const loser of [0, 1, 0, 1]) {
     fall(loser);
     advance();
     expect(s.game.phase).toBe("result");
-    advance(421);
+    const winner = s.game.fighters[1 - loser];
+    const startZ = winner.doll.part("pelvis").translation().z;
+    expect(
+      soloRules.apply(
+        s,
+        winner.person.id,
+        { type: "input", seq: 1, round: s.round, mx: 0, mz: 1, yaw: 0, pitch: 0, l: false, r: false, j: false },
+        0,
+      ),
+    ).toBe(true);
+    advance(30);
+    expect(winner.doll.part("pelvis").translation().z).toBeGreaterThan(startZ + 0.15);
+    advance(451);
     expect(s.game.phase).toBe("fight");
   }
   expect(soloRules.apply(s, "p1", { type: "escape", round: 1 }, 0)).toBe(false);
@@ -64,19 +76,23 @@ it("awards exactly three wins, ignores stale actions and replays a simultaneous 
   advance();
   expect(s.game.winner).toBe("");
   expect(s.people.map((p) => p.wins)).toEqual([2, 2]);
-  advance(421);
+  advance(481);
   expect(s.game.number).toBe(5);
   expect(s.round).toBe(6);
   fall(1);
   advance(10);
   expect(soloRules.getResult(s)?.standings[0]).toMatchObject({ score: 3, rank: 1 });
   expect(s.game.phase).toBe("done");
+  // After 5 seconds of free movement, the match restarts automatically without pausing.
+  advance(471);
+  expect(s.game.phase).toBe("fight");
+  expect(s.people.map((p) => p.wins)).toEqual([0, 0]);
 });
 it("waits for an opponent instead of awarding free wins between rounds", () => {
   start();
   markAway(s.game, s.people, ["p1"]);
   fall(1);
-  advance(490);
+  advance(550);
   expect(s.game.phase).toBe("waiting");
   markAway(s.game, s.people, []);
   advance(181);
@@ -95,7 +111,7 @@ it.each(healthOptions)("restores %i HP and restocks only in the next round", (ma
   expect(view.fighters[0].hp).toBe(maxHp - 42);
   expect(view.racks[0]).toBe(-1);
   fall(1);
-  advance(422);
+  advance(482);
   expect(s.game.phase).toBe("fight");
   expect(s.game.fighters[0].health.hp).toBe(maxHp);
   expect(s.game.racks[0].kind).not.toBeNull();
@@ -121,7 +137,7 @@ it("credits a push once, counts unassisted falls as deaths and keeps the totals 
   expect(s.game.winner).toBe("");
   expect(a).toMatchObject({ kills: 1, deaths: 1, wins: 0 });
   expect(c).toMatchObject({ kills: 0, deaths: 1 });
-  advance(421);
+  advance(481);
   expect(soloRules.getPlayerView(s, a.id).scores).toMatchObject([
     { kills: 1, deaths: 1 },
     { kills: 0, deaths: 1 },
@@ -138,8 +154,19 @@ it.each([1, 5, 10])("plays to %i wins independently of the kill count", (target)
     expect(s.game.target).toBe(target);
     if (i < target) {
       expect(s.game.phase).toBe("result");
-      advance(421);
+      advance(481);
     }
   }
   expect(s.game.phase).toBe("done");
+});
+
+it("keeps the neck stop active while a stunned fighter cannot steer", () => {
+  start();
+  const f = s.game.fighters[0];
+  const head = f.doll.part("head"),
+    chest = f.doll.part("chest");
+  f.health.stunnedUntil = s.game.seconds + 1;
+  head.setRotation(qMul(chest.rotation(), qYaw(2)), true);
+  advance();
+  expect(head.angvel().y - chest.angvel().y).toBeLessThan(-0.1);
 });

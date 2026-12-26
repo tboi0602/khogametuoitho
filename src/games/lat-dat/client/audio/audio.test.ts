@@ -1,0 +1,292 @@
+import { describe, expect, it, vi } from "vitest";
+import { defaultLook } from "../../logic/look";
+import type { SoloView } from "../../logic/solo/snapshot";
+import { createBgm } from "./bgm";
+import { DEFAULT_LEVELS, readAudioLevels, saveAudioLevels, subscribeAudioLevels, toggleMute } from "./settings";
+import { createSfx, type SfxBank } from "./sfx";
+import { createSoloAudioDriver, type LocalAudioInput } from "./solo-audio-driver";
+import { createTrainAmbience, fireIntensity, locoProximity, type TrainAmbience } from "./train-ambience";
+import { ENGINE_Z, STORE_Z } from "../../logic/solo/maps/train";
+
+const idleInput: LocalAudioInput = {
+  moving: false,
+  sprint: false,
+  crouch: false,
+  jump: false,
+  left: false,
+  right: false,
+};
+
+function makePackedBody(x = 0, y = 0.7, z = 0) {
+  return [Math.round(x * 100), Math.round(y * 100), Math.round(z * 100), 3];
+}
+
+function baseView(patch: Partial<SoloView> = {}): SoloView {
+  return {
+    map: "sky-ruins",
+    revision: 1,
+    tick: 1,
+    round: 1,
+    number: 1,
+    phase: "countdown",
+    winner: "",
+    remaining: 3,
+    seconds: 0,
+    scores: [
+      { id: "p1", name: "An", wins: 0, kills: 0, deaths: 0, ready: true, away: false, look: defaultLook(0) },
+      { id: "p2", name: "Bình", wins: 0, kills: 0, deaths: 0, ready: true, away: false, look: defaultLook(1) },
+    ],
+    maxHp: 100,
+    target: 3,
+    racks: [0, 1],
+    sealed: [0, 1],
+    hits: [],
+    bridges: [],
+    weapons: [{ id: 10, kind: "longsword", b: makePackedBody(0, 1, 0), owner: "" }],
+    fighters: [
+      { id: "p1", yaw: 0, hp: 100, out: null, ack: 1, stunned: false, left: undefined, right: undefined, next: undefined, b: makePackedBody(0, 0.7, 0) },
+      { id: "p2", yaw: 0, hp: 100, out: null, ack: 1, stunned: false, left: undefined, right: undefined, next: undefined, b: makePackedBody(2, 0.7, 0) },
+    ],
+    ...patch,
+  };
+}
+
+describe("lat-dat audio settings", () => {
+  it("clamps levels, notifies subscribers, and toggles mute cleanly", () => {
+    const spy = vi.fn();
+    const unsub = subscribeAudioLevels(spy);
+    try {
+      expect(readAudioLevels()).toEqual(DEFAULT_LEVELS);
+      const saved = saveAudioLevels({ music: 150, effects: -12 });
+      expect(saved).toEqual({ music: 100, effects: 0 });
+      expect(spy).toHaveBeenLastCalledWith({ music: 100, effects: 0 });
+
+      const muted = toggleMute({ music: 60, effects: 80 });
+      expect(muted).toEqual({ music: 0, effects: 0 });
+
+      const restored = toggleMute(muted);
+      expect(restored).toEqual({ music: 60, effects: 80 });
+    } finally {
+      unsub();
+    }
+  });
+});
+
+describe("lat-dat solo audio driver", () => {
+  it("triggers countdown, GO, pickup, glass shatter, hits, explosions, KO, coal score, and round victory", () => {
+    const sfx: SfxBank = {
+      unlock: vi.fn(),
+      setAmbience: vi.fn(),
+      step: vi.fn(),
+      jump: vi.fn(),
+      land: vi.fn(),
+      grab: vi.fn(),
+      escape: vi.fn(),
+      pickup: vi.fn(),
+      swing: vi.fn(),
+      throwItem: vi.fn(),
+      glassBreak: vi.fn(),
+      hit: vi.fn(),
+      thud: vi.fn(),
+      explosion: vi.fn(),
+      stun: vi.fn(),
+      countdown: vi.fn(),
+      go: vi.fn(),
+      ko: vi.fn(),
+      coalScore: vi.fn(),
+      roundWin: vi.fn(),
+      matchWin: vi.fn(),
+      uiClick: vi.fn(),
+      uiPop: vi.fn(),
+      uiShuffle: vi.fn(),
+      dispose: vi.fn(),
+    };
+
+    const driver = createSoloAudioDriver(sfx, "p1");
+
+    // Countdown 3 -> 2 -> 1 -> GO
+    driver.update(baseView({ phase: "countdown", remaining: 3 }), idleInput, 1 / 60, 1);
+    driver.update(baseView({ phase: "countdown", remaining: 2 }), idleInput, 1 / 60, 2);
+    driver.update(baseView({ phase: "countdown", remaining: 1 }), idleInput, 1 / 60, 3);
+    driver.update(baseView({ phase: "fight", remaining: 0 }), idleInput, 1 / 60, 4);
+    expect(sfx.countdown).toHaveBeenCalledTimes(3);
+    expect(sfx.go).toHaveBeenCalledTimes(1);
+
+    // Jump + weapon pickup + glass shatter + weapon swing + melee hit + explosion
+    const armedFight = baseView({
+      phase: "fight",
+      sealed: [1], // one glass case shattered!
+      weapons: [{ id: 10, kind: "longsword", b: makePackedBody(2, 1, 0), owner: "p1" }],
+      fighters: [
+        { id: "p1", yaw: 0, hp: 100, out: null, ack: 2, stunned: true, left: 10, right: undefined, next: 10, b: makePackedBody(0, 0.7, 0) },
+        { id: "p2", yaw: 0, hp: 60, out: null, ack: 2, stunned: false, left: undefined, right: undefined, next: undefined, b: makePackedBody(2, 0.7, 0) },
+      ],
+      hits: [
+        { key: 1, time: 4.1, target: "p2", amount: 22, kick: 4.5, point: { x: 2, y: 1, z: 0 } },
+        { key: 2, time: 4.2, target: "p2", amount: 30, kick: 12, blast: 6.5, point: { x: 2, y: 1, z: 0 } },
+      ],
+    });
+    driver.update(armedFight, { ...idleInput, jump: true }, 1 / 60, 4.2);
+    expect(sfx.jump).toHaveBeenCalledTimes(1);
+    expect(sfx.pickup).toHaveBeenCalledWith("longsword");
+    expect(sfx.glassBreak).toHaveBeenCalledTimes(1);
+    expect(sfx.stun).toHaveBeenCalledTimes(1);
+    expect(sfx.hit).toHaveBeenCalledWith("longsword", 4.5, expect.any(Number));
+    expect(sfx.explosion).toHaveBeenCalledWith(6.5, expect.any(Number));
+
+    // Throw + escape
+    driver.onThrow(armedFight);
+    driver.onEscape();
+    expect(sfx.throwItem).toHaveBeenCalledWith("longsword");
+    expect(sfx.escape).toHaveBeenCalledTimes(1);
+
+    // KO + Coal score + Round win + Match win
+    driver.update(
+      baseView({
+        phase: "result",
+        winner: "p1",
+        delivery: { id: "p1", time: 5 },
+        fighters: [
+          { id: "p1", yaw: 0, hp: 100, out: null, ack: 3, stunned: false, left: undefined, right: undefined, next: undefined, b: makePackedBody(0, 0.7, 0) },
+          { id: "p2", yaw: 0, hp: 0, out: { by: "p1", cause: "fall", weapon: "" }, ack: 3, stunned: false, left: undefined, right: undefined, next: undefined, b: [] },
+        ],
+      }),
+      idleInput,
+      1 / 60,
+      5,
+    );
+    expect(sfx.ko).toHaveBeenCalledWith(false);
+    expect(sfx.coalScore).toHaveBeenCalledTimes(1);
+    expect(sfx.roundWin).toHaveBeenCalledWith(true);
+
+    driver.update(baseView({ phase: "done", winner: "p1" }), idleInput, 1 / 60, 6);
+    expect(sfx.matchWin).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("lat-dat train & furnace fire audio", () => {
+  it("scales furnace fire smoothly louder near the firebox and silent at the rear coal tender", () => {
+    const atMouth = fireIntensity({ x: 0, y: 1, z: ENGINE_Z });
+    const midEngineCar = fireIntensity({ x: 0, y: 1, z: ENGINE_Z - 5 });
+    const centerCar = fireIntensity({ x: 0, y: 1, z: 0 });
+    const coalCar = fireIntensity({ x: 0, y: 1, z: STORE_Z });
+
+    expect(atMouth).toBe(1);
+    expect(midEngineCar).toBeGreaterThan(0.25);
+    expect(midEngineCar).toBeLessThan(0.75);
+    expect(centerCar).toBeGreaterThan(0);
+    expect(centerCar).toBeLessThan(midEngineCar);
+    expect(coalCar).toBe(0);
+    expect(fireIntensity(null)).toBe(0);
+
+    expect(locoProximity({ x: 0, y: 1, z: ENGINE_Z })).toBeGreaterThan(locoProximity({ x: 0, y: 1, z: STORE_Z }));
+  });
+
+  it("drives train ambience, departure whistle, coal fire flare, and arrival brake hiss on coal-express", () => {
+    const sfx: SfxBank = {
+      unlock: vi.fn(),
+      setAmbience: vi.fn(),
+      step: vi.fn(),
+      jump: vi.fn(),
+      land: vi.fn(),
+      grab: vi.fn(),
+      escape: vi.fn(),
+      pickup: vi.fn(),
+      swing: vi.fn(),
+      throwItem: vi.fn(),
+      glassBreak: vi.fn(),
+      hit: vi.fn(),
+      thud: vi.fn(),
+      explosion: vi.fn(),
+      stun: vi.fn(),
+      countdown: vi.fn(),
+      go: vi.fn(),
+      ko: vi.fn(),
+      coalScore: vi.fn(),
+      roundWin: vi.fn(),
+      matchWin: vi.fn(),
+      uiClick: vi.fn(),
+      uiPop: vi.fn(),
+      uiShuffle: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const train: TrainAmbience = {
+      update: vi.fn(),
+      tick: vi.fn(),
+      whistle: vi.fn(),
+      flare: vi.fn(),
+      brakeHiss: vi.fn(),
+      silence: vi.fn(),
+      dispose: vi.fn(),
+    };
+    const driver = createSoloAudioDriver(sfx, "p1", train);
+
+    driver.update(baseView({ map: "coal-express", phase: "countdown", remaining: 1 }), idleInput, 1 / 60, 1);
+    expect(train.update).toHaveBeenLastCalledWith(
+      1 / 60,
+      expect.objectContaining({ active: true, moving: false, listener: expect.objectContaining({ z: 0 }) }),
+    );
+
+    driver.update(
+      baseView({
+        map: "coal-express",
+        phase: "fight",
+        remaining: 0,
+        fighters: [
+          { id: "p1", yaw: 0, hp: 100, out: null, ack: 2, stunned: false, left: undefined, right: undefined, next: undefined, b: makePackedBody(0, 0.7, ENGINE_Z - 1) },
+        ],
+      }),
+      idleInput,
+      1 / 60,
+      2,
+    );
+    expect(train.whistle).toHaveBeenCalledTimes(1);
+    expect(train.update).toHaveBeenLastCalledWith(
+      1 / 60,
+      expect.objectContaining({ active: true, moving: true, listener: expect.objectContaining({ z: ENGINE_Z - 1 }) }),
+    );
+
+    driver.update(
+      baseView({ map: "coal-express", phase: "fight", delivery: { id: "p1", time: 3 } }),
+      idleInput,
+      1 / 60,
+      3,
+    );
+    expect(train.flare).toHaveBeenCalledTimes(1);
+
+    driver.update(baseView({ map: "coal-express", phase: "done", winner: "p1" }), idleInput, 1 / 60, 4);
+    expect(train.brakeHiss).toHaveBeenCalledTimes(1);
+    expect(train.update).toHaveBeenLastCalledWith(1 / 60, expect.objectContaining({ active: true, moving: false }));
+  });
+});
+
+describe("lat-dat audio synthesizers SSR safety", () => {
+  it("runs cleanly without AudioContext in Node/SSR", () => {
+    const sfx = createSfx();
+    const bgm = createBgm(() => null, () => null);
+    const train = createTrainAmbience(() => null);
+    expect(() => {
+      bgm.setTrack("lobby");
+      bgm.setTrack("sky-ruins");
+      bgm.setTrack("coal-express");
+      bgm.tick();
+      train.update(1 / 60, { active: true, moving: true, listener: { x: 0, y: 1, z: ENGINE_Z } });
+      train.tick();
+      train.whistle();
+      train.flare();
+      train.brakeHiss();
+      train.silence();
+      sfx.jump();
+      sfx.pickup("spear");
+      sfx.hit("pan", 8);
+      sfx.explosion(6);
+      sfx.glassBreak();
+      sfx.roundWin(true);
+      sfx.matchWin(false);
+      sfx.uiShuffle();
+      train.dispose();
+      bgm.dispose();
+      sfx.dispose();
+    }).not.toThrow();
+  });
+});

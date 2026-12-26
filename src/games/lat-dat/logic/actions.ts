@@ -1,11 +1,11 @@
 import { parseLook, type Look } from "./look";
 
 /** Compact per-frame control packet; guests send it ~30 times a second. */
-export type InputAction = { type: "input"; seq?: number; mx: number; mz: number; yaw: number; pitch: number; l: boolean; r: boolean; j: boolean };
+export type InputAction = { type: "input"; seq?: number; mx: number; mz: number; yaw: number; pitch: number; l: boolean; r: boolean; j: boolean; s?: boolean; c?: boolean };
 export type Action = InputAction | { type: "look"; look: Look } | { type: "escape" };
 
-export const PITCH_MIN = -1.35;
-export const PITCH_MAX = 1.25;
+export const PITCH_MIN = -1.05;
+export const PITCH_MAX = 0.95;
 
 const finite = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
 const unit = (n: number) => Math.max(-1, Math.min(1, n));
@@ -31,5 +31,7 @@ export function parseAction(raw: unknown): Action | null {
     l: a.l,
     r: a.r,
     j: a.j,
+    ...(typeof a.s === "boolean" ? { s: a.s } : {}),
+    ...(typeof a.c === "boolean" ? { c: a.c } : {}),
   };
 }

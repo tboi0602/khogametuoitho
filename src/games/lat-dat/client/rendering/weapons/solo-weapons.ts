@@ -1,4 +1,5 @@
 import { arsenal } from "./arsenal";
+import { explosiveModel } from "./explosive-models";
 import { playful } from "./playful";
 import * as T from "three";
 import { items, type ItemKind } from "../../../logic/solo/items";
@@ -11,43 +12,49 @@ export function weaponMesh(kind: ItemKind) {
   function rod(color: string, r1: number, r2: number, len: number, z: number) {
     s.add(new T.CylinderGeometry(r1, r2, len, 10).rotateX(Math.PI / 2), color, 0, 0, z);
   }
-  if (arsenal(s, kind, d, rod) || playful(s, kind, d)) return s.mesh();
+  if (arsenal(s, kind, d, rod) || explosiveModel(s, kind, d, rod) || playful(s, kind, d)) return s.mesh();
   switch (kind) {
+    case "coal":
+      s.add(new T.DodecahedronGeometry(0.276).scale(1, 0.856, 1), y => y > 0.075 ? "#48516a" : "#222437");
+      for (const x of [-0.094, 0.057]) s.box("#ff963f", 0.062, 0.043, 0.079, x, 0.097, 0.2);
+      break;
     case "pebble":
     case "boulder":
       s.add(new T.DodecahedronGeometry(w / 2, 1), kind === "pebble" ? a.metal : c.iron);
-      s.box(a.brass, w * 0.81, 0.055, w * 0.81);
+      s.box(a.brass, w * 0.82, 0.08, w * 0.82);
       break;
-    case "crate":
+    case "crate": {
       s.box(a.crate, w, h, d);
-      for (const x of [-0.3, 0.3])
-        for (const y of [-0.3, 0.3]) {
-          s.box(a.crateTrim, 0.1, 0.1, d + 0.04, x, y);
-          s.box(a.crateTrim, w + 0.04, 0.1, 0.1, 0, x, y);
-          s.box(a.crateTrim, 0.1, h + 0.04, 0.1, x, 0, y);
+      const off = w / 2 - 0.08;
+      for (const x of [-off, off])
+        for (const y of [-off, off]) {
+          s.box(a.crateTrim, 0.13, 0.13, d + 0.05, x, y);
+          s.box(a.crateTrim, w + 0.05, 0.13, 0.13, 0, x, y);
+          s.box(a.crateTrim, 0.13, h + 0.05, 0.13, x, 0, y);
         }
       break;
+    }
     case "brick":
       s.box(a.door, w, h, d);
-      for (const z of [-0.13, 0, 0.13]) s.box(a.beamEdge, 0.12, h + 0.01, 0.06, 0, 0, z);
+      for (const z of [-0.19, 0, 0.19]) s.box(a.beamEdge, 0.18, h + 0.015, 0.09, 0, 0, z);
       break;
     case "shield":
       s.box(a.brass, w, h, d);
-      s.box(a.weight, w - 0.12, h - 0.12, d + 0.02);
-      s.add(new T.OctahedronGeometry(0.27).scale(1, 1, 0.52), a.brass, 0, 0, 0.14);
+      s.box(a.weight, w - 0.16, h - 0.16, d + 0.025);
+      s.add(new T.OctahedronGeometry(0.38).scale(1, 1, 0.52), a.brass, 0, 0, 0.19);
       break;
     case "pan":
-      rod(a.beamEdge, 0.06, 0.06, 0.72, -0.2);
-      s.add(new T.CylinderGeometry(0.27, 0.23, 0.14, 18), a.doorTrim, 0, 0, 0.28);
-      s.add(new T.CylinderGeometry(0.24, 0.24, 0.01, 18), a.metal, 0, 0.07, 0.28);
+      rod(a.beamEdge, 0.088, 0.088, 1.08, -0.32);
+      s.add(new T.CylinderGeometry(0.4, 0.34, 0.21, 18), a.doorTrim, 0, 0, 0.44);
+      s.add(new T.CylinderGeometry(0.35, 0.35, 0.015, 18), a.metal, 0, 0.105, 0.44);
       break;
     default:
-      rod(kind === "pipe" ? a.metal : kind === "bat" ? a.brass : a.beam, w * 0.54, 0.055, d, 0);
-      rod(a.beamEdge, 0.074, 0.074, 0.34, items[kind].handle);
-      rod(kind === "bat" ? a.door : a.brass, w * 0.6, w * 0.6, 0.08, d / 2 - 0.11);
+      rod(kind === "pipe" ? a.metal : kind === "bat" ? a.brass : a.beam, w * 0.52, 0.082, d, 0);
+      rod(a.beamEdge, 0.106, 0.106, 0.48, items[kind].handle);
+      rod(kind === "bat" ? a.door : a.brass, w * 0.58, w * 0.58, 0.11, d / 2 - 0.15);
       if (kind === "hammer") {
-        s.box(a.doorTrim, 0.88, 0.5, 0.48, 0, 0, 0.59);
-        for (const side of [-1, 1]) s.box(a.brass, 0.1, 0.52, 0.5, side * 0.31, 0, 0.59);
+        s.box(a.doorTrim, 1.24, 0.72, 0.68, 0, 0, 0.88);
+        for (const side of [-1, 1]) s.box(a.brass, 0.14, 0.75, 0.71, side * 0.44, 0, 0.88);
       }
   }
   return s.mesh();

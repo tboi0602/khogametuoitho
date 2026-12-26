@@ -18,6 +18,7 @@ export const STORAGE_QUOTA_BYTES = 50_000_000;
 /** Saved game data that follows the account. Graphics quality stays per device. */
 const SYNC_KEYS = new Set([
   "lat-dat:look",
+  "kgt:lat-dat:audio",
   "kgt:ve-doan-tu:used:v1",
   "kgt:tank-maze:keys:v1",
   "bvn-audio-v1",

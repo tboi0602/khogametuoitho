@@ -63,7 +63,7 @@ export function createLineup(scene: T.Scene, mesh: DollMesh) {
       }
       const aspect = canvas.clientWidth / canvas.clientHeight;
       if (!Number.isFinite(aspect) || !aspect) return;
-      const width = Math.max(2.78 * aspect, dolls.size * 1.34);
+      const width = Math.max(2.88 * aspect, dolls.size * 1.34);
       const height = width / aspect;
       if (width !== previousWidth || camera.top !== height / 2 || count !== dolls.size) {
         count = dolls.size;

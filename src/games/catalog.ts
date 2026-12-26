@@ -22,7 +22,7 @@ export const games: readonly GameCatalogItem[] = [
   {
     id: "lat-dat", name: "Lật Đật", shortName: "Đấu trường SOLO",
     description: "Chọn đấu trường, tranh vũ khí và hất bạn bè khỏi đảo. Ai đạt số ván thắng đã chọn trước sẽ giành cúp SOLO!",
-    players: "2–10 người", minPlayers: 2, maxPlayers: 10, localPlayers: [], online: true,
+    players: "1–10 người", minPlayers: 2, maxPlayers: 10, localPlayers: [1], online: true,
     genre: "Đối kháng vật lý 3D", status: "available", accent: "#ffb3c7",
   },
   {

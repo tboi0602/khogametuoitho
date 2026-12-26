@@ -2,7 +2,7 @@
 
 **Kế hoạch đã được duyệt ngày 26/12/2026.** Phần 1 mô tả mã trước khi triển khai. Các con số là mốc cân bằng ban đầu. Xem [hướng dẫn và cấu trúc hiện tại](lat-dat.md#solo).
 
-> Đây là kế hoạch ban đầu. Theo yêu cầu cập nhật, game chỉ còn SOLO online 2–10 người. Cả 3 đấu trường mở rộng theo số người. Chủ phòng chọn mức máu và số ván cần thắng. Mỗi map dùng một bộ 10 món riêng, bày trong kho giữa map một lần đầu ván. Đồ hiếm nằm trong tủ kính. Các mục bên dưới về giữ màn cũ, giới hạn 4 người và thả đồ theo thời gian đã hết hiệu lực.
+> Đây là kế hoạch ban đầu. Theo yêu cầu cập nhật, game chỉ còn SOLO online 2–10 người. Cả 3 đấu trường mở rộng theo số người. Chủ phòng chọn mức máu và số ván cần thắng. Mỗi map dùng một bộ 10 món riêng, bày ở nhiều điểm một lần đầu ván. Đồ hiếm ở cuối đường leo, tủ kính chỉ chứa đồ tốt tại hai điểm thấp. Các mục bên dưới về giữ màn cũ, giới hạn 4 người và thả đồ theo thời gian đã hết hiệu lực.
 
 ## 1. Những gì có thể dùng lại
 

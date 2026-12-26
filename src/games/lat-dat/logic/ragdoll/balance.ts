@@ -41,21 +41,24 @@ export function balance(world: World, doll: Ragdoll, pilot: Pilot, dt: number, t
   const pelvis = doll.part("pelvis");
   const ground = groundUnder(world, doll, pilot);
   pilot.grounded = ground !== null && ground.distance < STAND_HEIGHT + 0.18;
+  pilot.airTime = pilot.grounded ? 0 : pilot.airTime + dt;
   pilot.flying = !![pilot.grips.L,pilot.grips.R].some(g => (g?.body.userData as {wing?:string}|undefined)?.wing);
   pilot.floorVelocity = ground?.body?.isKinematic() ? ground.body.velocityAtPoint(ground.point) : undefined;
   pilot.ice = !!ground?.ice;
   const support = recover(doll, pilot, dt);
   const hanging = [pilot.grips.L, pilot.grips.R].some(grip => grip && !grip.carried);
+  const crouching = !!pilot.input.crouch && pilot.grounded && !hanging;
   const walking = pilot.grounded && !hanging ? Math.min(1, speed / 2) * support : 0;
-  const bounce = 0.048 * Math.cos(2 * pilot.gait) * walking;
+  const bounce = 0.048 * Math.cos(2 * pilot.gait) * walking * (crouching ? 0.35 : 1);
   const jumping = time - pilot.lastJump < JUMP_GRACE;
+  const targetHeight = STAND_HEIGHT - (crouching ? 0.28 : 0);
   if (ground && !jumping) {
     // Dampen the whole body. Vertical motion of the pelvis alone includes
     // the rocking stride and can feed energy into the spring during fast turns.
     let vy = 0;
     for (const body of doll.bodies) vy += body.mass() * body.linvel().y;
     vy = vy / TOTAL_MASS - (pilot.floorVelocity?.y ?? 0);
-    const force = TOTAL_MASS * (SPRING * (STAND_HEIGHT + bounce - (1 - support) * 0.47 - ground.distance) - DAMPER * vy - GRAVITY * 0.92);
+    const force = TOTAL_MASS * (SPRING * (targetHeight + bounce - (1 - support) * 0.47 - ground.distance) - DAMPER * vy - GRAVITY * 0.92);
     const clamped = Math.min(Math.max(force, 0), TOTAL_MASS * 40);
     pelvis.applyImpulse(v3(0, clamped * dt, 0), true);
     // The legs push off what they stand on: a crate or another doll is pressed down as hard.
@@ -64,7 +67,11 @@ export function balance(world: World, doll: Ragdoll, pilot: Pilot, dt: number, t
   const strength = pilot.grounded ? support : hanging ? 0.25 : 0.45;
   const facing = qYaw(pilot.facing);
   // Hanging and looking down means hauling up: bend the torso forward over the hands.
-  const lean = hanging && !pilot.flying && pilot.input.pitch < 0 ? -pilot.input.pitch * 0.7 : Math.min(speed, 4) * LEAN;
+  // Crouching leans slightly forward so hands easily touch items on the ground.
+  const lean =
+    hanging && !pilot.flying && pilot.input.pitch < 0
+      ? -pilot.input.pitch * 0.7
+      : Math.min(speed, 4) * LEAN + (crouching ? 0.34 : 0);
   // The hips rock over the stepping leg and the chest counters a little, in step with the legs.
   const sway = Math.sin(pilot.gait) * SWAY * walking;
   const torso = { stiffness: 380 * strength, damping: 36 * strength, maxTorque: 700 * strength };

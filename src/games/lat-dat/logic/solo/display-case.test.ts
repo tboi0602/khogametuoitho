@@ -42,7 +42,7 @@ it.each([true, false])("checks impact and throw ownership on a glass case, throw
   }
 });
 
-it("opens a central case with a real throw from the nearby rack, then restocks it next round", () => {
+it("opens a lowland case with a real throw from the nearby rack, then restocks it next round", () => {
   const s = soloRules.create({
     settings: { mode: "solo", target: 3, map: "sky-ruins", maxHp: 100 },
     matchId: "throw",
@@ -57,11 +57,11 @@ it("opens a central case with a real throw from the nearby rack, then restocks i
       for (let i = 0; i < n; i++) soloRules.step(s, 1 / 60, i);
     };
     step(180);
-    const stand = r.racks.find((slot) => slot.at.z === -6.4 && slot.at.x === 2.6)!;
-    const index = r.racks.findIndex((slot) => slot.at.z === -2.6 && slot.at.x === 2.6);
+    const stand = r.racks[0];
+    const index = r.racks.findIndex((slot) => slot.glass);
     const prize = r.racks[index].kind;
     stand.kind = "pebble";
-    placeRagdoll(f.doll, v3(2.3, 0.05, -7.2), 0);
+    placeRagdoll(f.doll, v3(stand.at.x - 0.3, 0.05, stand.at.z - 0.8), 0);
     f.pilot.input.yaw = f.pilot.facing = 0;
     f.pilot.input.pitch = -0.1;
     f.pilot.input.left = true;
@@ -72,11 +72,11 @@ it("opens a central case with a real throw from the nearby rack, then restocks i
     step(40);
     const view = soloRules.getPlayerView(s, "b");
     expect(view.sealed).not.toContain(index);
-    expect(view.sealed).toHaveLength(3);
+    expect(view.sealed).toHaveLength(1);
     expect(r.racks[index].kind).toBe(prize);
     r.fighters[1].health.hp = 0;
-    step(422);
-    expect(soloRules.getPlayerView(s, "b").sealed).toHaveLength(4);
+    step(482);
+    expect(soloRules.getPlayerView(s, "b").sealed).toHaveLength(2);
   } finally {
     s.game.world.free();
   }

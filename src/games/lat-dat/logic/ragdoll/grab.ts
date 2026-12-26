@@ -1,12 +1,12 @@
 import { RAPIER, playerGroups, type Collider, type RigidBody, type World } from "../physics";
 import { add, length, lookDirection, qConj, qIdentity, rotate, scale, sub, v3 } from "../math";
-import { HAND_LOCAL, type Side } from "./anatomy";
+import { ARM_LENGTH, HAND_LOCAL, type Side } from "./anatomy";
 import { handPoint, lowerArm } from "./arms";
 import type { Ragdoll } from "./body";
 import type { Pilot } from "./pilot";
 
 const GRIP_RADIUS = 0.14;
-const probe = () => new RAPIER.Ball(GRIP_RADIUS);
+const probe = (assisted: boolean) => new RAPIER.Ball(assisted ? 0.4 : GRIP_RADIUS);
 
 export type GripEvent = "grab" | "release" | null;
 
@@ -14,7 +14,7 @@ export type GripEvent = "grab" | "release" | null;
  * Holding the button with the hand touching anything (level, prop, another doll) pins the hand there
  * with a ball joint; letting go removes it. Returns what changed this tick.
  */
-export function updateGrip(world: World, doll: Ragdoll, pilot: Pilot, side: Side): GripEvent {
+export function updateGrip(world: World, doll: Ragdoll, pilot: Pilot, side: Side, assist?: Ragdoll): GripEvent {
   const held = side === "L" ? pilot.input.left : pilot.input.right;
   if (!held) pilot.blocked[side] = false;
   if (pilot.blocked[side]) return null;
@@ -28,12 +28,20 @@ export function updateGrip(world: World, doll: Ragdoll, pilot: Pilot, side: Side
   let found: Collider | null = null;
   let best = Infinity, tie = Infinity;
   const gaze = lookDirection(pilot.input.yaw, pilot.input.pitch);
-  world.intersectionsWithShape(hand, qIdentity(), probe(), (collider) => {
+  // Long arms sweep past the wall at hip height on the way up. When aiming
+  // for a ledge, let the hand rise before latching onto a fixed surface.
+  const raising = pilot.grounded && gaze.y > 0 && hand.y < doll.part("chest").translation().y + ARM_LENGTH * gaze.y;
+  world.intersectionsWithShape(hand, qIdentity(), probe(!!assist), (collider) => {
     const parent=collider.parent();
+    if (assist && (!parent || !assist.bodies.includes(parent))) return true;
+    if (raising && parent?.isFixed()) return true;
     if ((parent?.userData as { handheld?: boolean } | undefined)?.handheld) return true;
     if (!parent || ((parent.userData as {wing?:string}|undefined)?.wing && parent.collider(0).handle!==collider.handle)) return true;
     const point = collider.projectPoint(hand, false)?.point;
     if (!point) return true;
+    // While crouching on the floor to reach ground loot, don't glue the hand to the floor tiles.
+    if (pilot.input.crouch && pilot.grounded && parent.isFixed() && point.y < doll.part("pelvis").translation().y - 0.1)
+      return true;
     const delta = sub(point, hand);
     const distance = length(delta);
     const score = distance - 0.25 * (delta.x * gaze.x + delta.y * gaze.y + delta.z * gaze.z);

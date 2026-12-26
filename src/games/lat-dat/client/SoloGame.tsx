@@ -10,10 +10,10 @@ import PerfOverlay from "./components/PerfOverlay";
 import { SoloHud, hudState, type Hud } from "./components/SoloHud";
 import s from "./game.module.css";
 import ui from "./components/solo.module.css";
-import menu from "./components/menu.module.css";
+import { MatchLoading } from "./components/MatchLoading";
 
 export default function SoloGame(props: GameViewProps<LatDatOptions> & Pick<SoloConfig, "map" | "maxHp" | "target">) {
-  const { map, maxHp, target, matchId, playerId, onNextRound, onOpenLounge, onExit } = props;
+  const { map, maxHp, target, matchId, playerId, onOpenLounge, onExit } = props;
   const live = useRef(props);
   const canvas = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLCanvasElement>(null);
@@ -56,44 +56,19 @@ export default function SoloGame(props: GameViewProps<LatDatOptions> & Pick<Solo
     };
   }, [map, maxHp, target, matchId, playerId]);
   const stats = useCallback(() => session.current?.stats() ?? null, []);
-  const result = hud?.phase === "done" || hud?.phase === "result";
   const name = arenas.find((a) => a.id === map)!.name;
   return (
-    <div className={s.shell} data-playing={locked && !result}>
+    <div className={s.shell} data-playing={locked}>
       <canvas ref={canvas} className={s.canvas} />
       <canvas ref={overlay} className={ui.effects} aria-hidden="true" />
-      {hud && (
-        <SoloHud
-          hud={hud}
-          self={playerId}
-          exit={onExit}
-          lounge={onOpenLounge}
-          replay={
-            onNextRound
-              ? () =>
-                  void onNextRound().then((ok) => {
-                    if (!ok) onOpenLounge?.();
-                  })
-              : undefined
-          }
-        />
-      )}
-      {locked && !result && !hud?.spectator && <span className={s.crosshair} />}
+      {quality && !error && hud && <SoloHud hud={hud} self={playerId} />}
+      {locked && !hud?.spectator && !hud?.respawn && <span className={s.crosshair} />}
       {!quality || error ? (
-        <div className={menu.overlay}>
-          <div className={menu.main}>
-            <p className={menu.kicker}>Lật Đật · SOLO</p>
-            <h2 className={menu.title}>{name}</h2>
-            <p>{error || "Đang dựng đấu trường…"}</p>
-            <button type="button" className={menu.option} onClick={onExit}>
-              Rời phòng
-            </button>
-          </div>
-        </div>
+        <MatchLoading map={map} error={error} onExit={onExit} />
       ) : (
-        !locked &&
-        !result && (
+        !locked && (
           <PauseMenu
+            train={map === "coal-express"}
             name={name}
             first={!started}
             onExit={onExit}

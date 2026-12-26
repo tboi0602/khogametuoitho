@@ -2,6 +2,7 @@ import type { RigidBody } from "../physics";
 import { add, scale, sub, v3, type V3 } from "../math";
 import { detach, releaseAll } from "../ragdoll/grab";
 import { idleInput } from "../ragdoll/pilot";
+import { trainStrike } from "./train-combat";
 import { damage, pushed } from "./health";
 import { hands, type Weapon } from "./handling";
 import { items, type ItemKind } from "./items";
@@ -38,11 +39,20 @@ export function beforeContact(r: Round) {
 }
 
 type Strike = { w: Weapon; speed: number; point: V3; direction: V3 };
-export type HitEffect = { key: number; time: number; target: string; amount: number; point: V3; kick: number };
+export type HitEffect = {
+  key: number;
+  time: number;
+  target: string;
+  amount: number;
+  point: V3;
+  kick: number;
+  blast?: number;
+};
 
 export function resolveHits(r: Round, before: ReturnType<typeof beforeContact>) {
   const hits = new Map<Fighter, Strike>();
   for (const w of r.weapons) {
+    if (r.train && w.kind === "coal" && (!w.launched || w.owner)) continue;
     const moving = before.get(w.body.handle);
     if (!moving) continue;
     const touching = new Set<string>();
@@ -58,7 +68,10 @@ export function resolveHits(r: Round, before: ReturnType<typeof beforeContact>) 
         r.world.contactPair(collider, other, (m, flipped) => {
           const n = scale(m.normal(), flipped ? -1 : 1);
           for (let i = 0; i < m.numSolverContacts(); i++) {
-            if (m.solverContactDist(i) > 0.01) continue;
+            // Rapier may stop a fast sphere just before contact. Require a
+            // real impulse when accepting that small positive separation.
+            if (m.solverContactDist(i) > 0.01 &&
+              !(w.kind === "coal" && m.numContacts() === 1 && m.contactImpulse(0) > 0)) continue;
             touching.add(id);
             if (w.touching.has(id)) continue;
             const point = m.solverContactPoint(i);
@@ -76,6 +89,10 @@ export function resolveHits(r: Round, before: ReturnType<typeof beforeContact>) 
   }
   // Select one contact per doll even when a hammer touches several limbs.
   for (const [f, { w, speed, point, direction }] of hits) {
+    if (r.train) {
+      trainStrike(r, f, w, point);
+      continue;
+    }
     const hit = impact(w.kind, speed);
     if (!hit) continue;
     const amount = damage(f.health, hit.amount, r.seconds);

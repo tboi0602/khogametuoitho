@@ -3,7 +3,9 @@ const BACK = ["KeyS", "ArrowDown"];
 const LEFT = ["KeyA", "ArrowLeft"];
 const RIGHT = ["KeyD", "ArrowRight"];
 const JUMP = ["Space"];
-const ALL = new Set([...FORWARD, ...BACK, ...LEFT, ...RIGHT, ...JUMP]);
+const SPRINT = ["ShiftLeft", "ShiftRight"];
+const CROUCH = ["KeyZ"];
+const ALL = new Set([...FORWARD, ...BACK, ...LEFT, ...RIGHT, ...JUMP, ...SPRINT, ...CROUCH]);
 
 /** WASD / arrows to walk, Space to jump. Keys are released when the window loses focus. */
 export function keyboard() {
@@ -26,6 +28,8 @@ export function keyboard() {
         mx: (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0),
         mz: (any(FORWARD) ? 1 : 0) - (any(BACK) ? 1 : 0),
         jump: any(JUMP),
+        sprint: any(SPRINT),
+        crouch: any(CROUCH),
       };
     },
     dispose() {

@@ -2,23 +2,21 @@
   position: absolute;
   top: clamp(9px, 2.3vh, 24px);
   left: clamp(10px, 1.5vw, 24px);
-  width: clamp(188px, 19vw, 242px);
+  width: clamp(166px, 16vw, 202px);
   color: #f7fbff;
-  background: #14283ae6;
-  border: 1px solid #e8f8ff38;
-  box-shadow: 0 5px 16px #0d213524;
-  border-radius: 16px;
-  padding: 5px;
+  background: #14283abf;
+  border-radius: 10px;
+  padding: 4px;
   font:
-    600 clamp(12px, 1vw, 14px) / 1.18 "Segoe UI",
+    600 clamp(12px, 0.95vw, 13px) / 1.18 "Segoe UI",
     system-ui,
     sans-serif;
   font-variant-numeric: tabular-nums;
-  --row: clamp(42px, 7.6dvh, 55px);
+  --row: clamp(35px, 6.25dvh, 42px);
 }
 .board[data-many="true"] {
   left: 40px;
-  --row: clamp(30px, 7.9dvh, 52px);
+  --row: clamp(29px, 7.5dvh, 40px);
 }
 .board header,
 .line,
@@ -29,7 +27,7 @@
 }
 .board header {
   justify-content: space-between;
-  padding: 4px 8px 8px;
+  padding: 2px 6px 5px;
 }
 .board header strong {
   font-size: 1.12em;
@@ -55,13 +53,8 @@
   display: grid;
   align-items: center;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 8px;
-  padding: 0 8px 0 6px;
-  border-radius: 10px;
-}
-.board li[data-self="true"] {
-  background: #315978;
-  box-shadow: inset 3px 0 #8cdafd;
+  gap: 5px;
+  padding: 0 5px;
 }
 .avatar {
   display: grid;
@@ -103,7 +96,7 @@
 }
 .life {
   gap: 5px;
-  margin-top: 3px;
+  margin-top: 2px;
   font-size: 0.82em;
 }
 .life span {
@@ -124,9 +117,12 @@
   border: 0;
   border-radius: 6px;
   background: #091f34;
+  --hp: #ff555d;
+}
+.board [data-self="true"] meter {
   --hp: #6be0af;
 }
-.life meter[data-low="true"] {
+.board [data-self="true"] meter[data-low="true"] {
   --hp: #ff946d;
 }
 .life meter::-webkit-meter-bar {
@@ -144,7 +140,7 @@
 }
 @media (max-width: 820px), (max-height: 520px) {
   .board {
-    width: 166px;
+    width: 150px;
     font-size: 11px;
     padding: 3px;
     border-radius: 12px;
@@ -165,4 +161,20 @@
   .board[data-many="true"] {
     --row: 26px;
   }
+}
+
+.avatar b {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: #0a172acc;
+  color: #ffedaa;
+  font-size: 1.2em;
+  font-weight: 900;
+}
+.board[data-train=true] [data-out=true] .avatar { opacity: 1; }
+.board[data-train=true] .life { font-size: 1em; font-weight: 800; }
+@media (max-width: 520px) {
+  .board[data-train=true] { left: 5px; top: 58px; width: 142px; }
 }

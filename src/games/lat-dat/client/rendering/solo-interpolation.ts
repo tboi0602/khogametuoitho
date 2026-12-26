@@ -10,6 +10,7 @@ export function soloBuffer() {
     maxDelay: 140,
     blend: (a, b, t) => ({
       ...b,
+      seconds: a.seconds + (b.seconds - a.seconds) * t,
       bridges: blendBodies(a.bridges, b.bridges, t),
       fighters: b.fighters.map((f) => {
         const prev = a.fighters.find((o) => o.id === f.id);

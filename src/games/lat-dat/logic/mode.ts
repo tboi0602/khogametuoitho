@@ -2,6 +2,7 @@ export const arenas = [
   { id: "sky-ruins", name: "Phế Tích Trên Mây", hint: "Binh khí cổ" },
   { id: "floating-construction", name: "Công Trường Lơ Lửng", hint: "Dụng cụ công trường" },
   { id: "sky-archipelago", name: "Quần Đảo Cầu Treo", hint: "Đồ đi biển và đồ vui" },
+  { id: "coal-express", name: "Chuyến Tàu Than", hint: "Nạp than · Đua điểm 3 phút" },
 ] as const;
 export type ArenaId = (typeof arenas)[number]["id"];
 export const healthOptions = [100, 200, 500, 1000] as const;

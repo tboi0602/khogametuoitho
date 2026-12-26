@@ -1,57 +1,165 @@
-import { Mountains, CraneTower, Island } from "@phosphor-icons/react";
+"use client";
+import { useContext, useEffect, useId, useRef } from "react";
+import { ArrowClockwise, BoxingGlove, Check, Heart, Timer, Train, Trophy } from "@phosphor-icons/react";
 import type { GameClientModule } from "@/core/game/client";
-import { arenas, healthOptions, soloConfig, winOptions } from "../../logic/mode";
-import s from "./customizer.module.css";
+import { arenas, healthOptions, soloConfig, winOptions, type ArenaId } from "../../logic/mode";
+import { JOURNEY, REVIVE } from "../../logic/solo/maps/train";
+import { ARENA_VISUALS, SelectedArenaContext } from "./arena-visuals";
+import { playUi } from "../audio/engine";
+import { RoundDropdown } from "./RoundDropdown";
+import s from "./arena-picker.module.css";
 
-export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> = (props) => {
-  const { value, readOnly, onChange } = props;
-  const solo = soloConfig(value);
+const modes = [
+  { id: "survival", title: "Đấu sinh tồn", Icon: BoxingGlove },
+  { id: "train", title: "Đua nạp than", Icon: Train },
+] as const;
+const battlegrounds = arenas.filter(a => a.id !== "coal-express");
+const train = arenas.find(a => a.id === "coal-express")!;
+
+function TrainOverview() {
   return (
-    <fieldset disabled={readOnly} className={s.maps}>
-      <legend>Đấu trường</legend>
-      <div className={s.arenaCards}>
-        {arenas.map((a) => {
-          const Icon = a.id === "sky-ruins" ? Mountains : a.id === "floating-construction" ? CraneTower : Island;
-          return (
+    <div className={s.train}>
+      <span className={s.arenaThumb} style={{ backgroundImage: `url(${ARENA_VISUALS[train.id].image})` }} />
+      <div>
+        <h3>{train.name}</h3>
+        <p>Nhặt than ở toa cuối rồi nhảy qua hai khe. Phải đứng trên toa đầu khi ném, thả hoặc đưa than vào lò để được 1 điểm mỗi viên. Rơi khỏi tàu hoặc vào sâu trong lò sẽ bị loại.</p>
+        <div className={s.timing}>
+          <span><Timer size={18} weight="fill" /> {JOURNEY / 60} phút</span>
+          <span><ArrowClockwise size={18} weight="bold" /> Hồi sinh sau {REVIVE} giây</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> = ({ value, readOnly, onChange }) => {
+  const solo = soloConfig(value);
+  const mode = solo.map === train.id ? "train" : "survival";
+  const reportArena = useContext(SelectedArenaContext);
+  const lastBattle = useRef<ArenaId>(battlegrounds[0].id);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const id = useId();
+
+  useEffect(() => {
+    reportArena(solo.map);
+    if (solo.map !== train.id) lastBattle.current = solo.map;
+  }, [reportArena, solo.map]);
+
+  function select(map: ArenaId) {
+    if (!readOnly && map !== solo.map) {
+      playUi("pop");
+      onChange({ ...solo, map });
+    }
+  }
+
+  return (
+    <div className={s.maps} aria-disabled={readOnly || undefined}>
+      <div className={s.sectionHeader}>
+        <h2 id={id}>Chọn chế độ SOLO</h2>
+        <div className={s.modeTabs} role="tablist" aria-labelledby={id}>
+          {modes.map(({ id: tab, title, Icon }, index) => (
             <button
+              key={tab}
+              ref={el => { tabs.current[index] = el; }}
               type="button"
-              key={a.id}
-              aria-pressed={a.id === solo.map}
-              onClick={() => onChange({ ...solo, map: a.id })}
+              role="tab"
+              id={`${id}-${tab}`}
+              aria-controls={`${id}-panel`}
+              aria-selected={mode === tab}
+              tabIndex={mode === tab ? 0 : -1}
+              disabled={readOnly}
+              onClick={() => select(tab === "train" ? train.id : lastBattle.current)}
+              onKeyDown={(event) => {
+                const next = {
+                  Home: 0,
+                  End: modes.length - 1,
+                  ArrowLeft: (index + modes.length - 1) % modes.length,
+                  ArrowRight: (index + 1) % modes.length,
+                }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                tabs.current[next]?.focus();
+                tabs.current[next]?.click();
+              }}
             >
-              <Icon weight="duotone" size={25} />
-              <span>
-                {a.name}
-                <small>{a.hint}</small>
-              </span>
+              <Icon size={21} weight="fill" /> {title}
             </button>
-          );
-        })}
-      </div>
-      <div role="group" aria-label="Máu đầu ván">
-        <strong>Máu đầu ván</strong>
-        {healthOptions.map((maxHp) => (
-          <button
-            key={maxHp}
-            type="button"
-            aria-pressed={maxHp === solo.maxHp}
-            onClick={() => onChange({ ...solo, maxHp })}
-          >
-            {maxHp} HP
-          </button>
-        ))}
-      </div>
-      <label className={s.goal}>
-        Số ván cần thắng
-        <select value={solo.target} onChange={(event) => onChange({ ...solo, target: Number(event.target.value) })}>
-          {winOptions.map((n) => (
-            <option value={n} key={n}>
-              {n} ván
-            </option>
           ))}
-        </select>
-      </label>
-      <p className={s.storeTip}>Đến kho giữa map. Lấy đồ trên kệ rồi nhấn F ném vỡ tủ kính để mở khóa đồ hiếm.</p>
-    </fieldset>
+        </div>
+      </div>
+
+      <div className={s.panel} role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${mode}`}>
+        {mode === "train" ? <TrainOverview /> : (
+          <div className={s.arenaCards} role="group" aria-label="Đấu trường">
+            {battlegrounds.map((a) => (
+              <button
+                type="button"
+                key={a.id}
+                disabled={readOnly}
+                aria-pressed={a.id === solo.map}
+                className={s.arenaCard}
+                onClick={() => select(a.id)}
+              >
+                <span className={s.arenaThumb} style={{ backgroundImage: `url(${ARENA_VISUALS[a.id].image})` }}>
+                  {a.id === solo.map && (
+                    <i className={s.arenaCheck} aria-hidden="true"><Check weight="bold" size={14} /></i>
+                  )}
+                </span>
+                <span className={s.arenaMeta}>
+                  <strong>{a.name}</strong>
+                  <small>{a.hint}</small>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {mode === "survival" && (
+          <div className={s.ruleRow}>
+            <div className={s.ruleBlock} role="group" aria-label="Máu đầu ván">
+              <span className={s.ruleTitle}>
+                <Heart weight="fill" size={16} /> Máu đầu ván
+              </span>
+              <div className={s.hpPills}>
+                {healthOptions.map((maxHp) => (
+                  <button
+                    key={maxHp}
+                    type="button"
+                    disabled={readOnly}
+                    aria-pressed={maxHp === solo.maxHp}
+                    onClick={() => {
+                      playUi("pop");
+                      onChange({ ...solo, maxHp });
+                    }}
+                  >
+                    {maxHp} HP
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className={s.ruleBlock}>
+              <span className={s.ruleTitle}>
+                <Trophy weight="fill" size={16} /> Số ván cần thắng
+              </span>
+              <RoundDropdown
+                value={solo.target}
+                options={winOptions}
+                disabled={readOnly}
+                onChange={(target) => {
+                  playUi("pop");
+                  onChange({ ...solo, target });
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        <p className={s.storeTip}>
+          {mode === "train"
+            ? "Giữ chuột để nhặt, F để ném. Ném than gây choáng 2 giây, xẻng 3,5 giây. Nắm người đang choáng rồi nhấn F để quăng xuống tàu!"
+            : "Nhặt đồ gần điểm xuất phát. Nhấn F để ném vỡ tủ kính hoặc leo tới cờ đỏ để lấy đồ hiếm."}
+        </p>
+      </div>
+    </div>
   );
 };

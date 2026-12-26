@@ -1,0 +1,202 @@
+.maps, .panel {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.sectionHeader h2 {
+  margin: 0;
+  font: 900 clamp(22px, 2.2vw, 30px)/1.2 "Segoe UI", sans-serif;
+  color: #244262;
+}
+.modeTabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #e4eff8;
+  padding: 5px;
+  border-radius: 19px;
+  gap: 4px;
+}
+.modeTabs button {
+  color: #446381;
+  padding: 10px 18px;
+  background: transparent;
+  font-weight: 800;
+}
+.modeTabs button[aria-selected=true] {
+  color: #fff;
+  background: #1d76cd;
+  box-shadow: 0 3px #155899;
+}
+.train {
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 34px);
+  background: #edf6fd;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.train .arenaThumb { height: 100%; min-height: 186px; }
+.train > div { padding: 12px 24px 12px 0; }
+.train h3 {
+  color: #1c3a59;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 900;
+  margin: 0;
+}
+.train p {
+  margin: 8px 0 16px;
+  line-height: 1.55;
+  color: #436383;
+}
+.timing, .timing span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #185ea8;
+}
+.timing { flex-wrap: wrap; column-gap: 20px; }
+.storeTip {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #486784;
+}
+.arenaCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.arenaCards .arenaCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 0;
+  align-items: stretch;
+  justify-items: stretch;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #f2f8fd;
+  text-align: left;
+  box-shadow: 0 4px #cde2f2;
+  border: 2px solid transparent;
+  transition: transform 0.16s, box-shadow 0.16s, border-color 0.16s;
+}
+.arenaCards .arenaCard[aria-pressed=true] {
+  border-color: #247bd2;
+  background: #e3f2ff;
+  box-shadow: 0 0 0 3px #2587e544, 0 6px #185ea844;
+}
+.arenaThumb {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background-color: #93cef2;
+  background-size: cover;
+  background-position: center;
+}
+.arenaCheck {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1f80df;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 8px #0d2b4944;
+}
+.arenaMeta {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px 14px;
+}
+.arenaMeta strong {
+  font-size: 16px;
+  color: #1c3a59;
+}
+.arenaMeta small {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5a7794;
+}
+.ruleRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 32px;
+  align-items: end;
+}
+.ruleBlock {
+  display: grid;
+  gap: 8px;
+}
+.ruleTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #365674;
+}
+.hpPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hpPills button {
+  padding: 9px 14px;
+  font-size: 14px;
+  border-radius: 13px;
+}
+.hpPills button[aria-pressed=true] {
+  color: white;
+  background: #247bd2;
+  box-shadow: 0 3px #185ea8;
+}
+
+@media (max-width: 740px) {
+  .modeTabs { flex: 1 0 100%; }
+  .modeTabs button { padding: 10px 4px; font-size: 14px; gap: 5px; }
+  .maps, .panel { gap: 14px; }
+  .arenaCards { gap: 10px; }
+  .arenaMeta { padding: 10px; }
+  .arenaMeta strong { font-size: 14px; }
+  .arenaMeta small, .storeTip { font-size: 12px; }
+  .train p { font-size: 14px; }
+  .timing { column-gap: 12px; }
+  .timing span { font-size: 13px; }
+  .hpPills { gap: 5px; }
+  .hpPills button { padding: 9px 10px; font-size: 13px; }
+}
+@media (max-width: 560px) {
+  .arenaCards { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .arenaCards .arenaCard { grid-template-columns: 36% 1fr; grid-template-rows: 1fr; border-radius: 14px; }
+  .arenaThumb { aspect-ratio: auto; min-height: 70px; }
+  .arenaMeta { align-content: center; }
+  .arenaCheck { width: 20px; height: 20px; top: 4px; right: 4px; }
+  .train { grid-template-columns: 1fr; gap: 0; }
+  .train .arenaThumb { aspect-ratio: 16 / 8; min-height: 0; }
+  .train > div { padding: 12px 15px 16px; }
+  .train p { margin: 4px 0 10px; }
+  .hpPills button { font-size: 12px; padding-inline: 8px; }
+}
+@media (max-width: 360px) {
+  .modeTabs button { font-size: 13px; }
+  .modeTabs svg { display: none; }
+  .hpPills button { padding-inline: 6px; }
+}

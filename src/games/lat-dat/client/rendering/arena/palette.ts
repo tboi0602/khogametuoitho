@@ -28,9 +28,9 @@ export const SCENERY = {
   bloom: ["#f4f1e8", "#efd98a"],
   signBoard: "#e9dcc0",
   signInk: "#3f352b",
-  sky: "#b9cfe0",
-  horizon: "#e6eaec",
-  haze: "#d5dee4",
+  sky: "#82c5ee",
+  horizon: "#e9f3fa",
+  haze: "#d9e9f5",
 } as const;
 
 export const INTERACTIVE = {

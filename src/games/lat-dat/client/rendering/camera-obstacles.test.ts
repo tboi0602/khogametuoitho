@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { cameraObstacles } from "./camera-obstacles";
 import { cameraRig } from "./camera-rig";
 
-it.each([true, false])("matches original camera hits on transformed geometry (indexed %s)", indexed => {
+it.each([true, false])("matches original camera hits on transformed geometry (indexed %s)", (indexed) => {
   const source = new T.PlaneGeometry(42, 22, 32, 12);
   const mesh = new T.Mesh(indexed ? source : source.toNonIndexed(), new T.MeshBasicMaterial({ side: T.DoubleSide }));
   const root = new T.Group();
@@ -13,7 +13,7 @@ it.each([true, false])("matches original camera hits on transformed geometry (in
   const parts = cameraObstacles([root]);
   expect(parts.length).toBeGreaterThan(1);
   const ray = new T.Raycaster();
-  ray.far = 4.6;
+  ray.far = 6.25;
   for (let x = -22; x <= 22; x += 0.37) {
     ray.set(new T.Vector3(x, 0, 0), new T.Vector3(0, 0, -1));
     expect(ray.intersectObjects(parts, false)[0]?.distance).toEqual(ray.intersectObject(root, true)[0]?.distance);
@@ -31,5 +31,19 @@ it("detects an obstacle on a corner ray and follows moving obstacles", () => {
   crate.position.x = 3;
   crate.updateMatrixWorld();
   rig.update({ x: 0, y: 0, z: 0 }, 0, 0, 2);
-  expect(camera.position.z).toBeCloseTo(-4.6);
+  expect(camera.position.z).toBeCloseTo(-6.25);
+});
+
+it("keeps the standing player below a third of the screen and clear of the reticle", () => {
+  const camera = new T.PerspectiveCamera(60, 16 / 9, 0.1, 600);
+  const rig = cameraRig(camera, [], new T.Group());
+  rig.update({ x: -0.79, y: 1.14 + 0.48, z: 0 }, 0, -0.15, 1 / 60);
+  camera.updateMatrixWorld();
+  const head = new T.Vector3(0, 2.32, 0).project(camera);
+  const feet = new T.Vector3(0, 0, 0).project(camera);
+  const fraction = (head.y - feet.y) / 2;
+  expect(fraction).toBeGreaterThan(0.28);
+  expect(fraction).toBeLessThan(0.33);
+  expect(feet.y).toBeGreaterThan(-0.65);
+  expect(new T.Vector3(-0.38, 1.78, 0).project(camera).x).toBeLessThan(-0.03);
 });

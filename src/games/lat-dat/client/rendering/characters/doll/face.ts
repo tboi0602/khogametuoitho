@@ -1,4 +1,6 @@
 import * as T from "three";
+import { animeFace, FACES } from "../../../../logic/look";
+import { faceAccents } from "./anime/face-accents";
 import { BIND_PARTS as PARTS, PART_INDEX } from "../../../../logic/ragdoll/anatomy";
 import type { DollMesh } from "./doll-mesh";
 import { HEAD_CENTER, HEAD_R } from "./proportions";
@@ -9,7 +11,7 @@ import { HEAD_CENTER, HEAD_R } from "./proportions";
  * (look.ts), plus shared blink and "falling" moods. The nose is a mesh (see body.ts).
  */
 
-type Mood = "calm" | "blink" | "scared";
+type Mood = "calm" | "blink" | "scared" | "dizzy";
 
 /** Features are drawn on a 512 × 384 design grid, at 320 px per radian around the head centre; the
  * canvas is twice that for crisp edges. */
@@ -42,14 +44,14 @@ function ellipse(c: Ctx, x: number, y: number, rx: number, ry: number, color: st
 }
 
 /** An open eye: white, iris, pupil and two highlights; `size` scales it. */
-function eye(c: Ctx, x: number, size: number, lashes = false) {
+function eye(c: Ctx, x: number, size: number, lashes = false, iris = IRIS) {
   const rx = 28 * size, ry = 34 * size;
   ellipse(c, x, EYE_Y, rx, ry, "#fffdf8");
   c.save();
   c.beginPath();
   c.ellipse(x, EYE_Y, rx, ry, 0, 0, Math.PI * 2);
   c.clip();
-  ellipse(c, x, EYE_Y + 5 * size, 22 * size, 25 * size, IRIS);
+  ellipse(c, x, EYE_Y + 5 * size, 22 * size, 25 * size, iris);
   ellipse(c, x, EYE_Y + 6 * size, 12 * size, 14 * size, "#1c1410");
   c.restore();
   stroke(c, 4.5);
@@ -76,6 +78,15 @@ function closedEye(c: Ctx, x: number, happy: boolean) {
   c.beginPath();
   if (happy) c.arc(x, EYE_Y + 14, 28, Math.PI * 1.15, Math.PI * 1.85);
   else c.arc(x, EYE_Y - 14, 28, Math.PI * 0.15, Math.PI * 0.85);
+  c.stroke();
+}
+
+/** Zoro's scarred closed eye: a firm flat lid line beneath the vertical scar. */
+function scarredEye(c: Ctx, x: number) {
+  stroke(c, 8.5, INK);
+  c.beginPath();
+  c.moveTo(x - 32, EYE_Y + 2);
+  c.quadraticCurveTo(x, EYE_Y + 10, x + 32, EYE_Y - 2);
   c.stroke();
 }
 
@@ -148,15 +159,53 @@ function paint(style: number, mood: Mood) {
   c.scale(RES, RES);
   const left = 256 - EYE_DX, right = 256 + EYE_DX;
 
+  const anime = animeFace(style);
+  const expression = FACES[style];
+  if (expression === "Vệt đỏ") {
+    for (const x of [left, right]) {
+      c.fillStyle = "#b33739";
+      c.beginPath();
+      c.moveTo(x - 12, EYE_Y + 49);
+      c.lineTo(x + 12, EYE_Y + 49);
+      c.lineTo(x + Math.sign(x - 256) * 32, EYE_Y + 106);
+      c.fill();
+    }
+    c.fillRect(247, MOUTH_Y + 27, 18, 34);
+  }
+  if (anime && anime !== "zoro") faceAccents(c, anime);
+  if (mood === "dizzy") {
+    cheeks(c, 0.47);
+    for (const x of [left, right]) {
+      ellipse(c, x, EYE_Y, 41, 43, "#fffdf7");
+      stroke(c, 7.3);
+      c.beginPath();
+      for (let i = 0; i <= 76; i++) {
+        const radius = 2 + i * 0.47, a = i * 0.19;
+        c.lineTo(x + radius * Math.cos(a), EYE_Y + radius * Math.sin(a));
+      }
+      c.stroke();
+    }
+    brows(c, 5, -1);
+    stroke(c, 7);
+    c.beginPath();
+    c.moveTo(222, MOUTH_Y);
+    c.bezierCurveTo(245, MOUTH_Y - 36, 264, MOUTH_Y + 36, 291, MOUTH_Y);
+    c.stroke();
+    return canvas;
+  }
   if (mood === "scared") {
     cheeks(c, 0.18);
-    for (const x of [left, right]) {
+    for (const x of anime === "zoro" ? [left] : [left, right]) {
       ellipse(c, x, EYE_Y, 32, 37, "#fffdf8");
       stroke(c, 4.5);
       c.beginPath();
       c.ellipse(x, EYE_Y, 32, 37, 0, 0, Math.PI * 2);
       c.stroke();
       ellipse(c, x, EYE_Y + 3, 9, 9, "#1c1410");
+    }
+    if (anime === "zoro") {
+      scarredEye(c, right);
+      faceAccents(c, "zoro");
     }
     brows(c, 18, 1);
     openMouth(c, 20, 36, false, false);
@@ -166,7 +215,18 @@ function paint(style: number, mood: Mood) {
   cheeks(c, style === 5 ? 0.5 : 0.42);
   if (mood === "blink") {
     closedEye(c, left, false);
-    closedEye(c, right, false);
+    if (anime === "zoro") scarredEye(c, right);
+    else closedEye(c, right, false);
+  } else if (anime === "zoro") {
+    eye(c, left, 1.05, false, "#242537");
+    scarredEye(c, right);
+  } else if (anime) {
+    const iris = anime === "sakura" ? "#297d64" : anime === "naruto" ? "#3586c6" : "#242537";
+    const size = anime === "luffy" || anime === "sakura" ? 1.32 : anime === "naruto" ? 1.23 : 1;
+    for (const x of [left, right]) eye(c, x, size, anime === "sakura", iris);
+  } else if (expression === "Mắt biển" || expression === "Vệt đỏ") {
+    const blue = expression === "Mắt biển";
+    for (const x of [left, right]) eye(c, x, blue ? 1.32 : 1.11, blue, blue ? "#337da2" : "#99243a");
   } else if (style === 1) {
     eye(c, left, 1.35);
     eye(c, right, 1.35);
@@ -201,11 +261,37 @@ function paint(style: number, mood: Mood) {
     eye(c, right, 1.1);
   }
 
-  if (style === 3) brows(c, -4);
+  if (anime === "zoro") faceAccents(c, "zoro");
+
+  if (anime === "zoro" || anime === "sasuke" || anime === "naruto") brows(c, 0, 1.28);
+  else if (style === 3) brows(c, -4);
   else if (style === 2) brows(c, 4, -0.5);
   else brows(c, style === 1 ? 8 : 0);
 
-  if (style === 1) {
+  if (expression === "Cười xạ thủ") {
+    c.beginPath();
+    c.roundRect(184, MOUTH_Y, 144, 48, 19);
+    c.fillStyle = "#fffdf6";
+    c.fill();
+    stroke(c, 5, LIPS);
+    c.stroke();
+    c.fillStyle = LIPS;
+    c.fillRect(185, MOUTH_Y + 22, 142, 3);
+  } else if (anime === "luffy") {
+    c.beginPath();
+    c.moveTo(168, 305);
+    c.quadraticCurveTo(256, 325, 344, 305);
+    c.quadraticCurveTo(259, 410, 168, 305);
+    c.fillStyle="#fffdf7";
+    c.fill();
+    stroke(c, 5); c.stroke();
+  } else if (anime === "sasuke" || anime === "zoro") {
+    stroke(c, 6);
+    c.beginPath();
+    c.moveTo(227, MOUTH_Y);
+    c.lineTo(282, MOUTH_Y - (anime === "zoro" ? 8 : 0));
+    c.stroke();
+  } else if (style === 1) {
     // A small round "o".
     ellipse(c, 256, MOUTH_Y + 2, 16, 19, LIPS);
     ellipse(c, 256, MOUTH_Y + 2, 9, 11, "#5a1f27");
@@ -303,8 +389,9 @@ export function buildFace(doll: DollMesh) {
       material.map = faceTexture(style, mood);
     },
     /** `falling` comes from the drawn pose only; gameplay never sees the face. */
-    update(dt: number, falling: boolean) {
+    update(dt: number, falling: boolean, stunned = false) {
       scaredLeft = falling ? SCARED_HOLD : Math.max(0, scaredLeft - dt);
+      if (stunned) return show("dizzy");
       if (scaredLeft > 0) return show("scared");
       nextBlink -= dt;
       if (nextBlink <= 0) { blinkLeft = 0.13; nextBlink = 2.5 + Math.random() * 3; }

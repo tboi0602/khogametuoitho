@@ -1,5 +1,8 @@
 import * as T from "three";
 import { BIND_JOINTS as JOINTS, BIND_PARTS as PARTS, PART_INDEX, type PartName } from "../../../../logic/ragdoll/anatomy";
+import { armPose, type HeldItems } from "./arm-pose";
+import { createAnkles } from "./ankles";
+import { poseLimits } from "./pose-limits";
 import type { Group, Kind } from "./sculpt";
 
 /**
@@ -27,18 +30,19 @@ const SOFTNESS: Record<PartName, number> = {
 
 export type Rig = {
   bones: T.Bone[];
+  ankles: T.Bone[];
   /** Per part, a frame at the physics body's centre (where hats, faces and outfit pieces were designed). */
   sockets: T.Object3D[];
   /** Copies the physics parts' transforms (world, in `PARTS` order) onto the skeleton. */
-  pose(targets: readonly T.Object3D[], dt: number): void;
+  pose(targets: readonly T.Object3D[], dt: number, held?: HeldItems): void;
 };
 
 /**
- * The sloped sleeve sits below the physics pivot. Rotate its root around
- * the cap of the sleeve, keeping the elbow and the entire forearm in place.
- * Only the upper arm skin changes, never the bone inherited by the hand.
+ * Fit the upper segment from the elbow to the cap of a sleeve.
+ * Only the bind transform changes, so the hand stays
+ * at the physical grip point when switching outfits or lifting an arm.
  */
-export function fitSleeve(skeleton: T.Skeleton, side: "L" | "R") {
+export function fitUpperArm(skeleton: T.Skeleton, side: "L" | "R") {
   const upper = PART_INDEX[`upperArm${side}`];
   const elbow = skeleton.bones[PART_INDEX[`lowerArm${side}`]].position;
   const bind = skeleton.boneInverses[upper];
@@ -72,18 +76,25 @@ export function createRig(): Rig {
     sockets[i].position.set(spec.at[0] - pivot[0], spec.at[1] - pivot[1], spec.at[2] - pivot[2]);
     bone.add(sockets[i]);
   });
-  const inverse = new T.Quaternion();
+  const inverse = new T.Quaternion(), relative = new T.Quaternion();
+  const { trunkRotation, hipRotation, kneeRotation } = poseLimits();
   const up = new T.Vector3(0, 1, 0);
-  const targetAxis = new T.Vector3(), previousAxis = new T.Vector3();
-  const shortest = new T.Quaternion(), transport = new T.Quaternion();
+  const targetAxis = new T.Vector3();
+  const poseArm = armPose();
   const visual = PARTS.map(() => new T.Quaternion());
-  const limbs = PARTS.map(({name}) => name.includes("Arm") || name.startsWith("thigh") || name.startsWith("shin"));
+  const feet = createAnkles(bones);
+  let posed = false;
   return {
     bones,
+    ankles: feet.ankles,
     sockets,
-    pose(targets, dt) {
-      // PARTS is ordered parent first. Use the corrected parent frame so each
-      // segment still points at its physical endpoint, including a planted hand.
+    pose(targets, dt, held) {
+      // PARTS is ordered parent first. Measure reach in the corrected shoulder
+      // frame to preserve the direction of a planted hand.
+      // Snap the first pose so a newly visible player starts in the right stance.
+      const step = posed ? dt : 0;
+      if (posed) feet.reset();
+      posed = true;
       bones[PART_INDEX.pelvis].position.copy(targets[PART_INDEX.pelvis].position);
       PARTS.forEach((spec, i) => {
         const parent = PARENT[spec.name];
@@ -95,24 +106,24 @@ export function createRig(): Rig {
         }
         const base = visual[PART_INDEX[parent]];
         inverse.copy(base).invert();
-        if (limbs[i]) {
-          // Capsules can spin freely around Y. Carry only their swing onto
-          // the skin. Near an overhead reach the shortest arc is ambiguous,
-          // so transport the previous frame through the pole instead.
+        if (spec.name === "head" || spec.name === "chest") {
+          relative.copy(inverse).multiply(targets[i].quaternion).normalize();
+          trunkRotation(spec.name, local, relative, step);
+        } else if (spec.name === "thighL" || spec.name === "thighR") {
           targetAxis.copy(up).applyQuaternion(targets[i].quaternion).applyQuaternion(inverse).normalize();
-          shortest.setFromUnitVectors(up, targetAxis);
-          previousAxis.copy(up).applyQuaternion(local);
-          transport.setFromUnitVectors(previousAxis, targetAxis);
-          local.premultiply(transport).normalize();
-          // Only relax roll, never lag behind the grip. Cap the rate on
-          // the way out of an overhead swing to avoid a one-frame flip.
-          const ease = T.MathUtils.smoothstep(targetAxis.y, -0.98, -0.72);
-          local.rotateTowards(shortest, Math.min(dt, 0.05) * 8 * ease);
-        } else {
-          local.copy(inverse).multiply(targets[i].quaternion).normalize();
+          hipRotation(spec.name === "thighL", local, targetAxis, step);
+        } else if (spec.name === "shinL" || spec.name === "shinR") {
+          inverse.copy(targets[PART_INDEX[parent]].quaternion).invert();
+          targetAxis.copy(up).applyQuaternion(targets[i].quaternion).applyQuaternion(inverse).normalize();
+          kneeRotation(local, targetAxis, step);
+        } else if (spec.name === "upperArmL" || spec.name === "upperArmR") {
+          const side = spec.name === "upperArmL" ? "L" : "R";
+          const carrying = (side === "L" ? held?.left : held?.right) !== undefined;
+          poseArm(side, local, bones[PART_INDEX[`lowerArm${side}`]].quaternion, base, targets, carrying, dt);
         }
         visual[i].multiplyQuaternions(base, local);
       });
+      feet.pose(visual, targets, step);
     },
   };
 }

@@ -7,7 +7,10 @@ import type { Pilot } from "./pilot";
 
 // Heavy, slightly sluggish walking: moderate top speed, gentle acceleration and a soft stop.
 const WALK_SPEED = 2.8;
+const SPRINT_SPEED = 4.6;
+const CROUCH_SPEED = 1.65;
 const GROUND_ACCEL = 9;
+const SPRINT_ACCEL = 13;
 /** How hard the ground grip corrects the velocity error each second (lower = more slide). */
 const GRIP = 6;
 /** Turning rate toward the move direction (1/s). */
@@ -46,9 +49,12 @@ export function stride(doll: Ragdoll, pilot: Pilot, dt: number, time: number) {
   }
 
   const v = pelvis.linvel();
-  const want = add(scale(move, WALK_SPEED),pilot.floorVelocity ?? v3());
+  const crouching = !!pilot.input.crouch && pilot.grounded;
+  const sprinting = !!pilot.input.sprint && !crouching;
+  const targetSpeed = crouching ? CROUCH_SPEED : sprinting ? SPRINT_SPEED : WALK_SPEED;
+  const want = add(scale(move, targetSpeed), pilot.floorVelocity ?? v3());
   const control = pilot.recovery.phase === "fallen" ? 0 : pilot.recovery.phase === "rising" ? Math.min(1, pilot.recovery.elapsed * 2) : 1;
-  const accel = pilot.grounded ? (pilot.ice ? 2.5 : GROUND_ACCEL) * control : AIR_ACCEL;
+  const accel = pilot.grounded ? (pilot.ice ? 2.5 : sprinting ? SPRINT_ACCEL : GROUND_ACCEL) * control : AIR_ACCEL;
   const traction = pilot.ice ? 1.5 : GRIP;
   const dv = v3(want.x - v.x, 0, want.z - v.z);
   // On the ground we also brake; in the air we only add, so swings keep their momentum.
@@ -76,30 +82,37 @@ export function stride(doll: Ragdoll, pilot: Pilot, dt: number, time: number) {
   }
   pilot.jumpHeld = pilot.input.jump;
 
-  swingLegs(doll, pilot, Math.hypot(v.x, v.z), dt);
+  swingLegs(doll, pilot, Math.hypot(v.x, v.z), dt, time, hanging);
 }
 
-function swingLegs(doll: Ragdoll, pilot: Pilot, speed: number, dt: number) {
+function swingLegs(doll: Ragdoll, pilot: Pilot, speed: number, dt: number, time: number, hanging: boolean) {
   const facing = qYaw(pilot.facing);
   const pelvis = doll.part("pelvis");
   let thighL = facing, thighR = facing, shinL = facing, shinR = facing;
   if (pilot.recovery.phase === "fallen") return;
-  if (pilot.recovery.phase === "stumble") {
+  const airborne = hanging || (!pilot.grounded && (speed <= 1.2 || pilot.airTime > 0.12 || time - pilot.lastJump < 0.28));
+  const crouching = !!pilot.input.crouch && !airborne;
+  if (pilot.recovery.phase === "stumble" && !(pilot.input.sprint && speed > 1.2)) {
     const step = Math.sin(pilot.recovery.elapsed * 12) * 0.42;
     thighL = qMul(facing, qRoll(step));
     thighR = qMul(facing, qRoll(-step));
-  } else if (!pilot.grounded) {
+  } else if (airborne) {
     thighL = thighR = qMul(facing, qPitch(-0.35));
     shinL = shinR = qMul(thighL, qPitch(0.7));
   } else if (speed > 0.35) {
     pilot.gait += dt * (CADENCE + speed * CADENCE_PER_SPEED);
-    const amp = Math.min(STEP_AMP_MAX, speed * STEP_AMP);
+    const amp = Math.min(STEP_AMP_MAX, speed * STEP_AMP) * (crouching ? 0.55 : 1);
     const direction = pilot.input.mz < 0 ? -1 : 1;
     const s = Math.sin(pilot.gait) * direction;
-    thighL = qMul(facing, qPitch(-s * amp));
-    thighR = qMul(facing, qPitch(s * amp));
-    shinL = qMul(thighL, qPitch(Math.max(0, Math.cos(pilot.gait)) * amp * 1.4));
-    shinR = qMul(thighR, qPitch(Math.max(0, -Math.cos(pilot.gait)) * amp * 1.4));
+    const baseHip = crouching ? -0.82 : 0;
+    const baseKnee = crouching ? 1.42 : 0;
+    thighL = qMul(facing, qPitch(baseHip - s * amp));
+    thighR = qMul(facing, qPitch(baseHip + s * amp));
+    shinL = qMul(thighL, qPitch(baseKnee + Math.max(0, Math.cos(pilot.gait)) * amp * 1.4));
+    shinR = qMul(thighR, qPitch(baseKnee + Math.max(0, -Math.cos(pilot.gait)) * amp * 1.4));
+  } else if (crouching) {
+    thighL = thighR = qMul(facing, qPitch(-0.82));
+    shinL = shinR = qMul(thighL, qPitch(1.42));
   }
   driveOrientation(doll.part("thighL"), thighL, LEG, dt, pelvis);
   driveOrientation(doll.part("thighR"), thighR, LEG, dt, pelvis);

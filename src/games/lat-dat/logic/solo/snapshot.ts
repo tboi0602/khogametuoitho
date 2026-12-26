@@ -1,3 +1,5 @@
+import { heldPassenger } from "./train-combat";
+import { onEngineCar } from "./maps/train";
 import { kinds } from "./items";
 import { packBodies } from "../snapshot";
 import type { SoloState } from "./rules";
@@ -15,10 +17,12 @@ export function soloView(s: SoloState) {
     winner: r.winner,
     remaining: Math.ceil(r.remaining),
     seconds: r.seconds,
+    ...(r.train ? { delivery: r.train.delivery } : {}),
     scores: s.people.map(({ id, name, wins, kills, deaths, ready, away, look }) => ({
       id,
       name,
       wins,
+      ...(r.train ? { coal: r.train.points.get(id) ?? 0 } : {}),
       kills,
       deaths,
       ready,
@@ -42,6 +46,8 @@ export function soloView(s: SoloState) {
       left: held(r, f, "L")?.id,
       right: held(r, f, "R")?.id,
       next: latest(r, f)?.id,
+      ...(r.train && heldPassenger(r, f) ? { passenger: true } : {}),
+      ...(r.train && !f.out && onEngineCar(f.doll.part("pelvis").translation(), f.pilot.grounded) ? { onEngine: true } : {}),
       b: f.out ? [] : packBodies(f.doll.bodies),
     })),
   };

@@ -12,6 +12,9 @@ import type { Weapon } from "./handling";
 import type { HitEffect } from "./combat";
 import { stockRacks } from "./spawner";
 import type { Bridge } from "./platforms";
+import { FIREBOX, insideFurnace } from "./maps/train";
+import { newJourney, stepJourney } from "./train-race";
+import { initialCoal } from "./coal-stock";
 
 export type Participant = Player & {
   look: Look;
@@ -21,7 +24,7 @@ export type Participant = Player & {
   ready: boolean;
   away: boolean;
 };
-export type Elimination = { cause: "fall" | "damage"; by: string; weapon?: string; at?: number };
+export type Elimination = { cause: "fall" | "damage" | "furnace"; by: string; weapon?: string; at?: number };
 export type Fighter = {
   person: Participant;
   doll: Ragdoll;
@@ -47,6 +50,7 @@ export function lineup(players: readonly Player[]): Participant[] {
 }
 
 export function newRound(arena: Arena, people: Participant[], maxHp: number, random: () => number, target = 3) {
+  if (arena.id === "coal-express") maxHp = 0;
   const bridges: Bridge[] = [];
   const world = buildArena(arena, bridges);
   const pads = arena.pieces.filter((p) => p.kind === "pad");
@@ -54,7 +58,7 @@ export function newRound(arena: Arena, people: Participant[], maxHp: number, ran
     .filter((p) => !p.away)
     .map((person, i): Fighter => {
       const [x, y, z] = arena.starts[i];
-      const yaw = Math.atan2(-x, -z);
+      const yaw = arena.id === "coal-express" ? Math.PI : Math.atan2(-x, -z);
       return {
         person,
         yaw,
@@ -65,18 +69,21 @@ export function newRound(arena: Arena, people: Participant[], maxHp: number, ran
         pilot: createPilot(yaw),
       };
     });
+  const train = arena.id === "coal-express" ? newJourney(world) : null;
+  const weapons: Weapon[] = train ? initialCoal(world) : [];
   return {
     world,
+    train,
     // A draw repeats the displayed round, but old network commands still expire.
     number: 1 + people.reduce((sum, person) => sum + person.wins, 0),
     fighters,
     bridges,
     pads,
-    weapons: [] as Weapon[],
+    weapons,
     pickOrder: 0,
     hits: [] as HitEffect[],
     hitId: 0,
-    nextId: 0,
+    nextId: weapons.length,
     racks: stockRacks(arena, random, world),
     maxHp,
     target,
@@ -107,7 +114,9 @@ export function resolveRound(r: Round, killY: number, dt: number) {
   const active = r.fighters.filter((f) => !f.out);
   for (const f of active) {
     if (ringOut(f, killY, r.seconds, dt)) f.out = { cause: "fall", by: f.health.lastPush };
-    else if (f.health.hp <= 0) f.out = f.fatal ?? { cause: "damage", by: "" };
+    else if (r.train && insideFurnace(f.doll.part("pelvis").translation(), FIREBOX.danger))
+      f.out = { cause: "furnace", by: f.health.lastPush };
+    else if (!r.train && f.health.hp <= 0) f.out = f.fatal ?? { cause: "damage", by: "" };
   }
   for (const f of active)
     if (f.out) {
@@ -123,11 +132,12 @@ export function resolveRound(r: Round, killY: number, dt: number) {
       releaseAll(r.world, f.pilot);
       removeRagdoll(r.world, f.doll);
     }
+  if (r.train) return stepJourney(r);
   const alive = active.filter((f) => !f.out);
   if (alive.length > 1) return;
   const winner = alive[0]?.person;
   r.winner = winner?.id ?? "";
   if (winner) winner.wins++;
   r.phase = winner?.wins === r.target ? "done" : "result";
-  r.remaining = 4;
+  r.remaining = 5;
 }

@@ -9,7 +9,7 @@ import { HEAD_CENTER, HEAD_R, HEAD_STRETCH } from "./proportions";
  * surface nets. Everything is in standing space: metres from the feet, facing +Z.
  */
 
-/** Body area a surface point belongs to; drives skin weights and clothing colours. */
+/** Body area a surface point belongs to; drives skin weights and exposed skin selection. */
 export type Kind = "head" | "neck" | "chest" | "belly" | "upperArm" | "forearm" | "hand" | "thigh" | "shin" | "foot";
 /** Which connected limb a point is on; arms and legs only blend into the torso near their joint. */
 export type Group = "torso" | "armL" | "armR" | "legL" | "legR";
@@ -72,7 +72,9 @@ function primitives(): Prim[] {
       { kind: "forearm", group: arm, d: capsule([ax, ELBOW_Y, 0], [ax, WRIST_Y, 0], 0.079) },
       { kind: "hand", group: arm, d: ellipsoid([ax, 0.92, 0.008], [0.083, 0.108, 0.094]) },
       { kind: "hand", group: arm, d: ellipsoid([ax - sign * 0.032, 0.965, 0.07], [0.036, 0.05, 0.036]) },
-      { kind: "thigh", group: leg, d: capsule([lx, HIP_Y, 0], [lx, KNEE_Y, 0], 0.104) },
+      // Keep a grid cell free between the hidden hip and the mitten. Otherwise
+      // surface nets can join them, pulling the hand into spikes as it moves.
+      { kind: "thigh", group: leg, d: capsule([lx, HIP_Y, 0], [lx, KNEE_Y, 0], 0.083) },
       { kind: "shin", group: leg, d: capsule([lx, KNEE_Y, 0], [lx, ANKLE_Y, 0], 0.094) },
       { kind: "foot", group: leg, d: ellipsoid([lx, 0.072, 0.045], [0.105, 0.075, 0.165]) },
     );
@@ -89,12 +91,13 @@ export function bodyDistance(x: number, y: number, z: number) {
   for (const p of PRIMS) g[p.group] = smin(g[p.group], p.d(x, y, z), p.group === "torso" ? 0.1 : 0.035);
   // Arms merge into the torso only around the shoulder, legs only at the hips, so they don't web together.
   let d = g.torso;
-  const shoulder = 0.07 * smooth(1.4, 1.56, y);
-  d = smin(d, g.armL, shoulder);
-  d = smin(d, g.armR, shoulder);
+  // Join the hips first. The hip smoothing radius must never blend a hand into a thigh.
   const hip = 0.09 * smooth(0.68, 0.88, y);
   d = smin(d, g.legL, hip);
   d = smin(d, g.legR, hip);
+  const shoulder = 0.07 * smooth(1.4, 1.56, y);
+  d = smin(d, g.armL, shoulder);
+  d = smin(d, g.armR, shoulder);
   return d;
 }
 
@@ -132,7 +135,7 @@ const CELL = 0.016;
 const BOX = { min: [-0.52, -0.03, -0.31] as Vec, max: [0.52, 2.24, 0.33] as Vec };
 
 export type Sculpt = {
-  /** Unindexed triangles (3 vertices each) so each face can carry its own clothing colour. */
+  /** Unindexed triangles (3 vertices each), grouped for exposed skin selection. */
   positions: Float32Array;
   normals: Float32Array;
   /** Per vertex: what it is and which limb it is on (for skin weights). */

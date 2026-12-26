@@ -8,7 +8,7 @@ import { readBody } from "../snapshot";
 
 beforeAll(() => initPhysics());
 it.each([
-  ["sky-ruins", 9, -2.3, 3],
+  ["sky-ruins", 5.2, -2.3, 3],
   ["floating-construction", 14.65, 0.8, 2.5],
 ] as const)("can walk up the steps of %s", (map, x, z, h) => {
   const s = soloRules.create({

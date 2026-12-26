@@ -30,10 +30,11 @@ export function recover(doll: Ragdoll, pilot: Pilot, dt: number) {
     s.elapsed = 0;
     return 1;
   }
+  const stumbleTilt = pilot.input.crouch ? 0.68 : 0.83;
   if (kick > 3.6 || (up < 0.56 && s.phase === "walk")) {
     s.phase = "fallen";
     s.elapsed = 0;
-  } else if (s.phase === "walk" && (kick > 0.75 || up < 0.83)) {
+  } else if (s.phase === "walk" && (kick > 0.75 || up < stumbleTilt)) {
     s.phase = "stumble";
     s.elapsed = 0;
   }

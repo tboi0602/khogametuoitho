@@ -76,7 +76,7 @@ it("broadcasts a complete match, including a lost update and sudden simultaneous
       await Promise.resolve();
       expect(received.at(-1)?.scores[0].wins).toBe(round);
       expect(received.at(-1)?.fighters[1].out).toMatchObject({ cause: "fall", by: players[0].id });
-      if (round < 3) step(240);
+      if (round < 3) step(300);
     }
     expect(received.at(-1)?.phase).toBe("done");
     expect(bytes).toBeLessThan(16000);

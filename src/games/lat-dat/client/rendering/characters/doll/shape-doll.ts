@@ -1,7 +1,8 @@
 import * as T from "three";
 import { ARM_SCALE, LEG_SCALE, BIND_PARTS, HAND_LOCAL, HIP_X, PART_INDEX, PARTS } from "../../../../logic/ragdoll/anatomy";
+import { ARM_GIRTH } from "./proportions";
 
-// Round the belly and compensate for the shorter legs.
+// Match the waist of both body meshes and compensate for the shorter legs.
 // Fade across the shoulders and hips to keep the continuous skin smooth.
 export function shapeDoll(positions: Float32Array, groups: Float32Array, normals: Float32Array, occlusion: Float32Array) {
   const smooth = T.MathUtils.smoothstep;
@@ -24,17 +25,29 @@ export function shapeDoll(positions: Float32Array, groups: Float32Array, normals
       positions[i + 1] += (grip - tip) * (forearm - y) / (forearm - tip);
     }
     const leg = groups[i / 3] === 2 ? 1 - smooth(y, 0.64, 0.86) : 0;
-    const belly = (1 - smooth(Math.abs(y - 1.12), 0.02, 0.36)) * (groups[i / 3] === 1 ? 0 : 1);
     const neck = 1 - smooth(Math.abs(y - 1.68), 0, 0.065);
-    const front = smooth(z, 0, 0.18);
-    positions[i] = x * (1 + 0.18 * belly * front - 0.24 * neck)
+    positions[i] = x * (1 - 0.24 * neck)
       + (x - side * HIP_X) * 0.13 * leg;
     // Keep the shoe inside the shin's rounded contact end. The calf's
     // depth compensation would otherwise lengthen the toe through a ledge.
     const shoe = leg * (1 - smooth(y, 0.14, 0.27));
-    positions[i + 2] = z * (1 + 0.49 * belly * front - 0.24 * neck + 0.27 * leg
+    positions[i + 2] = z * (1 - 0.24 * neck + 0.27 * leg
       - shoe * (0.27 + 0.47 * smooth(z, -0.04, 0.09))
       - 0.22 * leg * smooth(y, 0.22, 0.37) * (1 - smooth(y, 0.44, 0.58)));
+    // The exported torso was deep, while the fallback narrowed below the
+    // ribs. Fit both to the same oval, centred below the chest.
+    if (groups[i / 3] === 0 && y > 0.86 && y < 1.53) {
+      // Leave the welded armhole in its authored coordinates.
+      const armhole = smooth(Math.abs(x), 0.16, 0.21) * smooth(y, 1.29, 1.37);
+      const blend = smooth(y, 0.86, 0.98) * (1 - smooth(y, 1.405, 1.53)) * (1 - armhole);
+      const ribs = smooth(y, 1.13, 1.42);
+      const w = 0.214 + 0.012 * ribs, d = 0.205 + 0.017 * ribs;
+      const fit = T.MathUtils.lerp(1, 1 / Math.max(0.5, Math.hypot(x / w, z / d)), blend);
+      positions[i] *= fit;
+      positions[i + 2] *= fit;
+      rounded.set(x / (w * w), 0, z / (d * d)).normalize();
+      normal.fromArray(normals, i).lerp(rounded, blend).normalize().toArray(normals, i);
+    }
     if (shoe > 0 && shin.kind === "capsule") {
       const ankle = BIND_PARTS[PART_INDEX.shinL].at[1] - shin.half / LEG_SCALE;
       const dx = positions[i] - side * HIP_X, dy = Math.min(0, y - ankle);
@@ -55,9 +68,18 @@ export function shapeDoll(positions: Float32Array, groups: Float32Array, normals
       positions[i + 2] = z * fit;
     }
 
+    // Taper only the bare arm around its own axis. Fade into the palm and
+    // shoulder so the grip and the seam with the torso stay in place.
+    const width = Math.abs(x);
+    if (groups[i / 3] === 1) {
+      const taper = (1 - ARM_GIRTH) * smooth(positions[i + 1], 1.03, 1.14)
+        * (1 - smooth(y, 1.47, 1.62)) * smooth(width, 0.22, 0.30);
+      positions[i] += (side * arm[0] - positions[i]) * taper;
+      positions[i + 2] *= 1 - taper;
+    }
+
     // Blend both sides of the sleeve seam into a single rounded shoulder.
     // Keep the underside open so lifting an arm never drags the flank with it.
-    const width = Math.abs(x);
     // Lower the shirt and sleeve continuously across the seam while keeping
     // the elbow, neck and climbing reach in their original positions.
     const slope = smooth(width, 0.105, 0.415) * smooth(y, 1.27, 1.59) * (1 - smooth(y, 1.67, 1.80));

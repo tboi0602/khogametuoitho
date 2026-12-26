@@ -3,8 +3,8 @@ import type { V3 } from "../math";
 import type { Weapon } from "./handling";
 import type { Round } from "./round";
 
-export const CASE_WIDTH = 1.46;
-export const CASE_HEIGHT = 2.58;
+export const CASE_WIDTH = 1.76;
+export const CASE_HEIGHT = 3.55;
 
 // Keep each glass cover separate so that removing it never changes another stand or the floor.
 export function glassCover(world: World, at: V3) {

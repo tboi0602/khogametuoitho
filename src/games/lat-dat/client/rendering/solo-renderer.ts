@@ -64,6 +64,7 @@ export function soloRenderer(
     render(v: SoloView, self: string, look: { yaw: number; pitch: number }, elapsed: number) {
       const dt = Math.min(0.1, elapsed);
       renderer.info.reset();
+      if ("advance" in level) level.advance(v.seconds, dt);
       items.update(v);
       level.moving.children.forEach((bridge, i) => placeNode(bridge, v.bridges, i));
       level.moving.updateMatrixWorld();
@@ -89,17 +90,13 @@ export function soloRenderer(
           doll.root.userData.look = key;
         }
         doll.parts.forEach((part, i) => placeNode(part, f.b, i));
-        doll.update(dt);
+        doll.update(dt, f);
       }
       const subject = alive.find((f) => f.id === self) ?? alive[0];
       if (subject) {
         const p = readBody(subject.b, PART_INDEX.chest);
-        rig.update(
-          { x: p.x - 0.79 * Math.cos(look.yaw), y: p.y + 0.48, z: p.z + 0.79 * Math.sin(look.yaw) },
-          look.yaw,
-          look.pitch,
-          dt,
-        );
+        // Keep the character dead-center horizontally; vertical offset matches CAMERA_AIM_HEIGHT (0.14 + 0.55 = 0.69).
+        rig.update({ x: p.x, y: p.y + 0.14, z: p.z }, look.yaw, look.pitch, dt);
         lighting.follow(p.x, p.y, p.z);
       }
       effects(v, self, dt);
@@ -119,6 +116,7 @@ export function soloRenderer(
     },
     dispose() {
       for (const d of dolls.values()) d.dispose();
+      if ("release" in level) level.release();
       disposeTree(level.group);
       disposeTree(level.moving);
       items.dispose();

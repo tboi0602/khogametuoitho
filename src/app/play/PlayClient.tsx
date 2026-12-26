@@ -18,7 +18,7 @@ import { leaveRoomFullscreen } from "@/core/room/room-fullscreen";
 import loungeStyles from "./lounge.module.css";
 import { sessionLifetime } from "@/core/room/session-lifetime";
 import { RoundQueueList } from "@/components/RoundQueueList";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { PairStatus } from "@/components/PairStatus";
 import { pickConnection } from "@/core/network/connection-options";
 import { readConnections, setRoomConnection, usesFightServer } from "@/core/network/room-connection";
@@ -60,6 +60,7 @@ function cleanName(value: string) {
 }
 
 export default function PlayClient() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const [debugPerformance] = useState(() => searchParams.get("perf") === "1");
   useEffect(() => {
@@ -776,6 +777,10 @@ export default function PlayClient() {
     if (room?.gameId === "lat-dat") void import("@/games/lat-dat/client/return-seat").then(m => m.forgetIdentity());
     cleanup(); setGameStart(null); setRoom(null); roomRef.current = null; setScreen("setup");
   }, [cleanup]);
+  const exitPlay = () => {
+    exitToSetup();
+    if (gameId === "lat-dat") router.push("/games/lat-dat/");
+  };
   const isHost = room?.members.find((member) => member.id === playerId)?.host ?? false;
   const ownMember = [...(room?.members ?? []), ...(room?.queue ?? [])].find((member) => member.id === playerId);
   const changeCharacter = (character: TankCharacter) => {
@@ -844,6 +849,11 @@ export default function PlayClient() {
     const timer = setTimeout(() => joinFromHome(), 0);
     return () => clearTimeout(timer);
   }, [gameModule, gameId, initialRoom, intent, screen]);
+  useEffect(() => {
+    if (gameId === "lat-dat" && screen === "setup" && intent === "choose") {
+      router.replace("/games/lat-dat/");
+    }
+  }, [gameId, intent, router, screen]);
 
   // A 3D lounge is part of the match, not of creating the room.
   useClassicSkin(gameId, screen === "game" || (screen === "lobby" && !!room?.inLounge && room.phase === "waiting" && !!gameModule?.Lounge));
@@ -887,7 +897,7 @@ export default function PlayClient() {
         match={gameStart.matchId} seat={gameStart.players.find(p => p.id === playerId)?.seat ?? 0} />
       {!modes.keys.includes(playingKey) && <aside role="status" style={{ position: "fixed", left: 8, bottom: 44, zIndex: 9999, background: "#202126", color: "white", padding: "6px 10px", borderRadius: 8, pointerEvents: "none", fontSize: 13 }}>
         {checking ?? "Tạm khóa trận mới"} · Bạn có thể chơi hết trận này
-      </aside>}<Game key={gameModule.supportsInPlaceRematch ? gameStart.matchId : undefined} mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} sessionId={room?.sessionId ?? "local"} matchId={gameStart.matchId} seed={gameStart.seed} transport={transport} options={options} rulesConfig={room ? room.rulesConfig : rulesConfig} onExit={exitToSetup} onRulesChange={isHost && gameId === "tron-trong-tranh" ? (value) => {
+      </aside>}<Game key={gameModule.supportsInPlaceRematch ? gameStart.matchId : undefined} mode={intent === "local" ? "local" : isHost ? "host" : "guest"} players={gameStart.players} playerId={playerId} sessionId={room?.sessionId ?? "local"} matchId={gameStart.matchId} seed={gameStart.seed} transport={transport} options={options} rulesConfig={room ? room.rulesConfig : rulesConfig} onExit={exitPlay} onRulesChange={isHost && gameId === "tron-trong-tranh" ? (value) => {
         const current = roomRef.current;
         if (!current || current.phase !== "playing") return;
         const updated = { ...current, rulesConfig: value };
@@ -906,7 +916,7 @@ export default function PlayClient() {
   const Lounge = gameModule?.Lounge;
   if (screen === "lobby" && room?.inLounge && room.phase === "waiting" && Lounge) {
     return <><span hidden data-active-match />{ping}<Lounge room={room} playerId={playerId} host={isHost} transport={transport}
-      onExit={exitToSetup}
+      onExit={exitPlay}
       onChange={value => {
         const current = roomRef.current;
         if (!isHost || !current || current.phase !== "waiting") return;
@@ -975,9 +985,10 @@ export default function PlayClient() {
       localName={name} onName={setName}
       canStart={solo ? modes.keys.includes(localKey(localPlayers)) : !!seatsOpen && canStartRoom(present!)}
       onStart={solo ? beginLocal : startOnlineGame}
-      onExit={solo ? () => setIntent("choose") : exitToSetup}
+      onExit={solo ? () => router.push(`/games/${gameId}/`) : exitPlay}
     /></>;
   }
+  if (gameId === "lat-dat" && screen === "setup" && intent === "choose") return null;
   const optionsPanel = (online: boolean) => <>
     {GameOptions && <GameOptions online={online} localPlayers={localPlayers} value={options} onChange={setOptions} />}
     {rulesSchema && intent !== "join" && <RulesEditor online={online} schema={rulesSchema} value={rulesConfig} onChange={(value) => { setRulesConfig(value); persistRules(value); }} />}
@@ -988,7 +999,7 @@ export default function PlayClient() {
       <header className="play-header">
         <Link href="/"><ArrowLeft size={20} /> Trang chủ</Link>
         <div><GameController size={21} weight="fill" /> {game.name}</div>
-        <button onClick={exitToSetup} aria-label="Đóng"><X size={20} /></button>
+        <button onClick={exitPlay} aria-label="Đóng"><X size={20} /></button>
       </header>
 
       {screen === "connecting" && <section className="connecting-state"><div className="loading-maze" /><h1>Đang nối đường chơi...</h1><p>Quá trình thường chỉ mất vài giây.</p></section>}
@@ -1006,7 +1017,22 @@ export default function PlayClient() {
             {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>{localPlayers === 1 ? "Một mình, theo nhịp của bạn" : "Chơi local"}</strong><span>{localPlayers === 1 ? "Chọn chế độ rồi bắt đầu chơi." : "Mọi người dùng chung một máy"}</span></div></div>{game.localPlayers.length > 1 && <div className="local-player-options" role="group" aria-label="Số người chơi">{game.localPlayers.map((count) => <button key={count} disabled={!modes.keys.includes(localKey(count))} className="button secondary" aria-pressed={localPlayers === count} onClick={() => setLocalPlayers(count)}>{count} người chơi</button>)}</div>}{optionsPanel(false)}<button className="button primary full" disabled={!gameModule || !modes.keys.includes(localKey(localPlayers))} onClick={beginLocal}>{localPlayers === 1 ? "Vào chơi" : "Bắt đầu trận local"}</button></>}
             {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {playerCounts(modes.online.filter(n => n <= (gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)))} người, kết nối trực tiếp qua WebRTC.</span></div></div><button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
             {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="0427" /></label><button className="button primary full" disabled={!gameModule} onClick={() => void beginJoin()}>{screen==="error"&&gameId==="lat-dat"?"Kết nối lại":"Vào phòng"}</button></>}
-            {intent !== "choose" && game.online !== false && <button className="text-button" onClick={() => { setIntent("choose"); setError(""); setScreen("setup"); }}>Chọn cách khác</button>}
+            {intent !== "choose" && game.online !== false && (
+              <button
+                className="text-button"
+                onClick={() => {
+                  if (gameId === "lat-dat") {
+                    router.push("/games/lat-dat/");
+                    return;
+                  }
+                  setIntent("choose");
+                  setError("");
+                  setScreen("setup");
+                }}
+              >
+                Chọn cách khác
+              </button>
+            )}
             {error && screen === "setup" && <p className="inline-error">{error}</p>}
           </div>
         </section>

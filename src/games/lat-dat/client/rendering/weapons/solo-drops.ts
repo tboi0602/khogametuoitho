@@ -4,6 +4,7 @@ import type { Arena } from "../../../logic/solo/maps/arena";
 import { displayCases } from "./display-cases";
 import { CASE_HEIGHT } from "../../../logic/solo/display-case";
 import { DISPLAY_HEIGHT } from "../../../logic/solo/spawner";
+import { COAL_LIMIT } from "../../../logic/solo/maps/train";
 import type { SoloView } from "../../../logic/solo/snapshot";
 import { placeNode } from "../stage";
 import { disposeTree } from "../characters/doll/material";
@@ -35,12 +36,23 @@ export function dropLayer(arena: Arena) {
     }
     return model.clone();
   }
-  const cases = displayCases(arena);
-  group.add(cases.group);
-  const base = pedestal();
-  const bases = new T.InstancedMesh(base.geometry, base.material, arena.drops.length);
-  bases.receiveShadow = true;
-  group.add(bases);
+  const train = arena.id === "coal-express";
+  const lump = train ? copy("coal") : null;
+  const coal = lump && new T.InstancedMesh(lump.geometry, lump.material, COAL_LIMIT);
+  if (coal) {
+    coal.frustumCulled = false;
+    coal.count = 0;
+    coal.castShadow = true;
+    group.add(coal);
+  }
+  const cases = train ? null : displayCases(arena);
+  if (cases) group.add(cases.group);
+  const base = train ? null : pedestal();
+  const bases = base && new T.InstancedMesh(base.geometry, base.material, arena.drops.length);
+  if (bases) {
+    bases.receiveShadow = true;
+    group.add(bases);
+  }
   const stands = arena.drops.map(({ at }) => ({
     matrix: new T.Matrix4().makeTranslation(...at),
     index: -1,
@@ -51,7 +63,7 @@ export function dropLayer(arena: Arena) {
   return {
     group,
     update(v: SoloView) {
-      cases.update(v);
+      cases?.update(v);
       for (const [id, m] of nodes) {
         if (round === v.round && v.weapons.some((w) => w.id === id)) continue;
         group.remove(m);
@@ -73,20 +85,31 @@ export function dropLayer(arena: Arena) {
             group.add(slot.item);
           }
         }
+        if (slot.item && train) {
+          slot.item.rotation.set(Math.PI / 2, 0, 0);
+          continue;
+        }
         if (slot.item) {
           const locked = v.sealed.includes(i);
           slot.item.position.y =
             arena.drops[i].at[1] + (locked ? CASE_HEIGHT / 2 : DISPLAY_HEIGHT + Math.sin(v.seconds * 2 + i) * 0.055);
-          slot.item.rotation.set(locked ? -Math.PI / 2 : -0.36, v.seconds * 0.6 + i, locked ? 0 : 0.38, "YXZ");
+          slot.item.rotation.set(locked ? -Math.PI / 2 : -0.26, v.seconds * 0.6 + i, locked ? 0 : 0.34, "YXZ");
         }
       }
-      if (changed) {
+      if (changed && bases) {
         bases.count = 0;
         for (const slot of stands) if (slot.item) bases.setMatrixAt(bases.count++, slot.matrix);
         bases.instanceMatrix.needsUpdate = true;
         bases.computeBoundingSphere();
       }
+      if (coal) coal.count = 0;
       for (const w of v.weapons) {
+        if (coal && lump && w.kind === "coal") {
+          placeNode(lump, w.b, 0);
+          lump.updateMatrix();
+          coal.setMatrixAt(coal.count++, lump.matrix);
+          continue;
+        }
         let mesh = nodes.get(w.id);
         if (!mesh) {
           mesh = copy(w.kind);
@@ -95,12 +118,14 @@ export function dropLayer(arena: Arena) {
         }
         placeNode(mesh, w.b, 0);
       }
+      if (coal) coal.instanceMatrix.needsUpdate = true;
     },
     dispose() {
       group.clear();
-      cases.dispose();
-      bases.dispose();
-      disposeTree(base);
+      cases?.dispose();
+      coal?.dispose();
+      bases?.dispose();
+      if (base) disposeTree(base);
       for (const model of models.values()) disposeTree(model);
       models.clear();
       nodes.clear();
