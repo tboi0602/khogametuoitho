@@ -28,11 +28,11 @@ const preview={
     if(path.startsWith("/api/fight/")) return new Response(null,{status:403});
     if(path==="/api/ice-servers/" || path==="/api/ice-servers"){
       if(request.method!=="GET") return new Response(null,{status:405});
-      return env.HUB.fetch(new Request("https://khogametuoitho.vinh-vo28022005.workers.dev/api/ice-servers/"));
+      return env.HUB.fetch(new Request("https://khogametuoitho.qvinh.workers.dev/api/ice-servers/"));
     }
     if(path.startsWith("/games/bleach-vs-naruto/player/")){
       if(request.method!=="GET" && request.method!=="HEAD") return new Response(null,{status:405});
-      return env.NARUTO.fetch(new Request("https://khogametuoitho-naruto-test.vinh-vo28022005.workers.dev"+path,
+      return env.NARUTO.fetch(new Request("https://khogametuoitho-naruto-test.qvinh.workers.dev"+path,
         {method:request.method,redirect:"manual"}));
     }
     return worker.fetch(request,env);

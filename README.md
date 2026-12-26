@@ -8,7 +8,7 @@ Chơi ngay trên trình duyệt với giao diện tiếng Việt. Bạn có th�
 
 **Trang web chỉ phục vụ mục đích giải trí, không nhằm mục đích thương mại.**
 
-[Chơi ngay](https://khogametuoitho.vinh-vo28022005.workers.dev/) · [Nguồn game tham khảo](#nguồn-game-tham-khảo) · [Chạy trên máy](#chạy-trên-máy) · [Báo lỗi](https://github.com/tboi0602/khogametuoitho/issues)
+[Chơi ngay](https://khogametuoitho.qvinh.workers.dev/) · [Nguồn game tham khảo](#nguồn-game-tham-khảo) · [Chạy trên máy](#chạy-trên-máy) · [Báo lỗi](https://github.com/tboi0602/khogametuoitho/issues)
 
 ![Trang chủ Kho game lỏ](docs/images/home.png)
 

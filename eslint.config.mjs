@@ -7,6 +7,7 @@ export default defineConfig([
   ...nextTypescript,
   globalIgnores([
     "public/games/bleach-vs-naruto/player/ruffle/**",
+    ".claude/**", ".pnpm-store/**",
     ".research-cache/**", "research-runs/**", "out/**", ".next/**", ".wrangler/**", ".cloudflare-build/**", "coverage/**", "next-env.d.ts",
     // Upstream PixelFX code uses its own conventions and keeps its upstream license.
   ]),

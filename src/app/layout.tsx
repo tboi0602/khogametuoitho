@@ -3,6 +3,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { Baloo_2, Be_Vietnam_Pro, Bungee, Nunito, VT323 } from "next/font/google";
 import "./globals.css";
 import { AccountSync } from "@/components/account/AccountSync";
+import { AutoHideScrollbars } from "@/components/AutoHideScrollbars";
 
 const bodyFont = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {children}
         <SiteFooter />
         <AccountSync />
+        <AutoHideScrollbars />
       </body>
     </html>
   );

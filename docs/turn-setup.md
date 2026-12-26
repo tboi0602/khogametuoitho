@@ -48,7 +48,7 @@ TURN_KEY_ID và TURN_KEY_API_TOKEN vẫn là Worker secrets trên Cloudflare; de
 
 ## Production 2026-12-06
 
-- URL: https://khogametuoitho.vinh-vo28022005.workers.dev
+- URL: https://khogametuoitho.qvinh.workers.dev
 - Cloudflare Realtime đã được chủ tài khoản kích hoạt thủ công. TURN key lưu trong Worker secrets TURN_KEY_ID và TURN_KEY_API_TOKEN; không nằm trong Git hoặc assets.
 - Worker version kiểm thử: 5a9d003e-ef80-44bc-98e7-6dcc3793f194. Workers hosting chưa nâng cấp sang Paid; Realtime có billing theo sử dụng vượt allowance do chủ tài khoản đã chấp nhận.
 - Checkout triển khai riêng dùng UI ổn định từ Git; không bao gồm thay đổi gameplay chưa commit của chat UI. 25/25 unit test, lint, static build và dry-run đạt. Worker 1.27 KiB gzip sau bản sửa runtime.

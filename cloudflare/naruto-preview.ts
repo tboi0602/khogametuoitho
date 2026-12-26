@@ -12,7 +12,7 @@ const preview = {
     if(path.startsWith("/api/fight/")) return upgradeFight(request,env.FIGHT_ROOMS);
     if(path==="/api/ice-servers/" || path==="/api/ice-servers"){
       if(request.method!=="GET") return new Response(null,{status:405});
-      return env.HUB.fetch(new Request("https://khogametuoitho.vinh-vo28022005.workers.dev/api/ice-servers/"));
+      return env.HUB.fetch(new Request("https://khogametuoitho.qvinh.workers.dev/api/ice-servers/"));
     }
     return worker.fetch(request,env);
   }

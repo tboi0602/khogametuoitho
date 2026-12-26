@@ -1,6 +1,6 @@
 # TURN: cảnh báo 800 GB và dừng cấp mới 900 GB
 
-Áp dụng cho `khogametuoitho.vinh-vo28022005.workers.dev`. Không nâng cấp Workers, không thêm dịch vụ trả phí.
+Áp dụng cho `khogametuoitho.qvinh.workers.dev`. Không nâng cấp Workers, không thêm dịch vụ trả phí.
 
 - API `/api/ice-servers/` đọc tổng `egressBytes` của **tất cả TURN keys trong account**, từ đầu tháng UTC tới hôm nay. GB thập phân: 1 GB = 1.000.000.000 byte. Không tính ingress.
 - Từ **900 GB**, trả HTTP 503 `TURN_BUDGET_EXCEEDED`, không gọi API sinh credentials. Nếu thiếu token, Analytics lỗi/timeout hoặc trả dữ liệu không hợp lệ: HTTP 503 `TURN_BUDGET_UNAVAILABLE`, cũng không sinh credentials.

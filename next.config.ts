@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const isDevelopment = process.env.NODE_ENV === "development";
-const turnWorkerOrigin = process.env.TURN_WORKER_ORIGIN ?? "https://khogametuoitho.vinh-vo28022005.workers.dev";
+const turnWorkerOrigin = process.env.TURN_WORKER_ORIGIN ?? "https://khogametuoitho.qvinh.workers.dev";
 
 const nextConfig: NextConfig = {
   ...(isDevelopment
