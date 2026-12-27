@@ -2,8 +2,7 @@ import type { Vec, V3 } from "../../math";
 import { piece, type Arena } from "./arena";
 
 // Everything simulated by Rapier is in train space. Only the countryside moves.
-export const JOURNEY = 180;
-export const REVIVE = 10;
+export { JOURNEY, REVIVE } from "../train-settings";
 export const TRACK_SPEED = 12;
 export const CAR_WIDTH = 10;
 export const CAR_LENGTH = 10.8;

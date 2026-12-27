@@ -1,0 +1,170 @@
+.actionsWrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 14px;
+  border: 2px solid var(--edge, var(--line));
+  border-radius: 14px;
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px var(--edge, var(--shadow-color));
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.trigger:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: translateY(-2px);
+}
+
+.trigger:active {
+  transform: translateY(1px);
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(15 23 42 / 0.52);
+  backdrop-filter: blur(4px);
+}
+
+.modal {
+  width: min(100%, 420px);
+  padding: 22px 24px 24px;
+  border: 2px solid var(--edge, var(--line));
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 10px 0 var(--edge, var(--shadow-color)), 0 24px 48px rgb(15 23 42 / 0.3);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.heading h2 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.closeBtn {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface-strong);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.closeBtn:hover {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.fieldGroup {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+.fieldGroup > span {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.inputBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px;
+  border: 2px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.inputBox:focus-within {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.inputBox input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+  padding: 8px 0;
+  outline: none;
+}
+
+.codeInput {
+  text-align: center;
+  font: 800 26px/1.2 var(--font-display), sans-serif !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em !important;
+}
+
+.error {
+  margin: 0;
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .trigger {
+    padding: 4px 10px;
+    font-size: 13px;
+    gap: 5px;
+  }
+
+  .actionsWrap {
+    gap: 6px;
+  }
+}

@@ -13,7 +13,7 @@ beforeAll(() => initPhysics());
 const arena = arenaFor("sky-archipelago", 10);
 it("reserves every item for a single arena and mixes each tier independently", () => {
   const all = Object.values(armories).flatMap((t) => [...t.common, ...t.advanced, ...t.rare]);
-  const weapons = kinds.filter(k => k !== "coal");
+  const weapons = kinds.filter(k => k !== "coal" && k !== "quarryCrate");
   expect(new Set(all)).toEqual(new Set(weapons));
   expect(all.length).toBe(weapons.length);
   for (const kind of kinds) expect(items[kind].mass).toBeGreaterThan(0);

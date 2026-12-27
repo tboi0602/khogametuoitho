@@ -3,7 +3,6 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  margin-left: auto;
   padding: 4px 16px;
   background: var(--accent);
   border: 2px solid var(--accent-deep);
@@ -33,7 +32,7 @@
 }
 .link:hover { transform: translateY(-2px); }
 .link:active { transform: translateY(1px); }
-.settings { margin-left: 10px; }
+.settings { margin-left: 0; }
 .picture, .link:has(span) svg { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
 @media (max-width: 560px) {
   .link { gap: 6px; padding-inline: 10px; font-size: 14px; }

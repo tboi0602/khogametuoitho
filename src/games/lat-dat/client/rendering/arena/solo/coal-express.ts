@@ -95,7 +95,7 @@ export function coalExpress(arena: Arena) {
   locomotive(s);
   const solid = s.mesh();
   const group = new T.Group().add(solid);
-  const travel = railValley(group);
+  const travel = railValley(group, arena.journey?.duration);
   const flames = furnaceFire(group);
   let fireTime = 0;
   const smoke = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshLambertMaterial({color: "#fffaf1", emissive: "#706556"}), 15);

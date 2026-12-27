@@ -1,3 +1,4 @@
+import * as T from "three";
 import { PART_INDEX } from "../../logic/ragdoll/anatomy";
 import { readBody } from "../../logic/snapshot";
 import type { Arena } from "../../logic/solo/maps/arena";
@@ -31,6 +32,10 @@ export function soloRenderer(
     items = dropLayer(arena);
   scene.add(level.group, level.moving, items.group);
   sky.setDetail(PRESETS[quality].decor);
+  if (arena.id === "bomb-tag") {
+    scene.fog = new T.FogExp2("#bceaff", 0.009);
+    scene.add(new T.HemisphereLight("#fff9ea", "#ffdab6", 0.78));
+  }
   const post = postProcessing(renderer, scene, camera, quality);
   const solid = obstacleIndex(cameraObstacles([level.solid]));
   const bush = obstacleIndex(cameraObstacles([level.bush]));
@@ -76,6 +81,7 @@ export function soloRenderer(
       level.moving.children.forEach((bridge, i) => placeNode(bridge, v.bridges, i));
       level.moving.updateMatrixWorld();
       if (v.orchard) level.syncOrchard?.(v.orchard, v.seconds, v.fighters);
+      if (v.bombTag) level.syncBombTag?.(v.bombTag, v.fighters, v.seconds);
       const visible = v.fighters.filter((f) => (!f.out && f.b.length) || f.out?.cell !== undefined);
       // A hidden or respawning player keeps the same rig and GPU buffers.
       // Only release them if that player actually leaves the roster.

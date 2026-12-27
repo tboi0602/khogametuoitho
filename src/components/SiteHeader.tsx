@@ -1,7 +1,9 @@
 import { AccountLink } from "@/components/account/AccountLink";
 import { SettingsLink } from "@/components/account/SettingsLink";
+import { QuickJoinButton } from "@/components/QuickJoinModal";
 import Link from "next/link";
 import { AnimalAvatar } from "@/components/avatars/AnimalAvatar";
+import modalStyles from "./quick-join-modal.module.css";
 
 export function SiteHeader() {
   return (
@@ -10,8 +12,11 @@ export function SiteHeader() {
         <AnimalAvatar name="Mèo" size={40} />
         <span>Kho game lỏ</span>
       </Link>
-      <AccountLink />
-      <SettingsLink />
+      <div className={modalStyles.actionsWrap}>
+        <QuickJoinButton />
+        <AccountLink />
+        <SettingsLink />
+      </div>
     </header>
   );
 }

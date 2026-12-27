@@ -8,6 +8,7 @@ import type { SoloState } from "./rules";
 import { held, latest } from "./handling";
 import { museumNpcViews, museumSnapshot } from "./museum/simulation";
 import { policeUniform } from "./museum/state";
+import { bombTagSnapshot } from "./bomb/simulation";
 
 // Only valid for one synchronous host broadcast. The per-viewer visibility
 // checks below must run even when a pose has already been packed.
@@ -33,7 +34,7 @@ export function soloView(s: SoloState, viewer?: string, poses?: ReturnType<typeo
     winner: r.winner,
     remaining: Math.ceil(r.remaining),
     seconds: r.seconds,
-    ...(r.train ? { delivery: r.train.delivery } : {}),
+    ...(r.train ? { delivery: r.train.delivery, trainSettings: r.train.settings } : {}),
     ...(g ? { orchard: {
       settings:g.garden.settings, score:g.score,winnerTeam:g.winnerTeam,swept:g.swept,
       door: g.coop.open,
@@ -46,12 +47,14 @@ export function soloView(s: SoloState, viewer?: string, poses?: ReturnType<typeo
       delivery:g.delivery,
     }} : {}),
     ...(m ? { museum: museumSnapshot(m, r.seconds, viewer, poses?.npcs) } : {}),
-    scores: s.people.map(({ id, name, wins, kills, deaths, ready, away, look }) => {
+    ...(r.bombTag ? { bombTag: bombTagSnapshot(r.bombTag, r.seconds) } : {}),
+    scores: s.people.map(({ id, name, wins, points, kills, deaths, ready, away, look }) => {
       const mRole = m?.roles.get(id);
       return {
         id,
         name,
         wins,
+        ...(r.bombTag ? { points } : {}),
         ...(r.train ? { coal: r.train.points.get(id) ?? 0 } : {}),
         ...(mRole ? { heist: mRole.role === "police" ? mRole.caughtCount : mRole.swappedCount } : {}),
         kills,

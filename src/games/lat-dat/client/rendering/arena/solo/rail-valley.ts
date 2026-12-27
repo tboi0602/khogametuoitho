@@ -65,14 +65,14 @@ function station() {
   return s.mesh();
 }
 
-export function railValley(group: T.Group) {
+export function railValley(group: T.Group, duration = JOURNEY) {
   const tile = landscape(), finish = station();
   const tiles = [tile, tile.clone(), tile.clone(), tile.clone(), tile.clone()];
   group.add(...tiles, finish);
   return (time: number) => {
     const offset = (time * TRACK_SPEED) % span;
     tiles.forEach((mesh, i) => { mesh.position.z = (i - 2) * span - offset; });
-    finish.position.z = (JOURNEY - time) * TRACK_SPEED;
+    finish.position.z = (duration - time) * TRACK_SPEED;
     finish.visible = finish.position.z < 300;
   };
 }

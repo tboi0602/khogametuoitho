@@ -27,7 +27,7 @@ function start(count = 3, local = false, rules: Partial<GardenSettings> = {}) {
     players: Array.from({ length: count }, (_, seat) => ({
       name: "Bạn " + seat,
       seat,
-      id: local && seat === 1 ? "dummy-1" : "p" + seat,
+      id: local && seat > 0 ? "dummy-" + seat : "p" + seat,
     })),
     random: () => 0.01,
   });
@@ -589,4 +589,16 @@ it("can jump from the bank onto the skiff without falling through the floor", ()
   expect(Math.abs(position(f).x - hull.at[0])).toBeLessThan(hull.size[0] / 2);
   expect(f.pilot.grounded).toBe(true);
   expect(f.person.deaths).toBe(0);
+});
+
+it("honors custom garden dimensions and larger patrols without starting a dog in the coop", () => {
+  const g = start(10, true, { keepers:9, dogs:8, width:81, duration:123, jail:13, goal:19 });
+  tick(12);
+  expect(g.guards).toHaveLength(9);
+  expect(g.guards.every(guard => guard.id.startsWith("dummy-"))).toBe(true);
+  expect(g.dogs).toHaveLength(8);
+  expect(g.dogs.every(dog => distance(dog, COOP) > 2.2)).toBe(true);
+  expect(soloView(state, "p0").orchard?.settings).toEqual({
+    keepers:9, dogs:8, width:81, duration:123, jail:13, goal:19,
+  });
 });

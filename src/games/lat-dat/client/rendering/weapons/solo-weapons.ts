@@ -23,6 +23,15 @@ export function weaponMesh(kind: ItemKind) {
       s.add(new T.DodecahedronGeometry(w / 2, 1), kind === "pebble" ? a.metal : c.iron);
       s.box(a.brass, w * 0.82, 0.08, w * 0.82);
       break;
+    case "quarryCrate":
+      s.box("#b86932", w - 0.02, h - 0.02, d - 0.02);
+      for (const side of [-1, 1]) {
+        s.box("#ffbf61", w, 0.08, d, 0, side * (h / 2 - 0.04), 0);
+        s.box("#365568", 0.064, h + 0.01, d + 0.01, side * 0.21);
+        s.add(new T.BoxGeometry(0.5, 0.069, 0.033).rotateZ(side * 0.79), "#ffdc8a", 0, 0, side * (d / 2 - 0.008));
+        s.add(new T.BoxGeometry(0.6, 0.069, 0.033).rotateZ(-side * 0.67), "#ffdc8a", side * (w / 2 - 0.008), 0, 0, Math.PI / 2);
+      }
+      break;
     case "crate": {
       s.box(a.crate, w, h, d);
       const off = w / 2 - 0.08;

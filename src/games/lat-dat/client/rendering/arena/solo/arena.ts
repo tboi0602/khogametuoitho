@@ -13,6 +13,7 @@ import { archipelagoScenery } from "./archipelago-scenery";
 import { coalExpress } from "./coal-express";
 import { mangoOrchard } from "./orchard/garden";
 import { museumArena } from "./museum";
+import { bombTagArenaLayer } from "./bomb-tag";
 
 export type ArenaLayer = {
   group: T.Group;
@@ -24,12 +25,18 @@ export type ArenaLayer = {
   coopCamera?: ReturnType<typeof mangoOrchard>["coopCamera"];
   syncOrchard?: ReturnType<typeof mangoOrchard>["syncOrchard"];
   syncMuseum?: ReturnType<typeof museumArena>["syncMuseum"];
+  syncBombTag?: (
+    view: import("../../../../logic/solo/bomb/simulation").BombTagView,
+    fighters: import("../../../../logic/solo/snapshot").SoloView["fighters"],
+    seconds: number,
+  ) => void;
 };
 
 export function arenaLayers(arena: Arena): ArenaLayer {
   if (arena.id === "coal-express") return coalExpress(arena);
   if (arena.id === "mango-orchard") return mangoOrchard(arena);
   if (arena.id === "museum-heist") return museumArena(arena.museum);
+  if (arena.id === "bomb-tag") return bombTagArenaLayer(arena);
   const stone = solidShapes(),
     leaves = solidShapes();
   const moving = new T.Group();

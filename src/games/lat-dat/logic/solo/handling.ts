@@ -126,7 +126,8 @@ export function acquire(r: Round, f: Fighter, side: Side) {
   function visible(pos: V3, w?: Weapon) {
     const toward = sub(pos, chest);
     const dist = w ? weaponTouchDistance(w, hand) : length(sub(pos, hand));
-    const maxDist = w ? (w.owner ? SECOND_HAND_RANGE : w.kind === "coal" ? 0.91 : TOUCH_RANGE) : RACK_TOUCH_RANGE;
+    const looseRange = r.bombTag || w?.kind === "coal" ? 0.91 : TOUCH_RANGE;
+    const maxDist = w ? (w.owner ? SECOND_HAND_RANGE : looseRange) : RACK_TOUCH_RANGE;
     const halfSpan = w ? Math.max(...items[w.kind].size) / 2 : 0;
     const maxChest = (w ? PICKUP_LIMIT : RACK_PICKUP_LIMIT) + halfSpan;
     if (dist > maxDist || length(toward) > maxChest || toward.x * gaze.x + toward.z * gaze.z < -0.22 - halfSpan)
@@ -261,7 +262,7 @@ export function launch(r: Round, f: Fighter) {
   }
   w.fuseAt = spec ? r.seconds + spec.fuse : undefined;
   w.launched = true;
-  if (w.kind === "coal") w.fromEngine = onEngineCar(f.doll.part("pelvis").translation(), f.pilot.grounded);
+  if (r.train && w.kind === "coal") w.fromEngine = onEngineCar(f.doll.part("pelvis").translation(), f.pilot.grounded);
   w.thrownUntil = r.seconds + 2.5;
   w.owner = "";
   if (spec) {
@@ -280,7 +281,7 @@ export function updateWeapons(r: Round, dt: number) {
     const f = r.fighters.find((f) => f.person.id === w.owner);
     if (!f || f.out || !hands.some((side) => held(r, f, side) === w)) {
       w.owner = "";
-      if (w.kind === "coal") {
+      if (r.train && w.kind === "coal") {
         w.thrownUntil = r.seconds + 1.2;
         w.fromEngine = !!f && !f.out && onEngineCar(f.doll.part("pelvis").translation(), f.pilot.grounded);
       } else w.source = "";

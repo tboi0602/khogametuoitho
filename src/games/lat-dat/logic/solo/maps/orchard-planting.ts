@@ -1,7 +1,7 @@
 import { seeded } from "../../levels/seeded";
 
 export function dogStarts(edge: number) {
-  return [[-4, -14], [12, -15], [-18, -9.6], [4, -edge + 5]];
+  return [[-4, -14], [12, -15], [-18, -9.6], [4, -edge + 5], [-20, -4], [15, -4], [6, -1], [-6, -1]];
 }
 
 // Use the same planting plan on every peer, independent of the draw for roles.

@@ -21,12 +21,13 @@ import { moveCoopDoors } from "./orchard/coop";
 import { dropFruit, guardFor } from "./orchard/harvest";
 import { museumAction, museumRank, prepareMuseum, prepareMuseumNpcs } from "./museum/simulation";
 import { syncMuseumDisguises } from "./museum/state";
+import { prepareBombTag } from "./bomb/simulation";
 
 function create({ players, matchId, settings, random }: CreateContext<SoloConfig>) {
   if (players.length < 2 || players.length > MAX_PLAYERS) throw new Error("SOLO cần 2–10 người");
-  const { map, maxHp, target, policeCount, paintings, heistDuration, minSimilarity, npcCount, museumSize, orchard } =
+  const { map, maxHp, target, policeCount, paintings, heistDuration, minSimilarity, npcCount, museumSize, orchard, bomb, train } =
     soloConfig(settings);
-  const arena = arenaFor(map, players.length, orchard, museumSize);
+  const arena = arenaFor(map, players.length, orchard, museumSize, bomb?.size, train);
   const people = lineup(players);
   return {
     arena,
@@ -35,7 +36,7 @@ function create({ players, matchId, settings, random }: CreateContext<SoloConfig
     matchId,
     tick: 0,
     round: 1,
-    game: newRound(arena, people, maxHp, random, target, policeCount, paintings, heistDuration, minSimilarity, npcCount),
+    game: newRound(arena, people, maxHp, random, target, policeCount, paintings, heistDuration, minSimilarity, npcCount, bomb),
   };
 }
 export type SoloState = ReturnType<typeof create>;
@@ -126,6 +127,7 @@ function step(s: SoloState, dt: number) {
       r.heistDuration,
       r.minSimilarity,
       r.npcCount,
+      r.bombConfig,
     );
     return;
   }
@@ -135,6 +137,7 @@ function step(s: SoloState, dt: number) {
       if (r.phase === "done") {
         for (const p of s.people) {
           p.wins = 0;
+          p.points = 0;
           p.kills = 0;
           p.deaths = 0;
         }
@@ -156,6 +159,7 @@ function step(s: SoloState, dt: number) {
       r.heistDuration,
       r.minSimilarity,
       r.npcCount,
+      r.bombConfig,
     );
       return;
     }
@@ -163,7 +167,9 @@ function step(s: SoloState, dt: number) {
   }
   if (r.phase === "loading" || r.phase === "countdown") {
     const present = s.people.filter((p) => !p.away);
-    if (present.length < 2 || present.some((p) => !p.ready)) {
+    // Online matches start immediately as soon as the room host (seat 0) clicks Start — no waiting for guests!
+    const host = present.find((p) => p.seat === 0) ?? present[0];
+    if (present.length < 2 || !host?.ready) {
       r.phase = "loading";
       return;
     }
@@ -180,6 +186,7 @@ function step(s: SoloState, dt: number) {
       r.heistDuration,
       r.minSimilarity,
       r.npcCount,
+      r.bombConfig,
     );
       return;
     }
@@ -202,7 +209,10 @@ function step(s: SoloState, dt: number) {
     }
     if (r.orchard) prepareOrchard(r, r.orchard, f);
     else if (r.museum) prepareMuseum(r, r.museum, f);
-    else for (const side of hands) acquire(r, f, side);
+    else {
+      if (r.bombTag) prepareBombTag(r, r.bombTag, f);
+      for (const side of hands) acquire(r, f, side);
+    }
     steer(r.world, f.doll, f.pilot, dt, r.seconds);
     for (const grip of [f.pilot.grips.L, f.pilot.grips.R]) {
       if (!grip || grip.carried) continue;
@@ -219,11 +229,11 @@ function step(s: SoloState, dt: number) {
   r.world.step();
   r.seconds += dt;
   resolveHits(r, before);
-  if (!r.train && !r.orchard && !r.museum) {
+  if (!r.train && !r.orchard && !r.museum && !r.bombTag) {
     breakCovers(r, before);
     stepExplosives(r, before);
   }
-  resolveRound(r, s.arena.killY, dt);
+  resolveRound(r, s.arena.killY, dt, s.random);
   clearBrokenStruggles(r);
   updateWeapons(r, 0);
   removeLostWeapons(r, s.arena.killY);
@@ -234,7 +244,17 @@ function result(s: SoloState): GameResult | null {
   const g = s.game.orchard;
   const m = s.game.museum;
   const score = (p: SoloState["people"][number]) =>
-    m ? (m.roles.get(p.id)?.swappedCount ?? 0) + (m.roles.get(p.id)?.caughtCount ?? 0) : g ? guardFor(g,p.id) ? 0 : g.score : s.game.train ? s.game.train.points.get(p.id) ?? 0 : p.wins;
+    m
+      ? (m.roles.get(p.id)?.swappedCount ?? 0) + (m.roles.get(p.id)?.caughtCount ?? 0)
+      : g
+        ? guardFor(g, p.id)
+          ? 0
+          : g.score
+        : s.game.train
+          ? (s.game.train.points.get(p.id) ?? 0)
+          : s.game.bombTag
+            ? p.points
+            : p.wins;
   const rankValue = (p: SoloState["people"][number]) => m ? museumRank(m, p.id) : score(p);
   return {
     matchId: s.matchId,

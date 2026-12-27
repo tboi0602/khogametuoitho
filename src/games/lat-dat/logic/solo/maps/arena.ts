@@ -13,6 +13,9 @@ export type Surface =
   | "rock"
   | "steel"
   | "girder"
+  | "cart"
+  | "sandstone"
+  | "crystal"
   | "cargo"
   | "timber"
   | "roof"
@@ -20,13 +23,15 @@ export type Surface =
   | "pad"
   | "ledge"
   | "crag";
-export type Piece = { kind: Surface; at: Vec; size: Vec; yaw: number; pitch?: number; launchSpeed?: number };
+export type Piece = { kind: Surface; at: Vec; size: Vec; yaw: number; pitch?: number; launchSpeed?: number; launchY?: number };
 export type Layout = {
   id: ArenaId;
   revision: number;
   killY: number;
+  journey?: import("../train-settings").TrainSettings;
   garden?: import("./orchard").Garden;
   museum?: import("./museum").MuseumSpec;
+  bombMine?: import("./bomb-tag").BombMineSpec;
   starts: Vec[];
   ascents: Ascent[];
   overlooks: Vec[];

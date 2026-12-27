@@ -2,6 +2,7 @@ import type { RigidBody } from "../physics";
 import { add, scale, sub, v3, type V3 } from "../math";
 import { detach, releaseAll } from "../ragdoll/grab";
 import { idleInput } from "../ragdoll/pilot";
+import { quarryStrike } from "./bomb/throwables";
 import { trainStrike } from "./train-combat";
 import { damage, pushed } from "./health";
 import { hands, type Weapon } from "./handling";
@@ -32,7 +33,10 @@ const dot = (a: V3, b: V3) => a.x * b.x + a.y * b.y + a.z * b.z;
 // The solver has already slowed the two bodies by the time it reports a contact.
 export function beforeContact(r: Round) {
   const before = new Map<number, ReturnType<typeof motion>>();
-  for (const w of r.weapons) if (w.owner || r.seconds < w.thrownUntil) before.set(w.body.handle, motion(w.body));
+  for (const w of r.weapons) {
+    if (r.bombTag && (!w.launched || w.owner)) continue;
+    if (w.owner || r.seconds < w.thrownUntil) before.set(w.body.handle, motion(w.body));
+  }
   if (before.size)
     for (const f of r.fighters) if (!f.out) for (const b of f.doll.bodies) before.set(b.handle, motion(b));
   return before;
@@ -71,7 +75,7 @@ export function resolveHits(r: Round, before: ReturnType<typeof beforeContact>) 
             // Rapier may stop a fast sphere just before contact. Require a
             // real impulse when accepting that small positive separation.
             if (m.solverContactDist(i) > 0.01 &&
-              !(w.kind === "coal" && m.numContacts() === 1 && m.contactImpulse(0) > 0)) continue;
+              !((r.bombTag || w.kind === "coal") && m.numContacts() === 1 && m.contactImpulse(0) > 0)) continue;
             touching.add(id);
             if (w.touching.has(id)) continue;
             const point = m.solverContactPoint(i);
@@ -89,6 +93,10 @@ export function resolveHits(r: Round, before: ReturnType<typeof beforeContact>) 
   }
   // Select one contact per doll even when a hammer touches several limbs.
   for (const [f, { w, speed, point, direction }] of hits) {
+    if (r.bombTag) {
+      quarryStrike(r, f, w, point);
+      continue;
+    }
     if (r.train) {
       trainStrike(r, f, w, point);
       continue;

@@ -1,3 +1,4 @@
+import { quarryBlast } from "./quarry-blast";
 import type { ItemKind } from "../../logic/solo/items";
 
 const BLADES = new Set<ItemKind>(["longsword", "shortsword", "katana", "dagger", "spear", "trident", "axe", "doubleAxe"]);
@@ -8,10 +9,11 @@ const SLAP = new Set<ItemKind>(["fish", "slipper", "club", "racket", "bat", "pad
 type AudioOut = { ctx: AudioContext; out: AudioNode };
 
 /**
- * Rich procedural slapstick sound-effect bank (zero external audio files).
+ * Procedural effects with a dedicated sample for the open quarry.
  * Can run standalone (via `createSfx()`) or plugged into the shared game mixer.
  */
 export function createSfx(external?: () => AudioOut | null) {
+  const quarry = quarryBlast();
   let ownCtx: AudioContext | null = null;
   let ownMaster: GainNode | null = null;
   let wind: AudioBufferSourceNode | null = null;
@@ -461,6 +463,41 @@ export function createSfx(external?: () => AudioOut | null) {
       [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
         tone(pair.ctx, pair.out, "triangle", hz, hz, 0.26, 0.2, 0.08 + i * 0.08);
       });
+    },
+
+    preloadQuarry() {
+      const pair = resolve();
+      if (pair) quarry.preload(pair.ctx);
+    },
+
+    bombBlast(volume: number) {
+      const pair = resolve();
+      if (!pair) return;
+      quarry.preload(pair.ctx);
+      if (quarry.play(pair.ctx, pair.out, volume)) return;
+      noiseBurst(pair.ctx, pair.out, "lowpass", 2700, 90, 0.75, 0.66 * volume);
+      tone(pair.ctx, pair.out, "sine", 105, 34, 0.42, 0.36 * volume);
+    },
+
+    /** Bomb Tag: Crisp high-pitched digital C4 piezo beep — completely distinct from round countdown! */
+    bombTick(urgency: number) {
+      const pair = resolve();
+      if (!pair) return;
+      const baseHz = 2350 + urgency * 750;
+      tone(pair.ctx, pair.out, "square", baseHz, baseHz * 1.03, 0.048, 0.13 + urgency * 0.06);
+      tone(pair.ctx, pair.out, "sine", baseHz * 1.5, baseHz * 1.52, 0.042, 0.07);
+      if (urgency > 0.74) {
+        // Urgent double-chirp right before detonation
+        tone(pair.ctx, pair.out, "square", baseHz * 1.12, baseHz * 1.15, 0.036, 0.12, 0.055);
+      }
+    },
+
+    /** Bomb Tag: Snappy electronic magnetic zip/latch when transferring the red time-bomb. */
+    bombPass() {
+      const pair = resolve();
+      if (!pair) return;
+      tone(pair.ctx, pair.out, "triangle", 480, 1260, 0.095, 0.22);
+      tone(pair.ctx, pair.out, "square", 1680, 2240, 0.055, 0.1, 0.04);
     },
 
     dispose() {

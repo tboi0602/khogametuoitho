@@ -1,12 +1,14 @@
+import { trainSettings } from "./train-settings";
 import { reviveAt } from "./respawn";
 import { detach } from "../ragdoll/grab";
-import { insideFurnace, inTender, JOURNEY, onEngineCar, REVIVE, train } from "./maps/train";
+import { insideFurnace, inTender, onEngineCar, train } from "./maps/train";
 import { buildCoalHeap, replenishCoal } from "./coal-stock";
 import type { World } from "../physics";
 import type { Round } from "./round";
 
-export function newJourney(world: World) {
+export function newJourney(world: World, settings = trainSettings()) {
   return {
+    settings,
     points: new Map<string, number>(),
     pile: buildCoalHeap(world),
     nextCoal: 0,
@@ -50,8 +52,8 @@ export function stepJourney(r: Round) {
     const slot = r.racks[i];
     if (!slot.kind && !r.weapons.some(w => w.supply === i)) slot.kind = "shovel";
   }
-  if (r.phase === "fight" && r.seconds + 1e-6 >= JOURNEY) {
-    r.seconds = JOURNEY;
+  if (r.phase === "fight" && r.seconds + 1e-6 >= race.settings.duration) {
+    r.seconds = race.settings.duration;
     const top = Math.max(0, ...race.points.values());
     const leaders = r.fighters.filter(f => (race.points.get(f.person.id) ?? 0) === top);
     r.winner = leaders.length === 1 ? leaders[0].person.id : "";
@@ -59,7 +61,7 @@ export function stepJourney(r: Round) {
     r.remaining = 8;
   }
   for (const f of r.fighters) {
-    if (f.out && !f.person.away && (r.phase === "done" || r.seconds + 1e-6 >= (f.out.at ?? r.seconds) + REVIVE))
+    if (f.out && !f.person.away && (r.phase === "done" || r.seconds + 1e-6 >= (f.out.at ?? r.seconds) + race.settings.revive))
       reviveAt(r, f, train.starts, Math.PI);
   }
 }

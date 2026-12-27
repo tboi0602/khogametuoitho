@@ -8,7 +8,7 @@ import { patrolRoutes } from "./patrol-route";
 import { handPoint } from "../../ragdoll/arms";
 import type { Fighter, Participant, Round } from "../round";
 
-export const botKeeper = (id: string) => /^dummy-[123]$/.test(id);
+export const botKeeper = (id: string) => /^dummy-[1-9]$/.test(id);
 export function newOrchard(people: Participant[], random: () => number, garden: Garden, world: World) {
   const active = people.filter((p) => !p.away);
   const count = Math.min(garden.settings.keepers, Math.max(1, active.length - 1));
@@ -16,7 +16,7 @@ export function newOrchard(people: Participant[], random: () => number, garden: 
     const bot = active.findIndex((p) => botKeeper(p.id));
     const [person] = active.splice(bot < 0 ? Math.floor(random() * active.length) : bot, 1);
     if (bot >= 0)
-      person.look = { ...person.look, skin: person.seat, shirt: 22, pants: 11, style: 1, hat: 2, face: 2 };
+      person.look = { ...person.look, skin: person.seat % 5, shirt: 22, pants: 11, style: 1, hat: 2, face: 2 };
     return {
       id: person.id,
       nextThrow: 0,

@@ -24,7 +24,7 @@ export function jumpPads(r: Round, pads: Piece[]) {
       const d = rotate(qYaw(-pad.yaw), sub(pelvis.translation(), v3(...pad.at)));
       if (Math.abs(d.x) > pad.size[0] / 2 || Math.abs(d.z) > pad.size[2] / 2 || d.y < 0.2 || d.y > 1.3) continue;
       const target = scale(forward(pad.yaw), pad.launchSpeed ?? 8.25);
-      target.y = 6.2;
+      target.y = pad.launchY ?? 6.2;
       const change = sub(target, pelvis.linvel());
       for (const b of f.doll.bodies) b.applyImpulse(scale(change, b.mass()), true);
       f.pilot.lastJump = r.seconds;

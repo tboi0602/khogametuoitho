@@ -74,7 +74,9 @@ export default function Preparation({
               ? "Bạn vs Hàng xóm máy"
               : selectedMap === "museum-heist"
                 ? "Bạn (Siêu Trộm) vs Cảnh sát & khách NPC"
-                : "Bạn vs Hình nộm"}
+                : selectedMap === "bomb-tag"
+                  ? "Bạn vs Máy (Truyền Bom)"
+                  : "Bạn vs Hình nộm"}
           </span>
         </>
       )}
@@ -193,13 +195,15 @@ export default function Preparation({
                 <span className={s.arenaChipThumb} style={{ backgroundImage: `url(${arenaVisual.image})` }} />
                 <span>
                   <small>
-                    {selectedMap === "coal-express"
-                      ? "Đua nạp than"
-                      : selectedMap === "mango-orchard"
-                        ? "Trộm Xoài"
-                        : selectedMap === "museum-heist"
-                          ? "Trộm Tranh"
-                          : "Đấu sinh tồn"}
+                    {selectedMap === "bomb-tag"
+                      ? "Truyền Bom"
+                      : selectedMap === "coal-express"
+                        ? "Đua nạp than"
+                        : selectedMap === "mango-orchard"
+                          ? "Trộm Xoài"
+                          : selectedMap === "museum-heist"
+                            ? "Trộm Tranh"
+                            : "Đấu sinh tồn"}
                   </small>
                   <b>{activeArena.name}</b>
                 </span>

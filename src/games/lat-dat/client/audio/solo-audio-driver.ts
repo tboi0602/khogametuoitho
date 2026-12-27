@@ -60,6 +60,9 @@ export function createSoloAudioDriver(sfx: SfxBank, playerId: string, train?: Tr
   let lastPanicPing = -10;
   let museumHasKey: boolean | null = null;
   let museumUvOn: boolean | null = null;
+  let lastBombBlastId = 0;
+  let lastBombBeepAt = -10;
+  const bombHolders = new Map<number, string>();
   let prevJump = false;
   let prevGrab = false;
   let stepAccum = 0;
@@ -88,6 +91,10 @@ export function createSoloAudioDriver(sfx: SfxBank, playerId: string, train?: Tr
     lastPanicPing = -10;
     museumHasKey = v.museum?.self ? v.museum.self.hasKey : null;
     museumUvOn = v.museum?.self ? v.museum.self.uvOn : null;
+    if (v.bombTag) sfx.preloadQuarry();
+    lastBombBlastId = 0;
+    lastBombBeepAt = -10;
+    bombHolders.clear();
     stepAccum = 0;
     airborne = false;
     peakDrop = 0;
@@ -263,7 +270,7 @@ export function createSoloAudioDriver(sfx: SfxBank, playerId: string, train?: Tr
       for (const f of v.fighters) {
         const prev = fighters.get(f.id);
         if (prev) {
-          if (!prev.out && f.out) sfx.ko(f.id === playerId);
+          if (!prev.out && f.out && !v.bombTag) sfx.ko(f.id === playerId);
           if (f.id === playerId && !prev.stunned && f.stunned) sfx.stun();
           if (f.id === playerId) {
             const newL = f.left !== undefined && f.left !== prev.left ? f.left : undefined;
@@ -348,6 +355,40 @@ export function createSoloAudioDriver(sfx: SfxBank, playerId: string, train?: Tr
         prevPelvisY = null;
         prevPelvisPos = null;
         airborne = false;
+      }
+
+      // Bomb Tag audio cues: distinct digital C4 beep, snappy pass zip, and explosion blast
+      if (v.bombTag && v.phase === "fight") {
+        let maxUrgency = -1;
+        for (const bomb of v.bombTag.bombs) {
+          const prevHolder = bombHolders.get(bomb.id);
+          if (prevHolder && prevHolder !== bomb.holder) {
+            sfx.bombPass();
+          }
+          bombHolders.set(bomb.id, bomb.holder);
+          if (bomb.urgency > maxUrgency) maxUrgency = bomb.urgency;
+        }
+        if (maxUrgency >= 0) {
+          const interval = Math.max(0.14, 0.72 - maxUrgency * 0.58);
+          if (v.seconds - lastBombBeepAt >= interval) {
+            lastBombBeepAt = v.seconds;
+            sfx.bombTick(maxUrgency);
+          }
+        }
+      }
+      // A final explosion and the podium can arrive in the very same snapshot.
+      // Play one impact at the nearest distance even when nine timers expire at once.
+      if (v.bombTag) {
+        let volume = 0;
+        for (const blast of v.bombTag.blasts) {
+          if (blast.id <= lastBombBlastId) continue;
+          lastBombBlastId = blast.id;
+          if (v.seconds - blast.time > 0.6) continue;
+          const [x, y, z] = blast.at;
+          const distance = myPos ? Math.hypot(x - myPos.x, y - myPos.y, z - myPos.z) : 0;
+          volume = Math.max(volume, Math.max(0.32, 1 / (1 + distance / 20)));
+        }
+        if (volume) sfx.bombBlast(volume);
       }
     },
   };

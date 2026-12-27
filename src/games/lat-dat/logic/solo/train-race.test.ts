@@ -15,10 +15,10 @@ beforeAll(() => initPhysics());
 let s: SoloState;
 afterEach(() => s.game.world.free());
 
-function start(count = 2) {
+function start(count = 2, train?: {duration:number; revive:number}) {
   s = soloRules.create({
     matchId: "train",
-    settings: { mode: "solo", target: 3, maxHp: 200, map: "coal-express" },
+    settings: { mode: "solo", target: 3, maxHp: 200, map: "coal-express", train },
     random: () => 0.4,
     players: Array.from({ length: count }, (_, seat) => ({ id: "p" + seat, name: "Bạn " + seat, seat })),
   });
@@ -392,4 +392,25 @@ it("grabs a stunned passenger and throws them off the side with F", () => {
   expect(soloView(s).fighters[0].passenger).toBeUndefined();
   advance(100);
   expect(b.out).toMatchObject({cause:"fall", by:"p0"});
+});
+
+it("uses the configured train clock and revival delay on every trip", () => {
+  const settings = { duration: 94, revive: 4 };
+  const r = start(2, settings);
+  expect(soloView(s).trainSettings).toEqual(settings);
+  const f = r.fighters[0];
+  placeRagdoll(f.doll, v3(0,-6,0), 0);
+  advance();
+  expect(f.out?.cause).toBe("fall");
+  r.seconds += 3.99;
+  stepJourney(r);
+  expect(f.out).toBeTruthy();
+  r.seconds += .01;
+  stepJourney(r);
+  expect(f.out).toBeNull();
+  r.seconds = 94 - 1/60;
+  advance();
+  expect(r.phase).toBe("done");
+  advance(481);
+  expect(s.game.train?.settings).toEqual(settings);
 });

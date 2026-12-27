@@ -3,6 +3,7 @@ import { createGameRuntime } from "@/core/game/runtime";
 import { createLocalTransportPair } from "@/core/network/local-adapter";
 import { initPhysics } from "../physics";
 import { v3 } from "../math";
+import { placeRagdoll } from "../ragdoll/body";
 import { soloRules } from "./rules";
 import type { SoloView } from "./snapshot";
 import { spawnWeapon } from "./handling";
@@ -84,6 +85,61 @@ it("broadcasts a complete match, including a lost update and sudden simultaneous
     host.dispose();
     guest.dispose();
     s.game.world.free();
+    a.close();
+    b.close();
+  }
+});
+
+it("syncs a guest's item throw and a stunned host without changing the bomb holder", async () => {
+  const [a, b] = createLocalTransportPair();
+  const id = players[1].id;
+  a.sendTo = (dest, pkt) => { if (dest === id) a.send(pkt); };
+  const send = b.send.bind(b);
+  b.send = (pkt) => send({ ...(pkt as object), senderId: id });
+  const match = {
+    ...config,
+    players: players.slice(0, 2),
+    settings: {
+      ...config.settings,
+      map: "bomb-tag",
+      bomb: { duration: 15, count: 1, size: "medium", stunSeconds: 2.4 },
+    } as const,
+  };
+  const host = createGameRuntime({ ...match, mode: "host", playerId: players[0].id, transport: a, onView: () => {} });
+  const received: SoloView[] = [];
+  const guest = createGameRuntime({ ...match, mode: "guest", playerId: id, transport: b, onView: v => received.push(v) });
+  const r = host.state!.game;
+  const advance = async (frames: number) => {
+    await Promise.resolve();
+    for (let i = 0; i < frames; i++) host.step(1 / 60, i);
+    host.publish();
+    await Promise.resolve();
+    return received.at(-1)!;
+  };
+  try {
+    r.phase = "fight";
+    const [target, thrower] = r.fighters;
+    placeRagdoll(thrower.doll, v3(0, 2.85, -2.3), 0);
+    placeRagdoll(target.doll, v3(0, 2.85, 2.6), Math.PI);
+    thrower.pilot.input.yaw = thrower.pilot.facing = 0;
+    target.pilot.input.yaw = target.pilot.facing = Math.PI;
+    const box = r.weapons.find(w => w.kind === "quarryCrate")!;
+    box.body.setTranslation(v3(0.28, 3.16, -1.47), true);
+    const first = await advance(45);
+    expect(first.bombTag!.bombs[0].holder).toBe(id);
+    guest.dispatch({ type: "input", seq: 1, round: 1, yaw: 0, pitch: -0.1, mx: 0, mz: 0, l: true, r: false, j: false });
+    expect((await advance(24)).fighters[1].left).toBe(box.id);
+    guest.dispatch({ type: "throw", seq: 2, round: 1 });
+    const result = await advance(40);
+    expect(result.weapons.find(w => w.id === box.id)?.owner).toBe("");
+    expect(result.fighters[0].stunned).toBe(true);
+    expect(result.bombTag!.bombs[0].holder).toBe(id);
+    expect((await advance(90)).fighters[0].stunned).toBe(true);
+    expect((await advance(45)).fighters[0].stunned).toBe(false);
+  } finally {
+    host.dispose();
+    guest.dispose();
+    r.world.free();
     a.close();
     b.close();
   }

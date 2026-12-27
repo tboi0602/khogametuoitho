@@ -14,6 +14,8 @@ export const GUARD_STARTS: Vec[] = [
   [6.6, 0, -6.5],
   [-6.8, 0, -5.8],
   [14.5, 0, -9.4],
+  [-14.5, 0, -9.4],
+  ...[-18, -13, -7, 7, 13].map((x): Vec => [x, 0, 1]),
 ];
 export const BANK = 8;
 export const FARMHOUSE = [0, -5.3];

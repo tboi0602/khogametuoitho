@@ -4,7 +4,7 @@ import type { ItemKind } from "../items";
 
 export type Tier = "common" | "advanced" | "rare";
 export type Stand = { at: Vec; tier: Tier; locked: boolean; landmark?: string };
-export const armories: Record<Exclude<ArenaId, "coal-express" | "mango-orchard" | "museum-heist">, Record<Tier, ItemKind[]>> = {
+export const armories: Record<Exclude<ArenaId, "coal-express" | "mango-orchard" | "museum-heist" | "bomb-tag">, Record<Tier, ItemKind[]>> = {
   "sky-ruins": {
     common: ["pebble", "stick", "dagger", "firecracker"],
     advanced: ["shortsword", "spear", "mace", "cannon"],

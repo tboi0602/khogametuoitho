@@ -67,6 +67,7 @@ export const items = {
   bottleRocket: item("Pháo thăng thiên", 7, 0.95, 0.95, 7.6, 1.35, 22, 14, [0.32, 0.32, 1.38], -0.44),
   rocket: item("Pháo tên lửa", 11, 1.8, 0.8, 11.5, 1.4, 34, 11, [0.44, 0.44, 1.92], -0.6),
   coal: item("Than", 0, 0.75, 0, 0, 1.18, 0, 1, [0.5, 0.45, 0.49]),
+  quarryCrate: item("Thùng gỗ nhỏ", 0, 1.9, 0, 0, 1, 0, 1, [0.62, 0.58, 0.62], -0.16),
 };
 export type ItemKind = keyof typeof items;
 export const kinds = Object.keys(items) as ItemKind[];

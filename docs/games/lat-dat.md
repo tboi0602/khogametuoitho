@@ -12,7 +12,9 @@ Trong **Trang phục**, ô **Không mặc** ở đầu **Kiểu áo** và **Ki�
 
 Mục **Diện mạo** có các kiểu tóc tự nhiên như side part, undercut, xoăn sóng, tóc xù, layer mai dài, mái xéo dài và bob tỉa đuôi. Mũ cao bồi trắng và khăn kính xạ thủ nằm ở **Trang phục → Mũ**. Có thể phối riêng 8 kiểu kính. Ngoại hình lưu từ phiên bản cũ mặc định không đeo kính.
 
-Chủ phòng chọn chế độ qua các tab **Đấu sinh tồn**, **Đua nạp than**, **Trộm Xoài** và **Trộm Tranh**. Tab sinh tồn có ba bản đồ và mục tiêu từ 1 đến 10 ván thắng, mặc định là 3. Tab nạp than mở thẳng **Chuyến Tàu Than**. Khi quay lại tab sinh tồn trong cùng sảnh, bản đồ và số ván đã chọn vẫn được giữ. Chỉ chế độ sinh tồn có mức máu **100, 200, 500 hoặc 1.000 HP**.
+Trong cả năm tab SOLO, chủ phòng mở danh sách của từng thông số, chọn mức có sẵn hoặc **Khác** để nhập số nguyên trong khoảng hiển thị. Nhấn Enter hoặc dấu ✓ để áp dụng, Esc để hủy. Khách trong phòng chỉ xem cấu hình. Thời gian tự nhập tính bằng giây. Cỡ mỏ và cỡ bảo tàng có ba bố cục Nhỏ, Vừa, Lớn.
+
+**Đấu sinh tồn** có ba bản đồ. Chủ phòng đặt từ 1 đến 10.000 HP và từ 1 đến 100 ván cần thắng, mặc định 100 HP và 3 ván. Khi quay lại tab này trong cùng sảnh, bản đồ đã chọn vẫn được giữ.
 
 Khi mọi người bấm **Bắt đầu**, cả nhóm đếm ngược 3 giây. Esc mở menu riêng, trận vẫn tiếp tục. F3 hiển thị FPS, số lệnh vẽ và số tam giác.
 
@@ -25,6 +27,20 @@ Khi mọi người bấm **Bắt đầu**, cả nhóm đếm ngược 3 giây. E
 | E | Khi bị nắm bằng tay và đã tỉnh, nhấn liên tục 20 lần để gỡ. Giữ lì phím chỉ tính một lần. Ngừng 0,7 giây thì vòng tiến trình về 0. |
 
 Vòng E chỉ hiện cho người đang bị nắm bằng tay. Chủ phòng đếm từng lần nhấn và gỡ các tay đang nắm người đó khi đủ 20 lần. Cảnh sát khiêng trộm trong Trộm Tranh và việc bị nhốt ở Trộm Xoài vẫn theo luật riêng. Ở Đấu sinh tồn, thanh máu cá nhân dưới giữa màn hình hiển thị máu còn lại và máu tối đa, chuyển màu khi còn 30% trở xuống.
+
+### Truyền Bom
+
+Giữ chuột trái hoặc phải ở gần đá nhỏ, than, gạch hoặc thùng gỗ nhỏ để nhặt. Nhắm và nhấn F để ném món vừa nhặt gần nhất. Ném trúng khiến đối thủ buông đồ và choáng, không mất máu. Bom vẫn đếm ngược và chỉ truyền khi chạm người. Người đang choáng có thể nhận bom nhưng phải tỉnh lại mới truyền đi được.
+
+Chủ phòng có thể tắt choáng hoặc đặt thời gian từ 0,1 đến 10 giây, mặc định 1,5 giây. Mỗi lần ném chỉ gây choáng một lần. Sau khi tỉnh, người chơi miễn choáng thêm 0,35 giây. Ai cũng có thể nhặt lại đồ đã rơi. Nếu vòng bo đẩy đồ ra ngoài, món đó trở về mặt cầu. Vị trí đồ và va chạm do máy chủ phòng xử lý trong `logic/solo/bomb/throwables.ts`.
+
+Chạy lên ô mũi tên để bật về phía cầu mà không cần nhấn Space. Hai đầu mỗi dãy đá có các bậc nhảy lên đỉnh. Vách đá trên đỉnh che được người và tên. Đường hầm ở chân núi thông hai phía để chạy tắt. Mỏ nhỏ và vừa có hai đường hầm, mỏ lớn có bốn. Khi vòng bo thu hẹp và sắp kẹp người vào vách, lực đẩy sẽ nâng người chơi vượt chướng ngại nếu phía trên còn trống.
+
+Mỏ đá lộ thiên có cầu gỗ, đường ray, xe quặng và bệ bật nhảy. Người giữ bom mặc định chạy nhanh hơn 30%. Chủ phòng có thể chọn mức tăng tốc 0–100%, thời gian 1–300 giây hoặc ẩn giờ, 1–9 bom và 1–100 ván. Khi ẩn giờ, mỗi quả có thời gian ngẫu nhiên 10–22 giây. Chơi đơn có một đối thủ máy cho mỗi bom đã chọn. Số bom thực tế tối đa bằng số người còn chơi trừ một.
+
+Chạm đối thủ để truyền bom. Có 0,8 giây miễn truyền ngược. Qua mỗi đợt nổ, ranh giới mỏ thu hẹp. Ba vị trí đầu nhận lần lượt 3, 2 và 1 điểm. Khi chỉ có hai người, người thắng được 3 điểm và người còn lại được 1 điểm. Tổng điểm sau số ván đã chọn quyết định kết quả.
+
+Địa hình trong `logic/solo/maps/quarry-ridges.ts` cung cấp cùng đường viền cho va chạm Rapier và lớp vẽ `client/rendering/arena/solo/quarry-ridges.ts`. Tường thu hẹp do `logic/solo/bomb/quarry-boundary.ts` xử lý. Tiếng nổ riêng của mỏ trong `public/games/lat-dat/audio/quarry-blast.mp3` đi qua kênh hiệu ứng. Khi nhiều bom nổ cùng lúc, chỉ phát một tiếng theo khoảng cách gần nhất.
 
 ### Trộm Xoài
 
@@ -45,7 +61,7 @@ Trộm Xoài là một tab SOLO của Lật Đật, dùng chung phòng, trang ph
 
 ### Chuyến Tàu Than
 
-Mỗi chuyến kéo dài 3 phút. Xuất phát ở toa giữa, nhấn **Space** để nhảy qua khe rộng 1,8 m sang toa kho cuối tàu. Giữ chuột nhặt than lăn trên sàn hoặc lấy trực tiếp từ đống than. Kho tự bổ sung than. Nhảy qua hai khe để tới đầu tàu.
+Chủ phòng chọn thời gian đua 30–1.800 giây và hồi sinh 1–120 giây. Mặc định mỗi chuyến kéo dài 3 phút và hồi sinh sau 10 giây. Xuất phát ở toa giữa, nhấn **Space** để nhảy qua khe rộng 1,8 m sang toa kho cuối tàu. Giữ chuột nhặt than lăn trên sàn hoặc lấy trực tiếp từ đống than. Kho tự bổ sung than. Nhảy qua hai khe để tới đầu tàu.
 
 Khi tàu về ga, điểm và thứ hạng được chốt. Trong 8 giây chờ chuyến mới, người chơi vẫn có thể chạy nhảy, ném than và đẩy nhau. Ai đang chờ hồi sinh hoặc bị rơi sẽ trở lại tàu ngay.
 
@@ -53,7 +69,7 @@ Khi tàu về ga, điểm và thứ hạng được chốt. Trong 8 giây chờ 
 
 Toa giữa có hai xẻng. Xẻng rơi khỏi tàu sẽ trở về chỗ cũ. Vung hoặc ném xẻng trúng người gây choáng 3,5 giây. Ném than trúng người gây choáng 2 giây. Người choáng có mắt xoáy, sao quay trên đầu, buông đồ và tạm thời không thể gỡ tay đối thủ. Giữ chuột để nắm người, nhấn **F** để quăng theo hướng nhìn ngay cả khi tay kia đang cầm đồ. Khi hai tay trống, nhấn **F** để đẩy người phía trước.
 
-Chế độ này không tính máu. Rơi khỏi tàu, lọt xuống khe hoặc đi sâu 1,45 m vào buồng lửa sẽ bị loại. Sau 10 giây, nhân vật hồi sinh ở vị trí thoáng trên toa giữa và giữ nguyên điểm. Người mất kết nối vẫn có thể bị loại và sẽ hồi sinh khi đủ thời gian và đã kết nối lại.
+Chế độ này không tính máu. Rơi khỏi tàu, lọt xuống khe hoặc đi sâu 1,45 m vào buồng lửa sẽ bị loại. Khi hết thời gian chờ, nhân vật hồi sinh ở vị trí thoáng trên toa giữa và giữ nguyên điểm. Người mất kết nối vẫn có thể bị loại và sẽ hồi sinh khi đủ thời gian và đã kết nối lại.
 
 Trong thời gian chờ hồi sinh, **WASD** điều khiển camera bay quanh tàu. Rê chuột để nhìn, nhấn **Space** để lên, **Z** để xuống và giữ **Shift** để bay nhanh. `client/rendering/train-camera.ts` xử lý chuyển động ngay trên máy của người chơi. Khi nhân vật trở lại, camera tự chuyển về góc nhìn sau lưng.
 

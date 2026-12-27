@@ -22,16 +22,22 @@ import { finishOrchardStep, inspectOrchard } from "./orchard/match";
 import { DEFAULT_PAINTINGS, DEFAULT_POLICE, DEFAULT_SPEC, HEIST_TIME } from "./maps/museum";
 import { newMuseum } from "./museum/state";
 import { stepMuseum } from "./museum/simulation";
+import { bombSettings, type BombSettings } from "../mode";
+import { mineStarts } from "./maps/bomb-tag";
+import { initialThrowables } from "./bomb/throwables";
+import { newBombTag } from "./bomb/state";
+import { stepBombTag } from "./bomb/simulation";
 
 export type Participant = Player & {
   look: Look;
   wins: number;
+  points: number;
   kills: number;
   deaths: number;
   ready: boolean;
   away: boolean;
 };
-export type Elimination = { cause: "fall" | "damage" | "furnace" | "caught"; by: string; weapon?: string; at?: number; cell?: number };
+export type Elimination = { cause: "fall" | "damage" | "furnace" | "caught" | "bomb"; by: string; weapon?: string; at?: number; cell?: number };
 export type Fighter = {
   person: Participant;
   doll: Ragdoll;
@@ -51,6 +57,7 @@ export function lineup(players: readonly Player[]): Participant[] {
     ...p,
     look: defaultLook(p.seat),
     wins: 0,
+    points: 0,
     kills: 0,
     deaths: 0,
     ready: false,
@@ -69,6 +76,7 @@ export function newRound(
   heistDuration = HEIST_TIME,
   minSimilarity = 30,
   npcCount?: number,
+  bombConfig?: BombSettings,
 ) {
   const bridges: Bridge[] = [];
   const world = buildArena(arena, bridges);
@@ -79,7 +87,13 @@ export function newRound(
     arena.id === "museum-heist"
       ? newMuseum(world, mSpec, people, random, policeCount, paintings, heistDuration, minSimilarity, npcCount)
       : null;
-  if (arena.id === "coal-express" || orchard || museum) maxHp = 0;
+  const resolvedBomb = bombSettings(bombConfig);
+  const roundNumber = 1 + people.reduce((sum, person) => sum + person.wins, 0);
+  const bombTag =
+    arena.id === "bomb-tag" && arena.bombMine
+      ? newBombTag(world, arena.bombMine, resolvedBomb, roundNumber)
+      : null;
+  if (arena.id === "coal-express" || orchard || museum || bombTag) maxHp = 0;
   // Shuffle museum spawns every round so Police and Thieves appear at random rooms/floors instead of fixed spots!
   const shuffledPolice = museum ? [...mSpec.policeStarts] : [];
   const shuffledThieves = museum ? [...mSpec.thiefStarts] : [];
@@ -96,6 +110,9 @@ export function newRound(
   let thief = 0;
   let officer = 0;
   const pads = arena.pieces.filter((p) => p.kind === "pad");
+  const starts = bombTag && (bombTag.currentHalf < bombTag.spec.half || people.some(p => p.away))
+    ? mineStarts(arena.pieces, people.filter(p => !p.away).length, bombTag.currentHalf)
+    : arena.starts;
   const fighters = people
     .filter((p) => !p.away)
     .map((person, i): Fighter => {
@@ -107,7 +124,7 @@ export function newRound(
           : shuffledThieves[thief++ % shuffledThieves.length]
         : guarding
           ? GUARD_STARTS[officer++]
-          : arena.starts[orchard ? thief++ : i];
+          : starts[orchard ? thief++ : i];
       const yaw = museum
         ? Math.PI
         : guarding
@@ -125,13 +142,15 @@ export function newRound(
         pilot: createPilot(yaw),
       };
     });
-  const train = arena.id === "coal-express" ? newJourney(world) : null;
-  const weapons: Weapon[] = train ? initialCoal(world) : [];
+  const train = arena.id === "coal-express" ? newJourney(world, arena.journey) : null;
+  const weapons: Weapon[] = train ? initialCoal(world) : bombTag ? initialThrowables(world, bombTag, starts) : [];
   return {
     world,
     train,
     orchard,
     museum,
+    bombTag,
+    bombConfig: resolvedBomb,
     policeCount,
     paintings,
     heistDuration,
@@ -173,11 +192,15 @@ export function markAway(round: Round, people: Participant[], ids: readonly stri
 }
 
 // Resolve the whole physics tick before scoring. A simultaneous final KO is a draw.
-export function resolveRound(r: Round, killY: number, dt: number) {
+export function resolveRound(r: Round, killY: number, dt: number, random: () => number = Math.random) {
   const scoring = r.phase === "fight";
   if (!scoring && !(r.phase === "done" && (r.train || r.orchard))) return;
   if (r.museum) {
     stepMuseum(r, r.museum, dt);
+    return;
+  }
+  if (r.bombTag) {
+    stepBombTag(r, r.bombTag, dt, random);
     return;
   }
   const active = r.fighters.filter((f) => !f.out);

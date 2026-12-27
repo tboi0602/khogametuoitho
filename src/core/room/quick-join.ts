@@ -47,17 +47,17 @@ function close(link: Link) {
 
 // Keep the open WebRTC channel across the client-side navigation to /play/.
 // A link opened in another tab cannot trigger an automatic join.
-let pending: { code: string; gameId: GameId; link: Link; timer: ReturnType<typeof setTimeout> } | undefined;
+let pending: { code: string; gameId: GameId; link: Link; name?: string; timer: ReturnType<typeof setTimeout> } | undefined;
 
 export function takeQuickJoin(gameId: string, code: string) {
   if (!pending || pending.gameId !== gameId || pending.code !== code) return;
-  const { link, timer } = pending;
+  const { link, name, timer } = pending;
   clearTimeout(timer);
   pending = undefined;
-  return link;
+  return { ...link, name };
 }
 
-export async function findRoom(code: string, signal: AbortSignal) {
+export async function findRoom(code: string, signal: AbortSignal, playerName?: string) {
   const timeout = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
   const { connectToPeer } = await import("../network/peer-adapter");
   timeout.throwIfAborted();
@@ -73,7 +73,7 @@ export async function findRoom(code: string, signal: AbortSignal) {
       pending = undefined;
       close(link);
     }, 30000);
-    pending = { code, gameId, link, timer };
+    pending = { code, gameId, link, name: playerName?.trim() || undefined, timer };
     return gameId;
   } catch (error) {
     close(link);

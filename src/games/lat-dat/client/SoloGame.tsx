@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { gardenSettings } from "../logic/solo/orchard/settings";
 import type { GameViewProps } from "@/core/game/client";
 import { arenas, type SoloConfig } from "../logic/mode";
 import type { LatDatOptions } from "./options";
@@ -16,24 +15,12 @@ import s from "./game.module.css";
 import ui from "./components/solo.module.css";
 import { MatchLoading } from "./components/MatchLoading";
 
-export default function SoloGame(
-  props: GameViewProps<LatDatOptions> &
-    Pick<
-      SoloConfig,
-      "map" | "maxHp" | "target" | "policeCount" | "paintings" | "heistDuration" | "minSimilarity" | "npcCount" | "museumSize" | "orchard"
-    >,
-) {
-  const { duration, goal, keepers, dogs, jail, width } = props.orchard ?? gardenSettings();
+export default function SoloGame(props: GameViewProps<LatDatOptions> & { solo: SoloConfig }) {
+  // Lobby rerenders may recreate the same config object. Restart only for a real rule change.
+  const ruleKey = JSON.stringify(props.solo);
+  const { map, minSimilarity } = props.solo;
   const {
-    map,
-    maxHp,
-    target,
-    policeCount,
-    paintings,
-    heistDuration,
-    minSimilarity,
-    npcCount,
-    museumSize,
+    mode,
     matchId,
     playerId,
     onOpenLounge,
@@ -58,19 +45,7 @@ export default function SoloGame(
       canvas.current!,
       overlay.current!,
       () => live.current,
-      {
-        mode: "solo",
-        map,
-        maxHp,
-        target,
-        policeCount,
-        paintings,
-        heistDuration,
-        minSimilarity,
-        npcCount,
-        museumSize,
-        orchard: { duration, goal, keepers, dogs, jail, width },
-      },
+      live.current.solo,
       {
         loaded: setQuality,
         lock: setLocked,
@@ -91,7 +66,7 @@ export default function SoloGame(
       game.dispose();
       session.current = null;
     };
-  }, [map, maxHp, target, policeCount, paintings, heistDuration, minSimilarity, npcCount, museumSize, duration, goal, keepers, dogs, jail, width, matchId, playerId]);
+  }, [ruleKey, matchId, playerId]);
   const stats = useCallback(() => session.current?.stats() ?? null, []);
   const name = arenas.find((a) => a.id === map)!.name;
   const photoOpen = hud?.museum?.photoOpen ?? -1;
@@ -99,11 +74,46 @@ export default function SoloGame(
   const artifactOpen = hud?.museum?.artifactOpen ?? -1;
   const inHeistModal = photoOpen >= 0 || painting >= 0 || artifactOpen >= 0;
   const postRoundLive = started && !!hud?.museum && hud.phase === "done";
+  const isGuest = mode === "guest";
+  const waitingForHost = isGuest && (!hud || hud.phase === "loading");
+  // Once the host starts an online match, guests jump straight into the live screen and click once to lock pointer.
+  const guestAutoEntered = isGuest && !started && !!hud && hud.phase !== "loading";
   return (
-    <div className={s.shell} data-playing={locked}>
+    <div
+      className={s.shell}
+      data-playing={locked}
+      onClick={() => {
+        if (guestAutoEntered && !locked && !inHeistModal) {
+          session.current?.resume();
+          setStarted(true);
+        }
+      }}
+    >
       <canvas ref={canvas} className={s.canvas} />
       <canvas ref={overlay} className={ui.effects} aria-hidden="true" />
       {quality && !error && hud && <SoloHud hud={hud} self={playerId} />}
+      {guestAutoEntered && !locked && !inHeistModal && (
+        <div
+          role="status"
+          style={{
+            position: "fixed",
+            bottom: 28,
+            left: "50%",
+            transform: "translateX(-50%)",
+            padding: "10px 20px",
+            borderRadius: 999,
+            background: "rgba(15, 23, 42, 0.86)",
+            color: "#fff",
+            fontWeight: 800,
+            fontSize: 15,
+            boxShadow: "0 6px 20px rgba(0,0,0,0.35)",
+            pointerEvents: "none",
+            zIndex: 25,
+          }}
+        >
+          Trận đã bắt đầu! Nhấp vào màn hình để khóa chuột &amp; điều khiển
+        </div>
+      )}
       {locked && !inHeistModal && !hud?.spectator && !hud?.respawn && (!hud?.garden || hud.guarding) && (
         <span className={s.crosshair} />
       )}
@@ -138,11 +148,14 @@ export default function SoloGame(
       ) : (
         !locked &&
         !inHeistModal &&
-        !postRoundLive && (
+        !postRoundLive &&
+        !guestAutoEntered && (
           <PauseMenu
             train={map === "coal-express"}
             orchard={map === "mango-orchard"}
             museum={map === "museum-heist"}
+            bomb={map === "bomb-tag"}
+            waitingForHost={waitingForHost}
             name={name}
             first={!started}
             onExit={onExit}
@@ -153,6 +166,7 @@ export default function SoloGame(
               setQuality(q);
             }}
             onResume={() => {
+              if (waitingForHost) return;
               session.current?.resume();
               setStarted(true);
             }}

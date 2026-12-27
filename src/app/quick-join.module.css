@@ -1,35 +1,128 @@
 .join {
   display: grid;
-  gap: 8px;
-  max-width: 365px;
-  margin: 10px auto 0;
+  gap: 10px;
+  max-width: 660px;
+  margin: 14px auto 0;
   color: var(--muted);
   font-size: 15px;
   font-weight: 600;
 }
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
+
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
 }
-.row input {
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 2px minmax(145px, 0.85fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 2px solid var(--edge, var(--line));
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 5px var(--edge, var(--shadow-color)), 0 12px 28px rgb(61 90 153 / 0.1);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 10px;
+  border-radius: 12px;
+  color: var(--muted);
+  transition: background 0.15s ease;
+}
+
+.field:focus-within {
+  background: var(--surface-strong);
+  color: var(--blue);
+}
+
+.field input {
   width: 100%;
   min-width: 0;
-  border: 2px solid var(--line-soft);
-  border-radius: 12px;
-  background: var(--surface);
+  border: 0;
+  background: transparent;
   color: var(--ink);
-  text-align: center;
-  font: 800 24px/1.3 var(--font-display), sans-serif;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: .2em;
-  padding: 6px 0 6px .2em;
+  outline: none;
 }
-.row input::placeholder { letter-spacing: .05em; }
-.row input:focus { outline: 3px solid var(--blue); outline-offset: 2px; }
-.row button { min-width: 144px; min-height: 48px; }
-.join span:empty { display: none; }
-.join span { color: var(--red); line-height: 1.4; }
-@media (max-width: 375px) {
-  .row button { min-width: 0; padding-inline: 10px; }
+
+.nameInput {
+  font-size: 15px;
+  font-weight: 800;
+  padding: 8px 0;
+}
+
+.nameInput::placeholder {
+  color: var(--muted);
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.codeInput {
+  text-align: center;
+  font: 800 22px/1.2 var(--font-display), sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.18em;
+  padding: 6px 0 6px 0.18em;
+}
+
+.codeInput::placeholder {
+  letter-spacing: 0.08em;
+  opacity: 0.55;
+}
+
+.divider {
+  width: 2px;
+  height: 28px;
+  border-radius: 99px;
+  background: var(--line-soft);
+}
+
+.submit {
+  min-width: 142px;
+  min-height: 46px;
+  padding: 0 18px;
+}
+
+.error:empty {
+  display: none;
+}
+
+.error {
+  color: var(--red);
+  line-height: 1.4;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .divider {
+    display: none;
+  }
+
+  .field {
+    border: 2px solid var(--line-soft);
+    background: var(--bg);
+    padding: 4px 12px;
+  }
+
+  .codeField {
+    justify-content: center;
+  }
+
+  .submit {
+    width: 100%;
+    min-width: 0;
+  }
 }

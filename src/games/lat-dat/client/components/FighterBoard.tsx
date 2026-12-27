@@ -1,4 +1,4 @@
-import { Fire, Skull, Trophy, WifiSlash } from "@phosphor-icons/react";
+import { Bomb, Fire, Skull, Trophy, WifiSlash } from "@phosphor-icons/react";
 import type { Hud } from "./SoloHud";
 import { OrchardBoard } from "./OrchardBoard";
 import s from "./fighters.module.css";
@@ -6,9 +6,12 @@ import s from "./fighters.module.css";
 export function FighterBoard({ hud, self }: { hud: Hud; self: string }) {
   if (hud.garden) return <OrchardBoard garden={hud.garden} scores={hud.scores} avatars={hud.avatars} self={self} />;
   const scores = [...hud.scores].sort((a, b) =>
-    Number(b.id === self) - Number(a.id === self) || (b.coal ?? 0) - (a.coal ?? 0),
+    hud.bombTag
+      ? (b.points ?? 0) - (a.points ?? 0) || Number(b.id === self) - Number(a.id === self)
+      : Number(b.id === self) - Number(a.id === self) || (b.coal ?? 0) - (a.coal ?? 0),
   );
   const Icon = hud.train ? Fire : Trophy;
+  const medals = ["#fbbf24", "#cbd5e1", "#f59e0b"];
   return (
     <aside
       data-fighter-board
@@ -21,6 +24,11 @@ export function FighterBoard({ hud, self }: { hud: Hud; self: string }) {
       <header>
         {hud.museum ? (
           <strong>Trộm Tranh</strong>
+        ) : hud.bombTag ? (
+          <>
+            <strong>Ván {hud.round}/{hud.target}</strong>
+            <span>Điểm</span>
+          </>
         ) : (
           <>
             <strong>{hud.train ? "Điểm" : "Ván " + hud.round}</strong>
@@ -33,9 +41,10 @@ export function FighterBoard({ hud, self }: { hud: Hud; self: string }) {
         )}
       </header>
       <ul>
-        {scores.map((p) => {
+        {scores.map((p, index) => {
           const jailed = !!hud.museum?.jailedIds.includes(p.id);
           const isCop = !!hud.museum?.policeIds.includes(p.id);
+          const hasBomb = !!hud.bombTag?.holderIds.includes(p.id);
           return (
             <li key={p.id} data-self={p.id === self} data-out={p.out || jailed}>
               <span className={s.avatar} style={{ backgroundImage: `url("${hud.avatars.get(p.id)}")` }}>
@@ -43,6 +52,8 @@ export function FighterBoard({ hud, self }: { hud: Hud; self: string }) {
                   <b aria-label={`Hồi sinh sau ${p.respawn} giây`}>{p.respawn}</b>
                 ) : jailed ? (
                   <i className={s.jailBars} aria-label="Đang bị giam" />
+                ) : hasBomb ? (
+                  <Bomb weight="fill" color="#ff4d4f" aria-label="Đang giữ bom" />
                 ) : (
                   p.out && <Skull weight="fill" aria-label="Đã bị loại" />
                 )}
@@ -50,6 +61,18 @@ export function FighterBoard({ hud, self }: { hud: Hud; self: string }) {
               <div className={s.data}>
                 <div className={s.line}>
                   {p.away && <WifiSlash weight="bold" aria-label="Mất kết nối" />}
+                  {hud.bombTag && (
+                    <span
+                      style={{
+                        fontWeight: 900,
+                        fontSize: 12,
+                        color: medals[index] ?? "#94a3b8",
+                        marginRight: 4,
+                      }}
+                    >
+                      #{index + 1}
+                    </span>
+                  )}
                   <strong title={p.name}>{p.name}</strong>
                   {hud.museum ? (
                     <b>
@@ -61,6 +84,10 @@ export function FighterBoard({ hud, self }: { hud: Hud; self: string }) {
                             ? "Siêu Trộm"
                             : "Ẩn nấp"}
                     </b>
+                  ) : hud.bombTag ? (
+                    <b aria-label={`${p.points ?? 0} điểm`} style={{ color: "#fbbf24" }}>
+                      {p.points ?? 0} đ
+                    </b>
                   ) : (
                     <b aria-label={`${p.kills} hạ, ${p.deaths} chết`}>
                       {p.kills}
@@ -69,9 +96,9 @@ export function FighterBoard({ hud, self }: { hud: Hud; self: string }) {
                     </b>
                   )}
                 </div>
-                {!hud.museum && (
+                {!hud.museum && !hud.bombTag && (
                   <div className={s.life}>
-                    {!hud.train && (
+                    {!hud.train && hud.maxHp > 0 && (
                       <>
                         <meter
                           min={0}

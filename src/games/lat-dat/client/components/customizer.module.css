@@ -214,18 +214,17 @@
   display: grid;
   gap: 11px;
 }
-/* Custom Round Count Dropdown */
+/* Lobby rule menus */
 .dropdown {
   position: relative;
-  width: 152px;
+  width: 100%;
+  min-width: 0;
 }
-.dropdown[data-wide=true] { width: 100%; min-width: 0; }
-.dropdown[data-wide=true] .dropdownMenu { grid-template-columns: 1fr; width: 100%; min-width: 144px; }
 .dropdownMenu { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #9ec7e8 transparent; }
 .dropdownMenu .dropdownItem:focus-visible { outline-offset: -3px; }
 .dropdownMenu .dropdownItem[data-selected=false]:hover { background: #dcefff !important; }
 @media (max-width: 600px) {
-  .dropdown[data-wide=true] .dropdownTrigger, .dropdown[data-wide=true] .dropdownItem {
+  .dropdown .dropdownTrigger, .dropdown .dropdownItem {
     font-size: 12px !important; padding: 8px 6px !important; gap: 3px;
   }
 }
@@ -254,10 +253,11 @@
   top: calc(100% + 8px);
   left: 0;
   z-index: 30;
-  width: 232px;
+  width: 100%;
+  min-width: 168px;
   padding: 8px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 6px;
   border-radius: 18px;
   background: #ffffff;

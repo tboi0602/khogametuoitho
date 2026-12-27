@@ -1,24 +1,33 @@
 "use client";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { CaretDown, Check, Trophy } from "@phosphor-icons/react";
+import { CaretDown, Check } from "@phosphor-icons/react";
 import s from "./customizer.module.css";
 
-type Props = {
-  value: number;
-  options: readonly number[];
+type Props<T extends string | number> = {
+  value: T;
+  options: readonly T[];
   disabled?: boolean;
-  onChange: (value: number) => void;
-  label?: string;
-  format?: (n: number) => string;
+  onChange: (value: T) => void;
+  label: string;
+  format: (n: T) => string;
+  onCustom?: () => void;
 };
 
-export function RoundDropdown({ value, options, disabled, onChange, label = "Số ván cần thắng", format }: Props) {
+export function RuleDropdown<T extends string | number>({
+  value,
+  options,
+  disabled,
+  onChange,
+  label,
+  format,
+  onCustom,
+}: Props<T>) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const listId = useId();
-  const text = format ?? ((n: number) => n + " ván");
+  const custom = !options.includes(value);
   const expanded = open && !disabled;
   function close() {
     setOpen(false);
@@ -83,7 +92,6 @@ export function RoundDropdown({ value, options, disabled, onChange, label = "S�
     <div
       ref={root}
       className={s.dropdown}
-      data-wide={!!format}
       data-open={expanded}
       onKeyDown={navigate}
       onBlur={(e) => {
@@ -97,12 +105,11 @@ export function RoundDropdown({ value, options, disabled, onChange, label = "S�
         disabled={disabled}
         aria-haspopup="listbox"
         aria-expanded={expanded}
-        aria-label={label + " · " + text(value)}
+        aria-label={label + " · " + format(value)}
         aria-controls={expanded ? listId : undefined}
         onClick={() => setOpen((prev) => !prev)}
       >
-        {!format && <Trophy weight="fill" size={17} />}
-        <span>{text(value)}</span>
+        <span>{format(value)}</span>
         <CaretDown weight="bold" size={15} className={s.dropdownCaret} />
       </button>
       {expanded && (
@@ -121,10 +128,27 @@ export function RoundDropdown({ value, options, disabled, onChange, label = "S�
                 close();
               }}
             >
-              <span>{text(n)}</span>
+              <span>{format(n)}</span>
               {n === value && <Check weight="bold" size={15} />}
             </button>
           ))}
+          {onCustom && (
+            <button
+              type="button"
+              role="option"
+              tabIndex={-1}
+              aria-selected={custom}
+              className={s.dropdownItem}
+              data-selected={custom}
+              onClick={() => {
+                setOpen(false);
+                onCustom();
+              }}
+            >
+              <span>Khác</span>
+              {custom && <Check weight="bold" size={15} />}
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { Key, Palette } from "@phosphor-icons/react";
+import { Bomb, Key, Palette } from "@phosphor-icons/react";
 import type { SoloView } from "../../logic/solo/snapshot";
 import { items } from "../../logic/solo/items";
 import { inTender, JOURNEY, REVIVE } from "../../logic/solo/maps/train";
@@ -22,11 +22,11 @@ export function hudState(v: SoloView, self: string) {
   const place = train ? "tàu" : "đảo";
   const time = Math.max(
     0,
-    Math.ceil((museum ? museum.duration : orchard?.settings.duration ?? JOURNEY) - v.seconds - 1e-6),
+    Math.ceil((museum ? museum.duration : orchard?.settings.duration ?? v.trainSettings?.duration ?? JOURNEY) - v.seconds - 1e-6),
   );
   const revival = (fighter: typeof me) => {
     if (!timed || museum || !fighter?.out || v.phase !== "fight") return 0;
-    const delay = train ? REVIVE : fighter.out.cause === "caught" ? orchard?.settings.jail ?? 0 : 3;
+    const delay = train ? v.trainSettings?.revive ?? REVIVE : fighter.out.cause === "caught" ? orchard?.settings.jail ?? 0 : 3;
     return Math.max(0, Math.ceil((fighter.out.at ?? 0) + delay - v.seconds - 1e-6));
   };
   const hand = (id?: number) => {
@@ -39,6 +39,7 @@ export function hudState(v: SoloView, self: string) {
     .map((f) => {
       const out = f.out!,
         by = name(out.by);
+      if (out.cause === "bomb") return by ? `${name(f.id)} bị bom của ${by} nổ bay màu!` : `${name(f.id)} bị bom nổ bay màu!`;
       if (out.cause === "furnace") return by ? `${by} đẩy ${name(f.id)} vào lò` : `${name(f.id)} rơi vào lò`;
       if (out.cause === "fall") return by ? `${by} hất ${name(f.id)} khỏi ${place}` : `${name(f.id)} rơi khỏi ${place}`;
       if (!by) return name(f.id) + " hết máu";
@@ -50,6 +51,22 @@ export function hudState(v: SoloView, self: string) {
   }
   return {
     train,
+    bombTag: v.bombTag
+      ? {
+          bombs: v.bombTag.bombs,
+          mine: v.bombTag.bombs.find((b) => b.holder === self) ?? null,
+          holderIds: v.bombTag.bombs.map((b) => b.holder),
+          wave: v.bombTag.wave,
+          half: v.bombTag.half,
+          maxHalf: v.bombTag.maxHalf,
+          shrinking: v.bombTag.shrinking,
+          awards: v.bombTag.awards.map((a) => ({
+            place: a.place,
+            bonus: a.bonus,
+            name: name(a.id),
+          })),
+        }
+      : null,
     garden: orchardHud(v, self),
     guarding: orchard?.guards.some(k=>k.id===self),
     museum: museum
@@ -117,6 +134,62 @@ export function SoloHud({ hud: v, self }: { hud: Hud; self: string }) {
       {v.phase === "fight" && !v.clock && v.maxHp > 0 && player && !player.out && (
         <PlayerHealth hp={player.hp} maxHp={v.maxHp} />
       )}
+      {v.bombTag && v.phase === "fight" && (
+        <div
+          style={{
+            position: "fixed",
+            top: 16,
+            left: "50%",
+            transform: "translateX(-50%)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 6,
+            pointerEvents: "none",
+            zIndex: 20,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "8px 18px",
+              borderRadius: 999,
+              background: v.bombTag.mine ? "rgba(220, 38, 38, 0.94)" : "rgba(15, 23, 42, 0.78)",
+              color: "#fff",
+              fontWeight: 800,
+              fontSize: v.bombTag.mine ? 18 : 14,
+              boxShadow: v.bombTag.mine ? "0 0 24px rgba(239, 68, 68, 0.75)" : "0 4px 12px rgba(0,0,0,0.3)",
+            }}
+            role="status"
+            aria-live="polite"
+          >
+            <Bomb size={v.bombTag.mine ? 22 : 18} weight="fill" />
+            {v.bombTag.mine
+              ? `BẠN ĐANG GIỮ BOM! ${v.bombTag.mine.hidden ? "?" : `${v.bombTag.mine.left}s`} — CHẠM ĐỂ TRUYỀN!`
+              : v.bombTag.bombs.length > 0
+                ? `${v.bombTag.bombs.length} bom đang đếm ngược · Né người giữ bom!`
+                : "Chuẩn bị phát bom..."}
+          </div>
+          {(v.bombTag.shrinking || v.bombTag.half < v.bombTag.maxHalf - 0.4) && (
+            <div
+              style={{
+                padding: "3px 12px",
+                borderRadius: 999,
+                background: v.bombTag.shrinking ? "rgba(234, 88, 12, 0.9)" : "rgba(15, 23, 42, 0.65)",
+                color: "#fef08a",
+                fontWeight: 700,
+                fontSize: 12,
+              }}
+            >
+              {v.bombTag.shrinking
+                ? `Khu mỏ đang thu hẹp · Đợt ${v.bombTag.wave}`
+                : `Độ rộng mỏ: ${Math.round(v.bombTag.half * 2)}m × ${Math.round(v.bombTag.half * 2)}m`}
+            </div>
+          )}
+        </div>
+      )}
       {v.clock && v.phase === "fight" && (
         <time className={s.raceClock} data-orchard={!!v.garden} role="timer" aria-label={`Còn ${v.clock}`}>{v.clock}</time>
       )}
@@ -178,18 +251,20 @@ export function SoloHud({ hud: v, self }: { hud: Hud; self: string }) {
               ? `Tranh đã tráo: ${v.museum.swapped}/${v.museum.goal} · Ván mới sau ${v.remaining} giây`
               : v.garden
                 ? (v.garden.swept ? "Đã bắt hết trộm" : v.garden.score + "/" + v.garden.goal + " điểm") + " · Bốc thăm lại sau " + v.remaining + " giây"
-                : v.train
-                  ? `Tàu đã về ga · Chuyến mới sau ${v.remaining} giây`
-                  : v.phase === "done"
-                    ? `Trận mới sau ${v.remaining} giây`
-                    : `${v.winner ? "Ván tiếp theo" : "Đấu lại"} sau ${v.remaining} giây`}
+                : v.bombTag && v.bombTag.awards.length > 0
+                  ? `${v.bombTag.awards.map((a) => `#${a.place} ${a.name} +${a.bonus}đ`).join(" · ")} · ${v.phase === "done" ? "Trận mới" : "Ván tiếp theo"} sau ${v.remaining} giây`
+                  : v.train
+                    ? `Tàu đã về ga · Chuyến mới sau ${v.remaining} giây`
+                    : v.phase === "done"
+                      ? `Trận mới sau ${v.remaining} giây`
+                      : `${v.winner ? "Ván tiếp theo" : "Đấu lại"} sau ${v.remaining} giây`}
           </span>
         </div>
       )}
       {!results && (v.phase !== "fight" || (v.stunned && !v.garden)) && (
         <div className={s.center}>
           {v.phase === "loading" && (
-            <b>{waiting.length ? "Chờ " + waiting.map((p) => p.name).join(", ") : "Đang chuẩn bị"}</b>
+            <b>{waiting.length ? "Chờ chủ phòng bắt đầu" : "Đang chuẩn bị"}</b>
           )}
           {v.phase === "waiting" && <b>Chờ thêm người nối lại · Esc để mở menu</b>}
           {v.phase === "countdown" && <strong key={v.remaining}>{v.remaining}</strong>}

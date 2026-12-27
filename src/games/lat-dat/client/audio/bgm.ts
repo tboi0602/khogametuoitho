@@ -23,6 +23,31 @@ const midiToHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
 // Cheerful, bouncy, non-fatiguing cartoon/slapstick loops tailored to each scene.
 const TRACKS: Record<Exclude<MusicTrack, "mango-orchard">, StepSpec> = {
+  // Fast, tense slapstick chase groove for Đấu Trường Truyền Bom (142 BPM).
+  "bomb-tag": {
+    bpm: 142,
+    leadWave: "square",
+    bassWave: "triangle",
+    leadGain: 0.14,
+    bassGain: 0.22,
+    drumGain: 0.11,
+    melody: [
+      76, 0, 79, 81, 83, 0, 81, 79, 76, 0, 74, 76, 79, 0, 74, 0,
+      76, 0, 79, 81, 84, 0, 83, 81, 79, 0, 76, 74, 72, 0, 74, 0,
+    ],
+    harmony: [
+      64, 0, 67, 0, 71, 0, 67, 0, 64, 0, 62, 0, 67, 0, 62, 0,
+      64, 0, 67, 0, 72, 0, 71, 0, 67, 0, 64, 0, 60, 0, 62, 0,
+    ],
+    bass: [
+      52, 0, 52, 0, 55, 0, 57, 0, 52, 0, 50, 0, 48, 0, 50, 0,
+      52, 0, 52, 0, 55, 0, 57, 0, 59, 0, 55, 0, 48, 0, 50, 0,
+    ],
+    drums: [
+      1, 3, 2, 3, 1, 1, 2, 3, 1, 3, 2, 3, 1, 4, 2, 3,
+      1, 3, 2, 3, 1, 1, 2, 3, 1, 3, 2, 4, 1, 2, 2, 3,
+    ],
+  },
   // Warm cozy marimba/kalimba lounge groove (C major, 112 BPM) for Phòng thay đồ & setup.
   lobby: {
     bpm: 112,

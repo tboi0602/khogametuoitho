@@ -1,42 +1,36 @@
-.gardenRules {
+.rulesGrid {
   display: grid;
-  gap: 8px 14px;
+  gap: 10px 14px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
 }
-.gardenRules > div { display: grid; gap: 4px; color: #345978; font-size: 13px; font-weight: 800; }
-.museumGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px 14px;
-  align-items: start;
+.rulesGrid > div { display: grid; min-width: 0; gap: 5px; color: #345978; font-size: 13px; font-weight: 800; }
+.rulesGrid:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.numberEditor {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 40px;
+  border: 2px solid #247bd2;
+  border-radius: 13px;
+  padding: 2px 3px 2px 10px;
+  background: #fff;
+  gap: 5px;
 }
-.museumGrid .ruleBlock {
-  background: #f4f9fe;
-  border: 1px solid #dfeefb;
-  border-radius: 14px;
-  padding: 8px 10px;
-  gap: 6px;
+.numberEditor:has([aria-invalid=true]) { border-color: #d74f47; color: #ad2822; }
+.rulesGrid .numberEditor input {
+  width: 0; flex: 1; min-width: 36px; padding: 0; border: none; background: transparent;
+  font-size: 16px; outline: none;
 }
-.museumGrid .ruleTitle {
-  font-size: 12.5px;
-}
-.museumGrid .hpPills {
-  gap: 4px;
-}
-.museumGrid .hpPills button {
-  padding: 5px 9px;
-  font-size: 12.5px;
-  border-radius: 9px;
-}
-@media (max-width: 960px) {
-  .museumGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 600px) {
-  .gardenRules, .museumGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .gardenRules > div { font-size: 12px; }
+.numberEditor span { font-size: 11px; line-height: 1.15; text-align: right; }
+.rulesGrid .numberEditor button { padding: 7px; background: #1d76cd; color: white; border-radius: 9px; }
+.rulesGrid .numberEditor button:disabled { opacity: .45; }
+@media (max-width: 740px) {
+  .rulesGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .rulesGrid > div { font-size: 12px; }
 }
 @media (max-width: 460px) {
-  .museumGrid { grid-template-columns: 1fr; }
+  .rulesGrid, .rulesGrid:has(> :nth-child(2):last-child) { grid-template-columns: 1fr; }
 }
 .maps, .panel {
   display: grid;
@@ -57,7 +51,7 @@
 }
 .modeTabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, auto);
   background: #e4eff8;
   padding: 4px;
   border-radius: 15px;
@@ -179,78 +173,12 @@
   font-weight: 600;
   color: #5a7794;
 }
-.ruleRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 26px;
-  align-items: end;
+@media (max-width: 880px) {
+  .modeTabs { flex: 1 0 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-.ruleBlock {
-  display: grid;
-  gap: 6px;
-}
-.ruleTitle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
-  font-weight: 800;
-  color: #365674;
-}
-.hpPills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.hpPills button {
-  padding: 7px 12px;
-  font-size: 13px;
-  border-radius: 11px;
-}
-.hpPills button[aria-pressed=true] {
-  color: white;
-  background: #247bd2;
-  box-shadow: 0 2px #185ea8;
-}
-.customInputWrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px 2px 4px;
-  border-radius: 10px;
-  background: rgba(36, 123, 210, 0.1);
-  border: 1.5px solid rgba(36, 123, 210, 0.35);
-}
-.customInput {
-  width: 56px;
-  padding: 3px 6px;
-  border: 1.5px solid rgba(25, 58, 92, 0.22);
-  border-radius: 7px;
-  background: #fff;
-  color: #183652;
-  font: 800 13px/1.2 inherit;
-  text-align: center;
-  outline: none;
-}
-.customInput:focus {
-  border-color: #247bd2;
-  box-shadow: 0 0 0 2px rgba(36, 123, 210, 0.22);
-}
-.customInput:disabled {
-  background: rgba(255, 255, 255, 0.7);
-  color: #54718e;
-  cursor: default;
-}
-.customUnit {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #2c4c6a;
-  white-space: nowrap;
-}
-
-@media (max-width: 740px) {
+@media (max-width: 600px) {
   .modeTabs { flex: 1 0 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .modeTabs button { padding: 10px 6px; font-size: 14px; gap: 5px; }
+  .modeTabs button { padding: 9px 4px; font-size: 13px; gap: 4px; }
   .maps, .panel { gap: 14px; }
   .arenaCards { gap: 10px; }
   .arenaMeta { padding: 10px; }
@@ -259,8 +187,6 @@
   .train p { font-size: 14px; }
   .timing { column-gap: 12px; }
   .timing span { font-size: 13px; }
-  .hpPills { gap: 5px; }
-  .hpPills button { padding: 9px 10px; font-size: 13px; }
 }
 @media (max-width: 560px) {
   .arenaCards { grid-template-columns: minmax(0, 1fr); gap: 9px; }
@@ -270,12 +196,11 @@
   .arenaCheck { width: 20px; height: 20px; top: 4px; right: 4px; }
   .train { grid-template-columns: 1fr; gap: 0; }
   .train .arenaThumb { aspect-ratio: 16 / 8; min-height: 0; }
+  .train .bombThumb { height: auto; max-height: none; aspect-ratio: 16 / 9; }
   .train > div { padding: 12px 15px 16px; }
   .train p { margin: 4px 0 10px; }
-  .hpPills button { font-size: 12px; padding-inline: 8px; }
 }
 @media (max-width: 360px) {
   .modeTabs button { font-size: 13px; }
   .modeTabs svg { display: none; }
-  .hpPills button { padding-inline: 6px; }
 }

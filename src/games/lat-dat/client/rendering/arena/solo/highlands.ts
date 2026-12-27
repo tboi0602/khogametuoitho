@@ -13,6 +13,7 @@ const stone: Record<ArenaId, { low: string; middle: string; high: string; cap: s
   "coal-express": { low: "#3e373a", middle: "#675753", high: "#9b8170", cap: "#bfa792" },
   "mango-orchard": { low: "#99472d", middle: "#bb6937", high: "#d29748", cap: "#adc84c" },
   "museum-heist": { low: "#6f442c", middle: "#bfa88a", high: "#efe5d2", cap: "#f8f3e8" },
+  "bomb-tag": { low: "#4a4e69", middle: "#9a8c98", high: "#c9ada7", cap: "#f2e9e4" },
 };
 
 export function cliff(s: Shapes, p: Piece, id: ArenaId) {

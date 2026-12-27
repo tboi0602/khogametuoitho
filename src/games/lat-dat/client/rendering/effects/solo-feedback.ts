@@ -107,7 +107,7 @@ export function feedback(
         }
       } else if (!view.orchard) guides(c, camera, p, view, labels, overlaps);
     }
-    const showHealth = !view.orchard && !view.museum && view.map !== "coal-express";
+    const showHealth = view.maxHp > 0;
     const maxWidth = view.orchard ? 124 : 158;
     if (view.orchard) c.font = "bold 12px system-ui";
     for (const f of view.fighters) {
@@ -123,8 +123,9 @@ export function feedback(
       // Lift adjacent labels in crowded sight lines without moving the characters.
       let labelY = stars === null ? headY - 49 : stars - 38;
       if (stars === null) {
-        // Leave room for the hair and the health bar even at close range.
-        const crown = v.set(head.x, head.y + 0.52, head.z).project(camera);
+        // Keep the label clear of the moving fuse and timer on close-ups.
+        const hasBomb = view.bombTag?.bombs.some((bomb) => bomb.holder === f.id);
+        const crown = v.set(head.x, head.y + (hasBomb ? 1.52 : 0.52), head.z).project(camera);
         labelY = Math.min(labelY, (1 - crown.y) * canvas.clientHeight / 2 - (showHealth ? 15 : 5));
       }
       while (labelY > 63 && overlaps(x, labelY, width)) {

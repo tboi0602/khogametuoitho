@@ -43,6 +43,7 @@ import { getGame } from "@/games/catalog";
 import { gameLoaders } from "@/games/loaders.client";
 import { SEAT_COLORS, addMember, canStartRoom, createRoomCode, getRematchRoom, hostPeerId, markAway, normalizeRoomCode, randomId, restoreMember, roomPlayers, setCharacter, startFromCharacterSelect, withoutAway, type RoomMember, type RoomState } from "@/core/room/room";
 import { ConnectionToast } from "@/components/ConnectionToast";
+import { ThemedRoomEntry } from "@/components/room/ThemedRoomEntry";
 import { announceHostPresence } from "@/core/network/host-presence";
 import { createResumableTransport } from "@/core/network/resumable-transport";
 import { holdSeat } from "@/core/network/seat-key";
@@ -522,7 +523,13 @@ export default function PlayClient() {
   };
 
   const beginJoin = async (quick?: ReturnType<typeof takeQuickJoin>) => {
-    const playerName = cleanName(name) || (quick ? "Khách " + createRoomCode() : "");
+    let saved = "";
+    try { saved = localStorage.getItem("kgt-player-name") ?? ""; } catch { /* Storage may be disabled. */ }
+    const playerName =
+      cleanName(quick?.name ?? "") ||
+      cleanName(name) ||
+      cleanName(saved) ||
+      (quick ? "Khách " + createRoomCode() : "");
     const code = normalizeRoomCode(roomCode);
     if (!playerName) { setError("Hãy nhập tên trước khi vào phòng."); return; }
     if (code.length !== 4) { setError("Mã phòng cần đủ 4 chữ số."); return; }
@@ -989,6 +996,59 @@ export default function PlayClient() {
     /></>;
   }
   if (gameId === "lat-dat" && screen === "setup" && intent === "choose") return null;
+  if (
+    !Entry &&
+    game.online !== false &&
+    intent !== "local" &&
+    (screen === "setup" || screen === "error" || screen === "connecting")
+  ) {
+    const canLocal = game.localPlayers.length > 0 && modes.local;
+    const localLabel =
+      game.localPlayers.length === 1 && game.localPlayers[0] === 1
+        ? "Chuyển sang Chơi đơn trên máy này"
+        : "Chuyển sang Chơi local cùng máy";
+    return (
+      <>
+        <span hidden data-active-match />
+        <ThemedRoomEntry
+          gameId={game.id}
+          playersHint={
+            roomOpen
+              ? `${playerCounts(modes.online.filter((n) => n <= (gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)))} người`
+              : lockedText
+          }
+          name={name}
+          onName={setName}
+          remember={remember}
+          onRemember={setRemember}
+          roomCode={roomCode}
+          onRoomCode={(value) => setRoomCode(normalizeRoomCode(value))}
+          invited={!!initialRoom || intent === "join"}
+          connecting={screen === "connecting"}
+          connectionFailed={screen === "error"}
+          error={error}
+          open={roomOpen}
+          lockedText={lockedText}
+          canCreate={!!gameModule}
+          canLocal={canLocal}
+          localLabel={localLabel}
+          onCreate={() => {
+            setIntent("create");
+            void beginCreate();
+          }}
+          onJoin={() => {
+            setIntent("join");
+            void beginJoin();
+          }}
+          onLocal={() => {
+            setIntent("local");
+            setError("");
+            setScreen("setup");
+          }}
+        />
+      </>
+    );
+  }
   const optionsPanel = (online: boolean) => <>
     {GameOptions && <GameOptions online={online} localPlayers={localPlayers} value={options} onChange={setOptions} />}
     {rulesSchema && intent !== "join" && <RulesEditor online={online} schema={rulesSchema} value={rulesConfig} onChange={(value) => { setRulesConfig(value); persistRules(value); }} />}

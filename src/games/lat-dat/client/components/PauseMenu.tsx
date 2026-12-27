@@ -9,11 +9,9 @@ const KEYS: [string[], string][] = [
   [["Shift"], "Chạy nhanh"],
   [["Space"], "Nhảy / Rướn khi bám tường"],
   [["Z"], "Ngồi xuống nhặt đồ"],
-  [["Chuột"], "Nhìn — nhìn lên để giơ tay"],
   [["Trái", "Phải"], "Giữ để cầm, nhả để thả"],
-  [["Rê chuột"], "Vung món đang cầm"],
-  [["F"], "Ném đồ hoặc phá kính"],
-  [["E"], "Nhấn liên tục 20 lần để gỡ tay"],
+  [["F"], "Ném đồ"],
+  [["E"], "Gỡ bắt giữ"],
   [["M"], "Tắt / bật âm thanh"],
   [["Esc"], "Mở menu"],
   [["F3"], "Xem FPS"],
@@ -26,6 +24,8 @@ export default function PauseMenu({
   train,
   orchard,
   museum,
+  bomb,
+  waitingForHost,
   quality,
   onQuality,
   onResume,
@@ -38,6 +38,8 @@ export default function PauseMenu({
   train: boolean;
   orchard?: boolean;
   museum?: boolean;
+  bomb?: boolean;
+  waitingForHost?: boolean;
   quality: Quality;
   onQuality: (q: Quality) => void;
   onResume: () => void;
@@ -50,27 +52,35 @@ export default function PauseMenu({
         <h2 className={styles.title}>{name}</h2>
         {first && (
           <p className={styles.lead}>
-            {museum
+            {bomb
+              ? "Giữ chuột trái hoặc phải để nhặt đá, than, gạch hoặc thùng gỗ nhỏ. Nhắm rồi nhấn F để ném gây choáng. Đồ rơi ai cũng nhặt lại được. Chạm người để truyền bom, sau đó bạn có 0,8 giây miễn nhận lại. Mỏ thu hẹp sau mỗi đợt nổ."
+              : museum
               ? "Bảo tàng 2 tầng có mái kính, nhiều phòng trưng bày và Trại Giam Riêng tách biệt ngoài hành lang Tây Nam. Trà trộn cùng các khách NPC vật lý mặc đồ giống người chơi: Q/1 đưa tay lên cằm ngước ngắm tranh, E/2 trộm & tự vẽ tranh giả dán lên khung. Cảnh sát dùng F bắt & khiêng tên trộm về nhốt tại Trại Giam Riêng — đồng đội có thể chạy lại ủi (hoặc nhấn F) để cứu bạn rơi xuống!"
               : orchard
               ? "Qua cổng hoặc bám rào bằng hai tay. Bấm Space để rướn, nhả rồi bấm lại hai nút chuột để bám cao hơn. Sát mép, giữ W và bấm Space để vượt rào. Chạm xoài sau nhà để hái. Cây rung sẽ gọi chó tới. Giữ Z trong bụi để núp. Mang xoài về xuồng, xoài vàng được 3 điểm. Quả rơi nhặt lại được. Đến chuồng gà nhấn E để cứu bạn."
               : train
-              ? "Lấy than ở toa cuối, nhảy qua khe rồi nạp vào lò từ toa đầu. Dùng xẻng hoặc ném than để gây choáng, giữ chuột nắm người rồi bấm F để quăng. Trong 10 giây chờ hồi sinh, dùng WASD để bay, rê chuột để nhìn, Space lên, Z xuống, Shift bay nhanh."
+              ? "Lấy than ở toa cuối, nhảy qua khe rồi nạp vào lò từ toa đầu. Dùng xẻng hoặc ném than để gây choáng, giữ chuột nắm người rồi bấm F để quăng. Khi chờ hồi sinh, dùng WASD để bay, rê chuột để nhìn, Space lên, Z xuống, Shift bay nhanh."
               : "Giữ hai nút chuột để bám tường. Bấm Space, nhả chuột khi vai nhô lên rồi bấm lại để bám cao hơn. Một tay rướn yếu hơn. Sát mép, giữ W và bấm Space để trèo lên. Đồ hiếm ở cờ đỏ."}
           </p>
         )}
         <nav className={styles.options}>
-          <button
-            className={styles.option}
-            data-main="true"
-            type="button"
-            onClick={() => {
-              playUi("click");
-              onResume();
-            }}
-          >
-            {first ? "Bắt đầu" : "Tiếp tục"}
-          </button>
+          {waitingForHost ? (
+            <button className={styles.option} data-main="true" type="button" disabled>
+              Chờ chủ phòng bắt đầu…
+            </button>
+          ) : (
+            <button
+              className={styles.option}
+              data-main="true"
+              type="button"
+              onClick={() => {
+                playUi("click");
+                onResume();
+              }}
+            >
+              {first ? "Bắt đầu" : "Tiếp tục"}
+            </button>
+          )}
           {onLounge && (
             <button
               className={styles.option}

@@ -6,6 +6,7 @@ import { canPlay, markAway } from "../logic/solo/round";
 import { ESCAPE_PRESSES } from "../logic/solo/escape";
 import { soloRules } from "../logic/solo/rules";
 import { sharedPoses, soloView, type SoloView } from "../logic/solo/snapshot";
+import { localOpponents } from "../logic/solo/local-opponents";
 import { arenaFor } from "../logic/solo/build-arena";
 import { museumInteractions } from "./components/museum-hud";
 import type { LatDatOptions } from "./options";
@@ -37,17 +38,12 @@ export function startSolo(
   events: Events,
 ) {
   const { mode, matchId, sessionId, players: rawPlayers, playerId, transport, options } = props();
-  const dummyId = mode === "local" && rawPlayers.length === 1 ? "dummy-1" : null;
   const mango = config.map === "mango-orchard";
   const museum = config.map === "museum-heist";
-  const bots = dummyId ? Array.from({ length: mango ? config.orchard?.keepers ?? 1 : 1 }, (_, i) => ({
-    id: "dummy-" + (i + 1),
-    name: mango ? ["Chú Tư", "Cô Sáu", "Bác Ba"][i] : museum ? "Cảnh sát" : "Hình nộm",
-    seat: i + 1,
-  })) : [];
+  const bots = mode === "local" && rawPlayers.length === 1 ? localOpponents(config) : [];
   const players = [...rawPlayers, ...bots];
   const chosenLook = JSON.stringify(options.look);
-  const arena = arenaFor(config.map, players.length, config.orchard, config.museumSize),
+  const arena = arenaFor(config.map, players.length, config.orchard, config.museumSize, config.bomb?.size, config.train),
     buffer = soloBuffer();
   const keys = keyboard(),
     mouse = mouseLook(canvas, events.lock),

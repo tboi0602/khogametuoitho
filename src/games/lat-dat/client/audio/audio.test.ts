@@ -73,6 +73,25 @@ describe("lat-dat audio settings", () => {
 });
 
 describe("lat-dat solo audio driver", () => {
+  it("plays the final quarry blast once across simultaneous explosions and repeated podium snapshots", () => {
+    const sfx = createSfx(() => null);
+    const blast = vi.spyOn(sfx, "bombBlast");
+    const ko = vi.spyOn(sfx, "ko");
+    const driver = createSoloAudioDriver(sfx, "p1");
+    const view = baseView({
+      map: "bomb-tag", phase: "fight", maxHp: 0, seconds: 10,
+      bombTag: { blasts: [], bombs: [], duration: 10, count: 2, wave: 1, half: 21, maxHalf: 21, shrinking: false, awards: [] },
+    });
+    driver.update(view, idleInput, 1 / 60, 10);
+    view.phase = "result";
+    view.fighters[1].out = { by: "p1", cause: "bomb", weapon: "" };
+    for (const id of [1, 2]) view.bombTag!.blasts.push({ id, victim: "p" + id, at: [id * 3, 1, 0], time: 10 });
+    driver.update(view, idleInput, 1 / 60, 10.01);
+    driver.update(view, idleInput, 1 / 60, 10.02);
+    expect(blast).toHaveBeenCalledTimes(1);
+    expect(ko).not.toHaveBeenCalled();
+  });
+
   it("triggers countdown, GO, pickup, glass shatter, hits, explosions, KO, coal score, and round victory", () => {
     const sfx: SfxBank = {
       unlock: vi.fn(),
@@ -98,6 +117,10 @@ describe("lat-dat solo audio driver", () => {
       matchWin: vi.fn(),
       uiClick: vi.fn(),
       uiPop: vi.fn(),
+      preloadQuarry: vi.fn(),
+      bombBlast: vi.fn(),
+      bombTick: vi.fn(),
+      bombPass: vi.fn(),
       uiShuffle: vi.fn(),
       uvToggle: vi.fn(),
       paintPaste: vi.fn(),
@@ -213,6 +236,10 @@ describe("lat-dat train & furnace fire audio", () => {
       matchWin: vi.fn(),
       uiClick: vi.fn(),
       uiPop: vi.fn(),
+      preloadQuarry: vi.fn(),
+      bombBlast: vi.fn(),
+      bombTick: vi.fn(),
+      bombPass: vi.fn(),
       uiShuffle: vi.fn(),
       uvToggle: vi.fn(),
       paintPaste: vi.fn(),

@@ -35,6 +35,11 @@ export const ARENA_VISUALS: Record<ArenaId, ArenaMeta> = {
     image: "/games/lat-dat/arenas/museum-heist.webp",
     accent: "#a855f7",
   },
+  "bomb-tag": {
+    id: "bomb-tag",
+    image: "/games/lat-dat/arenas/bomb-tag.webp",
+    accent: "#ef4444",
+  },
 };
 
 export const SelectedArenaContext = createContext<(map: ArenaId) => void>(() => {});

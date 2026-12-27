@@ -6,7 +6,7 @@ import { distance, type Flat } from "../maps/orchard";
 import { DOOR_WIDTH, DOOR_Z, doorX } from "../maps/orchard-coop";
 import type { Fighter, Round } from "../round";
 import { guardFor, position, trespassing, type Orchard } from "./harvest";
-import { stagger } from "../train-combat";
+import { stagger } from "../stagger";
 
 function blocked(g: Orchard, p: Flat, radius: number) {
   if (Math.abs(p.z - DOOR_Z) < 0.08 + radius &&
