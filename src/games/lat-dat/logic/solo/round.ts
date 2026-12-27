@@ -15,6 +15,13 @@ import type { Bridge } from "./platforms";
 import { FIREBOX, insideFurnace } from "./maps/train";
 import { newJourney, stepJourney } from "./train-race";
 import { initialCoal } from "./coal-stock";
+import { GUARD_STARTS } from "./maps/orchard";
+import { guardBoundary } from "./orchard/boundary";
+import { newOrchard } from "./orchard/harvest";
+import { finishOrchardStep, inspectOrchard } from "./orchard/match";
+import { DEFAULT_PAINTINGS, DEFAULT_POLICE, DEFAULT_SPEC, HEIST_TIME } from "./maps/museum";
+import { newMuseum } from "./museum/state";
+import { stepMuseum } from "./museum/simulation";
 
 export type Participant = Player & {
   look: Look;
@@ -24,7 +31,7 @@ export type Participant = Player & {
   ready: boolean;
   away: boolean;
 };
-export type Elimination = { cause: "fall" | "damage" | "furnace"; by: string; weapon?: string; at?: number };
+export type Elimination = { cause: "fall" | "damage" | "furnace" | "caught"; by: string; weapon?: string; at?: number; cell?: number };
 export type Fighter = {
   person: Participant;
   doll: Ragdoll;
@@ -33,9 +40,11 @@ export type Fighter = {
   yaw: number;
   out: Elimination | null;
   ack: number;
+  struggle?: { count: number; last: number };
   fatal?: Elimination;
 };
 export type Phase = "loading" | "countdown" | "fight" | "result" | "waiting" | "done";
+export const canPlay = (phase: Phase) => phase === "fight" || phase === "result" || phase === "done";
 
 export function lineup(players: readonly Player[]): Participant[] {
   return players.map((p) => ({
@@ -49,16 +58,63 @@ export function lineup(players: readonly Player[]): Participant[] {
   }));
 }
 
-export function newRound(arena: Arena, people: Participant[], maxHp: number, random: () => number, target = 3) {
-  if (arena.id === "coal-express") maxHp = 0;
+export function newRound(
+  arena: Arena,
+  people: Participant[],
+  maxHp: number,
+  random: () => number,
+  target = 3,
+  policeCount = DEFAULT_POLICE,
+  paintings = DEFAULT_PAINTINGS,
+  heistDuration = HEIST_TIME,
+  minSimilarity = 30,
+  npcCount?: number,
+) {
   const bridges: Bridge[] = [];
   const world = buildArena(arena, bridges);
+  const orchard = arena.id === "mango-orchard" ? newOrchard(people, random, arena.garden!, world) : null;
+  if(orchard)guardBoundary(world, orchard, people);
+  const mSpec = arena.museum ?? DEFAULT_SPEC;
+  const museum =
+    arena.id === "museum-heist"
+      ? newMuseum(world, mSpec, people, random, policeCount, paintings, heistDuration, minSimilarity, npcCount)
+      : null;
+  if (arena.id === "coal-express" || orchard || museum) maxHp = 0;
+  // Shuffle museum spawns every round so Police and Thieves appear at random rooms/floors instead of fixed spots!
+  const shuffledPolice = museum ? [...mSpec.policeStarts] : [];
+  const shuffledThieves = museum ? [...mSpec.thiefStarts] : [];
+  if (museum) {
+    for (let i = shuffledPolice.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [shuffledPolice[i], shuffledPolice[j]] = [shuffledPolice[j], shuffledPolice[i]];
+    }
+    for (let i = shuffledThieves.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [shuffledThieves[i], shuffledThieves[j]] = [shuffledThieves[j], shuffledThieves[i]];
+    }
+  }
+  let thief = 0;
+  let officer = 0;
   const pads = arena.pieces.filter((p) => p.kind === "pad");
   const fighters = people
     .filter((p) => !p.away)
     .map((person, i): Fighter => {
-      const [x, y, z] = arena.starts[i];
-      const yaw = arena.id === "coal-express" ? Math.PI : Math.atan2(-x, -z);
+      const guarding = orchard?.guards.some(k=>k.id===person.id);
+      const isPolice = museum?.roles.get(person.id)?.role === "police";
+      const [x, y, z] = museum
+        ? isPolice
+          ? shuffledPolice[officer++ % shuffledPolice.length]
+          : shuffledThieves[thief++ % shuffledThieves.length]
+        : guarding
+          ? GUARD_STARTS[officer++]
+          : arena.starts[orchard ? thief++ : i];
+      const yaw = museum
+        ? Math.PI
+        : guarding
+          ? 0
+          : arena.id === "coal-express" || orchard
+            ? Math.PI
+            : Math.atan2(-x, -z);
       return {
         person,
         yaw,
@@ -74,6 +130,13 @@ export function newRound(arena: Arena, people: Participant[], maxHp: number, ran
   return {
     world,
     train,
+    orchard,
+    museum,
+    policeCount,
+    paintings,
+    heistDuration,
+    minSimilarity,
+    npcCount,
     // A draw repeats the displayed round, but old network commands still expire.
     number: 1 + people.reduce((sum, person) => sum + person.wins, 0),
     fighters,
@@ -105,25 +168,34 @@ export function markAway(round: Round, people: Participant[], ids: readonly stri
     f.pilot.input = idleInput(f.pilot.facing);
     releaseAll(round.world, f.pilot);
     f.ack = 0;
+    f.struggle = undefined;
   }
 }
 
 // Resolve the whole physics tick before scoring. A simultaneous final KO is a draw.
 export function resolveRound(r: Round, killY: number, dt: number) {
-  if (r.phase !== "fight") return;
+  const scoring = r.phase === "fight";
+  if (!scoring && !(r.phase === "done" && (r.train || r.orchard))) return;
+  if (r.museum) {
+    stepMuseum(r, r.museum, dt);
+    return;
+  }
   const active = r.fighters.filter((f) => !f.out);
+  if (r.orchard) inspectOrchard(r, r.orchard, dt);
   for (const f of active) {
     if (ringOut(f, killY, r.seconds, dt)) f.out = { cause: "fall", by: f.health.lastPush };
     else if (r.train && insideFurnace(f.doll.part("pelvis").translation(), FIREBOX.danger))
       f.out = { cause: "furnace", by: f.health.lastPush };
-    else if (!r.train && f.health.hp <= 0) f.out = f.fatal ?? { cause: "damage", by: "" };
+    else if (!r.train && !r.orchard && f.health.hp <= 0) f.out = f.fatal ?? { cause: "damage", by: "" };
   }
   for (const f of active)
     if (f.out) {
       f.out.at = r.seconds;
-      f.person.deaths++;
-      const attacker = r.fighters.find((other) => other.person.id === f.out?.by);
-      if (attacker && attacker !== f) attacker.person.kills++;
+      if (scoring) {
+        f.person.deaths++;
+        const attacker = r.fighters.find((other) => other.person.id === f.out?.by);
+        if (attacker && attacker !== f) attacker.person.kills++;
+      }
       detach(
         r.world,
         active.map((o) => o.pilot),
@@ -133,6 +205,7 @@ export function resolveRound(r: Round, killY: number, dt: number) {
       removeRagdoll(r.world, f.doll);
     }
   if (r.train) return stepJourney(r);
+  if (r.orchard) return finishOrchardStep(r, r.orchard);
   const alive = active.filter((f) => !f.out);
   if (alive.length > 1) return;
   const winner = alive[0]?.person;

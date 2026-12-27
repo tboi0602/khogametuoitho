@@ -1,11 +1,12 @@
 import type { RevoluteImpulseJoint } from "@dimforge/rapier3d-compat";
-import { RAPIER, bodyGroups, type RigidBody, type World } from "../physics";
+import { RAPIER, bodyGroups, npcBodyGroups, type RigidBody, type World } from "../physics";
 import { add, qYaw, rotate, v3, type V3 } from "../math";
 import { JOINTS, PARTS, PART_INDEX, type PartName, type Shape } from "./anatomy";
 
 export type Ragdoll = {
   seat: number;
   bodies: RigidBody[];
+  lightweight?: boolean;
   part(name: PartName): RigidBody;
 };
 
@@ -27,8 +28,16 @@ const HINGES: Partial<Record<PartName, [number, number]>> = {
 const local = (at: readonly number[], origin: readonly number[]) => v3(at[0] - origin[0], at[1] - origin[1], at[2] - origin[2]);
 
 /** Builds the 11-body doll standing on `feet`, facing `yaw`. */
-export function createRagdoll(world: World, seat: number, feet: V3, yaw: number, userData: unknown): Ragdoll {
+export function createRagdoll(
+  world: World,
+  seat: number,
+  feet: V3,
+  yaw: number,
+  userData: unknown,
+  opts?: { lightweight?: boolean },
+): Ragdoll {
   const turn = qYaw(yaw);
+  const lightweight = !!opts?.lightweight;
   const bodies = PARTS.map((spec) => {
     const body = world.createRigidBody(
       RAPIER.RigidBodyDesc.dynamic()
@@ -36,8 +45,8 @@ export function createRagdoll(world: World, seat: number, feet: V3, yaw: number,
         .setRotation(turn)
         .setLinearDamping(0.05)
         .setAngularDamping(spec.name === "pelvis" || spec.name === "chest" ? 2 : 0.8)
-        .setCcdEnabled(true)
-        .setAdditionalSolverIterations(2)
+        .setCcdEnabled(!lightweight)
+        .setAdditionalSolverIterations(lightweight ? 1 : 2)
         .setUserData(userData as never),
     );
     const leg = spec.name.startsWith("thigh") || spec.name.startsWith("shin");
@@ -47,7 +56,7 @@ export function createRagdoll(world: World, seat: number, feet: V3, yaw: number,
         .setContactSkin(spec.name.startsWith("lowerArm") ? 0.024 : spec.name.startsWith("upperArm") ? 0.006 : 0)
         .setFriction(leg ? 0.25 : spec.name.startsWith("lowerArm") ? 1.2 : 0.6)
         .setRestitution(0)
-        .setCollisionGroups(bodyGroups(seat)),
+        .setCollisionGroups(lightweight ? npcBodyGroups : bodyGroups(seat)),
       body,
     );
     return body;
@@ -65,7 +74,7 @@ export function createRagdoll(world: World, seat: number, feet: V3, yaw: number,
     if (!child.startsWith("upperArm")) joint.setContactsEnabled(false);
     if (hinge) (joint as RevoluteImpulseJoint).setLimits(hinge[0], hinge[1]);
   }
-  return { seat, bodies, part: (name) => bodies[PART_INDEX[name]] };
+  return { seat, bodies, lightweight, part: (name) => bodies[PART_INDEX[name]] };
 }
 
 /** Teleports the doll back to a standing pose (respawn). Grab joints must be released first. */

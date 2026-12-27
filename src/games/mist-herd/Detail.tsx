@@ -36,7 +36,7 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
         </div>
         <div className="detail-art">
           <Image
-            src="/games/mist-herd/cover-640.webp"
+            src="/games/mist-herd/cover-1280.webp"
             alt="Hươu nấp sau gốc cây khi thợ săn đi tìm trong rừng"
             fill
             sizes="(max-width: 767px) 100vw, 50vw"

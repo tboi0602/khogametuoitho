@@ -408,6 +408,61 @@ export function createSfx(external?: () => AudioOut | null) {
       });
     },
 
+    /** Museum Heist: Police UV Lamp click + luminous hum pulse. */
+    uvToggle(on: boolean) {
+      const pair = resolve();
+      if (!pair) return;
+      tone(pair.ctx, pair.out, "triangle", on ? 540 : 820, on ? 1040 : 420, 0.11, 0.16);
+      tone(pair.ctx, pair.out, "sine", on ? 880 : 620, on ? 1320 : 360, 0.16, 0.1, 0.03);
+    },
+
+    /** Museum Heist: Sticky fake-painting paste slap + mischievous chord. */
+    paintPaste() {
+      const pair = resolve();
+      if (!pair) return;
+      noiseBurst(pair.ctx, pair.out, "bandpass", 1200, 450, 0.08, 0.18, 1.2);
+      tone(pair.ctx, pair.out, "triangle", 440, 587, 0.11, 0.18, 0.04);
+      tone(pair.ctx, pair.out, "sine", 659, 880, 0.18, 0.16, 0.1);
+    },
+
+    /** Museum Heist: UV scanner detects a forged painting! */
+    fakeAlert() {
+      const pair = resolve();
+      if (!pair) return;
+      tone(pair.ctx, pair.out, "square", 880, 880, 0.09, 0.11, 0);
+      tone(pair.ctx, pair.out, "square", 1175, 1175, 0.12, 0.12, 0.11);
+      tone(pair.ctx, pair.out, "triangle", 1760, 1560, 0.16, 0.1, 0.22);
+    },
+
+    /** Museum Heist: Iron cell-bar clang when a Thief is locked in jail. */
+    jailClang() {
+      const pair = resolve();
+      if (!pair) return;
+      tone(pair.ctx, pair.out, "sine", 145, 52, 0.28, 0.34);
+      tone(pair.ctx, pair.out, "triangle", 480, 390, 0.36, 0.2);
+      tone(pair.ctx, pair.out, "square", 910, 860, 0.22, 0.08);
+      noiseBurst(pair.ctx, pair.out, "bandpass", 1500, 620, 0.15, 0.22, 1.4);
+    },
+
+    /** Museum Heist: Crisp metallic jingle when stealing or using the jail key. */
+    keySteal() {
+      const pair = resolve();
+      if (!pair) return;
+      [2640, 3320, 4180, 3520].forEach((hz, i) => {
+        tone(pair.ctx, pair.out, "sine", hz * jitter(), hz * 0.96, 0.09, 0.11, i * 0.04);
+      });
+    },
+
+    /** Museum Heist: Vault exit doors unlocked & swinging open! */
+    exitOpen() {
+      const pair = resolve();
+      if (!pair) return;
+      tone(pair.ctx, pair.out, "sine", 130, 82, 0.36, 0.26);
+      [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
+        tone(pair.ctx, pair.out, "triangle", hz, hz, 0.26, 0.2, 0.08 + i * 0.08);
+      });
+    },
+
     dispose() {
       try {
         wind?.stop();

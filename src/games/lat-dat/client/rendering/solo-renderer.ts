@@ -3,10 +3,14 @@ import { readBody } from "../../logic/snapshot";
 import type { Arena } from "../../logic/solo/maps/arena";
 import type { SoloView } from "../../logic/solo/snapshot";
 import { buildDoll, type DollModel } from "./characters/doll/body";
+import { dollVisibility } from "./characters/doll/visibility";
+import { coopPose } from "./characters/doll/coop-pose";
 import type { DollMesh } from "./characters/doll/doll-mesh";
 import { disposeTree } from "./characters/doll/material";
 import { cameraRig } from "./camera-rig";
+import { trainCamera, type FlightInput } from "./train-camera";
 import { cameraObstacles } from "./camera-obstacles";
+import { obstacleIndex } from "./obstacle-index";
 import { createStage, placeNode } from "./stage";
 import { PRESETS, type Quality } from "./quality";
 import { postProcessing } from "./post-processing";
@@ -27,12 +31,15 @@ export function soloRenderer(
     items = dropLayer(arena);
   scene.add(level.group, level.moving, items.group);
   sky.setDetail(PRESETS[quality].decor);
-  const post = postProcessing(renderer, scene, camera, PRESETS[quality]);
-  const solid = cameraObstacles([level.solid]);
+  const post = postProcessing(renderer, scene, camera, quality);
+  const solid = obstacleIndex(cameraObstacles([level.solid]));
+  const bush = obstacleIndex(cameraObstacles([level.bush]));
   const rig = cameraRig(camera, solid, level.moving);
-  const effects = feedback(overlay, camera, [...solid, ...cameraObstacles([level.bush]), level.moving], arena);
+  const trainView = arena.id === "coal-express" ? trainCamera(camera) : null;
+  const effects = feedback(overlay, camera, solid, bush, level.moving, arena);
   const portraits = dollPortraits(renderer, mesh);
   const dolls = new Map<string, DollModel>();
+  const visibility = dollVisibility();
   const times: number[] = [];
   const stats = { fps: 0, calls: 0, triangles: 0, quality };
   function resize() {
@@ -58,24 +65,28 @@ export function soloRenderer(
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, preset.pixelRatio));
       lighting.setShadowSize(preset.shadowSize);
       sky.setDetail(preset.decor);
-      post.apply(preset);
+      post.apply(next);
       resize();
     },
-    render(v: SoloView, self: string, look: { yaw: number; pitch: number }, elapsed: number) {
+    render(v: SoloView, self: string, look: { yaw: number; pitch: number }, elapsed: number, flight?: FlightInput) {
       const dt = Math.min(0.1, elapsed);
       renderer.info.reset();
-      if ("advance" in level) level.advance(v.seconds, dt);
+      level.advance?.(v.seconds, dt);
       items.update(v);
       level.moving.children.forEach((bridge, i) => placeNode(bridge, v.bridges, i));
       level.moving.updateMatrixWorld();
-      const alive = v.fighters.filter((f) => !f.out);
-      for (const [id, doll] of dolls)
-        if (!alive.some((f) => f.id === id)) {
+      if (v.orchard) level.syncOrchard?.(v.orchard, v.seconds, v.fighters);
+      const visible = v.fighters.filter((f) => (!f.out && f.b.length) || f.out?.cell !== undefined);
+      // A hidden or respawning player keeps the same rig and GPU buffers.
+      // Only release them if that player actually leaves the roster.
+      for (const [id, doll] of dolls) {
+        if (!v.scores.some((p) => p.id === id)) {
           scene.remove(doll.root);
           doll.dispose();
           dolls.delete(id);
-        }
-      for (const f of alive) {
+        } else if (!visible.some((f) => f.id === id)) doll.root.visible = false;
+      }
+      for (const f of visible) {
         let doll = dolls.get(f.id);
         const look = v.scores.find((p) => p.id === f.id)!.look;
         const key = JSON.stringify(look);
@@ -89,19 +100,45 @@ export function soloRenderer(
           doll.setLook(look);
           doll.root.userData.look = key;
         }
-        doll.parts.forEach((part, i) => placeNode(part, f.b, i));
-        doll.update(dt, f);
+        if (f.out?.cell !== undefined) coopPose(doll.parts, f.out.cell, v.seconds - (f.out.at ?? 0));
       }
-      const subject = alive.find((f) => f.id === self) ?? alive[0];
-      if (subject) {
-        const p = readBody(subject.b, PART_INDEX.chest);
+      const local = visible.find((f) => f.id === self);
+      const subject = trainView ? local : local ?? visible.find((f) => !f.out) ?? visible[0];
+      const truckCutscene = v.museum?.escapePhase === "driving" && !!arena.museum;
+      if (truckCutscene && arena.museum && v.museum) {
+        // Short cinematic getaway shot from the museum courtyard watching the Getaway Truck speed down the avenue!
+        const t = arena.museum.truck;
+        const focusX = Math.min(54, v.museum.truckX + 1.2);
+        camera.position.set(-2.6 + Math.min(8, v.museum.truckX * 0.14), 3.8, arena.museum.halfD + 3.2);
+        camera.lookAt(focusX, 1.75, t.z);
+        lighting.follow(focusX, 1.75, t.z);
+      } else if (trainView && !local) {
+        trainView.fly(look, flight, dt);
+        lighting.follow(camera.position.x, 0, camera.position.z);
+      } else if (subject) {
+        const captive = subject.out?.cell !== undefined;
+        const p = captive ? dolls.get(subject.id)!.parts[PART_INDEX.chest].position : readBody(subject.b, PART_INDEX.chest);
+        if (trainView?.track(p)) rig.reset();
         // Keep the character dead-center horizontally; vertical offset matches CAMERA_AIM_HEIGHT (0.14 + 0.55 = 0.69).
-        rig.update({ x: p.x, y: p.y + 0.14, z: p.z }, look.yaw, look.pitch, dt);
+        rig.update({ x: p.x, y: captive ? 1.08 : p.y + 0.14, z: p.z }, captive ? 0 : look.yaw, captive ? -0.16 : look.pitch, dt);
+        level.coopCamera?.(camera.position, p);
         lighting.follow(p.x, p.y, p.z);
+      }
+      const shadows = lighting.prepareShadows(elapsed, stats.quality === "high" ? 60 : 30);
+      visibility.update(camera, shadows);
+      if (v.museum) level.syncMuseum?.(v.museum, v, visibility, mesh, dt);
+      for (const f of visible) {
+        const doll = dolls.get(f.id)!;
+        const poseDt = doll.root.visible ? dt : 0;
+        const insideTruck = v.museum?.escapePhase === "driving" && v.museum.escapeBy === f.id;
+        doll.root.visible = !insideTruck && (f === subject || f.out?.cell !== undefined || visibility.needsPose(f.b));
+        if (!doll.root.visible) continue;
+        if (f.out?.cell === undefined) doll.parts.forEach((part, i) => placeNode(part, f.b, i));
+        doll.update(poseDt, f);
       }
       effects(v, self, dt);
       sky.update(dt, camera);
-      post.render(dt);
+      post.render(dt, elapsed);
       times.push(elapsed);
       if (times.length > 60) times.shift();
       stats.fps = Math.round(
@@ -116,7 +153,7 @@ export function soloRenderer(
     },
     dispose() {
       for (const d of dolls.values()) d.dispose();
-      if ("release" in level) level.release();
+      level.release?.();
       disposeTree(level.group);
       disposeTree(level.moving);
       items.dispose();

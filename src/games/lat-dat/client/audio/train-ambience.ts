@@ -5,6 +5,9 @@ export type Vec3 = { x: number; y: number; z: number };
 
 const FIRE_FULL_DIST = 1.6;
 const FIRE_MAX_DIST = 22;
+const CHUG_INTERVAL = 0.215;
+const CLACK_INTERVAL = 0.86;
+const WHISTLE_INTERVAL = 28;
 
 /**
  * Smooth `[0, 1]` loudness factor for the locomotive firebox based on player distance:
@@ -23,11 +26,11 @@ export function fireIntensity(pos: Vec3 | null): number {
   return Math.max(0, Math.min(1, (1 / (1 + ((dist - FIRE_FULL_DIST) / 4.2) ** 1.35)) * fade * fade));
 }
 
-/** Gentle `[0.58, 1.0]` proximity boost for steam engine chugs as the player nears the locomotive. */
+/** Gentle `[0.72, 1.0]` proximity boost for steam engine chugs as the player nears the locomotive. */
 export function locoProximity(pos: Vec3 | null): number {
-  if (!pos) return 0.65;
+  if (!pos) return 0.78;
   const dist = Math.max(0, ENGINE_Z + 4 - pos.z);
-  return Math.max(0.58, Math.min(1, 1 - (dist / 36) * 0.42));
+  return Math.max(0.72, Math.min(1, 1 - (dist / 36) * 0.28));
 }
 
 type NoiseBank = {
@@ -36,6 +39,17 @@ type NoiseBank = {
   pink: AudioBuffer;
   white: AudioBuffer;
 };
+
+function normalizeChannel(data: Float32Array, peak = 0.95) {
+  let max = 0;
+  for (let i = 0; i < data.length; i++) {
+    const a = Math.abs(data[i]);
+    if (a > max) max = a;
+  }
+  if (max < 1e-6) return;
+  const scale = peak / max;
+  for (let i = 0; i < data.length; i++) data[i] *= scale;
+}
 
 function createNoiseBank(ctx: AudioContext): NoiseBank {
   const len = Math.floor(ctx.sampleRate * 3);
@@ -56,19 +70,22 @@ function createNoiseBank(ctx: AudioContext): NoiseBank {
   for (let i = 0; i < len; i++) {
     const w = Math.random() * 2 - 1;
     wData[i] = w;
-    // Smooth brown noise for warm furnace roar & heavy rail rumble.
-    lastB = (lastB + 0.022 * w) / 1.022;
-    bData[i] = Math.max(-1, Math.min(1, lastB * 3.4));
-    // Paul Kellet pink noise approximation for natural flame flutter & steam.
+    // Warm brown noise for deep firebox roar & heavy undercarriage rumble.
+    lastB = (lastB + 0.024 * w) / 1.024;
+    bData[i] = lastB;
+    // Paul Kellet pink noise for natural flame draft, steam chugs, and steel rail roll.
     b0 = 0.99886 * b0 + w * 0.0555179;
     b1 = 0.99332 * b1 + w * 0.0750759;
     b2 = 0.969 * b2 + w * 0.153852;
     b3 = 0.8665 * b3 + w * 0.3104856;
     b4 = 0.55 * b4 + w * 0.5329522;
     b5 = -0.7616 * b5 - w * 0.016898;
-    pData[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11));
+    pData[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362;
     b6 = w * 0.115926;
   }
+  // Peak-normalize colored noise so filter & gain staging stay loud and predictable on all speakers.
+  normalizeChannel(bData, 0.95);
+  normalizeChannel(pData, 0.95);
   return { sampleRate: ctx.sampleRate, brown, pink, white };
 }
 
@@ -80,8 +97,9 @@ export type TrainUpdate = {
 
 /**
  * Procedural soundscape for the Coal Express train arena:
- * - Distance-attenuated furnace fire (deep roar, flickering mid flames, crispy coal crackles & coal flare)
- * - Steam locomotive audio (heavy iron rail rumble, rhythmic rail-joint clackety-clack, steam chug, whistle & station brake hiss)
+ * - Distance-attenuated furnace fire (warm roar, flickering mid flames, crispy coal crackles & flare)
+ * - Running steam train audio (steel wheel-on-rail roll, rhythmic rail-joint "cạch-cạch",
+ *   4-stroke steam locomotive "xình-xịch", departure & valley whistles, and station brake hiss)
  */
 export function createTrainAmbience(resolveOut: () => AudioOut | null) {
   let bank: NoiseBank | null = null;
@@ -89,14 +107,16 @@ export function createTrainAmbience(resolveOut: () => AudioOut | null) {
   let activeNodes: { stop(): void; disconnect(): void }[] = [];
   let fireLowGain: GainNode | null = null;
   let fireMidGain: GainNode | null = null;
-  let railGain: GainNode | null = null;
+  let railLowGain: GainNode | null = null;
+  let railMidGain: GainNode | null = null;
 
   let lastState: TrainUpdate = { active: false, moving: false, listener: null };
   let lastFire = 0;
   let crackleAccum = 0;
-  let chugAccum = 0;
+  let chugAccum = CHUG_INTERVAL;
   let chugStep = 0;
-  let clackAccum = 0;
+  let clackAccum = CLACK_INTERVAL * 0.8;
+  let whistleAccum = 0;
 
   function ensureBank(ctx: AudioContext) {
     if (!bank || bank.sampleRate !== ctx.sampleRate) bank = createNoiseBank(ctx);
@@ -109,19 +129,19 @@ export function createTrainAmbience(resolveOut: () => AudioOut | null) {
     const noise = ensureBank(ctx);
     const now = ctx.currentTime;
 
-    // 1. Deep firebox roar (brown noise -> lowpass modulated by slow flame LFO).
+    // 1. Deep firebox roar (brown noise -> warm lowpass modulated by slow flame LFO).
     const fireLowSrc = ctx.createBufferSource();
     fireLowSrc.buffer = noise.brown;
     fireLowSrc.loop = true;
     const fireLowFilter = ctx.createBiquadFilter();
     fireLowFilter.type = "lowpass";
-    fireLowFilter.frequency.value = 210;
-    fireLowFilter.Q.value = 0.9;
+    fireLowFilter.frequency.value = 230;
+    fireLowFilter.Q.value = 0.85;
     const fireLowLfo = ctx.createOscillator();
     fireLowLfo.type = "sine";
     fireLowLfo.frequency.value = 2.4;
     const fireLowDepth = ctx.createGain();
-    fireLowDepth.gain.value = 55;
+    fireLowDepth.gain.value = 60;
     fireLowLfo.connect(fireLowDepth).connect(fireLowFilter.frequency);
     fireLowGain = ctx.createGain();
     fireLowGain.gain.setValueAtTime(0.0001, now);
@@ -133,50 +153,69 @@ export function createTrainAmbience(resolveOut: () => AudioOut | null) {
     fireMidSrc.loop = true;
     const fireMidFilter = ctx.createBiquadFilter();
     fireMidFilter.type = "bandpass";
-    fireMidFilter.frequency.value = 620;
-    fireMidFilter.Q.value = 0.85;
+    fireMidFilter.frequency.value = 640;
+    fireMidFilter.Q.value = 0.8;
     const fireMidLfo = ctx.createOscillator();
     fireMidLfo.type = "sine";
     fireMidLfo.frequency.value = 4.1;
     const fireMidDepth = ctx.createGain();
-    fireMidDepth.gain.value = 150;
+    fireMidDepth.gain.value = 160;
     fireMidLfo.connect(fireMidDepth).connect(fireMidFilter.frequency);
     fireMidGain = ctx.createGain();
     fireMidGain.gain.setValueAtTime(0.0001, now);
     fireMidSrc.connect(fireMidFilter).connect(fireMidGain).connect(out);
 
-    // 3. Heavy iron undercarriage rail rumble.
-    const railSrc = ctx.createBufferSource();
-    railSrc.buffer = noise.brown;
-    railSrc.loop = true;
-    const railFilter = ctx.createBiquadFilter();
-    railFilter.type = "lowpass";
-    railFilter.frequency.value = 108;
-    railFilter.Q.value = 0.75;
-    railGain = ctx.createGain();
-    railGain.gain.setValueAtTime(0.0001, now);
-    railSrc.connect(railFilter).connect(railGain).connect(out);
+    // 3. Running train low bogie rumble (brown noise -> lowpass 185 Hz for audible warmth on all speakers).
+    const railLowSrc = ctx.createBufferSource();
+    railLowSrc.buffer = noise.brown;
+    railLowSrc.loop = true;
+    const railLowFilter = ctx.createBiquadFilter();
+    railLowFilter.type = "lowpass";
+    railLowFilter.frequency.value = 185;
+    railLowFilter.Q.value = 0.7;
+    railLowGain = ctx.createGain();
+    railLowGain.gain.setValueAtTime(0.0001, now);
+    railLowSrc.connect(railLowFilter).connect(railLowGain).connect(out);
+
+    // 4. Running train metallic steel-wheel-on-rail roll (pink noise -> 460 Hz bandpass with wheel-spin LFO).
+    const railMidSrc = ctx.createBufferSource();
+    railMidSrc.buffer = noise.pink;
+    railMidSrc.loop = true;
+    const railMidFilter = ctx.createBiquadFilter();
+    railMidFilter.type = "bandpass";
+    railMidFilter.frequency.value = 460;
+    railMidFilter.Q.value = 0.75;
+    const railMidLfo = ctx.createOscillator();
+    railMidLfo.type = "sine";
+    railMidLfo.frequency.value = 3.8;
+    const railMidDepth = ctx.createGain();
+    railMidDepth.gain.value = 70;
+    railMidLfo.connect(railMidDepth).connect(railMidFilter.frequency);
+    railMidGain = ctx.createGain();
+    railMidGain.gain.setValueAtTime(0.0001, now);
+    railMidSrc.connect(railMidFilter).connect(railMidGain).connect(out);
 
     fireLowSrc.start(now);
     fireLowLfo.start(now);
     fireMidSrc.start(now, 0.7);
     fireMidLfo.start(now);
-    railSrc.start(now, 1.4);
+    railLowSrc.start(now, 1.4);
+    railMidSrc.start(now, 2.1);
+    railMidLfo.start(now);
 
-    activeNodes = [fireLowSrc, fireLowLfo, fireMidSrc, fireMidLfo, railSrc];
+    activeNodes = [fireLowSrc, fireLowLfo, fireMidSrc, fireMidLfo, railLowSrc, railMidSrc, railMidLfo];
     running = true;
   }
 
   function applyContinuousGains(pair: AudioOut, state: TrainUpdate) {
-    if (!fireLowGain || !fireMidGain || !railGain) return;
+    if (!fireLowGain || !fireMidGain || !railLowGain || !railMidGain) return;
     const now = pair.ctx.currentTime;
     const fire = state.active ? fireIntensity(state.listener) : 0;
     lastFire = fire;
-    // Slight low-end presence plus strong warm mid flame when close to the furnace mouth.
-    fireLowGain.gain.setTargetAtTime(Math.max(0.0001, fire * 0.34), now, 0.07);
-    fireMidGain.gain.setTargetAtTime(Math.max(0.0001, fire * 0.23), now, 0.07);
-    const railLevel = !state.active ? 0.0001 : state.moving ? 0.17 : 0.025;
-    railGain.gain.setTargetAtTime(railLevel, now, 0.14);
+    fireLowGain.gain.setTargetAtTime(Math.max(0.0001, fire * 0.24), now, 0.07);
+    fireMidGain.gain.setTargetAtTime(Math.max(0.0001, fire * 0.2), now, 0.07);
+    railLowGain.gain.setTargetAtTime(!state.active ? 0.0001 : state.moving ? 0.24 : 0.055, now, 0.14);
+    railMidGain.gain.setTargetAtTime(!state.active ? 0.0001 : state.moving ? 0.14 : 0.015, now, 0.14);
   }
 
   function fireCrackle(pair: AudioOut, fire: number) {
@@ -187,25 +226,25 @@ export function createTrainAmbience(resolveOut: () => AudioOut | null) {
     src.buffer = noise.white;
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
-    filter.frequency.value = 2400 + Math.random() * 3400;
-    filter.Q.value = 2.4;
-    const dur = 0.014 + Math.random() * 0.022;
+    filter.frequency.value = 2500 + Math.random() * 3200;
+    filter.Q.value = 2.2;
+    const dur = 0.015 + Math.random() * 0.022;
     const gain = ctx.createGain();
-    const vol = (0.07 + Math.random() * 0.11) * fire;
+    const vol = (0.08 + Math.random() * 0.11) * fire;
     gain.gain.setValueAtTime(vol, now);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     src.connect(filter).connect(gain).connect(out);
     src.start(now, Math.random() * 2.2, dur + 0.015);
 
     // Occasional sharp hot coal pop right next to the firebox.
-    if (Math.random() < 0.28) {
+    if (Math.random() < 0.3) {
       const osc = ctx.createOscillator();
       const og = ctx.createGain();
       osc.type = "triangle";
-      const hz = 740 + Math.random() * 520;
+      const hz = 760 + Math.random() * 520;
       osc.frequency.setValueAtTime(hz, now);
       osc.frequency.exponentialRampToValueAtTime(hz * 0.36, now + 0.028);
-      og.gain.setValueAtTime(0.055 * fire, now);
+      og.gain.setValueAtTime(0.065 * fire, now);
       og.gain.exponentialRampToValueAtTime(0.0001, now + 0.03);
       osc.connect(og).connect(out);
       osc.start(now);
@@ -213,74 +252,121 @@ export function createTrainAmbience(resolveOut: () => AudioOut | null) {
     }
   }
 
-  function playSteamChug(pair: AudioOut, accent: boolean, proximity: number) {
+  /** Distinct 4-stroke steam locomotive exhaust ("xình-xịch-xình-xịch"). */
+  function playSteamChug(pair: AudioOut, beat: number, proximity: number) {
     const { ctx, out } = pair;
     const noise = ensureBank(ctx);
     const now = ctx.currentTime;
-    const scale = (accent ? 1.25 : 0.85) * proximity;
-    const dur = accent ? 0.15 : 0.12;
+    const strong = beat === 0;
+    const mid = beat === 2;
+    const scale = (strong ? 1.25 : mid ? 1.0 : 0.8) * proximity;
+    const dur = strong ? 0.165 : 0.135;
 
-    // Breathy steam exhaust puff ("chug")
+    // Breathy high-pressure steam exhaust puff ("xình / xịch")
     const src = ctx.createBufferSource();
     src.buffer = noise.pink;
     const filter = ctx.createBiquadFilter();
     filter.type = "bandpass";
-    filter.frequency.setValueAtTime(accent ? 1050 : 840, now);
+    filter.frequency.setValueAtTime(strong ? 1220 : mid ? 1020 : 880, now);
     filter.frequency.exponentialRampToValueAtTime(420, now + dur);
-    filter.Q.value = 1.2;
+    filter.Q.value = 0.95;
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.095 * scale, now + 0.018);
+    gain.gain.linearRampToValueAtTime(0.2 * scale, now + 0.016);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     src.connect(filter).connect(gain).connect(out);
     src.start(now, Math.random() * 2, dur + 0.02);
 
-    // Warm locomotive piston beat underneath
+    // Warm piston mechanical thump underneath
     const osc = ctx.createOscillator();
     const og = ctx.createGain();
     osc.type = "triangle";
-    osc.frequency.setValueAtTime(accent ? 132 : 108, now);
-    osc.frequency.exponentialRampToValueAtTime(52, now + 0.075);
-    og.gain.setValueAtTime(0.065 * scale, now);
-    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+    osc.frequency.setValueAtTime(strong ? 162 : 132, now);
+    osc.frequency.exponentialRampToValueAtTime(64, now + 0.085);
+    og.gain.setValueAtTime(0.14 * scale, now);
+    og.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
     osc.connect(og).connect(out);
     osc.start(now);
-    osc.stop(now + 0.09);
+    osc.stop(now + 0.1);
   }
 
+  /** Iconic steel wheel-bogie rail-joint clackety-clack ("cạch-cạch"). */
   function playRailClack(pair: AudioOut) {
     const { ctx, out } = pair;
     const noise = ensureBank(ctx);
     const base = ctx.currentTime;
-    // Double wheel-over-rail-joint hit ("ba-dum!").
     for (const [offset, pitch, vol] of [
       [0, 1.0, 1.0],
-      [0.155, 0.9, 0.82],
+      [0.148, 0.91, 0.86],
     ] as const) {
       const t = base + offset;
+      // Heavy metallic bogie thud (audible on both subwoofers & laptop speakers)
       const osc = ctx.createOscillator();
       const og = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(118 * pitch, t);
-      osc.frequency.exponentialRampToValueAtTime(44, t + 0.068);
-      og.gain.setValueAtTime(0.095 * vol, t);
-      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.072);
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(175 * pitch, t);
+      osc.frequency.exponentialRampToValueAtTime(58, t + 0.072);
+      og.gain.setValueAtTime(0.2 * vol, t);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.076);
       osc.connect(og).connect(out);
       osc.start(t);
-      osc.stop(t + 0.08);
+      osc.stop(t + 0.085);
 
+      // Crisp iron-on-rail clack transient
       const src = ctx.createBufferSource();
       src.buffer = noise.white;
       const filter = ctx.createBiquadFilter();
       filter.type = "bandpass";
-      filter.frequency.setValueAtTime(1480 * pitch, t);
-      filter.frequency.exponentialRampToValueAtTime(680, t + 0.045);
-      filter.Q.value = 2.1;
+      filter.frequency.setValueAtTime(1680 * pitch, t);
+      filter.frequency.exponentialRampToValueAtTime(720, t + 0.05);
+      filter.Q.value = 1.6;
       const ng = ctx.createGain();
-      ng.gain.setValueAtTime(0.055 * vol, t);
-      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.048);
+      ng.gain.setValueAtTime(0.19 * vol, t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
       src.connect(filter).connect(ng).connect(out);
-      src.start(t, Math.random() * 2, 0.06);
+      src.start(t, Math.random() * 2, 0.07);
+    }
+  }
+
+  function playWhistle(pair: AudioOut, volume = 1) {
+    const { ctx, out } = pair;
+    const noise = ensureBank(ctx);
+    const base = ctx.currentTime;
+    const chord = [587.33, 739.99, 880]; // Warm D-major steam locomotive horn
+    for (const [start, dur] of [
+      [0, 0.38],
+      [0.46, 0.26],
+    ] as const) {
+      const t = base + start;
+      chord.forEach((hz, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = i === 0 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(hz * 0.965, t);
+        osc.frequency.linearRampToValueAtTime(hz, t + 0.055);
+        osc.frequency.linearRampToValueAtTime(hz * 0.985, t + dur);
+        const peak = (i === 0 ? 0.16 : i === 1 ? 0.115 : 0.085) * volume;
+        gain.gain.setValueAtTime(0.0001, t);
+        gain.gain.linearRampToValueAtTime(peak, t + 0.045);
+        gain.gain.setValueAtTime(peak * 0.9, t + dur - 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(gain).connect(out);
+        osc.start(t);
+        osc.stop(t + dur + 0.03);
+      });
+      // Breathy steam hiss layer inside the horn
+      const src = ctx.createBufferSource();
+      src.buffer = noise.pink;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 2100;
+      filter.Q.value = 1.4;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, t);
+      ng.gain.linearRampToValueAtTime(0.085 * volume, t + 0.04);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(filter).connect(ng).connect(out);
+      src.start(t, Math.random() * 1.5, dur + 0.03);
     }
   }
 
@@ -300,12 +386,13 @@ export function createTrainAmbience(resolveOut: () => AudioOut | null) {
     activeNodes = [];
     fireLowGain = null;
     fireMidGain = null;
-    railGain = null;
+    railLowGain = null;
+    railMidGain = null;
     running = false;
   }
 
   return {
-    /** Update continuous fire & train levels plus rhythmic chugs, rail clacks, and fire crackles. */
+    /** Update continuous fire & train levels plus rhythmic chugs, rail clacks, crackles, and periodic whistles. */
     update(dt: number, state: TrainUpdate) {
       lastState = state;
       const pair = resolveOut();
@@ -331,16 +418,26 @@ export function createTrainAmbience(resolveOut: () => AudioOut | null) {
 
       if (state.moving) {
         chugAccum += stepDt;
-        if (chugAccum >= 0.23) {
-          chugAccum -= 0.23;
-          playSteamChug(pair, chugStep % 4 === 0, locoProximity(state.listener));
+        if (chugAccum >= CHUG_INTERVAL) {
+          chugAccum -= CHUG_INTERVAL;
+          playSteamChug(pair, chugStep % 4, locoProximity(state.listener));
           chugStep++;
         }
         clackAccum += stepDt;
-        if (clackAccum >= 0.92) {
-          clackAccum -= 0.92;
+        if (clackAccum >= CLACK_INTERVAL) {
+          clackAccum -= CLACK_INTERVAL;
           playRailClack(pair);
         }
+        whistleAccum += stepDt;
+        if (whistleAccum >= WHISTLE_INTERVAL) {
+          whistleAccum = 0;
+          playWhistle(pair, 0.72);
+        }
+      } else {
+        // Ready to chug & clack right away as soon as the train departs.
+        chugAccum = CHUG_INTERVAL;
+        clackAccum = CLACK_INTERVAL * 0.8;
+        whistleAccum = 0;
       }
     },
 
@@ -353,49 +450,12 @@ export function createTrainAmbience(resolveOut: () => AudioOut | null) {
       applyContinuousGains(pair, lastState);
     },
 
-    /** Classic two-toot steam locomotive whistle ("CHOO-CHOO!"). */
+    /** Classic two-toot steam locomotive whistle ("TU-TÚUU!"). */
     whistle() {
+      whistleAccum = 0;
       const pair = resolveOut();
       if (!pair) return;
-      const { ctx, out } = pair;
-      const noise = ensureBank(ctx);
-      const base = ctx.currentTime;
-      const chord = [587.33, 739.99, 880]; // D5 - F#5 - A5 warm brassy steam chord
-      for (const [start, dur] of [
-        [0, 0.36],
-        [0.44, 0.24],
-      ] as const) {
-        const t = base + start;
-        chord.forEach((hz, i) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = i === 0 ? "triangle" : "sine";
-          osc.frequency.setValueAtTime(hz * 0.97, t);
-          osc.frequency.linearRampToValueAtTime(hz, t + 0.05);
-          osc.frequency.linearRampToValueAtTime(hz * 0.985, t + dur);
-          const peak = i === 0 ? 0.11 : i === 1 ? 0.08 : 0.06;
-          gain.gain.setValueAtTime(0.0001, t);
-          gain.gain.linearRampToValueAtTime(peak, t + 0.04);
-          gain.gain.setValueAtTime(peak * 0.9, t + dur - 0.06);
-          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-          osc.connect(gain).connect(out);
-          osc.start(t);
-          osc.stop(t + dur + 0.03);
-        });
-        // Breathy steam hiss layer in the whistle
-        const src = ctx.createBufferSource();
-        src.buffer = noise.pink;
-        const filter = ctx.createBiquadFilter();
-        filter.type = "bandpass";
-        filter.frequency.value = 2100;
-        filter.Q.value = 1.6;
-        const ng = ctx.createGain();
-        ng.gain.setValueAtTime(0.0001, t);
-        ng.gain.linearRampToValueAtTime(0.045, t + 0.04);
-        ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        src.connect(filter).connect(ng).connect(out);
-        src.start(t, Math.random() * 1.5, dur + 0.03);
-      }
+      playWhistle(pair, 1);
     },
 
     /** Roaring flame surge + spark shower when coal is thrown into the firebox. */
@@ -405,18 +465,18 @@ export function createTrainAmbience(resolveOut: () => AudioOut | null) {
       const { ctx, out } = pair;
       const noise = ensureBank(ctx);
       const now = ctx.currentTime;
-      const scale = Math.max(0.32, lastFire);
+      const scale = Math.max(0.35, lastFire);
       const src = ctx.createBufferSource();
       src.buffer = noise.pink;
       const filter = ctx.createBiquadFilter();
       filter.type = "bandpass";
-      filter.frequency.setValueAtTime(280, now);
-      filter.frequency.exponentialRampToValueAtTime(760, now + 0.14);
-      filter.frequency.exponentialRampToValueAtTime(220, now + 0.56);
+      filter.frequency.setValueAtTime(260, now);
+      filter.frequency.exponentialRampToValueAtTime(820, now + 0.14);
+      filter.frequency.exponentialRampToValueAtTime(210, now + 0.56);
       filter.Q.value = 0.8;
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.28 * scale, now + 0.06);
+      gain.gain.linearRampToValueAtTime(0.26 * scale, now + 0.06);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.58);
       src.connect(filter).connect(gain).connect(out);
       src.start(now, Math.random() * 1.5, 0.62);
@@ -437,11 +497,11 @@ export function createTrainAmbience(resolveOut: () => AudioOut | null) {
       const filter = ctx.createBiquadFilter();
       filter.type = "bandpass";
       filter.frequency.setValueAtTime(2200, now);
-      filter.frequency.exponentialRampToValueAtTime(640, now + 1.15);
-      filter.Q.value = 1.1;
+      filter.frequency.exponentialRampToValueAtTime(620, now + 1.15);
+      filter.Q.value = 1.05;
       const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.16, now + 0.08);
+      gain.gain.linearRampToValueAtTime(0.22, now + 0.08);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
       src.connect(filter).connect(gain).connect(out);
       src.start(now, Math.random() * 1.2, 1.25);

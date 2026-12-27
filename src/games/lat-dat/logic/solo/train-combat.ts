@@ -16,7 +16,7 @@ export function heldPassenger(r: Round, f: Fighter) {
   }
 }
 
-function stagger(r: Round, victim: Fighter, source: string, duration: number) {
+export function stagger(r: Round, victim: Fighter, source: string, duration: number) {
   pushed(victim.health, source, r.seconds);
   victim.health.stunnedUntil = Math.max(victim.health.stunnedUntil, r.seconds + duration);
   victim.health.immuneUntil = r.seconds + hitCooldown;
@@ -38,16 +38,17 @@ export function trainStrike(r: Round, victim: Fighter, w: Weapon, point: V3) {
 }
 
 // A grabbed passenger takes precedence over a tool in the other hand.
-export function shove(r: Round, f: Fighter) {
-  const race = r.train;
-  if (!race || r.phase !== "fight" || (race.shove.get(f.person.id) ?? 0) > r.seconds) return;
+export function shove(r: Round, f: Fighter, canPush?: (other:Fighter)=>boolean) {
+  const race = r.train ?? r.orchard;
+  if (!race || (r.phase !== "fight" && r.phase !== "done") || (race.shove.get(f.person.id) ?? 0) > r.seconds) return;
   const axis = forward(f.pilot.input.yaw);
   const origin = f.doll.part("chest").translation();
   const passenger = heldPassenger(r, f);
+  if (passenger && canPush && !canPush(passenger)) return;
   let victim = passenger;
   let nearest = 1.94;
   if (!passenger) for (const other of r.fighters) {
-    if (other === f || other.out) continue;
+    if (other === f || other.out || (canPush && !canPush(other))) continue;
     const d = sub(other.doll.part("chest").translation(), origin);
     const distance = Math.hypot(d.x, d.y, d.z);
     if (distance < nearest && axis.x * d.x + axis.z * d.z > distance * 0.45) {
@@ -64,4 +65,5 @@ export function shove(r: Round, f: Fighter) {
   for (const body of victim.doll.bodies) body.applyImpulse(scale(dv, body.mass()), true);
   r.hits.push({ key: ++r.hitId, time: r.seconds, target: victim.person.id,
     point: victim.doll.part("chest").translation(), amount: 0, kick: speed });
+  return victim;
 }

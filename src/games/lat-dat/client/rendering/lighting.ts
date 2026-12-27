@@ -59,8 +59,25 @@ export function buildLighting(renderer: T.WebGLRenderer, scene: T.Scene, { shado
   };
   follow(0, 0, 0);
 
+  // Only the match renderer opts into reusing a shadow map. Turning the
+  // camera doesn't change sunlight. Always refresh on a teleport or resize.
+  const lastShadow = new T.Vector3();
+  let age = 0;
   return {
     follow,
+    prepareShadows(elapsed: number, hz: number) {
+      renderer.shadowMap.autoUpdate = false;
+      age += elapsed;
+      const refresh = !sun.shadow.map || center.distanceToSquared(lastShadow) > 1 || age >= 1 / hz - 0.001;
+      renderer.shadowMap.needsUpdate = refresh;
+      if (!refresh) return null;
+      age = 0;
+      lastShadow.copy(center);
+      sun.updateMatrixWorld();
+      sun.target.updateMatrixWorld();
+      sun.shadow.updateMatrices(sun);
+      return sun.shadow.getFrustum();
+    },
     setShadowSize(size: number) {
       if (sun.shadow.mapSize.x === size) return;
       sun.shadow.mapSize.set(size, size);

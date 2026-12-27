@@ -1,16 +1,18 @@
 import { GRAVITY, RAPIER, worldGroups } from "../physics";
-import { qYaw, v3, type Vec } from "../math";
+import { qMul, qPitch, qYaw, v3, type Vec } from "../math";
 import { buildAscent } from "./maps/ascent";
 import { cragVertices } from "./maps/crag";
 import { rockVertices, roofVertices } from "./maps/roof";
 import { mapProps, propColliders } from "./maps/props";
 import { starterStands } from "./maps/armory";
 import type { Arena, Layout } from "./maps/arena";
-import type { ArenaId } from "../mode";
+import type { ArenaId, MuseumSize } from "../mode";
 import { ruins } from "./maps/sky-ruins";
 import { construction } from "./maps/construction";
 import { archipelago } from "./maps/archipelago";
 import { train } from "./maps/train";
+import { orchard, orchardArena } from "./maps/orchard";
+import { museum, museumArenaLayout } from "./maps/museum";
 import type { Bridge } from "./platforms";
 
 export const layouts: Record<ArenaId, Layout> = {
@@ -18,11 +20,20 @@ export const layouts: Record<ArenaId, Layout> = {
   "floating-construction": construction,
   "sky-archipelago": archipelago,
   "coal-express": train,
+  "mango-orchard": orchard,
+  "museum-heist": museum,
 };
 
 /** Stretch the ground plan only. Heights, pickup reach and avatars stay in metres. */
-export function arenaFor(id: ArenaId, players: number): Arena {
+export function arenaFor(
+  id: ArenaId,
+  players: number,
+  settings?: import("./orchard/settings").GardenSettings,
+  museumSize?: MuseumSize,
+): Arena {
   if (id === "coal-express") return { ...train, starts: train.starts.slice(0, players) };
+  if (id === "mango-orchard") return orchardArena(settings, players);
+  if (id === "museum-heist") return museumArenaLayout(museumSize ?? "medium", players);
   const base = layouts[id];
   const factor = 3 + (players - 2) / 8;
   const expand = ([x, y, z]: Vec): Vec => [x * factor, y, z * factor];
@@ -88,7 +99,7 @@ export function buildArena(arena: Layout | Arena, bridges: Bridge[] = []) {
     world.createCollider(
       shape
         .setTranslation(...at)
-        .setRotation(qYaw(yaw))
+        .setRotation(piece.pitch ? qMul(qYaw(yaw), qPitch(piece.pitch)) : qYaw(yaw))
         .setFriction(0.9)
         .setCollisionGroups(worldGroups),
       ground,

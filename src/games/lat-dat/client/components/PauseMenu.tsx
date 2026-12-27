@@ -7,13 +7,13 @@ import styles from "./menu.module.css";
 const KEYS: [string[], string][] = [
   [["W", "A", "S", "D"], "Đi"],
   [["Shift"], "Chạy nhanh"],
-  [["Space"], "Nhảy"],
+  [["Space"], "Nhảy / Rướn khi bám tường"],
   [["Z"], "Ngồi xuống nhặt đồ"],
   [["Chuột"], "Nhìn — nhìn lên để giơ tay"],
   [["Trái", "Phải"], "Giữ để cầm, nhả để thả"],
   [["Rê chuột"], "Vung món đang cầm"],
   [["F"], "Ném đồ hoặc phá kính"],
-  [["E"], "Thoát khi bị giữ"],
+  [["E"], "Nhấn liên tục 20 lần để gỡ tay"],
   [["M"], "Tắt / bật âm thanh"],
   [["Esc"], "Mở menu"],
   [["F3"], "Xem FPS"],
@@ -24,6 +24,8 @@ export default function PauseMenu({
   name,
   first,
   train,
+  orchard,
+  museum,
   quality,
   onQuality,
   onResume,
@@ -34,6 +36,8 @@ export default function PauseMenu({
   name: string;
   first: boolean;
   train: boolean;
+  orchard?: boolean;
+  museum?: boolean;
   quality: Quality;
   onQuality: (q: Quality) => void;
   onResume: () => void;
@@ -46,9 +50,13 @@ export default function PauseMenu({
         <h2 className={styles.title}>{name}</h2>
         {first && (
           <p className={styles.lead}>
-            {train
-              ? "Nhặt than ở toa cuối, nhấn Space nhảy qua khe. Đứng trên toa đầu rồi ném, thả hoặc đưa than vào lò để ghi điểm. Xẻng và than ném trúng làm đối thủ choáng. Giữ chuột nắm người rồi nhấn F để quăng. Rơi khỏi tàu hoặc đi sâu vào lò sẽ hồi sinh sau 10 giây."
-              : "Nhảy qua vực, ngẩng lên và giữ hai nút chuột để bám mép. Giữ W rồi cúi nhìn để leo. Đồ hiếm ở cờ đỏ, có thể nhặt ngay."}
+            {museum
+              ? "Bảo tàng 2 tầng có mái kính, nhiều phòng trưng bày và Trại Giam Riêng tách biệt ngoài hành lang Tây Nam. Trà trộn cùng các khách NPC vật lý mặc đồ giống người chơi: Q/1 đưa tay lên cằm ngước ngắm tranh, E/2 trộm & tự vẽ tranh giả dán lên khung. Cảnh sát dùng F bắt & khiêng tên trộm về nhốt tại Trại Giam Riêng — đồng đội có thể chạy lại ủi (hoặc nhấn F) để cứu bạn rơi xuống!"
+              : orchard
+              ? "Qua cổng hoặc bám rào bằng hai tay. Bấm Space để rướn, nhả rồi bấm lại hai nút chuột để bám cao hơn. Sát mép, giữ W và bấm Space để vượt rào. Chạm xoài sau nhà để hái. Cây rung sẽ gọi chó tới. Giữ Z trong bụi để núp. Mang xoài về xuồng, xoài vàng được 3 điểm. Quả rơi nhặt lại được. Đến chuồng gà nhấn E để cứu bạn."
+              : train
+              ? "Lấy than ở toa cuối, nhảy qua khe rồi nạp vào lò từ toa đầu. Dùng xẻng hoặc ném than để gây choáng, giữ chuột nắm người rồi bấm F để quăng. Trong 10 giây chờ hồi sinh, dùng WASD để bay, rê chuột để nhìn, Space lên, Z xuống, Shift bay nhanh."
+              : "Giữ hai nút chuột để bám tường. Bấm Space, nhả chuột khi vai nhô lên rồi bấm lại để bám cao hơn. Một tay rướn yếu hơn. Sát mép, giữ W và bấm Space để trèo lên. Đồ hiếm ở cờ đỏ."}
           </p>
         )}
         <nav className={styles.options}>
@@ -110,7 +118,7 @@ export default function PauseMenu({
         <div className={styles.group}>
           <p className={styles.label}>Điều khiển</p>
           <dl className={styles.keys}>
-            {KEYS.map(([keys, what]) => (
+            {(museum ? MUSEUM_KEYS : orchard ? ORCHARD_KEYS : KEYS).map(([keys, what]) => (
               <div key={what}>
                 <dt>
                   {keys.map((k) => (
@@ -126,3 +134,22 @@ export default function PauseMenu({
     </div>
   );
 }
+
+const MUSEUM_KEYS: typeof KEYS = [
+  [["W", "A", "S", "D"], "Đi bộ chậm giống NPC"],
+  [["Shift"], "Chạy nhanh / Chạy ủi Cảnh sát cứu đồng đội"],
+  [["Q", "1"], "Đưa tay lên cằm ngắm tranh / Cảnh sát bật Đèn UV"],
+  [["E", "2"], "Trộm & vẽ tranh giả / Đứng gần 2s móc chìa khoá & mở Trại Giam"],
+  [["F"], "Cảnh sát bắt & khiêng / Trộm đẩy Cảnh sát đang khiêng bạn"],
+  ...KEYS.slice(-3),
+];
+
+const ORCHARD_KEYS: typeof KEYS = [
+  ...KEYS.slice(0,3),
+  [["Chuột"], "Bấm thả xoài từng tay · Giữ để bám"],
+  [["Z"], "Núp trong bụi hoa"],
+  [["Chuột phải"], "Hàng xóm soi đèn tìm người núp"],
+  [["F"], "Đẩy hàng xóm / Ném dép vào trộm"],
+  [["E"], "Cứu bạn / Đặt bẫy · Bấm 20 lần khi bị nắm"],
+  ...KEYS.slice(-3),
+];

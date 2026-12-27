@@ -2,6 +2,7 @@ import * as T from "three";
 import { expect, it } from "vitest";
 import { cameraObstacles } from "./camera-obstacles";
 import { cameraRig } from "./camera-rig";
+import { obstacleIndex } from "./obstacle-index";
 
 it.each([true, false])("matches original camera hits on transformed geometry (indexed %s)", (indexed) => {
   const source = new T.PlaneGeometry(42, 22, 32, 12);
@@ -11,19 +12,24 @@ it.each([true, false])("matches original camera hits on transformed geometry (in
   root.rotation.y = 0.23;
   root.add(mesh);
   const parts = cameraObstacles([root]);
+  const index = obstacleIndex(parts);
   expect(parts.length).toBeGreaterThan(1);
   const ray = new T.Raycaster();
   ray.far = 6.25;
   for (let x = -22; x <= 22; x += 0.37) {
     ray.set(new T.Vector3(x, 0, 0), new T.Vector3(0, 0, -1));
-    expect(ray.intersectObjects(parts, false)[0]?.distance).toEqual(ray.intersectObject(root, true)[0]?.distance);
+    const expected = ray.intersectObject(root, true)[0]?.distance;
+    const candidates: T.Object3D[] = [];
+    index.collect(new T.Box3(new T.Vector3(x, 0, -ray.far), new T.Vector3(x, 0, 0)), candidates);
+    expect(ray.intersectObjects(candidates, false)[0]?.distance).toEqual(expected);
+    expect(index.blocked(ray)).toBe(expected !== undefined);
   }
 });
 
 it("detects an obstacle on a corner ray and follows moving obstacles", () => {
   const camera = new T.PerspectiveCamera();
   const crate = new T.Mesh(new T.BoxGeometry(0.06, 0.06, 0.2));
-  const rig = cameraRig(camera, [], crate);
+  const rig = cameraRig(camera, obstacleIndex([]), crate);
   crate.position.set(0.13, 0.64, -2);
   crate.updateMatrixWorld();
   rig.update({ x: 0, y: 0, z: 0 }, 0, 0, 1);
@@ -36,7 +42,7 @@ it("detects an obstacle on a corner ray and follows moving obstacles", () => {
 
 it("keeps the standing player below a third of the screen and clear of the reticle", () => {
   const camera = new T.PerspectiveCamera(60, 16 / 9, 0.1, 600);
-  const rig = cameraRig(camera, [], new T.Group());
+  const rig = cameraRig(camera, obstacleIndex([]), new T.Group());
   rig.update({ x: -0.79, y: 1.14 + 0.48, z: 0 }, 0, -0.15, 1 / 60);
   camera.updateMatrixWorld();
   const head = new T.Vector3(0, 2.32, 0).project(camera);

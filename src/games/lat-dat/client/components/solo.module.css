@@ -36,6 +36,69 @@
 .spectator {
   bottom: 6vh;
 }
+.playerHealth {
+  position: absolute;
+  bottom: max(14px, 3.5vh);
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(158px, 24vw, 282px);
+  height: clamp(20px, 3.1vh, 25px);
+  display: grid;
+  place-items: center;
+  border: 2px solid #14283a;
+  border-radius: 999px;
+  background: #17293be6;
+  box-shadow: 0 2px 0 #12223466;
+  font: 900 clamp(12px, 1vw, 15px)/1 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.playerHealth i {
+  position: absolute;
+  inset: 1px;
+  transform-origin: left;
+  border-radius: inherit;
+  background: #52dfaa;
+  box-shadow: inset 0 3px 0 #ffffff47, inset 0 -3px 0 #0c584232;
+  transition: transform 130ms ease-out;
+}
+.playerHealth[data-low="true"] i { background: #ff7754; }
+.playerHealth svg {
+  position: absolute;
+  left: -12px;
+  width: clamp(26px, 4.2vh, 34px);
+}
+.playerHealth strong {
+  position: relative;
+  -webkit-text-stroke: 3px #14283a;
+  paint-order: stroke fill;
+}
+.playerHealth ~ .status { bottom: calc(max(14px, 3.5vh) + 34px); }
+.escapeRing {
+  position: absolute;
+  left: calc(50% + clamp(68px, 12vh, 140px));
+  top: 55%;
+  transform: translate(-50%, -50%);
+  width: clamp(52px, 9vh, 68px);
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  color: #fff;
+  font: 900 clamp(21px, 3.6vh, 28px)/1 "Segoe UI", system-ui, sans-serif;
+  filter: drop-shadow(0 2px 2px #12243a60);
+}
+.escapeRing svg { position: absolute; inset: 0; width: 100%; z-index: -1; }
+.escapeRing circle:last-child { transition: stroke-dashoffset 70ms linear; }
+.escapeRing kbd { font: inherit; }
+.escapeRing small {
+  color: #ffe594;
+  font-size: 0.43em;
+  font-variant-numeric: tabular-nums;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .escapeRing kbd { animation: pressKey 105ms ease-out; }
+  @keyframes pressKey { from { transform: scale(0.82); } }
+}
 .status {
   bottom: max(12px, 3vh);
   margin: 0;
@@ -47,6 +110,317 @@
   text-shadow: 0 1px 3px #122337, 0 0 5px #122337;
   -webkit-text-stroke: 3px #14283ac4;
   paint-order: stroke fill;
+}
+.museumNotion {
+  position: absolute;
+  left: 50%;
+  bottom: max(22px, 3.6vh);
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  border-radius: 16px;
+  background: rgba(15, 29, 48, 0.9);
+  border: 2px solid rgba(255, 230, 146, 0.45);
+  box-shadow: 0 8px 24px rgba(8, 17, 30, 0.42);
+  pointer-events: none;
+  max-width: min(92vw, 680px);
+}
+.museumNotion[data-has-key="true"] {
+  bottom: max(96px, 13vh);
+}
+.museumProgress {
+  position: absolute;
+  top: max(14px, 2.2vh);
+  right: max(16px, 2vw);
+  min-width: clamp(180px, 16vw, 232px);
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+}
+.museumProgressHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #fde047;
+  font-size: clamp(13px, 1.05vw, 15px);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  -webkit-text-stroke: 2.5px #102838;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 3px rgba(8, 18, 34, 0.72));
+}
+.museumProgress[data-open="true"] .museumProgressHead {
+  color: #4ade80;
+}
+.museumProgressValue {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.museumProgressValue strong {
+  font-size: clamp(32px, 3.2vw, 44px);
+  font-weight: 950;
+  color: #ffffff;
+  -webkit-text-stroke: 4px #102838;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px 3px rgba(8, 18, 34, 0.65));
+}
+.museumProgressValue small {
+  font-size: clamp(15px, 1.25vw, 18px);
+  font-weight: 900;
+  color: #f1f5f9;
+  -webkit-text-stroke: 2.5px #102838;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 2px rgba(8, 18, 34, 0.6));
+}
+.museumProgressTrack {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(16, 40, 56, 0.55);
+  border: 1.5px solid rgba(16, 40, 56, 0.85);
+  box-shadow: 0 2px 6px rgba(6, 12, 24, 0.45);
+  overflow: hidden;
+}
+.museumProgressTrack i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f59e0b, #facc15);
+  transition: width 0.25s ease;
+}
+.museumProgress[data-open="true"] .museumProgressTrack i {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+}
+.museumStatus {
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, 2.4vh);
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: min(94vw, 720px);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(13, 27, 44, 0.84);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 14px rgba(7, 15, 26, 0.35);
+  color: #f1f5f9;
+  font-size: clamp(12px, 1vw, 14px);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.museumAlert {
+  position: absolute;
+  top: clamp(66px, 9.6vh, 102px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: min(88vw, 380px);
+  max-width: min(92vw, 660px);
+  padding: 9px 18px 11px;
+  border-radius: 16px;
+  background: rgba(16, 26, 44, 0.92);
+  border: 2px solid rgba(248, 113, 113, 0.65);
+  box-shadow: 0 10px 28px rgba(8, 15, 28, 0.48);
+  text-align: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.museumAlert[data-tone="warn"] {
+  border-color: rgba(251, 191, 36, 0.68);
+}
+.museumAlert[data-tone="success"] {
+  border-color: rgba(74, 222, 128, 0.72);
+}
+.museumAlert[data-tone="info"] {
+  border-color: rgba(96, 165, 250, 0.6);
+}
+.museumAlertRow {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.museumAlertBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.museumAlert[data-tone="warn"] .museumAlertBadge {
+  background: #d97706;
+}
+.museumAlert[data-tone="success"] .museumAlertBadge {
+  background: #16a34a;
+}
+.museumAlert[data-tone="info"] .museumAlertBadge {
+  background: #2563eb;
+}
+.museumAlertDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #fff;
+  animation: museumAlertBlink 0.95s ease-in-out infinite;
+}
+.museumAlertText {
+  font-size: clamp(13px, 1.15vw, 16px);
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.25;
+}
+.museumAlertSub {
+  font-size: clamp(11px, 0.95vw, 13px);
+  font-weight: 700;
+  color: #fde68a;
+  line-height: 1.25;
+}
+.museumAlert[data-tone="success"] .museumAlertSub {
+  color: #bbf7d0;
+}
+.museumAlert[data-tone="info"] .museumAlertSub {
+  color: #bfdbfe;
+}
+.museumAlertBar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.museumAlertBar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #f97316, #ef4444);
+  transition: width 0.2s linear;
+}
+.museumAlert[data-tone="warn"] .museumAlertBar i {
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+}
+.museumAlert[data-tone="success"] .museumAlertBar i {
+  background: linear-gradient(90deg, #4ade80, #16a34a);
+}
+.keySlot {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, 2.8vh);
+  transform: translateX(-50%);
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  background: linear-gradient(180deg, rgba(22, 39, 64, 0.94), rgba(12, 23, 40, 0.96));
+  border: 2.5px solid #f4c64e;
+  box-shadow: 0 6px 18px rgba(8, 16, 30, 0.45), inset 0 0 12px rgba(244, 198, 78, 0.22);
+  color: #fde047;
+  pointer-events: none;
+}
+.keySlot kbd {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: #fde047;
+  border: 1.5px solid #0f172a;
+  font: 900 11px/1 inherit;
+  color: #0f172a;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+@keyframes museumAlertBlink {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+}
+.notionPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: clamp(13px, 1.15vw, 16px);
+  font-weight: 800;
+  color: #f8fafc;
+}
+.notionPill kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: #fde047;
+  color: #172554;
+  font-family: inherit;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #b45309;
+}
+.notionPill[data-tone="green"] kbd {
+  background: #4ade80;
+  color: #052e16;
+  box-shadow: 0 3px 0 #15803d;
+}
+.notionPill[data-tone="purple"] kbd {
+  background: #d8b4fe;
+  color: #3b0764;
+  box-shadow: 0 3px 0 #7e22ce;
+}
+.notionPill[data-tone="red"] {
+  color: #fecaca;
+}
+.notionBarWrap {
+  display: grid;
+  gap: 6px;
+  min-width: 240px;
+  text-align: center;
+  font-size: 14px;
+  color: #fde68a;
+}
+.notionBar {
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+.notionBar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f59e0b, #4ade80);
+  transition: width 0.08s linear;
 }
 .feed {
   position: absolute;
@@ -61,6 +435,9 @@
 }
 .center {
   top: 34%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
   text-align: center;
 }
 .banner {
@@ -137,6 +514,10 @@
   -webkit-text-stroke: 5px #102e50;
   paint-order: stroke fill;
   filter: drop-shadow(0 3px 2px #0b254b88);
+}
+.raceClock[data-orchard="true"] {
+  font-size: clamp(25px, 3.1vw, 40px);
+  -webkit-text-stroke-width: 4px;
 }
 @media (max-width: 720px) {
   .raceClock ~ .feed { top: 64px; max-width: 45vw; }

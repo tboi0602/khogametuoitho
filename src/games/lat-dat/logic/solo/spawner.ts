@@ -23,6 +23,7 @@ function drawFrom(pool: ItemKind[], random: () => number) {
 }
 
 export function stockRacks(arena: Arena, random: () => number, world: World): Rack[] {
+  if (arena.id === "mango-orchard" || arena.id === "museum-heist") return [];
   if (arena.id === "coal-express") {
     return supplies.map(({at: [x, y, z], kind}) => ({ at: v3(x, y, z), kind, glass: null }));
   }

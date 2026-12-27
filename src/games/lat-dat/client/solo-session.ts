@@ -2,10 +2,12 @@ import { createGameRuntime } from "@/core/game/runtime";
 import type { GameViewProps } from "@/core/game/client";
 import { initPhysics } from "../logic/physics";
 import type { SoloConfig } from "../logic/mode";
-import { markAway } from "../logic/solo/round";
+import { canPlay, markAway } from "../logic/solo/round";
+import { ESCAPE_PRESSES } from "../logic/solo/escape";
 import { soloRules } from "../logic/solo/rules";
-import { soloView, type SoloView } from "../logic/solo/snapshot";
+import { sharedPoses, soloView, type SoloView } from "../logic/solo/snapshot";
 import { arenaFor } from "../logic/solo/build-arena";
+import { museumInteractions } from "./components/museum-hud";
 import type { LatDatOptions } from "./options";
 import { keyboard } from "./controls/keyboard";
 import { mouseLook } from "./controls/mouse-look";
@@ -36,9 +38,16 @@ export function startSolo(
 ) {
   const { mode, matchId, sessionId, players: rawPlayers, playerId, transport, options } = props();
   const dummyId = mode === "local" && rawPlayers.length === 1 ? "dummy-1" : null;
-  const players = dummyId ? [...rawPlayers, { id: dummyId, name: "Hình nộm", seat: 1 }] : rawPlayers;
+  const mango = config.map === "mango-orchard";
+  const museum = config.map === "museum-heist";
+  const bots = dummyId ? Array.from({ length: mango ? config.orchard?.keepers ?? 1 : 1 }, (_, i) => ({
+    id: "dummy-" + (i + 1),
+    name: mango ? ["Chú Tư", "Cô Sáu", "Bác Ba"][i] : museum ? "Cảnh sát" : "Hình nộm",
+    seat: i + 1,
+  })) : [];
+  const players = [...rawPlayers, ...bots];
   const chosenLook = JSON.stringify(options.look);
-  const arena = arenaFor(config.map, players.length),
+  const arena = arenaFor(config.map, players.length, config.orchard, config.museumSize),
     buffer = soloBuffer();
   const keys = keyboard(),
     mouse = mouseLook(canvas, events.lock),
@@ -50,6 +59,12 @@ export function startSolo(
     drawn = false;
   let scene: ReturnType<typeof soloRenderer> | undefined;
   let cleanup = () => {};
+  let pasteRef: ((artwork: number, pixels: string) => void) | null = null;
+  let photoDoneRef: ((artwork: number) => void) | null = null;
+  let artifactDoneRef: ((artwork: number) => void) | null = null;
+  let artifactTripRef: ((artwork: number) => void) | null = null;
+  let cancelRef: (() => void) | null = null;
+  let wakeRef: (() => void) | null = null;
   const resize = new ResizeObserver(() => scene?.resize());
   function fail(error: unknown) {
     if (stopped) return;
@@ -59,8 +74,10 @@ export function startSolo(
   }
 
   function run(stage: ReturnType<typeof soloRenderer>) {
+    let poses: ReturnType<typeof sharedPoses> | undefined;
+    let publishedView: SoloView | undefined;
     const runtime = createGameRuntime({
-      rules: soloRules,
+      rules: { ...soloRules, getPlayerView: (s, id) => soloView(s, id, poses) },
       mode,
       matchId,
       sessionId,
@@ -69,7 +86,7 @@ export function startSolo(
       transport,
       settings: config,
       random: Math.random,
-      publicView: true,
+      publicView: !mango && !museum,
       replaceable: true,
       onView(v) {
         if (v.map !== arena.id || v.revision !== arena.revision) {
@@ -77,16 +94,36 @@ export function startSolo(
           return;
         }
         if (mode === "guest") buffer.push(v, performance.now(), (v.tick * 1000) / 60);
+        else if (mode === "host") publishedView = v;
       },
     });
     let round = 0,
       seq = 0,
       signal = -Infinity,
+      hudAt = -Infinity,
       last = performance.now(),
       acc = 0,
       published = 0;
     let current: SoloView | null = null;
     const send = inputSender((action) => runtime.dispatch({ ...action, seq: ++seq, round }));
+    wakeRef = () => {
+      signal = -Infinity;
+    };
+    pasteRef = (artwork, pixels) => {
+      runtime.dispatch({ type: "heistPaste", artwork, pixels, round });
+    };
+    photoDoneRef = (artwork) => {
+      runtime.dispatch({ type: "heistPhotoDone", artwork, round });
+    };
+    artifactDoneRef = (artwork) => {
+      runtime.dispatch({ type: "artifactDone", artwork, round });
+    };
+    artifactTripRef = (artwork) => {
+      runtime.dispatch({ type: "artifactTrip", artwork, round });
+    };
+    cancelRef = () => {
+      runtime.dispatch({ type: "heistCancel", round });
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.repeat) return;
       if (event.code === "F3") {
@@ -99,9 +136,62 @@ export function startSolo(
         if (next.effects > 0) audio.sfx?.uiPop();
         return;
       }
-      const playable = current?.phase === "fight" || current?.phase === "result" || current?.phase === "done";
-      if (!mouse.state.locked || !playable || (current?.map === "coal-express" && current.phase !== "fight")) return;
-      if (event.code === "KeyE") {
+      if (
+        (current?.museum?.self?.painting ?? -1) >= 0 ||
+        (current?.museum?.self?.photoOpen ?? -1) >= 0 ||
+        (current?.museum?.self?.artifactOpen ?? -1) >= 0
+      ) {
+        return;
+      }
+      if (!mouse.state.locked || !current || !canPlay(current.phase) || (museum && current.phase !== "fight")) return;
+      if (current.map === "coal-express" && current.fighters.find(f => f.id === playerId)?.out) return;
+
+      if (event.code === "KeyE" && current?.fighters.some((f) => f.id === playerId && f.escapePresses !== undefined)) {
+        runtime.dispatch({ type: "struggle", seq: ++seq, round });
+        return;
+      }
+
+      if (museum && current?.museum?.self) {
+        const ms = current.museum;
+        const selfRole = ms.self!;
+        const interact = museumInteractions(current, playerId);
+
+        // Strict 1:1 key binding matching the 3D object prompt (`Q` triggers ONLY `q` or Police UV; `E` triggers ONLY `e`!)
+        if (event.code === "KeyQ") {
+          if (interact.q && (interact.q.kind === "roomAction" || interact.q.kind === "admire")) {
+            runtime.dispatch({ type: interact.q.kind, round });
+            audio.sfx?.uiPop();
+          } else if (selfRole.role === "police") {
+            runtime.dispatch({ type: "uvToggle", round });
+          }
+          return;
+        }
+        if (event.code === "KeyE") {
+          if (!interact.e) return;
+          if (interact.e.kind === "heistStart" && interact.e.artwork !== undefined) {
+            audio.sfx?.grab();
+            runtime.dispatch({ type: "heistStart", artwork: interact.e.artwork, round });
+          } else if (
+            interact.e.kind === "doorToggle" ||
+            interact.e.kind === "escape" ||
+            interact.e.kind === "truckLoad"
+          ) {
+            runtime.dispatch({ type: interact.e.kind, round });
+            audio.sfx?.uiPop();
+          }
+          return;
+        }
+        if (event.code === "KeyF") {
+          if (selfRole.role === "police" || (selfRole.role === "thief" && !selfRole.jailed && ms.carries.length > 0)) {
+            runtime.dispatch({ type: "throw", round, seq: ++seq });
+            audio.sfx?.grab();
+          }
+          return;
+        }
+        return;
+      }
+
+      if (event.code === "KeyE" && mango) {
         runtime.dispatch({ type: "escape", round });
         audioDriver?.onEscape();
       }
@@ -132,12 +222,20 @@ export function startSolo(
           runtime.step(1 / 60, now);
           acc -= 1 / 60;
         }
-        if (now - published >= 50 || previous !== host.game.phase) {
-          runtime.publish();
-          published = now;
+        publishedView = undefined;
+        if (mode === "host" && (now - published >= 50 || previous !== host.game.phase)) {
+          // Public modes already share the whole view. Private ones can still
+          // reuse the costly physics reads across all recipients in this send.
+          if (mango || museum) poses = sharedPoses(host);
+          try {
+            runtime.publish();
+            published = now;
+          } finally {
+            poses = undefined;
+          }
         }
       }
-      const snapshot = host ? soloView(host) : buffer.sample(now);
+      const snapshot = host ? publishedView ?? soloView(host, playerId) : buffer.sample(now);
       if (!snapshot) return;
       const person = snapshot.scores.find((p) => p.id === playerId);
       const pendingLook = person && JSON.stringify(person.look) !== chosenLook;
@@ -150,7 +248,12 @@ export function startSolo(
           }
         : snapshot;
       const me = v.fighters.find((f) => f.id === playerId);
-      const revived = !me?.out && current?.fighters.some((f) => f.id === playerId && f.out);
+      const previousMe = current?.fighters.find((f) => f.id === playerId);
+      const previousPresses = previousMe?.escapePresses;
+      if (previousPresses === ESCAPE_PRESSES - 1 && me && me.escapePresses === undefined &&
+          !me.out && !me.stunned && current?.round === v.round && v.phase === "fight") audioDriver?.onEscape();
+      const revived = !me?.out && previousMe?.out;
+      const flying = v.map === "coal-express" && !!me?.out;
       if (round !== v.round) {
         round = v.round;
         signal = -Infinity;
@@ -160,30 +263,38 @@ export function startSolo(
         m.pitch = -0.24;
         m.left = m.right = false;
       }
+      if (flying && !previousMe?.out) m.pitch = -0.5;
+      mouse.setFreeLook(flying);
       seq = Math.max(seq, me?.ack ?? 0);
       if (now - signal > 350) {
         if (ready && !person?.ready) runtime.dispatch({ type: "ready", round });
-        if (dummyId && !snapshot.scores.find((p) => p.id === dummyId)?.ready) {
-          runtime.dispatch({ type: "ready", round }, dummyId);
+        for (const bot of bots) {
+          if (!snapshot.scores.find((p) => p.id === bot.id)?.ready)
+            runtime.dispatch({ type: "ready", round }, bot.id);
         }
         if (pendingLook) runtime.dispatch({ type: "look", look: options.look, round });
         signal = now;
       }
-      const activePhase = v.phase === "fight" || (v.map !== "coal-express" && (v.phase === "result" || v.phase === "done"));
+      const inHeistModal =
+        (v.museum?.self?.painting ?? -1) >= 0 ||
+        (v.museum?.self?.photoOpen ?? -1) >= 0 ||
+        (v.museum?.self?.artifactOpen ?? -1) >= 0;
+      mouse.setFrozen(inHeistModal);
       const k = keys.read();
-      if (activePhase && me && !me.out) {
+      const taps = mango ? mouse.takePresses() : null;
+      if (canPlay(v.phase) && me && !me.out) {
         send(
           {
             type: "input",
-            mx: m.locked ? k.mx : 0,
-            mz: m.locked ? k.mz : 0,
-            j: m.locked && k.jump,
-            s: m.locked && k.sprint,
-            c: m.locked && k.crouch,
+            mx: m.locked && !inHeistModal ? k.mx : 0,
+            mz: m.locked && !inHeistModal ? k.mz : 0,
+            j: m.locked && !inHeistModal && k.jump,
+            s: m.locked && !inHeistModal && k.sprint,
+            c: m.locked && !inHeistModal && k.crouch,
             yaw: m.yaw,
             pitch: m.pitch,
-            l: m.left,
-            r: m.right,
+            l: !inHeistModal && (m.left || !!taps?.left),
+            r: !inHeistModal && (m.right || !!taps?.right),
           },
           now,
         );
@@ -206,8 +317,22 @@ export function startSolo(
       // frame and its player portraits are ready on a measurable canvas.
       if (!canvas.clientWidth || !canvas.clientHeight) return;
       try {
-        stage.render(v, playerId, m, elapsed);
-        events.state(v, stage.portraits);
+        stage.render(v, playerId, m, elapsed, flying && m.locked ? k : undefined);
+        const urgentHud =
+          !drawn ||
+          previousPresses !== me?.escapePresses ||
+          current?.phase !== v.phase ||
+          current?.round !== v.round ||
+          current?.museum?.self?.photoOpen !== v.museum?.self?.photoOpen ||
+          current?.museum?.self?.painting !== v.museum?.self?.painting ||
+          current?.museum?.self?.artifactOpen !== v.museum?.self?.artifactOpen ||
+          current?.museum?.escapePhase !== v.museum?.escapePhase ||
+          current?.museum?.self?.heistStage !== v.museum?.self?.heistStage ||
+          current?.museum?.swapped !== v.museum?.swapped;
+        if (urgentHud || now - hudAt >= 66) {
+          events.state(v, stage.portraits);
+          hudAt = now;
+        }
         current = v;
         if (!drawn) {
           drawn = true;
@@ -233,8 +358,36 @@ export function startSolo(
     resume() {
       if (!drawn || stopped) return;
       ready = true;
+      wakeRef?.();
       mouse.lock();
       audio.unlock();
+    },
+    completePhoto(artwork: number) {
+      if (stopped) return;
+      photoDoneRef?.(artwork);
+    },
+    completeArtifact(artwork: number) {
+      if (stopped) return;
+      artifactDoneRef?.(artwork);
+      mouse.setFrozen(false);
+      mouse.lock();
+    },
+    tripArtifact(artwork: number) {
+      if (stopped) return;
+      artifactTripRef?.(artwork);
+      audio.sfx?.fakeAlert();
+    },
+    pastePainting(artwork: number, pixels: string) {
+      if (stopped) return;
+      pasteRef?.(artwork, pixels);
+      mouse.setFrozen(false);
+      mouse.lock();
+    },
+    cancelPainting() {
+      if (stopped) return;
+      cancelRef?.();
+      mouse.setFrozen(false);
+      mouse.lock();
     },
     stats: () => scene?.stats ?? null,
     quality(q: Quality) {

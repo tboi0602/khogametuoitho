@@ -1,8 +1,27 @@
 "use client";
 import { useContext, useEffect, useId, useRef } from "react";
-import { ArrowClockwise, BoxingGlove, Check, Heart, Timer, Train, Trophy } from "@phosphor-icons/react";
+import {
+  ArrowClockwise,
+  BoxingGlove,
+  Check,
+  Heart,
+  Palette,
+  Timer,
+  Train,
+  Tree,
+  Trophy,
+} from "@phosphor-icons/react";
 import type { GameClientModule } from "@/core/game/client";
-import { arenas, healthOptions, soloConfig, winOptions, type ArenaId } from "../../logic/mode";
+import {
+  arenas,
+  healthOptions,
+  isSurvival,
+  soloConfig,
+  winOptions,
+  type ArenaId,
+} from "../../logic/mode";
+import { MuseumSettings } from "./MuseumSettings";
+import { OrchardSettings } from "./OrchardSettings";
 import { JOURNEY, REVIVE } from "../../logic/solo/maps/train";
 import { ARENA_VISUALS, SelectedArenaContext } from "./arena-visuals";
 import { playUi } from "../audio/engine";
@@ -12,9 +31,13 @@ import s from "./arena-picker.module.css";
 const modes = [
   { id: "survival", title: "Đấu sinh tồn", Icon: BoxingGlove },
   { id: "train", title: "Đua nạp than", Icon: Train },
+  { id: "orchard", title: "Trộm Xoài", Icon: Tree },
+  { id: "museum", title: "Trộm Tranh", Icon: Palette },
 ] as const;
-const battlegrounds = arenas.filter(a => a.id !== "coal-express");
+const battlegrounds = arenas.filter(a => isSurvival(a.id));
 const train = arenas.find(a => a.id === "coal-express")!;
+const orchard = arenas.find(a => a.id === "mango-orchard")!;
+const museum = arenas.find(a => a.id === "museum-heist")!;
 
 function TrainOverview() {
   return (
@@ -32,9 +55,16 @@ function TrainOverview() {
   );
 }
 
-export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> = ({ value, readOnly, onChange }) => {
+export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> = ({ value, readOnly, onChange, online }) => {
   const solo = soloConfig(value);
-  const mode = solo.map === train.id ? "train" : "survival";
+  const mode =
+    solo.map === train.id
+      ? "train"
+      : solo.map === orchard.id
+        ? "orchard"
+        : solo.map === museum.id
+          ? "museum"
+          : "survival";
   const reportArena = useContext(SelectedArenaContext);
   const lastBattle = useRef<ArenaId>(battlegrounds[0].id);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -42,7 +72,7 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
 
   useEffect(() => {
     reportArena(solo.map);
-    if (solo.map !== train.id) lastBattle.current = solo.map;
+    if (isSurvival(solo.map)) lastBattle.current = solo.map;
   }, [reportArena, solo.map]);
 
   function select(map: ArenaId) {
@@ -68,7 +98,17 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
               aria-selected={mode === tab}
               tabIndex={mode === tab ? 0 : -1}
               disabled={readOnly}
-              onClick={() => select(tab === "train" ? train.id : lastBattle.current)}
+              onClick={() =>
+                select(
+                  tab === "train"
+                    ? train.id
+                    : tab === "orchard"
+                      ? orchard.id
+                      : tab === "museum"
+                        ? museum.id
+                        : lastBattle.current,
+                )
+              }
               onKeyDown={(event) => {
                 const next = {
                   Home: 0,
@@ -89,7 +129,13 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
       </div>
 
       <div className={s.panel} role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${mode}`}>
-        {mode === "train" ? <TrainOverview /> : (
+        {mode === "museum" ? (
+          <MuseumSettings online={!!online} readOnly={!!readOnly} solo={solo} onChange={onChange} />
+        ) : mode === "orchard" ? (
+          <OrchardSettings online={!!online} disabled={!!readOnly} value={solo.orchard} onChange={orchard=>onChange({...solo,orchard})} />
+        ) : mode === "train" ? (
+          <TrainOverview />
+        ) : (
           <div className={s.arenaCards} role="group" aria-label="Đấu trường">
             {battlegrounds.map((a) => (
               <button
@@ -155,7 +201,11 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
         )}
 
         <p className={s.storeTip}>
-          {mode === "train"
+          {mode === "museum"
+            ? "Q ngắm / ngồi ghế / nhảy · E trộm, mở cửa WC/giam & móc chìa · Cảnh sát: Q Đèn UV, F vác/thả trộm (giữ Shift chạy nhanh)."
+            : mode === "orchard"
+            ? "Chạm để hái · Xoài vàng ×3 · Bấm chuột để thả từng tay · Z núp bụi · E cứu bạn · F đẩy hàng xóm"
+            : mode === "train"
             ? "Giữ chuột để nhặt, F để ném. Ném than gây choáng 2 giây, xẻng 3,5 giây. Nắm người đang choáng rồi nhấn F để quăng xuống tàu!"
             : "Nhặt đồ gần điểm xuất phát. Nhấn F để ném vỡ tủ kính hoặc leo tới cờ đỏ để lấy đồ hiếm."}
         </p>

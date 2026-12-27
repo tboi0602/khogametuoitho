@@ -99,6 +99,12 @@ describe("lat-dat solo audio driver", () => {
       uiClick: vi.fn(),
       uiPop: vi.fn(),
       uiShuffle: vi.fn(),
+      uvToggle: vi.fn(),
+      paintPaste: vi.fn(),
+      fakeAlert: vi.fn(),
+      jailClang: vi.fn(),
+      keySteal: vi.fn(),
+      exitOpen: vi.fn(),
       dispose: vi.fn(),
     };
 
@@ -208,6 +214,12 @@ describe("lat-dat train & furnace fire audio", () => {
       uiClick: vi.fn(),
       uiPop: vi.fn(),
       uiShuffle: vi.fn(),
+      uvToggle: vi.fn(),
+      paintPaste: vi.fn(),
+      fakeAlert: vi.fn(),
+      jailClang: vi.fn(),
+      keySteal: vi.fn(),
+      exitOpen: vi.fn(),
       dispose: vi.fn(),
     };
     const train: TrainAmbience = {
@@ -258,6 +270,57 @@ describe("lat-dat train & furnace fire audio", () => {
     expect(train.brakeHiss).toHaveBeenCalledTimes(1);
     expect(train.update).toHaveBeenLastCalledWith(1 / 60, expect.objectContaining({ active: true, moving: false }));
   });
+
+  it("synthesizes continuous rail roll, steam chugs, rail clacks, and distance-scaled fire gains", () => {
+    let bufferSources = 0;
+    let oscillators = 0;
+    const gainTargets: number[] = [];
+    const fakeParam = () => ({
+      value: 0,
+      setValueAtTime: vi.fn(),
+      linearRampToValueAtTime: vi.fn(),
+      exponentialRampToValueAtTime: vi.fn(),
+      setTargetAtTime: vi.fn((v: number) => gainTargets.push(v)),
+    });
+    const fakeNode = () => {
+      const n = { connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), stop: vi.fn() };
+      n.connect.mockImplementation((target: unknown) => target);
+      return n;
+    };
+    const ctx = {
+      sampleRate: 44100,
+      currentTime: 0,
+      createBuffer: (_ch: number, len: number) => {
+        const buf = new Float32Array(len);
+        return { getChannelData: () => buf };
+      },
+      createBufferSource: () => {
+        bufferSources++;
+        return { ...fakeNode(), buffer: null, loop: false };
+      },
+      createOscillator: () => {
+        oscillators++;
+        return { ...fakeNode(), type: "sine", frequency: fakeParam() };
+      },
+      createBiquadFilter: () => ({ ...fakeNode(), type: "lowpass", frequency: fakeParam(), Q: fakeParam() }),
+      createGain: () => ({ ...fakeNode(), gain: fakeParam() }),
+    } as unknown as AudioContext;
+    const out = fakeNode() as unknown as AudioNode;
+
+    const train = createTrainAmbience(() => ({ ctx, out }));
+    // Simulate 1.2s of moving train right near the firebox: triggers loops + chugs + double-axle clacks + fire crackles.
+    for (let i = 0; i < 24; i++) {
+      train.update(0.05, { active: true, moving: true, listener: { x: 0, y: 1, z: ENGINE_Z } });
+    }
+    // 4 continuous noise loops + multiple steam chugs, rail clacks, and fire crackles.
+    expect(bufferSources).toBeGreaterThanOrEqual(12);
+    expect(oscillators).toBeGreaterThanOrEqual(10);
+    // Rail low/mid running gains + full fire gains were ramped smoothly above audible floor.
+    expect(gainTargets).toContain(0.24);
+    expect(gainTargets).toContain(0.14);
+
+    train.dispose();
+  });
 });
 
 describe("lat-dat audio synthesizers SSR safety", () => {
@@ -269,6 +332,7 @@ describe("lat-dat audio synthesizers SSR safety", () => {
       bgm.setTrack("lobby");
       bgm.setTrack("sky-ruins");
       bgm.setTrack("coal-express");
+      bgm.setTrack("museum-heist");
       bgm.tick();
       train.update(1 / 60, { active: true, moving: true, listener: { x: 0, y: 1, z: ENGINE_Z } });
       train.tick();
@@ -284,6 +348,12 @@ describe("lat-dat audio synthesizers SSR safety", () => {
       sfx.roundWin(true);
       sfx.matchWin(false);
       sfx.uiShuffle();
+      sfx.uvToggle(true);
+      sfx.paintPaste();
+      sfx.fakeAlert();
+      sfx.jailClang();
+      sfx.keySteal();
+      sfx.exitOpen();
       train.dispose();
       bgm.dispose();
       sfx.dispose();

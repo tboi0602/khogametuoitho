@@ -306,6 +306,35 @@ it.each([true,false])("ranks by coal on arrival, freezes results and resets the 
   expect(soloView(s).scores.every(p => !p.kills && !p.coal)).toBe(true);
 });
 
+it("keeps controls and coal physics live after arrival without changing the result", () => {
+  const r = start();
+  const [player, passenger] = r.fighters;
+  r.train!.points.set("p1", 1);
+  placeRagdoll(passenger.doll, v3(0, -5, 0), 0);
+  r.seconds = JOURNEY - 1 / 60;
+  advance();
+  expect(r.phase).toBe("done");
+  expect(passenger.out).toBeNull();
+  const final = soloRules.getResult(s);
+  const coal = spawnWeapon(r.world, ++r.nextId, "coal", v3(0, 1, ENGINE_Z + 0.45));
+  coal.source = "p0";
+  coal.fromEngine = true;
+  coal.thrownUntil = r.seconds + 5;
+  r.weapons.push(coal);
+  placeRagdoll(player.doll, v3(0, 0.05, 0), 0);
+  expect(soloRules.apply(s, "p0", {
+    type: "input", mx: 0, mz: 1, yaw: 0, pitch: 0, l: false, r: false, j: false, seq: 1, round: 1,
+  }, 0)).toBe(true);
+  advance(45);
+  expect(player.doll.part("pelvis").translation().z).toBeGreaterThan(0.5);
+  expect(r.seconds).toBeGreaterThan(JOURNEY);
+  expect(r.remaining).toBeCloseTo(7.25);
+  expect(r.weapons).not.toContain(coal);
+  expect(r.train!.delivery).toBeNull();
+  expect(r.winner).toBe("p1");
+  expect(soloRules.getResult(s)).toEqual(final);
+});
+
 it.each(["coal", "shovel"] as const)("a moving %s stuns without HP and disables escape", kind => {
   const r = start();
   const [, b] = r.fighters;

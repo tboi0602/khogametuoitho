@@ -30,21 +30,21 @@ export function recover(doll: Ragdoll, pilot: Pilot, dt: number) {
     s.elapsed = 0;
     return 1;
   }
-  const stumbleTilt = pilot.input.crouch ? 0.68 : 0.83;
-  if (kick > 3.6 || (up < 0.56 && s.phase === "walk")) {
+  // Hip and chest can kick in opposite directions on impact. Keep that
+  // knockdown even when their centre of mass barely moves. A lean by
+  // itself (braking, stepping off a ledge, or turning) is recoverable.
+  const stumbleTilt = pilot.input.crouch ? 0.55 : 0.71;
+  if (kick > 4.7) {
     s.phase = "fallen";
     s.elapsed = 0;
-  } else if (s.phase === "walk" && (kick > 0.75 || up < stumbleTilt)) {
+  } else if (s.phase === "walk" && (kick > 1.65 || up < stumbleTilt)) {
     s.phase = "stumble";
     s.elapsed = 0;
   }
   s.elapsed += dt;
   if (s.phase === "stumble") {
-    if (up < 0.55) {
-      s.phase = "fallen";
-      s.elapsed = 0;
-    } else if (s.elapsed > 0.26) s.phase = "walk";
-    return 0.68;
+    if (s.elapsed > 0.18) s.phase = "walk";
+    return 0.86;
   }
   if (s.phase === "fallen") {
     if (Math.abs(v.y) > 1.5 || Math.hypot(spin.x, spin.y, spin.z) > 3) s.elapsed = 0;

@@ -4,7 +4,8 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
-import type { QualityPreset } from "./quality";
+import { frameBudget, sceneRatio } from "./frame-budget";
+import { PRESETS, type Quality } from "./quality";
 
 /** Things that are not solid must not darken what is behind them. */
 function notSolid(o: T.Object3D) {
@@ -44,10 +45,11 @@ const GradeShader = {
  * glow) → neutral tone mapping → grade. AO and bloom follow the quality preset; without AO the
  * occlusion baked into the Blender models still shades the creases.
  */
-export function postProcessing(gl: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera, preset: QualityPreset) {
+export function postProcessing(gl: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera, quality: Quality) {
   gl.toneMapping = T.NeutralToneMapping;
   gl.toneMappingExposure = 1.0;
   const composer = new EffectComposer(gl);
+  composer.setPixelRatio(1);
   composer.addPass(new RenderPass(scene, camera));
   const ao = new GTAOPass(scene, camera, 2, 2);
   ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.4, thickness: 1.2, scale: 1, samples: 12 });
@@ -70,19 +72,34 @@ export function postProcessing(gl: T.WebGLRenderer, scene: T.Scene, camera: T.Pe
   output.uniforms.tBloom.value = bloom.renderTargetsHorizontal[0].texture;
   composer.addPass(output);
 
-  const apply = (p: QualityPreset) => {
+  let budget = frameBudget();
+  let width = 0, height = 0;
+  const apply = (next: Quality) => {
+    quality = next;
+    budget = frameBudget();
+    const p = PRESETS[next];
     ao.enabled = p.ao;
     bloom.enabled = output.uniforms.bloomOn.value = p.bloom;
   };
-  apply(preset);
+  apply(quality);
+
+  function setSize(w: number, h: number) {
+    width = w;
+    height = h;
+    const ratio = sceneRatio(w, h, gl.getPixelRatio(), quality, budget.scale);
+    const x = Math.max(1, Math.round(w * ratio)), y = Math.max(1, Math.round(h * ratio));
+    composer.setSize(x, y);
+    if (bloom.enabled) {
+      const factor = Math.min(1, Math.sqrt((quality === "high" ? 2_100_000 : 930_000) / (x * y)));
+      if (factor < 1) bloom.setSize(Math.round(x * factor), Math.round(y * factor));
+    }
+  }
 
   return {
     apply,
-    setSize(w: number, h: number) {
-      composer.setPixelRatio(gl.getPixelRatio());
-      composer.setSize(w, h);
-    },
-    render(dt: number) {
+    setSize,
+    render(dt: number, elapsed: number) {
+      if (budget.sample(elapsed) && width && height) setSize(width, height);
       composer.render(dt);
     },
     dispose() {

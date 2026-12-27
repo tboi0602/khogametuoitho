@@ -11,6 +11,8 @@ const stone: Record<ArenaId, { low: string; middle: string; high: string; cap: s
   "sky-archipelago": { low: "#385965", middle: "#658178", high: "#91b36b", cap: "#b8cd76" },
   "floating-construction": { low: "#3c4a58", middle: "#6b808d", high: "#9aa5aa", cap: "#b8c2c3" },
   "coal-express": { low: "#3e373a", middle: "#675753", high: "#9b8170", cap: "#bfa792" },
+  "mango-orchard": { low: "#99472d", middle: "#bb6937", high: "#d29748", cap: "#adc84c" },
+  "museum-heist": { low: "#6f442c", middle: "#bfa88a", high: "#efe5d2", cap: "#f8f3e8" },
 };
 
 export function cliff(s: Shapes, p: Piece, id: ArenaId) {

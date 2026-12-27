@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { CaretDown, Check, Trophy } from "@phosphor-icons/react";
 import s from "./customizer.module.css";
 
@@ -8,67 +8,123 @@ type Props = {
   options: readonly number[];
   disabled?: boolean;
   onChange: (value: number) => void;
+  label?: string;
+  format?: (n: number) => string;
 };
 
-/** Custom-styled round count dropdown replacing the native browser select. */
-export function RoundDropdown({ value, options, disabled, onChange }: Props) {
+export function RoundDropdown({ value, options, disabled, onChange, label = "Số ván cần thắng", format }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const listId = useId();
-
+  const text = format ?? ((n: number) => n + " ván");
+  const expanded = open && !disabled;
+  function close() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
   useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: MouseEvent) => {
-      if (root.current && !root.current.contains(event.target as Node)) setOpen(false);
+    if (!expanded) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+    const place = () => {
+      const rect = trigger.current?.getBoundingClientRect(),
+        list = menu.current;
+      if (!rect || !list) return;
+      const above = rect.top - 16,
+        below = innerHeight - rect.bottom - 16;
+      const up = below < list.scrollHeight && above > below;
+      list.style.top = up ? "auto" : "calc(100% + 6px)";
+      list.style.bottom = up ? "calc(100% + 6px)" : "auto";
+      list.style.maxHeight = Math.min(254, Math.max(92, up ? above : below)) + "px";
+      list.style.left = Math.min(0, innerWidth - rect.left - list.offsetWidth - 12) + "px";
     };
-    document.addEventListener("mousedown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
+    place();
+    const selected = menu.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]');
+    selected?.focus({ preventScroll: true });
+    if (selected && menu.current) menu.current.scrollTop = selected.offsetTop - menu.current.clientHeight / 2;
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
     };
-  }, [open]);
+  }, [expanded]);
 
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    const key = event.key;
+    if (key === "Escape" && expanded) {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+      return;
+    }
+    if (!["ArrowUp", "ArrowDown", "Home", "End"].includes(key)) return;
+    event.preventDefault();
+    if (!expanded) {
+      setOpen(true);
+      return;
+    }
+    const items = Array.from(menu.current!.querySelectorAll("button"));
+    const index = items.findIndex((n) => n === document.activeElement);
+    const next =
+      key === "Home"
+        ? 0
+        : key === "End"
+          ? items.length - 1
+          : (index + (key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items[next]?.focus();
+  }
   return (
-    <div ref={root} className={s.dropdown} data-open={open}>
+    <div
+      ref={root}
+      className={s.dropdown}
+      data-wide={!!format}
+      data-open={expanded}
+      onKeyDown={navigate}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
+        ref={trigger}
         type="button"
         className={s.dropdownTrigger}
         disabled={disabled}
         aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={listId}
+        aria-expanded={expanded}
+        aria-label={label + " · " + text(value)}
+        aria-controls={expanded ? listId : undefined}
         onClick={() => setOpen((prev) => !prev)}
       >
-        <Trophy weight="fill" size={17} />
-        <span>{value} ván</span>
+        {!format && <Trophy weight="fill" size={17} />}
+        <span>{text(value)}</span>
         <CaretDown weight="bold" size={15} className={s.dropdownCaret} />
       </button>
-      {open && !disabled && (
-        <div id={listId} role="listbox" aria-label="Số ván cần thắng" className={s.dropdownMenu}>
-          {options.map((n) => {
-            const selected = n === value;
-            return (
-              <button
-                key={n}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                className={s.dropdownItem}
-                data-selected={selected}
-                onClick={() => {
-                  onChange(n);
-                  setOpen(false);
-                }}
-              >
-                <span>{n} ván</span>
-                {selected && <Check weight="bold" size={15} />}
-              </button>
-            );
-          })}
+      {expanded && (
+        <div ref={menu} id={listId} role="listbox" aria-label={label} className={s.dropdownMenu}>
+          {options.map((n) => (
+            <button
+              key={n}
+              type="button"
+              role="option"
+              tabIndex={-1}
+              aria-selected={n === value}
+              className={s.dropdownItem}
+              data-selected={n === value}
+              onClick={() => {
+                onChange(n);
+                close();
+              }}
+            >
+              <span>{text(n)}</span>
+              {n === value && <Check weight="bold" size={15} />}
+            </button>
+          ))}
         </div>
       )}
     </div>

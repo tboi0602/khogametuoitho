@@ -184,31 +184,50 @@
   box-shadow: 0 0 0 2px #fff, 0 0 0 4.5px #2587e5;
 }
 
-/* Step 1: Dedicated Arena & Rules Setup Screen */
+/* Step 1: Dedicated Arena & Rules Setup Screen — wide, compact, zero-scroll 1-screen layout */
 .setupLayout {
-  max-width: 1080px;
+  max-width: min(1240px, 96vw);
   min-height: 100%;
   margin: auto;
-  padding: 20px 4% 28px;
+  padding: 10px 20px 14px;
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: 20px;
+  gap: 10px;
   align-items: center;
+}
+.setupLayout .top strong {
+  font-size: clamp(20px, 2.3vw, 30px);
+  letter-spacing: -1px;
+  transform: rotate(-2deg);
+}
+.setupLayout .top button {
+  padding: 7px 13px;
+  font-size: 14px;
 }
 .setupLayout[hidden] { display: none; }
 .setupCard {
   background: #fffffff2;
   backdrop-filter: blur(10px);
-  padding: clamp(20px, 2.6vw, 34px);
-  border-radius: 30px;
-  box-shadow: 0 8px #badcf0, 0 22px 48px #0d2b4942;
+  padding: clamp(14px, 1.5vw, 20px) clamp(16px, 2vw, 24px);
+  border-radius: 24px;
+  box-shadow: 0 7px #badcf0, 0 18px 40px #0d2b4942;
   display: grid;
-  gap: 18px;
+  gap: 11px;
 }
 /* Custom Round Count Dropdown */
 .dropdown {
   position: relative;
   width: 152px;
+}
+.dropdown[data-wide=true] { width: 100%; min-width: 0; }
+.dropdown[data-wide=true] .dropdownMenu { grid-template-columns: 1fr; width: 100%; min-width: 144px; }
+.dropdownMenu { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #9ec7e8 transparent; }
+.dropdownMenu .dropdownItem:focus-visible { outline-offset: -3px; }
+.dropdownMenu .dropdownItem[data-selected=false]:hover { background: #dcefff !important; }
+@media (max-width: 600px) {
+  .dropdown[data-wide=true] .dropdownTrigger, .dropdown[data-wide=true] .dropdownItem {
+    font-size: 12px !important; padding: 8px 6px !important; gap: 3px;
+  }
 }
 .dropdownTrigger {
   width: 100%;
@@ -265,9 +284,23 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding-top: 14px;
+  gap: 12px;
+  padding-top: 10px;
   border-top: 2px solid #e3f0f8;
+}
+.setupFooter .players {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  max-width: none;
+  max-height: 54px;
+}
+.setupFooter .start {
+  font-size: 16px !important;
+  padding: 10px 20px !important;
+  border-radius: 15px !important;
+  box-shadow: 0 4px #e49b33;
 }
 .bar { display: flex; align-items: center; gap: 22px; margin-bottom: 10px; padding-block: 14px; }
 .launchBar { justify-content: space-between; }

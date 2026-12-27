@@ -38,6 +38,29 @@ const bend = (doll: Ragdoll, child: "shinL" | "shinR", parent: "thighL" | "thigh
 const yawOf = (q: Q) => { const f = rotate(q, v3(0, 0, 1)); return Math.atan2(f.x, f.z); };
 
 describe("ragdoll controller", () => {
+  it("stays on its feet through sprint turns but buckles under a strong impulse", () => {
+    const { world, doll, pilot } = flat();
+    try {
+      run(world, doll, pilot, 0.5);
+      let falls = 0;
+      for (let i = 0; i < 480; i++) {
+        const yaw = Math.floor(i / 40) * 1.62;
+        pilot.input = { ...pilot.input, sprint: true, mz: 1, yaw };
+        steer(world, doll, pilot, DT, 0.5 + i * DT);
+        world.step();
+        if (pilot.recovery.phase === "fallen") falls++;
+      }
+      expect(falls).toBe(0);
+      pilot.input.mz = 0;
+      run(world, doll, pilot, 1, 8.5);
+      for (const part of doll.bodies) part.applyImpulse(v3(part.mass() * 7, 0, 0), true);
+      steer(world, doll, pilot, DT, 9.5);
+      expect(pilot.recovery.phase).toBe("fallen");
+    } finally {
+      world.free();
+    }
+  });
+
   it("stands upright on its own for five seconds", () => {
     const { world, doll, pilot } = flat();
     run(world, doll, pilot, 5);
@@ -173,6 +196,18 @@ describe("ragdoll controller", () => {
     run(world, doll, pilot, 1.5);
     const p = doll.part("pelvis").translation();
     expect(Math.hypot(p.x, p.z)).toBeLessThan(1.5);
+  });
+
+  it("does not turn a loose crate into a wall hold when pressing Space", () => {
+    const { world, doll, pilot } = carrying(v3(0.4, 21.2, 0.9));
+    try {
+      pilot.input.jump = true;
+      steer(world, doll, pilot, DT, 0);
+      expect(pilot.climb).toBeUndefined();
+      expect(pilot.lastJump).toBeLessThan(0);
+    } finally {
+      world.free();
+    }
   });
 
   it("never bends a knee backward while walking", () => {

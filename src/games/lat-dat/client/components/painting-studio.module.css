@@ -1,0 +1,251 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(12, 18, 30, 0.56);
+  backdrop-filter: blur(4px);
+}
+
+.card {
+  width: min(680px, 100%);
+  background: #fffdf8;
+  color: #23374d;
+  border-radius: 26px;
+  padding: 20px 22px;
+  box-shadow: 0 12px 42px rgba(9, 17, 32, 0.45), 0 6px #d6c4a4;
+  display: grid;
+  gap: 16px;
+  font: 600 14px/1.35 "Segoe UI", system-ui, sans-serif;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.head small {
+  display: block;
+  color: #b45309;
+  font-weight: 800;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.head h2 {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 900;
+  color: #1c3148;
+}
+
+.closeBtn {
+  border: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: #f1e6d2;
+  color: #4b3928;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 185px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.referenceBox {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  background: #f7efe0;
+  border-radius: 18px;
+  padding: 12px;
+}
+
+.referenceBox > span {
+  font-weight: 800;
+  font-size: 13px;
+  color: #5b452d;
+}
+
+.refCanvas {
+  width: 150px;
+  height: 150px;
+  border-radius: 10px;
+  border: 5px solid #c9922c;
+  box-shadow: 0 4px 12px rgba(42, 29, 12, 0.22);
+  image-rendering: pixelated;
+}
+
+.meter {
+  width: 100%;
+  display: grid;
+  gap: 5px;
+}
+
+.meter b {
+  font-size: 13px;
+  color: #243b53;
+}
+
+.meterBar {
+  height: 8px;
+  border-radius: 99px;
+  background: #e2d5be;
+  overflow: hidden;
+}
+
+.meterBar i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.16s ease, background 0.16s ease;
+}
+
+.meter small {
+  font-size: 12px;
+  color: #635342;
+  line-height: 1.3;
+}
+
+.editorBox {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+
+.canvasWrap {
+  padding: 8px;
+  background: linear-gradient(135deg, #d7a138, #9c6817);
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(42, 29, 12, 0.26);
+}
+
+.drawCanvas {
+  display: block;
+  width: 240px;
+  height: 240px;
+  border-radius: 8px;
+  background: #f7f2e4;
+  cursor: crosshair;
+  touch-action: none;
+  image-rendering: pixelated;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.toolbar button {
+  border: none;
+  border-radius: 11px;
+  padding: 7px 11px;
+  background: #efe6d6;
+  color: #3a2d20;
+  font: 750 13px/1 "Segoe UI", system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.toolbar button[aria-pressed="true"] {
+  background: #2277ce;
+  color: #ffffff;
+  box-shadow: 0 2px #175494;
+}
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 7px;
+  width: 100%;
+  max-width: 310px;
+}
+
+.palette button {
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: inset 0 -2px rgba(0, 0, 0, 0.22), inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+}
+
+.palette button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #fffdf8, 0 0 0 4.5px #2277ce;
+  transform: scale(1.08);
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 2px solid #efe4d1;
+}
+
+.cancelBtn {
+  border: none;
+  border-radius: 14px;
+  padding: 11px 18px;
+  background: #ebe2d2;
+  color: #4b3d2e;
+  font: 800 14px/1 "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.pasteBtn {
+  border: none;
+  border-radius: 15px;
+  padding: 12px 22px;
+  background: #ffd45c;
+  color: #69400f;
+  box-shadow: 0 4px #df9831;
+  font: 900 15px/1 "Segoe UI", system-ui, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.pasteBtn:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+.pasteBtn:disabled {
+  background: #d8cfc0;
+  color: #7c6f5e;
+  box-shadow: 0 3px #b7ad9d;
+  cursor: not-allowed;
+}
+
+@media (max-width: 620px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .referenceBox {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+  .referenceBox > span {
+    grid-column: 1 / -1;
+  }
+  .refCanvas {
+    width: 96px;
+    height: 96px;
+  }
+}

@@ -1,4 +1,5 @@
 import { PART_INDEX } from "../../logic/ragdoll/anatomy";
+import { isSurvival } from "../../logic/mode";
 import { readBody } from "../../logic/snapshot";
 import { items, type ItemKind } from "../../logic/solo/items";
 import type { SoloView } from "../../logic/solo/snapshot";
@@ -48,6 +49,17 @@ export function createSoloAudioDriver(sfx: SfxBank, playerId: string, train?: Tr
   let lastHitKey = 0;
   let sealedCount = -1;
   let delivery = -1;
+  let packed = 0;
+  let museumSwapped = -1;
+  let museumDetected = -1;
+  let museumJailed = -1;
+  let museumArrests = -1;
+  let museumExitOpen = false;
+  let museumEscapePhase = "none";
+  let museumPanicLeft = 0;
+  let lastPanicPing = -10;
+  let museumHasKey: boolean | null = null;
+  let museumUvOn: boolean | null = null;
   let prevJump = false;
   let prevGrab = false;
   let stepAccum = 0;
@@ -65,6 +77,17 @@ export function createSoloAudioDriver(sfx: SfxBank, playerId: string, train?: Tr
     lastHitKey = 0;
     sealedCount = v.sealed.length;
     delivery = v.delivery?.time ?? 0;
+    packed = 0;
+    museumSwapped = v.museum?.swapped ?? -1;
+    museumDetected = v.museum ? v.museum.artworks.filter((a) => a.detected).length : -1;
+    museumJailed = v.museum?.jailed.length ?? -1;
+    museumArrests = v.museum?.carries.length ?? -1;
+    museumExitOpen = !!v.museum?.exitOpen;
+    museumEscapePhase = v.museum?.escapePhase ?? "none";
+    museumPanicLeft = v.museum?.panicLeft ?? 0;
+    lastPanicPing = -10;
+    museumHasKey = v.museum?.self ? v.museum.self.hasKey : null;
+    museumUvOn = v.museum?.self ? v.museum.self.uvOn : null;
     stepAccum = 0;
     airborne = false;
     peakDrop = 0;
@@ -117,13 +140,17 @@ export function createSoloAudioDriver(sfx: SfxBank, playerId: string, train?: Tr
         remaining = -1;
       }
       if (phase !== null && phase !== v.phase) {
+        const won = v.museum
+          ? (v.museum.winnerTeam === "thieves" && v.museum.self?.role === "thief") ||
+            (v.museum.winnerTeam === "police" && v.museum.self?.role === "police")
+          : v.winner === playerId;
         if (v.phase === "fight" && phase === "countdown") {
           sfx.go();
           if (v.map === "coal-express") train?.whistle();
         } else if (v.phase === "result") {
-          sfx.roundWin(v.winner === playerId);
+          sfx.roundWin(won);
         } else if (v.phase === "done") {
-          sfx.matchWin(v.winner === playerId);
+          sfx.matchWin(won);
           if (v.map === "coal-express") train?.brakeHiss();
         }
       }
@@ -147,6 +174,63 @@ export function createSoloAudioDriver(sfx: SfxBank, playerId: string, train?: Tr
       // 4. Locate local player for spatial distance & movement SFX.
       const me = v.fighters.find((f) => f.id === playerId);
       const myPos = me && !me.out && me.b.length ? readBody(me.b, PART_INDEX.pelvis) : null;
+      if (v.orchard) {
+        const count = me?.fruit?.filter(Boolean).length ?? 0;
+        if (count > packed) sfx.uiPop();
+        packed = count;
+        const unload = v.orchard.delivery;
+        if (unload && unload.time > delivery) {
+          delivery = unload.time;
+          if (unload.id === playerId) sfx.coalScore();
+        }
+      }
+      if (v.museum) {
+        const m = v.museum;
+        if (museumSwapped >= 0 && m.swapped > museumSwapped) sfx.paintPaste();
+        museumSwapped = m.swapped;
+
+        const detected = m.artworks.filter((a) => a.detected).length;
+        if (museumDetected >= 0 && detected > museumDetected) sfx.fakeAlert();
+        museumDetected = detected;
+
+        if (museumJailed >= 0 && m.jailed.length > museumJailed) sfx.jailClang();
+        else if (museumJailed >= 0 && m.jailed.length < museumJailed) sfx.keySteal();
+        museumJailed = m.jailed.length;
+
+        if (museumArrests >= 0 && m.carries.length > museumArrests) {
+          sfx.grab();
+          sfx.jump();
+        }
+        museumArrests = m.carries.length;
+
+        if (!museumExitOpen && m.exitOpen) sfx.exitOpen();
+        museumExitOpen = m.exitOpen;
+
+        if (museumEscapePhase !== "driving" && m.escapePhase === "driving") {
+          sfx.coalScore();
+          sfx.exitOpen();
+        }
+        museumEscapePhase = m.escapePhase;
+
+        // Ring loud Museum Panic Alarm when Police wrongly arrests an innocent NPC!
+        if (m.panicLeft > 0 && (museumPanicLeft === 0 || nowSec - lastPanicPing >= 2.8)) {
+          sfx.fakeAlert();
+          lastPanicPing = nowSec;
+        }
+        museumPanicLeft = m.panicLeft;
+
+        if (m.self) {
+          if (museumHasKey !== null && m.self.role === "thief" && m.self.hasKey && !museumHasKey) {
+            sfx.keySteal();
+          }
+          museumHasKey = m.self.hasKey;
+
+          if (museumUvOn !== null && m.self.role === "police" && m.self.uvOn !== museumUvOn) {
+            sfx.uvToggle(m.self.uvOn);
+          }
+          museumUvOn = m.self.uvOn;
+        }
+      }
 
       // 4b. Train soundscape & distance-attenuated furnace fire on Coal Express.
       if (train) {
@@ -192,7 +276,7 @@ export function createSoloAudioDriver(sfx: SfxBank, playerId: string, train?: Tr
       }
 
       // 7. Local movement & weapon-swing audio cues.
-      const playable = v.phase === "fight" || (v.map !== "coal-express" && (v.phase === "result" || v.phase === "done"));
+      const playable = v.phase === "fight" || (isSurvival(v.map) && (v.phase === "result" || v.phase === "done"));
       if (playable && me && !me.out && myPos) {
         if (input.jump && !prevJump && !airborne) {
           sfx.jump();

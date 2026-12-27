@@ -3,10 +3,11 @@ import { initPhysics, RAPIER } from "../../physics";
 import { add, qIdentity, v3 } from "../../math";
 import { arenaFor, buildArena, layouts } from "../build-arena";
 import { construction } from "./construction";
+import { isSurvival } from "../../mode";
 
 beforeAll(() => initPhysics());
 
-it.each(Object.values(layouts).filter(base => base.id !== "coal-express").flatMap((base) => Array.from({ length: 9 }, (_, i) => arenaFor(base.id, i + 2))))(
+it.each(Object.values(layouts).filter(base => isSurvival(base.id)).flatMap((base) => Array.from({ length: 9 }, (_, i) => arenaFor(base.id, i + 2))))(
   "keeps spawns and loot above real, unobstructed surfaces in $id",
   (arena) => {
     const world = buildArena(arena);

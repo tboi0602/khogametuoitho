@@ -1,4 +1,4 @@
-import { RAPIER, playerGroups, GRAVITY, type World } from "../physics";
+import { RAPIER, npcQueryGroups, playerGroups, GRAVITY, type World } from "../physics";
 import { qMul, qPitch, qRoll, qYaw, v3, wrapAngle } from "../math";
 import { STAND_HEIGHT, TOTAL_MASS } from "./anatomy";
 import { recover } from "./recovery";
@@ -11,9 +11,9 @@ const SPRING = 220;
 const DAMPER = 24;
 const JUMP_GRACE = 0.3;
 /** Side-to-side hip roll at full walking pace (rad), which gives the heavy, waddling walk. */
-const SWAY = 0.26;
+export const SWAY = 0.26;
 /** Forward lean per m/s of walking speed, capped at 4 m/s. */
-const LEAN = 0.07;
+export const LEAN = 0.07;
 /** The head turns toward the camera, but never further than this from the body's facing. */
 const NECK_TURN = 1.1;
 
@@ -27,7 +27,7 @@ export function groundUnder(world: World, doll: Ragdoll, pilot: Pilot) {
   // All static walls and islands share one body. A wall grip must not exclude
   // the landing ledge (or the floor under the player) from support queries.
   const held = [pilot.grips.L, pilot.grips.R].map(g => g?.body.isDynamic() ? g.body.handle : undefined);
-  const hit = world.castRay(new RAPIER.Ray(p, v3(0, -1, 0)), PROBE, true, undefined, playerGroups(doll.seat), undefined, undefined,
+  const hit = world.castRay(new RAPIER.Ray(p, v3(0, -1, 0)), PROBE, true, undefined, doll.lightweight ? npcQueryGroups : playerGroups(doll.seat), undefined, undefined,
     (collider) => !held.includes(collider.parent()?.handle));
   return hit && hit.timeOfImpact > 0 ? { ice: hit.collider.friction() < 0.09, distance: hit.timeOfImpact, body: hit.collider.parent(), point: v3(p.x, p.y - hit.timeOfImpact, p.z) } : null;
 }
@@ -52,7 +52,8 @@ export function balance(world: World, doll: Ragdoll, pilot: Pilot, dt: number, t
   const bounce = 0.048 * Math.cos(2 * pilot.gait) * walking * (crouching ? 0.35 : 1);
   const jumping = time - pilot.lastJump < JUMP_GRACE;
   const targetHeight = STAND_HEIGHT - (crouching ? 0.28 : 0);
-  if (ground && !jumping) {
+  const seatedOrCarried = pilot.pose?.kind === "sit" || pilot.pose?.kind === "caught-carry";
+  if (ground && !jumping && !seatedOrCarried) {
     // Dampen the whole body. Vertical motion of the pelvis alone includes
     // the rocking stride and can feed energy into the spring during fast turns.
     let vy = 0;
@@ -69,7 +70,8 @@ export function balance(world: World, doll: Ragdoll, pilot: Pilot, dt: number, t
   // Hanging and looking down means hauling up: bend the torso forward over the hands.
   // Crouching leans slightly forward so hands easily touch items on the ground.
   const lean =
-    hanging && !pilot.flying && pilot.input.pitch < 0
+    pilot.climb ? (pilot.climb.phase === "mantle" ? 0.48 : 0.12)
+    : hanging && !pilot.flying && pilot.input.pitch < 0
       ? -pilot.input.pitch * 0.7
       : Math.min(speed, 4) * LEAN + (crouching ? 0.34 : 0);
   // The hips rock over the stepping leg and the chest counters a little, in step with the legs.
@@ -77,7 +79,9 @@ export function balance(world: World, doll: Ragdoll, pilot: Pilot, dt: number, t
   const torso = { stiffness: 380 * strength, damping: 36 * strength, maxTorque: 700 * strength };
   driveOrientation(pelvis, qMul(facing, qRoll(sway)), torso, dt);
   driveOrientation(doll.part("chest"), qMul(facing, qMul(qPitch(lean), qRoll(-0.19 * Math.sin(pilot.gait - 0.55) * walking + pilot.recovery.lean * walking))), torso, dt);
-  const turn = Math.max(-NECK_TURN, Math.min(NECK_TURN, wrapAngle(pilot.input.yaw - pilot.facing)));
-  const look = qMul(qYaw(pilot.facing + turn), qMul(qPitch(-pilot.input.pitch * 0.45), qRoll(-0.13 * Math.sin(pilot.gait - 1) * walking)));
-  driveOrientation(doll.part("head"), look, { stiffness: 260, damping: 26, maxTorque: 40 }, dt, doll.part("chest"));
+  if (!pilot.pose) {
+    const turn = Math.max(-NECK_TURN, Math.min(NECK_TURN, wrapAngle(pilot.input.yaw - pilot.facing)));
+    const look = qMul(qYaw(pilot.facing + turn), qMul(qPitch(-pilot.input.pitch * 0.45), qRoll(-0.13 * Math.sin(pilot.gait - 1) * walking)));
+    driveOrientation(doll.part("head"), look, { stiffness: 260, damping: 26, maxTorque: 40 }, dt, doll.part("chest"));
+  }
 }

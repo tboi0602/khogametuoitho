@@ -2,11 +2,11 @@ import type { CreateContext, GameResult, RealtimeGameRules } from "@/core/game/c
 import { soloConfig, type SoloConfig } from "../mode";
 import { dampTwist } from "../ragdoll/twist";
 import { steer } from "../ragdoll/control";
-import { detach } from "../ragdoll/grab";
+import { clearBrokenStruggles, pressEscape } from "./escape";
 import { MAX_PLAYERS } from "../physics";
 import { arenaFor } from "./build-arena";
 import { parseSoloAction, type SoloAction } from "./actions";
-import { lineup, newRound, resolveRound } from "./round";
+import { canPlay, lineup, newRound, resolveRound } from "./round";
 import { soloView, type SoloView } from "./snapshot";
 import { pushed } from "./health";
 import { acquire, hands, latest, launch, updateWeapons } from "./handling";
@@ -16,13 +16,27 @@ import { stepExplosives } from "./explosives";
 import { removeLostWeapons } from "./spawner";
 import { breakCovers } from "./display-case";
 import { jumpPads, moveBridges } from "./platforms";
+import { harvestRank, orchardAction, prepareOrchard } from "./orchard/match";
+import { moveCoopDoors } from "./orchard/coop";
+import { dropFruit, guardFor } from "./orchard/harvest";
+import { museumAction, museumRank, prepareMuseum, prepareMuseumNpcs } from "./museum/simulation";
+import { syncMuseumDisguises } from "./museum/state";
 
 function create({ players, matchId, settings, random }: CreateContext<SoloConfig>) {
   if (players.length < 2 || players.length > MAX_PLAYERS) throw new Error("SOLO cần 2–10 người");
-  const { map, maxHp, target } = soloConfig(settings);
-  const arena = arenaFor(map, players.length);
+  const { map, maxHp, target, policeCount, paintings, heistDuration, minSimilarity, npcCount, museumSize, orchard } =
+    soloConfig(settings);
+  const arena = arenaFor(map, players.length, orchard, museumSize);
   const people = lineup(players);
-  return { arena, people, random, matchId, tick: 0, round: 1, game: newRound(arena, people, maxHp, random, target) };
+  return {
+    arena,
+    people,
+    random,
+    matchId,
+    tick: 0,
+    round: 1,
+    game: newRound(arena, people, maxHp, random, target, policeCount, paintings, heistDuration, minSimilarity, npcCount),
+  };
 }
 export type SoloState = ReturnType<typeof create>;
 
@@ -32,6 +46,7 @@ function apply(s: SoloState, id: string, a: SoloAction) {
   if (!person || person.away) return false;
   if (a.type === "look") {
     person.look = a.look;
+    if (s.game.museum) syncMuseumDisguises(s.game.museum, s.people);
     return true;
   }
   if (a.type === "ready") {
@@ -40,23 +55,53 @@ function apply(s: SoloState, id: string, a: SoloAction) {
   }
   const r = s.game,
     f = r.fighters.find((f) => f.person === person);
-  const activePhase = r.phase === "fight" || (!r.train && (r.phase === "result" || r.phase === "done"));
-  if (!f || f.out || !activePhase || r.seconds < f.health.stunnedUntil) return false;
-  if (a.type === "escape") {
-    detach(
-      r.world,
-      r.fighters.map((p) => p.pilot),
-      f.doll.bodies,
-    );
+  if (!f || f.out || !canPlay(r.phase)) return false;
+  if (r.museum && a.type === "heistCancel") {
+    museumAction(r, r.museum, f, a);
     return true;
   }
+  if (r.seconds < f.health.stunnedUntil) return false;
+  if (
+    r.museum &&
+    (a.type === "admire" ||
+      a.type === "uvToggle" ||
+      a.type === "heistStart" ||
+      a.type === "heistPhotoDone" ||
+      a.type === "heistPaste" ||
+      a.type === "artifactDone" ||
+      a.type === "artifactTrip" ||
+      a.type === "truckLoad" ||
+      a.type === "doorToggle" ||
+      a.type === "roomAction")
+  ) {
+    museumAction(r, r.museum, f, a);
+    return true;
+  }
+  if (a.type === "escape") {
+    if (pressEscape(r, f)) return true;
+    if (r.orchard) orchardAction(r, r.orchard, f, a.type);
+    else if (r.museum) museumAction(r, r.museum, f, a);
+    else return false;
+    return true;
+  }
+  if (a.type !== "input" && a.type !== "throw" && a.type !== "struggle") return false;
   if (!a.seq || a.seq <= f.ack) return false;
   f.ack = a.seq;
+  // A late escape press must never activate a trap or another contextual E action.
+  if (a.type === "struggle") return pressEscape(r, f);
   if (a.type === "throw") {
-    if (r.train && (heldPassenger(r, f) || !latest(r, f))) shove(r, f);
+    if (r.orchard) orchardAction(r, r.orchard, f, a.type);
+    else if (r.museum) museumAction(r, r.museum, f, a);
+    else if (r.train && (heldPassenger(r, f) || !latest(r, f))) shove(r, f);
     else launch(r, f);
     return true;
   }
+  if (r.orchard) {
+    if(a.l && !f.pilot.input.left) dropFruit(r,r.orchard,f,0);
+    if(a.r && !f.pilot.input.right) dropFruit(r,r.orchard,f,1);
+  }
+  // Two input packets can arrive together. Keep a quick release for the next pull-up step.
+  if (!a.l && !a.r && f.pilot.climb?.phase === "pull") f.pilot.climb.released = true;
   f.pilot.input = { mx: a.mx, mz: a.mz, yaw: a.yaw, pitch: a.pitch, jump: a.j, left: a.l, right: a.r, sprint: !!a.s, crouch: !!a.c };
   return true;
 }
@@ -70,7 +115,18 @@ function step(s: SoloState, dt: number) {
     if (s.people.filter((p) => !p.away).length < 2) return;
     r.world.free();
     s.round++;
-    s.game = newRound(s.arena, s.people, r.maxHp, s.random, r.target);
+    s.game = newRound(
+      s.arena,
+      s.people,
+      r.maxHp,
+      s.random,
+      r.target,
+      r.policeCount,
+      r.paintings,
+      r.heistDuration,
+      r.minSimilarity,
+      r.npcCount,
+    );
     return;
   }
   if (r.phase === "result" || r.phase === "done") {
@@ -89,11 +145,21 @@ function step(s: SoloState, dt: number) {
       }
       r.world.free();
       s.round++;
-      s.game = newRound(s.arena, s.people, r.maxHp, s.random, r.target);
+      s.game = newRound(
+      s.arena,
+      s.people,
+      r.maxHp,
+      s.random,
+      r.target,
+      r.policeCount,
+      r.paintings,
+      r.heistDuration,
+      r.minSimilarity,
+      r.npcCount,
+    );
       return;
     }
-    if (r.train) return;
-    // Keep physics and player movement live during the 5s victory celebration.
+    // Keep simulation and controls live while the final scores are displayed.
   }
   if (r.phase === "loading" || r.phase === "countdown") {
     const present = s.people.filter((p) => !p.away);
@@ -103,12 +169,23 @@ function step(s: SoloState, dt: number) {
     }
     if (r.fighters.length !== present.length || present.some((p) => !r.fighters.some((f) => f.person === p))) {
       r.world.free();
-      s.game = newRound(s.arena, s.people, r.maxHp, s.random, r.target);
+      s.game = newRound(
+      s.arena,
+      s.people,
+      r.maxHp,
+      s.random,
+      r.target,
+      r.policeCount,
+      r.paintings,
+      r.heistDuration,
+      r.minSimilarity,
+      r.npcCount,
+    );
       return;
     }
     if (r.phase === "loading") {
       r.phase = "countdown";
-      r.remaining = 3;
+      r.remaining = r.museum ? 1 : 3;
     }
     r.remaining = Math.max(0, r.remaining - dt);
     if (r.remaining < 1e-6) {
@@ -117,12 +194,15 @@ function step(s: SoloState, dt: number) {
     return;
   }
   const alive = r.fighters.filter((f) => !f.out);
+  if (r.orchard) moveCoopDoors(r, r.orchard.coop, dt);
   for (const f of alive) {
     if (r.seconds < f.health.stunnedUntil) {
       dampTwist(f.doll, dt);
       continue;
     }
-    for (const side of hands) acquire(r, f, side);
+    if (r.orchard) prepareOrchard(r, r.orchard, f);
+    else if (r.museum) prepareMuseum(r, r.museum, f);
+    else for (const side of hands) acquire(r, f, side);
     steer(r.world, f.doll, f.pilot, dt, r.seconds);
     for (const grip of [f.pilot.grips.L, f.pilot.grips.R]) {
       if (!grip || grip.carried) continue;
@@ -130,6 +210,7 @@ function step(s: SoloState, dt: number) {
       if (victim) pushed(victim.health, f.person.id, r.seconds);
     }
   }
+  if (r.museum) prepareMuseumNpcs(r, r.museum, dt);
   moveBridges(r.bridges, r.seconds + dt);
   if (r.pads.length) jumpPads(r, r.pads);
   updateWeapons(r, dt);
@@ -138,24 +219,29 @@ function step(s: SoloState, dt: number) {
   r.world.step();
   r.seconds += dt;
   resolveHits(r, before);
-  if (!r.train) {
+  if (!r.train && !r.orchard && !r.museum) {
     breakCovers(r, before);
     stepExplosives(r, before);
   }
   resolveRound(r, s.arena.killY, dt);
+  clearBrokenStruggles(r);
   updateWeapons(r, 0);
   removeLostWeapons(r, s.arena.killY);
 }
 
 function result(s: SoloState): GameResult | null {
   if (s.game.phase !== "done") return null;
-  const score = (p: SoloState["people"][number]) => s.game.train ? s.game.train.points.get(p.id) ?? 0 : p.wins;
+  const g = s.game.orchard;
+  const m = s.game.museum;
+  const score = (p: SoloState["people"][number]) =>
+    m ? (m.roles.get(p.id)?.swappedCount ?? 0) + (m.roles.get(p.id)?.caughtCount ?? 0) : g ? guardFor(g,p.id) ? 0 : g.score : s.game.train ? s.game.train.points.get(p.id) ?? 0 : p.wins;
+  const rankValue = (p: SoloState["people"][number]) => m ? museumRank(m, p.id) : score(p);
   return {
     matchId: s.matchId,
     outcome: "completed",
     standings: s.people.map((p) => ({
       playerId: p.id,
-      rank: 1 + s.people.filter((other) => score(other) > score(p)).length,
+      rank: g ? harvestRank(g,p.id) : 1 + s.people.filter((other) => rankValue(other) > rankValue(p)).length,
       score: score(p),
       status: "finished",
     })),

@@ -1,5 +1,6 @@
 import * as T from "three";
 import { lookDirection } from "../../logic/math";
+import type { ObstacleIndex } from "./obstacle-index";
 
 // At the stage's 60 degree vertical FOV the standing doll fills about 30%
 // of the view. Leave the arm reach, look angles and collider scale alone.
@@ -11,16 +12,19 @@ const HEIGHT = 0.55;
  * so looking up raises the arms. The boom shortens instantly when level geometry is in the way
  * and eases back out afterwards.
  */
-export function cameraRig(camera: T.PerspectiveCamera, solids: T.Object3D[], moving: T.Object3D) {
+export function cameraRig(camera: T.PerspectiveCamera, fixed: ObstacleIndex, moving: T.Object3D) {
   const focus = new T.Vector3();
   const origin = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3();
   const ray = new T.Raycaster();
   const candidates: T.Object3D[] = [], hits: T.Intersection[] = [];
   const region = new T.Box3(), bounds = new T.Box3(), end = new T.Vector3();
-  const fixed = solids.map(object => ({ object, box: new T.Box3().setFromObject(object) }));
   let boom = DISTANCE;
   let ready = false;
   return {
+    reset() {
+      ready = false;
+      boom = DISTANCE;
+    },
     update(chest: { x: number; y: number; z: number }, yaw: number, pitch: number, dt: number) {
       const target = new T.Vector3(chest.x, chest.y + HEIGHT, chest.z);
       if (!ready || focus.distanceTo(target) > 6) focus.copy(target);
@@ -35,7 +39,7 @@ export function cameraRig(camera: T.PerspectiveCamera, solids: T.Object3D[], mov
       end.copy(focus).addScaledVector(back, want);
       region.makeEmpty().expandByPoint(focus).expandByPoint(end).expandByScalar(0.16);
       candidates.length = 0;
-      for (const { object, box } of fixed) if (region.intersectsBox(box)) candidates.push(object);
+      fixed.collect(region, candidates);
       moving.traverseVisible(object => {
         if (!(object instanceof T.Mesh)) return;
         if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();

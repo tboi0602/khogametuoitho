@@ -70,7 +70,11 @@ export default function Preparation({
           </b>
           <span data-connected={true}>
             <CheckCircle weight="fill" />
-            Bạn vs Hình nộm
+            {selectedMap === "mango-orchard"
+              ? "Bạn vs Hàng xóm máy"
+              : selectedMap === "museum-heist"
+                ? "Bạn (Siêu Trộm) vs Cảnh sát & khách NPC"
+                : "Bạn vs Hình nộm"}
           </span>
         </>
       )}
@@ -188,7 +192,15 @@ export default function Preparation({
               <button type="button" className={s.arenaChip} onClick={() => setStep("arena")}>
                 <span className={s.arenaChipThumb} style={{ backgroundImage: `url(${arenaVisual.image})` }} />
                 <span>
-                  <small>{selectedMap === "coal-express" ? "Đua nạp than" : "Đấu sinh tồn"}</small>
+                  <small>
+                    {selectedMap === "coal-express"
+                      ? "Đua nạp than"
+                      : selectedMap === "mango-orchard"
+                        ? "Trộm Xoài"
+                        : selectedMap === "museum-heist"
+                          ? "Trộm Tranh"
+                          : "Đấu sinh tồn"}
+                  </small>
                   <b>{activeArena.name}</b>
                 </span>
               </button>

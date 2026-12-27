@@ -45,9 +45,9 @@ export function dropLayer(arena: Arena) {
     coal.castShadow = true;
     group.add(coal);
   }
-  const cases = train ? null : displayCases(arena);
+  const cases = !arena.drops.length || train ? null : displayCases(arena);
   if (cases) group.add(cases.group);
-  const base = train ? null : pedestal();
+  const base = !arena.drops.length || train ? null : pedestal();
   const bases = base && new T.InstancedMesh(base.geometry, base.material, arena.drops.length);
   if (bases) {
     bases.receiveShadow = true;

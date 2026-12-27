@@ -1,6 +1,6 @@
 # Lật Đật
 
-Game đối kháng vật lý 3D cho **2–10 người online**, mỗi người một phe. Cần bàn phím và chuột. Trò chơi chỉ còn SOLO. Liên kết chơi một mình cũ mở màn chọn phòng. Nếu trình duyệt còn lưu cấu hình của màn cũ, trò chơi sẽ chọn Phế Tích Trên Mây và 100 HP.
+Game đối kháng vật lý 3D cho **2–10 người online**, đấu cá nhân hoặc chia phe tùy chế độ. Cần bàn phím và chuột. Trò chơi chỉ còn SOLO. Liên kết chơi một mình cũ mở màn chọn phòng. Nếu trình duyệt còn lưu cấu hình của màn cũ, trò chơi sẽ chọn Phế Tích Trên Mây và 100 HP.
 
 ## SOLO
 
@@ -12,26 +12,50 @@ Trong **Trang phục**, ô **Không mặc** ở đầu **Kiểu áo** và **Ki�
 
 Mục **Diện mạo** có các kiểu tóc tự nhiên như side part, undercut, xoăn sóng, tóc xù, layer mai dài, mái xéo dài và bob tỉa đuôi. Mũ cao bồi trắng và khăn kính xạ thủ nằm ở **Trang phục → Mũ**. Có thể phối riêng 8 kiểu kính. Ngoại hình lưu từ phiên bản cũ mặc định không đeo kính.
 
-Chủ phòng chọn một trong hai tab **Đấu sinh tồn** và **Đua nạp than**. Tab sinh tồn có ba bản đồ và mục tiêu từ 1 đến 10 ván thắng, mặc định là 3. Tab nạp than mở thẳng **Chuyến Tàu Than**. Khi quay lại tab sinh tồn trong cùng sảnh, bản đồ và số ván đã chọn vẫn được giữ. Chỉ chế độ sinh tồn có mức máu **100, 200, 500 hoặc 1.000 HP**.
+Chủ phòng chọn chế độ qua các tab **Đấu sinh tồn**, **Đua nạp than**, **Trộm Xoài** và **Trộm Tranh**. Tab sinh tồn có ba bản đồ và mục tiêu từ 1 đến 10 ván thắng, mặc định là 3. Tab nạp than mở thẳng **Chuyến Tàu Than**. Khi quay lại tab sinh tồn trong cùng sảnh, bản đồ và số ván đã chọn vẫn được giữ. Chỉ chế độ sinh tồn có mức máu **100, 200, 500 hoặc 1.000 HP**.
 
 Khi mọi người bấm **Bắt đầu**, cả nhóm đếm ngược 3 giây. Esc mở menu riêng, trận vẫn tiếp tục. F3 hiển thị FPS, số lệnh vẽ và số tam giác.
 
 | Thao tác | Kết quả |
 | --- | --- |
 | WASD, Space, rê chuột | Đi, nhảy, xoay góc nhìn và vung đồ. Trong sinh tồn, vung nhanh tăng sát thương và lực hất. |
+| Space khi đang bám tường | Rướn người. Nhả chuột lúc vai nhô lên rồi bấm lại ngay để bám cao hơn. Giữ W và bấm Space gần đỉnh để chống tay vượt mép. |
 | Giữ chuột trái hoặc phải | Nhặt vật gần tay tương ứng, bám mép hoặc nắm người. Nhả để thả. |
 | F | Ném món vừa nhặt gần nhất theo hướng nhìn. Món còn lại vẫn ở tay kia. Khi hai tay cùng giữ một món thì ném món đó một lần. |
-| E | Gỡ tay người khác đang nắm mình khi đã tỉnh. |
+| E | Khi bị nắm bằng tay và đã tỉnh, nhấn liên tục 20 lần để gỡ. Giữ lì phím chỉ tính một lần. Ngừng 0,7 giây thì vòng tiến trình về 0. |
+
+Vòng E chỉ hiện cho người đang bị nắm bằng tay. Chủ phòng đếm từng lần nhấn và gỡ các tay đang nắm người đó khi đủ 20 lần. Cảnh sát khiêng trộm trong Trộm Tranh và việc bị nhốt ở Trộm Xoài vẫn theo luật riêng. Ở Đấu sinh tồn, thanh máu cá nhân dưới giữa màn hình hiển thị máu còn lại và máu tối đa, chuyển màu khi còn 30% trở xuống.
+
+### Trộm Xoài
+
+Trộm Xoài là một tab SOLO của Lật Đật, dùng chung phòng, trang phục và camera. Trong sảnh, chủ phòng chọn thời gian, mục tiêu điểm chung, số hàng xóm, số chó, cách mở chuồng và kích thước vườn. Mặc định là 150 giây, 8 điểm, 1 hàng xóm, 1 chó, cần bạn cứu và sân 80 × 60 m. Chơi online bốc thăm lại mỗi ván và luôn chừa ít nhất một người trộm. Máy điều khiển hàng xóm khi chơi đơn hoặc khi người giữ vườn mất kết nối.
+
+- Góc trái hiện tên và ảnh đại diện nhỏ của hai phe Trộm và Hàng xóm trên nền trong suốt. Song sắt trên ảnh cho biết ai đang bị nhốt. Nếu có thời hạn nhốt, số giây còn lại nằm cạnh tên. Điểm chung và mục tiêu nằm cạnh biểu tượng xoài ở góc phải. Phím E chỉ hiện khi người trộm đến đủ gần chuồng và có thể cứu đồng đội.
+- Đi qua cầu, nhảy lên xuồng hoặc chạy vòng hai đầu mương. Vườn có ba cổng chính và hàng rào cao 2,4 m. Để đi lén, bám rào bằng hai tay và bấm Space để rướn. Nhả rồi bấm lại hai nút chuột để bám cao hơn. Sát mép rào, giữ W và bấm Space để trèo qua. Hàng xóm có thể tuần tra khắp sân và vườn nhưng không thể ra ngoài dù qua cổng hay trèo rào.
+- Vườn có một nhà mái ngói và sân gạch ngay sau cổng chính. Chuồng gà nằm bên trái. Vòng qua nhà để đến các cụm xoài và bụi hoa mọc xen kẽ. Quả gần nhất cách cổng hơn 16 m ở cả ba cỡ vườn. Xoài vàng nằm sâu nhất trong vườn.
+- Khi có đội thắng, điểm và kết quả được giữ nguyên trong 8 giây chờ bốc thăm lại. Cửa chuồng mở để mọi người đi ra. Có thể chạy, nhảy, hái xoài và đẩy nhau. Hàng xóm không bắt thêm trộm và chó ngừng cắn.
+- Chạm xoài để tự hái, mỗi tay cầm một quả. Nhấn chuột trái hoặc phải để thả quả ở tay tương ứng. Khi bị bắt, bị choáng hoặc té mạnh, quả rơi xuống cho người khác nhặt. Nếu rơi xuống mương, quả dạt lên bờ và người chơi hồi sinh sau 3 giây.
+- Hái trên cây làm tán lá và các quả còn lại rung trong 1,25 giây. Chó trong bán kính 16 m còn sẵn sàng sẽ chạy tới kiểm tra cây trong tối đa 6 giây. Chó ưu tiên đuổi trộm nhìn thấy trong 8 m. Giữ Z trong bụi hoa để cắt đuôi trước khi hàng xóm soi đèn. Nhặt quả rơi không làm rung cây.
+- Mang về bến xuồng để cộng vào điểm chung của phe Trộm. Xoài thường được 1 điểm, xoài vàng trên sàn gỗ được 3 điểm. Mỗi quả đã nộp mọc lại sau 10 giây. Phe Trộm thắng ngay khi đủ điểm. Phe Hàng xóm thắng nếu hết giờ trước khi đủ điểm.
+- Trộm giữ Z trong bụi hoa để núp, F đẩy hàng xóm, E cạnh chuồng gà để cứu bạn. Hàng xóm giữ chuột phải soi bụi, F ném dép, E đặt bẫy và chạm để bắt trộm bên bờ vườn. Khi chọn cần bạn cứu, nhốt hết trộm là thắng ngay. Khi chọn tự thoát sau 5, 8, 12 hoặc 20 giây, vẫn có thể cứu sớm.
+- Khi bị bắt, nhân vật rơi nhẹ vào một chỗ riêng trong chuồng. Khi bạn đến cứu hoặc hết hạn nhốt, hai cánh cửa trượt mở. Nhân vật bước ra từ đúng chỗ đang đứng và được bảo vệ trong vài giây. Cửa chờ lối đi trống rồi mới đóng.
+- `logic/solo/maps/orchard-coop.ts` định nghĩa kích thước và vị trí trong chuồng. `logic/solo/orchard/coop.ts` điều khiển cửa và bước đi ra. Máy khách dựng cửa trong `client/rendering/arena/solo/orchard/coop.ts` và tính tư thế tiếp đất trong `client/rendering/characters/doll/coop-pose.ts` từ thời điểm bị bắt và số chỗ.
+- `logic/solo/maps/orchard-planting.ts` phân bố cây và bụi hoa theo kích thước vườn, dùng cùng hạt giống trên mọi máy. `logic/solo/orchard/harvest.ts` ghi lại cây vừa rung và thời điểm hái. `patrol.ts` xử lý tầm nhìn và đuổi bắt. Chó và hàng xóm máy dùng chung lưới tìm đường trong `patrol-route.ts` để tránh vật cản.
+- Trong `client/rendering/arena/solo/orchard/`, `grove.ts` cập nhật tán xoài và tàu lá dừa theo nhóm ở 30 Hz. `fruit.ts` cho quả đung đưa theo tán. Chuyển động gió dùng đồng hồ của máy khách, còn hiệu ứng rung khi hái dùng thời gian của ván. `flag.ts` uốn lá cờ và ngôi sao trên cùng một mặt vải bằng shader. Các hiệu ứng này giữ nguyên va chạm và vị trí hái quả.
 
 ### Chuyến Tàu Than
 
 Mỗi chuyến kéo dài 3 phút. Xuất phát ở toa giữa, nhấn **Space** để nhảy qua khe rộng 1,8 m sang toa kho cuối tàu. Giữ chuột nhặt than lăn trên sàn hoặc lấy trực tiếp từ đống than. Kho tự bổ sung than. Nhảy qua hai khe để tới đầu tàu.
+
+Khi tàu về ga, điểm và thứ hạng được chốt. Trong 8 giây chờ chuyến mới, người chơi vẫn có thể chạy nhảy, ném than và đẩy nhau. Ai đang chờ hồi sinh hoặc bị rơi sẽ trở lại tàu ngay.
 
 Đứng trên toa đầu rồi nhấn **F** để ném, nhả chuột để thả hoặc đưa thẳng than vào lò. Mỗi viên vào lò được 1 điểm, kể cả khi dùng cả hai tay. Với than ném hoặc thả, chủ phòng kiểm tra vị trí người chơi ngay lúc viên than rời tay. Ném từ toa khác vẫn có thể gây choáng nhưng không ghi điểm.
 
 Toa giữa có hai xẻng. Xẻng rơi khỏi tàu sẽ trở về chỗ cũ. Vung hoặc ném xẻng trúng người gây choáng 3,5 giây. Ném than trúng người gây choáng 2 giây. Người choáng có mắt xoáy, sao quay trên đầu, buông đồ và tạm thời không thể gỡ tay đối thủ. Giữ chuột để nắm người, nhấn **F** để quăng theo hướng nhìn ngay cả khi tay kia đang cầm đồ. Khi hai tay trống, nhấn **F** để đẩy người phía trước.
 
 Chế độ này không tính máu. Rơi khỏi tàu, lọt xuống khe hoặc đi sâu 1,45 m vào buồng lửa sẽ bị loại. Sau 10 giây, nhân vật hồi sinh ở vị trí thoáng trên toa giữa và giữ nguyên điểm. Người mất kết nối vẫn có thể bị loại và sẽ hồi sinh khi đủ thời gian và đã kết nối lại.
+
+Trong thời gian chờ hồi sinh, **WASD** điều khiển camera bay quanh tàu. Rê chuột để nhìn, nhấn **Space** để lên, **Z** để xuống và giữ **Shift** để bay nhanh. `client/rendering/train-camera.ts` xử lý chuyển động ngay trên máy của người chơi. Khi nhân vật trở lại, camera tự chuyển về góc nhìn sau lưng.
 
 Đồng hồ chữ trắng viền xanh đậm ở giữa mép trên màn hình đếm ngược tới lúc về ga. Khi cầm than, dòng hướng dẫn đổi theo vị trí của bạn. Bảng bên trái hiện điểm than, số lần hạ và chết cùng thời gian hồi sinh trên từng ảnh đại diện. Chỉ điểm than quyết định thứ hạng. Khi về ga, ai có nhiều điểm than nhất sẽ thắng, bằng điểm dẫn đầu thì đồng hạng. Bảng kết quả hiển thị 8 giây trước chuyến mới.
 
@@ -53,7 +77,9 @@ Chiều dài và chiều rộng phần sân chính bằng 3 lần bản đầu k
 
 ### Đường leo và vũ khí
 
-Mỗi map có bốn đường leo ra ngoài rìa sân, bắt đầu ở mũi tên vàng. Chạy lấy đà và nhấn Space để vượt khoảng trống. Khi tới vách, nhìn hơi lên, giữ cả hai nút chuột để bám mép, giữ W và kéo góc nhìn xuống để đưa người lên. Nhả tay rồi bám lại ở mép tiếp theo. Một số đường rẽ ngang trên bệ nghỉ hoặc đi qua dầm hẹp. Trượt chân có thể rơi thẳng xuống vực.
+Mỗi map có bốn đường leo ra ngoài rìa sân, bắt đầu ở mũi tên vàng. Chạy lấy đà và nhấn Space để vượt khoảng trống. Khi tới vách, giữ hai nút chuột để bám. Bấm Space một lần, nhả chuột khi nhân vật đang rướn rồi bấm lại ngay. Lặp lại để leo tiếp. Một tay có thể rướn nhưng yếu hơn hai tay. Sát đỉnh, giữ W và bấm Space khi vẫn bám để tự chống tay lên mép. Người chơi vẫn có thể kéo camera xuống để leo theo cách cũ.
+
+`logic/ragdoll/climb.ts` xử lý nhịp rướn trên bề mặt cố định ở phía máy chủ. Khoảng nhả tay kéo dài 0,3 giây, từ 0,1 đến 0,4 giây sau khi bấm Space. Khi bấm chuột lại sớm, tay vươn lên trước khi thử bám. Tay vẫn phải chạm được vật thể. Giữ Space không tự lặp động tác.
 
 Chủ phòng xáo đồ trong từng nhóm một lần đầu ván. Mỗi map có 22 vị trí. Khi kệ trống, biển chỉ đường tới kệ đó biến mất.
 
@@ -71,12 +97,14 @@ Giữ chuột lấy đồ trên kệ, nhắm vào tủ và nhấn F. Cú ném tr
 
 ### Mã nguồn SOLO
 
+- `logic/solo/orchard/settings.ts` chuẩn hóa các lựa chọn trong `client/components/OrchardSettings.tsx`. `logic/solo/maps/orchard-fence.ts` định nghĩa rào, cổng và ranh giới. `logic/solo/orchard/boundary.ts` chỉ chặn các ghế được bốc thăm làm hàng xóm trong ván đó. `logic/solo/maps/orchard.ts` định nghĩa vị trí cây, cầu, chuồng gà, bến xuồng và vật cản. `logic/solo/orchard/` xử lý hái xoài, tuần tra, bắt và cứu người, tính điểm. Mỗi người nhận góc nhìn riêng, không gửi tư thế người đang núp cho đối thủ. `client/rendering/arena/solo/orchard/` dựng vườn, `characters/orchard-dog/` dựng Cún Vàng. `effects/orchard-labels.ts` vẽ tên theo màu phe. `client/components/orchard-hud.ts` xác định lúc hiện phím cứu bạn, `OrchardBoard.tsx` hiển thị hai đội và mục tiêu.
+
 - `logic/solo/maps/train.ts` khai báo kích thước toa, hình dạng đống than và các vùng tính điểm, nguy hiểm. `logic/solo/coal-stock.ts` tạo khối va chạm và bổ sung than rời. `train-race.ts` xử lý điểm, hồi sinh và về ga. `train-combat.ts` xử lý choáng, đẩy và quăng người. Vật lý chạy trong hệ tọa độ của tàu.
 - Trong `client/rendering/arena/solo/`, `coal-express.ts` dựng đoàn tàu, `tender.ts` dựng kho, `firebox.ts` dựng buồng đốt và cập nhật lửa, ánh sáng, tàn lửa. `rail-valley.ts` di chuyển cảnh, đường ray và ga đích theo thời gian từ chủ phòng. `client/rendering/effects/dizzy-stars.ts` vẽ sao quay trên đầu người bị choáng.
 - `client/rendering/characters/doll/salon-cuts.ts`, `street-hats.ts` và `glasses.ts` dựng tóc, nón và kính. Các chi tiết cố định được gộp với phần đầu khi đổi trang phục.
 - `client/components/adventure-presets.ts` phối các bộ mới từ danh mục trong `logic/look.ts`. Các mẫu áo trinh sát, giáp, trang phục đi biển và quần được dựng trong `client/rendering/characters/doll/garments/` ở `adventure-shirt.ts`, `shinobi-armor.ts`, `sea-outfit.ts` và `adventure-legs.ts`. `skirt-motion.ts` chỉnh gấu váy theo từng đùi, giữ phần eo cố định. Khi bỏ áo, `bare-surface.ts` nối tay với thân. Khi bỏ quần, `pants-base.ts` tạo bề mặt liền qua đầu gối.
 
-- `logic/mode.ts` chuẩn hóa map, máu và số ván thắng. `client/components/ArenaPicker.tsx` và `arena-picker.module.css` hiển thị hai tab theo bản đồ của phòng. `arena-visuals.ts` dùng ảnh WebP chụp cảnh Three.js trong `public/games/lat-dat/arenas/` cho cả thẻ bản đồ và nền sảnh. `client/Game.tsx` tải `SoloGame.tsx` khi vào trận.
+- `logic/mode.ts` chuẩn hóa map, máu và số ván thắng. `client/components/ArenaPicker.tsx` và `arena-picker.module.css` hiển thị các tab theo bản đồ của phòng. `arena-visuals.ts` dùng ảnh WebP chụp cảnh Three.js trong `public/games/lat-dat/arenas/` cho cả thẻ bản đồ và nền sảnh. `client/Game.tsx` tải `SoloGame.tsx` khi vào trận.
 - `logic/solo/rules.ts`, `round.ts`, `health.ts` và `ring-out.ts` điều khiển các ván. Chủ phòng chạy Rapier với bước 1/60 giây. Máy khách nhận tối đa khoảng 20 bản trạng thái mỗi giây và nội suy qua `src/core/netcode/`. Tất cả dùng cùng một trạng thái công khai.
 - `logic/solo/maps/` chứa bố cục gốc. `build-arena.ts` tính kích thước thực, vị trí xuất phát, vị trí kệ và lực bệ nhảy cho cả hai phía. `platforms.ts` điều khiển cầu và bệ nhảy.
 - `maps/ascent.ts` dựng đường leo với khoảng nhảy cố định. `maps/crag.ts` định nghĩa hình khối chung cho va chạm Rapier và cảnh Three.js trong `arena/solo/highlands.ts`. `maps/armory.ts` chia bộ đồ và bố trí kệ dưới thấp. `effects/loot-guides.ts` chỉ đường đến những kệ còn đồ. `display-case.ts` kiểm tra va chạm của vật ném với kính. `items.ts` chứa thông số chiến đấu. `spawner.ts` chọn đồ cho kệ. `snapshot.ts` gửi chỉ số đồ trên kệ, −1 cho kệ trống và danh sách các tủ còn kính. `handling.ts` tạo vật thể Rapier khi nhặt thành công. Khi xoay góc nhìn nhanh, `logic/ragdoll/arms.ts` giới hạn hướng kéo đồ theo vai. Hai tay nắm cùng cán sẽ kéo về một hướng. `combat.ts` dùng vận tốc trước va chạm để tính sát thương và lực hất.

@@ -18,6 +18,21 @@
   left: 40px;
   --row: clamp(29px, 7.5dvh, 40px);
 }
+.board[data-museum="true"] {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  font-weight: 800;
+  text-shadow: 0 2px 4px rgba(8, 18, 34, 0.88);
+  -webkit-text-stroke: 2.5px #102838;
+  paint-order: stroke fill;
+}
+.board[data-museum="true"] .avatar {
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(8, 18, 34, 0.55);
+  -webkit-text-stroke: 0;
+}
 .board header,
 .line,
 .life,
@@ -37,6 +52,7 @@
   font-size: 0.99em;
   color: #ffda80;
 }
+.board header .wins:last-child { margin-left: auto; margin-right: 0; }
 .board header span {
   font-size: 0.82em;
   color: #b4c7d9;
@@ -57,6 +73,7 @@
   padding: 0 5px;
 }
 .avatar {
+  position: relative;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -65,6 +82,24 @@
   aspect-ratio: 1;
   border: 1px solid #e8f8ff8c;
   overflow: hidden;
+}
+.jailBars {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background:
+    linear-gradient(180deg, transparent 43%, rgba(30, 41, 59, 0.92) 44%, rgba(100, 116, 139, 0.95) 50%, rgba(15, 23, 42, 0.92) 56%, transparent 57%),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 18%,
+      rgba(15, 23, 42, 0.95) 18% 21%,
+      rgba(148, 163, 184, 0.95) 21% 25%,
+      rgba(30, 41, 59, 0.95) 25% 28%,
+      transparent 28% 36%
+    ),
+    rgba(15, 23, 42, 0.28);
+  box-shadow: inset 0 0 0 2px rgba(51, 65, 85, 0.95);
+  pointer-events: none;
 }
 .avatar svg {
   width: 100%;
@@ -88,6 +123,7 @@
 }
 .line b {
   margin-left: auto;
+  white-space: nowrap;
 }
 .line i {
   font-style: normal;
@@ -177,4 +213,69 @@
 .board[data-train=true] .life { font-size: 1em; font-weight: 800; }
 @media (max-width: 520px) {
   .board[data-train=true] { left: 5px; top: 58px; width: 142px; }
+}
+
+.teams {
+  display: grid;
+  gap: 8px;
+  background: none;
+  width: fit-content;
+  max-width: clamp(104px, 10vw, 134px);
+  padding: 0;
+  --row: clamp(18px, 3.65dvh, 24px);
+  font-size: clamp(11px, 0.9vw, 12px);
+  font-weight: 800;
+  text-shadow: 0 1px 2px #122437, 0 0 3px #122437;
+  -webkit-text-stroke: 2.5px #102838;
+  paint-order: stroke fill;
+}
+.teams section { --team: #ffdd74; min-width: 0; }
+.teams [data-team="neighbors"] { --team: #85ffe2; }
+.teams header { color: var(--team); padding: 0 2px 2px; font-size: 1.08em; }
+.teams li { padding: 0 2px; gap: 4px; }
+.teams [data-self="true"] strong { color: var(--team); }
+.teams .avatar {
+  width: calc(var(--row) - 3px);
+  border-color: var(--team);
+  box-shadow: 0 0 0 1px #122437bc;
+  -webkit-text-stroke: 0;
+}
+.teams .avatar b { font-size: 0.92em; }
+.teams .line strong { padding: 2px; }
+.teams .avatar .jail {
+  padding: 0;
+  background: #14243428;
+}
+.teams .line b { color: #ffda80; }
+.mangoGoal {
+  position: absolute;
+  top: clamp(9px, 2vh, 22px);
+  right: clamp(10px, 1.5vw, 24px);
+  display: flex;
+  align-items: center;
+  color: #ffdc69;
+  font: 900 clamp(26px, 3.3vw, 44px)/1 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: 4px #132f45;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 2px 1px #10253770);
+}
+.mangoGoal svg { width: 1.05em; margin-right: 0.1em; }
+.mangoGoal span { color: #fff; }
+.rescueKey {
+  position: absolute;
+  top: 78%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  font: 900 20px/1 "Segoe UI", system-ui, sans-serif;
+  color: #112d43;
+  background: #fff;
+  border: 2px solid currentColor;
+  border-radius: 7px;
+  box-shadow: 0 3px 0 #112d43;
+}
+@media (max-width: 390px) {
+  .teams { left: 6px; max-width: 90px; }
+  .mangoGoal { right: 6px; font-size: 22px; }
 }

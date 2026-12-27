@@ -28,3 +28,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Thông báo mất mạng và chủ phòng P2P đang bận do màn phòng lo cho mọi game (`src/core/network/host-presence.ts`). Không viết lại trong từng game.
 - Tên file phải diễn tả nhiệm vụ; test đặt cạnh module. Không tạo thư mục rỗng hay file trung gian chỉ để đạt một số dòng tùy ý.
 - Khi đổi cấu trúc, cập nhật tài liệu và đường dẫn liên quan. Phân biệt rõ cấu trúc mục tiêu với các file hiện tại chưa được chuyển.
+
+## Quy tắc giao diện
+
+- Với danh sách lựa chọn trong game và sảnh, dùng component tùy biến có sẵn của dự án hoặc của game. Nếu chưa có, thiết kế theo giao diện hiện tại. Không dùng menu mặc định của trình duyệt hay hệ điều hành như `<select>` và `<option>`. Kiểm tra thao tác chuột, bàn phím, trạng thái chỉ đọc và hiển thị sát mép màn hình.

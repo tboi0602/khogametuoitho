@@ -23,8 +23,9 @@ export function updateGrip(world: World, doll: Ragdoll, pilot: Pilot, side: Side
     releaseGrip(world, pilot, side);
     return "release";
   }
-  if (!held || grip) return null;
+  if (!held || grip || pilot.carrying?.[side]) return null;
   const hand = handPoint(doll, side);
+  const reach = pilot.climb?.phase === "reach" ? pilot.climb : undefined;
   let found: Collider | null = null;
   let best = Infinity, tie = Infinity;
   const gaze = lookDirection(pilot.input.yaw, pilot.input.pitch);
@@ -34,8 +35,9 @@ export function updateGrip(world: World, doll: Ragdoll, pilot: Pilot, side: Side
   world.intersectionsWithShape(hand, qIdentity(), probe(!!assist), (collider) => {
     const parent=collider.parent();
     if (assist && (!parent || !assist.bodies.includes(parent))) return true;
-    if (raising && parent?.isFixed()) return true;
-    if ((parent?.userData as { handheld?: boolean } | undefined)?.handheld) return true;
+    if (parent?.isFixed() && (reach ? hand.y < reach.height - 0.09 : raising)) return true;
+    const flags=parent?.userData as {handheld?:boolean;boundary?:boolean}|undefined;
+    if(flags?.handheld || flags?.boundary)return true;
     if (!parent || ((parent.userData as {wing?:string}|undefined)?.wing && parent.collider(0).handle!==collider.handle)) return true;
     const point = collider.projectPoint(hand, false)?.point;
     if (!point) return true;
@@ -90,6 +92,7 @@ export function releaseGrip(world: World, pilot: Pilot, side: Side) {
 }
 
 export function releaseAll(world: World, pilot: Pilot) {
+  pilot.climb = undefined;
   releaseGrip(world, pilot, "L");
   releaseGrip(world, pilot, "R");
 }

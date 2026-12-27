@@ -52,7 +52,7 @@ export default function Detail({ roomEntry }: { roomEntry: React.ReactNode }) {
         <div className="detail-art">
           <Image
             src="/games/tron-trong-tranh/cover-1280.webp"
-            alt="Người tìm cầm súng sơn và bạn đang ngụy trang trên tường lớp"
+            alt="Người tìm cầm súng sơn nhắm về phía bạn đang ngụy trang trên tường ở nông trại"
             fill
             sizes="(max-width: 767px) 100vw, 50vw"
           />

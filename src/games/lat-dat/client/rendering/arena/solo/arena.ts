@@ -11,9 +11,25 @@ import { constructionScenery } from "./construction-scenery";
 import { island, ropeBridge } from "./archipelago";
 import { archipelagoScenery } from "./archipelago-scenery";
 import { coalExpress } from "./coal-express";
+import { mangoOrchard } from "./orchard/garden";
+import { museumArena } from "./museum";
 
-export function arenaLayers(arena: Arena) {
+export type ArenaLayer = {
+  group: T.Group;
+  solid: T.Object3D;
+  bush: T.Object3D;
+  moving: T.Group;
+  advance?: (seconds: number, dt?: number) => void;
+  release?: () => void;
+  coopCamera?: ReturnType<typeof mangoOrchard>["coopCamera"];
+  syncOrchard?: ReturnType<typeof mangoOrchard>["syncOrchard"];
+  syncMuseum?: ReturnType<typeof museumArena>["syncMuseum"];
+};
+
+export function arenaLayers(arena: Arena): ArenaLayer {
   if (arena.id === "coal-express") return coalExpress(arena);
+  if (arena.id === "mango-orchard") return mangoOrchard(arena);
+  if (arena.id === "museum-heist") return museumArena(arena.museum);
   const stone = solidShapes(),
     leaves = solidShapes();
   const moving = new T.Group();

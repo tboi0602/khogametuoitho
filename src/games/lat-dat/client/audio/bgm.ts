@@ -22,7 +22,7 @@ type StepSpec = {
 const midiToHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
 // Cheerful, bouncy, non-fatiguing cartoon/slapstick loops tailored to each scene.
-const TRACKS: Record<MusicTrack, StepSpec> = {
+const TRACKS: Record<Exclude<MusicTrack, "mango-orchard">, StepSpec> = {
   // Warm cozy marimba/kalimba lounge groove (C major, 112 BPM) for Phòng thay đồ & setup.
   lobby: {
     bpm: 112,
@@ -148,6 +148,31 @@ const TRACKS: Record<MusicTrack, StepSpec> = {
       1, 3, 3, 3, 2, 3, 3, 3, 1, 3, 2, 3, 2, 4, 2, 3,
     ],
   },
+  // Sneaky pizzicato heist jazz groove (A minor, 118 BPM) for Bảo Tàng Hoàng Gia.
+  "museum-heist": {
+    bpm: 118,
+    leadWave: "triangle",
+    bassWave: "sine",
+    leadGain: 0.16,
+    bassGain: 0.23,
+    drumGain: 0.095,
+    melody: [
+      76, 0, 77, 0, 78, 0, 79, 0, 0, 0, 76, 0, 72, 0, 69, 0,
+      74, 0, 75, 0, 76, 0, 79, 0, 81, 0, 79, 76, 75, 0, 76, 0,
+    ],
+    harmony: [
+      0, 0, 64, 0, 0, 0, 69, 0, 0, 0, 64, 0, 0, 0, 60, 0,
+      0, 0, 65, 0, 0, 0, 68, 0, 0, 0, 64, 0, 68, 0, 64, 0,
+    ],
+    bass: [
+      45, 0, 0, 48, 0, 0, 52, 0, 53, 0, 0, 52, 0, 0, 48, 0,
+      50, 0, 0, 51, 0, 0, 52, 0, 47, 0, 44, 0, 45, 0, 52, 0,
+    ],
+    drums: [
+      1, 0, 3, 4, 0, 0, 3, 0, 1, 0, 3, 0, 4, 0, 3, 3,
+      1, 0, 3, 4, 0, 0, 3, 0, 1, 3, 4, 0, 2, 0, 3, 0,
+    ],
+  },
 };
 
 /**
@@ -250,7 +275,7 @@ export function createBgm(getContext: () => AudioContext | null, getOut: () => G
     const ctx = getContext();
     const out = getOut();
     if (!ctx || !out || ctx.state !== "running") return;
-    const spec = TRACKS[track];
+    const spec = TRACKS[track === "mango-orchard" ? "sky-archipelago" : track];
     const stepLen = 60 / spec.bpm / 4; // 16th-note duration
     if (nextTime < ctx.currentTime) nextTime = ctx.currentTime + 0.04;
 

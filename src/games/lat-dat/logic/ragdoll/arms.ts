@@ -7,6 +7,7 @@ import type { Pilot } from "./pilot";
 const REACH = 0.62 * ARM_SCALE;
 const STRAIGHT_REACH = ARM_LENGTH;
 const FREE = { stiffness: 260, damping: 22, max: 230 };
+const REGRAB = { stiffness: 820, damping: 43, max: 265 };
 const CARRYING = { stiffness: 950, damping: 68, max: 340 };
 // Strong enough for two hands to lift the whole doll (≈590 N) with extra margin for the longer torso.
 const GRIPPING = { stiffness: 2300, damping: 160, max: 780 };
@@ -48,6 +49,21 @@ export function reachTarget(doll: Ragdoll, pilot: Pilot, side: Side, length = RE
   const shoulder = add(chest.translation(), rotate(chest.rotation(), v3(...shoulderLocal(side))));
   const { pitch, mz } = pilot.input;
   const grip = pilot.grips[side];
+  if (pilot.climb && !grip?.carried) {
+    const c = pilot.climb;
+    if (c.phase === "reach") {
+      const hand = handPoint(doll, side);
+      // Lift away from the rough surface before pushing the palm in again.
+      const gap = Math.min(0.38, Math.max(-0.07, (c.height - hand.y) * 1.25 - 0.13));
+      const depth = c.wall - c.dir.x * shoulder.x - c.dir.z * shoulder.z;
+      const target = add(shoulder, scale(c.dir, depth - gap));
+      target.y = c.height + 0.08;
+      return target;
+    }
+    const target = add(shoulder, scale(c.dir, 0.68));
+    target.y = shoulder.y - (c.phase === "mantle" ? 0.6 : 0.27);
+    return target;
+  }
   const wing = (grip?.body.userData as { wing?: string } | undefined)?.wing;
   const movingGrip = !wing && grip?.body.isDynamic();
   const yaw = movingGrip ? carryYaw(doll, pilot) : pilot.input.yaw;
@@ -81,9 +97,10 @@ export function reach(doll: Ragdoll, pilot: Pilot, side: Side, dt: number) {
   const hand = handPoint(doll, side);
   const grip = pilot.grips[side];
   const twoHanded = !!grip?.carried && pilot.grips.L?.body === pilot.grips.R?.body;
-  const gains = grip?.carried ? CARRYING : grip ? GRIPPING : FREE;
+  const gains = grip?.carried ? CARRYING : grip ? GRIPPING : pilot.climb?.phase === "reach" ? REGRAB : FREE;
   const relative = sub(arm.velocityAtPoint(hand), chest.linvel());
-  const aimAngle = armPitch(pilot.input.pitch);
+  const pitch = pilot.input.pitch;
+  const aimAngle = armPitch(pitch);
   const aimDir = lookDirection(pilot.input.yaw, aimAngle);
   const upperDir = rotate(upper.rotation(), v3(0, -1, 0));
   const dot = upperDir.x * aimDir.x + upperDir.y * aimDir.y + upperDir.z * aimDir.z;
@@ -91,13 +108,13 @@ export function reach(doll: Ragdoll, pilot: Pilot, side: Side, dt: number) {
   const ext = Math.max(0, Math.min(1, (dot - 0.55) / 0.35));
   const reachDist = grip ? (twoHanded ? REACH : REACH + 0.14) : REACH + (STRAIGHT_REACH - REACH) * 0.7 * ext;
   const target = reachTarget(doll, pilot, side, reachDist);
-  if (!grip && pilot.input.pitch >= 0.15) target.y += 0.08 * ext;
+  if (!grip && !pilot.climb && pitch >= 0.15) target.y += 0.08 * ext;
   const force = clampLength(sub(scale(sub(target, hand), gains.stiffness), scale(relative, gains.damping)), gains.max);
   const impulse = scale(force, dt);
   arm.applyImpulseAtPoint(impulse, hand, true);
   chest.applyImpulse(scale(impulse, -1), true);
   // Straighten the elbow cleanly once raised (or carrying); leave wall-climbing pull-ups free to bend.
-  if (!grip && ext > 0.02) {
+  if (!grip && !pilot.climb && ext > 0.02) {
     const aimRot = qMul(qYaw(pilot.input.yaw), qPitch(-(Math.PI / 2 + aimAngle)));
     driveOrientation(
       upper,
@@ -133,18 +150,19 @@ export function dangle(doll: Ragdoll, pilot: Pilot, side: Side, dt: number) {
   if ((held && !pilot.blocked[side]) || pilot.grips[side]) return;
   const v = doll.part("pelvis").linvel();
   const speed = pilot.grounded ? Math.hypot(v.x, v.z) : 0;
+  const carrying=pilot.carrying?.[side];
   const brace = pilot.recovery.phase === "rising" ? Math.max(0, 1 - pilot.recovery.elapsed * 2) : 0;
   const amplitude = Math.min(ARM_SWING_MAX, speed * ARM_SWING);
   // The free arm already lags behind its target through inertia.
   const phase = pilot.gait;
-  const swing = -brace * 1.05 + Math.sin(phase) * amplitude * SIDE[side];
-  const spread = SIDE[side] * (0.14 + 0.08 * Math.abs(swing));
+  const swing = carrying ? -0.58 : -brace * 1.05 + Math.sin(phase) * amplitude * SIDE[side];
+  const spread = SIDE[side] * (carrying ? 0.32 : 0.14 + 0.08 * Math.abs(swing));
   const upper = qMul(qYaw(pilot.facing), qMul(qPitch(swing), qRoll(spread)));
   const upperName = side === "L" ? "upperArmL" : "upperArmR";
   const arm = doll.part(upperName);
   driveOrientation(arm, upper, SHOULDER, dt, doll.part("chest"));
   // Follow the actual upper arm, not its target. The hand trails the swing
   // and the elbow folds a little as it comes forward.
-  const bend = 0.14 + amplitude * (0.23 - 0.18 * Math.sin(phase - 0.55) * SIDE[side]);
+  const bend = carrying ? 0.96 : 0.14 + amplitude * (0.23 - 0.18 * Math.sin(phase - 0.55) * SIDE[side]);
   driveOrientation(doll.part(lowerArm(side)), qMul(arm.rotation(), qPitch(-bend)), ELBOW, dt, arm);
 }

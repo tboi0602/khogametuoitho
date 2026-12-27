@@ -1,6 +1,8 @@
 import { RAPIER, solidQueryGroups, type World } from "../physics";
 import { balance } from "./balance";
+import { climb } from "./climb";
 import { dangle, handPoint, reach } from "./arms";
+import { applyMuseumPose } from "./museum-pose";
 import { add, forward, scale, v3 } from "../math";
 import { releaseGrip, updateGrip, type GripEvent } from "./grab";
 import { dampTwist } from "./twist";
@@ -12,13 +14,21 @@ import type { Pilot } from "./pilot";
 export function steer(world: World, doll: Ragdoll, pilot: Pilot, dt: number, time: number): GripEvent[] {
   const v = doll.part("pelvis").linvel();
   balance(world, doll, pilot, dt, time, Math.hypot(v.x, v.z));
-  if (!pilot.flying) finishMantle(world, doll, pilot);
+  climb(world, doll, pilot, dt, time);
+  if (!pilot.flying && !pilot.climb) finishMantle(world, doll, pilot);
   stride(doll, pilot, dt, time);
-  reach(doll, pilot, "L", dt);
-  reach(doll, pilot, "R", dt);
-  dangle(doll, pilot, "L", dt);
-  dangle(doll, pilot, "R", dt);
-  dampTwist(doll,dt);
+  if (pilot.pose) {
+    applyMuseumPose(doll, pilot, dt, time);
+    if (pilot.pose.kind === "uv-hold") {
+      dangle(doll, pilot, "L", dt);
+    }
+  } else {
+    reach(doll, pilot, "L", dt);
+    reach(doll, pilot, "R", dt);
+    dangle(doll, pilot, "L", dt);
+    dangle(doll, pilot, "R", dt);
+  }
+  dampTwist(doll, dt);
   return [updateGrip(world, doll, pilot, "L"), updateGrip(world, doll, pilot, "R")];
 }
 

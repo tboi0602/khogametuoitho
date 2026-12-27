@@ -6,20 +6,22 @@ import type { Ragdoll } from "./body";
 import type { Pilot } from "./pilot";
 
 // Heavy, slightly sluggish walking: moderate top speed, gentle acceleration and a soft stop.
-const WALK_SPEED = 2.8;
+export const WALK_SPEED = 2.8;
 const SPRINT_SPEED = 4.6;
 const CROUCH_SPEED = 1.65;
-const GROUND_ACCEL = 9;
+export const GROUND_ACCEL = 9;
 const SPRINT_ACCEL = 13;
 /** How hard the ground grip corrects the velocity error each second (lower = more slide). */
-const GRIP = 6;
+export const GRIP = 6;
 /** Turning rate toward the move direction (1/s). */
-const TURN_RATE = 6;
-const MAX_TURN_SPEED = 4.2;
+export const TURN_RATE = 6;
+export const MAX_TURN_SPEED = 4.2;
 /** Steps per second at rest and the extra per m/s of speed. */
-const CADENCE = 3.8, CADENCE_PER_SPEED = 1.68;
+export const CADENCE = 3.8;
+export const CADENCE_PER_SPEED = 1.68;
 /** Leg swing per m/s of speed and its cap (rad). */
-const STEP_AMP = 0.35, STEP_AMP_MAX = 0.88;
+export const STEP_AMP = 0.35;
+export const STEP_AMP_MAX = 0.88;
 const AIR_ACCEL = 2.2;
 const CLIMB_ACCEL = 9;
 const JUMP_SPEED = 4.6;
@@ -51,7 +53,7 @@ export function stride(doll: Ragdoll, pilot: Pilot, dt: number, time: number) {
   const v = pelvis.linvel();
   const crouching = !!pilot.input.crouch && pilot.grounded;
   const sprinting = !!pilot.input.sprint && !crouching;
-  const targetSpeed = crouching ? CROUCH_SPEED : sprinting ? SPRINT_SPEED : WALK_SPEED;
+  const targetSpeed = (crouching ? CROUCH_SPEED : sprinting ? SPRINT_SPEED : WALK_SPEED) * (pilot.speedScale ?? 1);
   const want = add(scale(move, targetSpeed), pilot.floorVelocity ?? v3());
   const control = pilot.recovery.phase === "fallen" ? 0 : pilot.recovery.phase === "rising" ? Math.min(1, pilot.recovery.elapsed * 2) : 1;
   const accel = pilot.grounded ? (pilot.ice ? 2.5 : sprinting ? SPRINT_ACCEL : GROUND_ACCEL) * control : AIR_ACCEL;
@@ -75,14 +77,17 @@ export function stride(doll: Ragdoll, pilot: Pilot, dt: number, time: number) {
     if (body.isDynamic()) body.applyImpulseAtPoint(scale(impulse, -1 / holds.length), handPoint(doll, side), true);
   }
 
-  if (control === 1 && pilot.input.jump && !pilot.jumpHeld && pilot.grounded && time - pilot.lastJump > JUMP_COOLDOWN) {
+  if (control === 1 && !pilot.climb && pilot.input.jump && !pilot.jumpHeld && pilot.grounded && time - pilot.lastJump > JUMP_COOLDOWN) {
     for (const body of doll.bodies) body.applyImpulse(v3(0, body.mass() * Math.max(0, JUMP_SPEED - body.linvel().y), 0), true);
     pilot.lastJump = time;
     pilot.grounded = false;
   }
   pilot.jumpHeld = pilot.input.jump;
 
-  swingLegs(doll, pilot, Math.hypot(v.x, v.z), dt, time, hanging);
+  const poseKind = pilot.pose?.kind;
+  if (poseKind !== "sit" && poseKind !== "dance" && poseKind !== "caught-carry") {
+    swingLegs(doll, pilot, Math.hypot(v.x, v.z), dt, time, hanging);
+  }
 }
 
 function swingLegs(doll: Ragdoll, pilot: Pilot, speed: number, dt: number, time: number, hanging: boolean) {

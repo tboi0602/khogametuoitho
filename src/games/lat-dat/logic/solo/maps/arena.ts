@@ -20,11 +20,13 @@ export type Surface =
   | "pad"
   | "ledge"
   | "crag";
-export type Piece = { kind: Surface; at: Vec; size: Vec; yaw: number; launchSpeed?: number };
+export type Piece = { kind: Surface; at: Vec; size: Vec; yaw: number; pitch?: number; launchSpeed?: number };
 export type Layout = {
   id: ArenaId;
   revision: number;
   killY: number;
+  garden?: import("./orchard").Garden;
+  museum?: import("./museum").MuseumSpec;
   starts: Vec[];
   ascents: Ascent[];
   overlooks: Vec[];
