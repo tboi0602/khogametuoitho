@@ -83,6 +83,16 @@ export const ROOM_ENTRY_THEMES: Record<GameId, RoomEntryTheme> = {
     cover: "/games/bleach-vs-naruto/cover-640.webp",
     motifs: ["⚡", "✦", "🔥"],
   },
+  "long-tieng": {
+    id: "long-tieng",
+    badge: "Lồng tiếng · 2–8 người",
+    title: "Lồng Tiếng",
+    tagline: "Tải clip lên, máy chia vai ngẫu nhiên, cả hội thu giọng rồi xem bản ghép!",
+    chips: ["Tự cắt lời", "Vietsub", "Tải video về"],
+    createLabel: "Mở phòng lồng tiếng",
+    cover: "/games/long-tieng/cover-640.webp",
+    motifs: ["♪", "★"],
+  },
   "ve-doan-tu": {
     id: "ve-doan-tu",
     badge: "Vẽ & đoán chữ",

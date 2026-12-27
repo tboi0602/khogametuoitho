@@ -1,0 +1,68 @@
+import type { Player, PlayerId } from "@/core/game/contracts";
+
+/** Clips are kept short so every take, upload and in-browser merge stays quick. */
+export const MAX_CLIP_SECONDS = 120;
+export const MAX_LINES = 120;
+export const MAX_ROLES = 12;
+export const MAX_TEXT = 240;
+
+export type DubPhase = "pack" | "record" | "result";
+
+/** One spoken line of the clip, in seconds from the start of the video. */
+export type DubLine = {
+  id: string;
+  start: number;
+  end: number;
+  /** As heard in the clip. */
+  text: string;
+  /** Vietnamese subtitle; the same as `text` for a Vietnamese clip. */
+  vi: string;
+  role: string;
+};
+
+export type DubRole = { id: string; name: string };
+
+/** The clip stored for this room. `key` is the file name the Worker gave it. */
+export type DubVideo = { key: string; duration: number; width: number; height: number };
+
+/** A recorded line. `offset` is where the recording starts, relative to the line's start. */
+export type DubTake = { key: string; offset: number; duration: number; by: PlayerId; version: number };
+
+export type DubPack = {
+  video: DubVideo | null;
+  /** Language the system heard, e.g. "en"; `null` before transcription. */
+  language: string | null;
+  roles: DubRole[];
+  lines: DubLine[];
+};
+
+export type DubSettings = { hostId: PlayerId };
+
+export type DubState = DubPack & {
+  matchId: string;
+  players: readonly Player[];
+  hostId: PlayerId;
+  seed: number;
+  round: number;
+  phase: DubPhase;
+  /** What the host is doing while preparing the clip, shown to everyone. */
+  status: string;
+  /** lineId → player who dubs it. */
+  assignment: Record<string, PlayerId>;
+  /** roleId → players sharing it. */
+  roleOwners: Record<string, PlayerId[]>;
+  takes: Record<string, DubTake>;
+};
+
+export type DubView = Omit<DubState, "players" | "seed"> & { players: Player[] };
+
+export type DubAction =
+  | { type: "status"; text: string }
+  | { type: "pack"; pack: DubPack }
+  | { type: "start" }
+  | { type: "take"; lineId: string; key: string; offset: number; duration: number }
+  | { type: "drop"; playerId: PlayerId }
+  | { type: "finish" }
+  | { type: "reopen" }
+  | { type: "again" }
+  | { type: "newClip" };

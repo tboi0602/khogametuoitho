@@ -20,6 +20,7 @@ Chơi ngay trên trình duyệt với giao diện tiếng Việt. Bạn có th�
 | Bắn xe tăng         | 2–3      | 2–10         | Đấu xe tăng trong mê cung ngẫu nhiên.                      |
 | Caro                | 2        | 2            | Nối năm quân trên bàn cờ vô hạn.                           |
 | Tiến Lên            | —        | 2–4          | Chơi bài theo luật miền Nam.                               |
+| Lồng Tiếng          | —        | 2–8          | Chia vai ngẫu nhiên, lồng tiếng clip tự tải lên rồi ghép.  |
 | Naruto vs One Piece | 2        | 2            | Chọn đấu sĩ và trợ thủ cho trận đối kháng.                 |
 
 Để chơi online, một người chọn **Tạo phòng** rồi gửi liên kết mời hoặc mã phòng bốn chữ số. Những người còn lại chỉ cần vào phòng. Chủ phòng bắt đầu trận lúc nào cũng được khi đủ số người tối thiểu và giữ tab mở trong suốt ván chơi. Trong phòng, bấm nút mic ở giữa cạnh trái hoặc phím `` ` `` để nói chuyện với cả phòng.
@@ -31,6 +32,7 @@ Chơi ngay trên trình duyệt với giao diện tiếng Việt. Bạn có th�
 | Giả nai             | Lấy cảm hứng từ [Oh Deer](https://store.steampowered.com/app/2708450/Oh_Deer/) của Cozy Cabin Studios.                          |
 | Caro                | Luật cờ ca rô Việt Nam. Một hàng từ năm quân trở lên cần còn trống ít nhất một đầu.                                             |
 | Tiến Lên            | [Luật miền Nam trong dự án](docs/games/tien-len.md) và [các biến thể trên Pagat](https://www.pagat.com/climbing/thirteen.html). |
+| Lồng Tiếng          | [Luồng chơi và cấu hình Cloudflare](docs/games/long-tieng.md). Lấy cảm hứng từ Dub Together.                                    |
 | Naruto vs One Piece | Bản mod Anime M.U.G.E.N của Kizuma Gaming và Makoto Itou.                                                                       |
 
 Bắn xe tăng có lối chơi xe tăng mê cung tương tự [TankTrouble](https://tanktrouble.com/).
