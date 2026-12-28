@@ -1,0 +1,19 @@
+.studio { margin-top: 8px; }
+.card { display: grid; justify-items: center; gap: 10px; max-width: 560px; margin: 24px auto; padding: 32px 24px; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); text-align: center; }
+.card svg { color: var(--accent-deep); }
+.card h1 { margin: 0; font-size: 26px; }
+.card p { margin: 0 0 6px; color: var(--muted); }
+.list { display: grid; gap: 12px; padding: 18px; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); }
+.list > header { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.list h1 { margin: 0; font-size: 26px; }
+.list h1 small { margin-left: 6px; color: var(--muted); font: 800 15px var(--font-body), sans-serif; text-shadow: none; }
+.list header p { max-width: 620px; margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.list ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid var(--line-soft); border-radius: 10px; background: #fbfcff; }
+.list li > svg { color: var(--accent-deep); }
+.list li > div { flex: 1; min-width: 180px; display: grid; }
+.list li small { color: var(--muted); font-size: 13px; }
+.empty { margin: 8px 0; color: var(--muted); }
+.title { display: grid; gap: 6px; padding: 12px 14px; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); font-size: 14px; }
+.title input { min-height: 40px; padding: 0 12px; border: 2px solid var(--line-soft); border-radius: 8px; background: #f2f5fc; color: var(--ink); font: inherit; font-size: 16px; }
+.title input:focus { outline: none; border-color: var(--accent-deep); background: #fff; }

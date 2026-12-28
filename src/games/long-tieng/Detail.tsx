@@ -1,7 +1,8 @@
 import { ModeLink } from "@/components/ReleaseControls";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "@phosphor-icons/react/dist/ssr";
+import { ArrowLeft, ArrowRight, FilmStrip } from "@phosphor-icons/react/dist/ssr";
+import { STUDIO_PATH } from "./paths";
 
 export default function LongTiengDetail({ roomEntry }: { roomEntry: React.ReactNode }) {
   return <main className="detail-page">
@@ -14,6 +15,7 @@ export default function LongTiengDetail({ roomEntry }: { roomEntry: React.ReactN
         {roomEntry}
         <div className="button-row">
           <ModeLink className="button primary" id="long-tieng" mode="create">Tạo phòng <ArrowRight size={19} /></ModeLink>
+          <Link className="button secondary" href={STUDIO_PATH} prefetch={false}><FilmStrip size={19} /> Tạo video trước</Link>
         </div>
       </div>
       <div className="detail-art reveal delay-1"><Image src="/games/long-tieng/cover-1280.webp" alt="Cuộn phim có phụ đề, một chiếc micro và bong bóng thoại" fill priority sizes="(max-width: 767px) 100vw, 50vw" /></div>
@@ -21,6 +23,7 @@ export default function LongTiengDetail({ roomEntry }: { roomEntry: React.ReactN
     <section className="game-instructions">
       <h2>Cách chơi</h2>
       <h3>1. Chủ phòng chuẩn bị clip</h3>
+      <p>Muốn chuẩn bị trước? Bấm “Tạo video trước” để tải clip, sửa lời và vai rồi lưu vào tài khoản (tự xoá 2 ngày sau khi chơi, hoặc sau 30 ngày nếu chưa chơi). Lúc mở phòng, chủ phòng chọn lại clip đó.</p>
       <p>Chọn video dưới 2 phút từ máy. Video lớn hơn 720p được thu nhỏ ngay trên máy bạn rồi mới tải lên. Máy nghe lời thoại, cắt thành từng câu và dịch vietsub khi clip không phải tiếng Việt.</p>
       <p>Máy chưa biết ai nói câu nào, nên chủ phòng đặt vai cho từng câu. Chủ phòng cũng sửa được giờ bắt đầu, giờ kết thúc, lời gốc và vietsub, thêm hoặc xoá câu khi máy nghe chưa đúng.</p>
       <h3>2. Máy chia vai ngẫu nhiên</h3>

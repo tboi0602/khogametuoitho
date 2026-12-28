@@ -11,13 +11,17 @@ const ERRORS: Record<string, string> = {
   TOO_LARGE: "File quá lớn.",
   BAD_TYPE: "Định dạng file không hỗ trợ.",
   NO_VIDEO: "Video của phòng đã bị xoá.",
+  STORAGE_FULL: "Kho lưu video của web đã đầy. Bạn thử lại sau khi clip cũ tự xoá.",
 };
+
+/** What a 404 without an error code means: the page is served without the Worker. */
+const NO_WORKER = "Không gặp Worker lưu video. Trên máy, bạn chạy thêm `pnpm exec wrangler dev` (xem docs/games/long-tieng.md).";
 
 export class DubApiError extends Error {}
 
 async function fail(response: Response): Promise<never> {
   const code = await response.json().then((b: { error?: string }) => b.error ?? "", () => "");
-  throw new DubApiError(ERRORS[code] ?? `Máy chủ báo lỗi (${response.status}).`);
+  throw new DubApiError(ERRORS[code] ?? (response.status === 404 && !code ? NO_WORKER : `Máy chủ báo lỗi (${response.status}).`));
 }
 
 /** Upload with progress (fetch has no upload progress yet). */
@@ -32,7 +36,7 @@ function send(url: string, body: Blob, onProgress?: (part: number) => void) {
       let parsed: { key?: string; error?: string } = {};
       try { parsed = JSON.parse(xhr.responseText); } catch { /* handled below */ }
       if (xhr.status === 200 && parsed.key) resolve({ key: parsed.key });
-      else reject(new DubApiError(ERRORS[parsed.error ?? ""] ?? `Máy chủ báo lỗi (${xhr.status}).`));
+      else reject(new DubApiError(ERRORS[parsed.error ?? ""] ?? (xhr.status === 404 && !parsed.error ? NO_WORKER : `Máy chủ báo lỗi (${xhr.status}).`)));
     };
     xhr.send(body);
   });
