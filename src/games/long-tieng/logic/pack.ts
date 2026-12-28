@@ -76,8 +76,5 @@ export function packProblems(pack: DubPack, players: number) {
   if (!pack.video) problems.push("Chưa có video.");
   if (!pack.lines.length) problems.push("Chưa có câu thoại nào.");
   if (pack.lines.length && pack.lines.length < players) problems.push(`Cần ít nhất ${players} câu để ai cũng có phần.`);
-  for (let i = 1; i < pack.lines.length; i++) {
-    if (pack.lines[i].start < pack.lines[i - 1].end - 0.05) { problems.push("Có câu bị chồng giờ lên câu trước."); break; }
-  }
   return problems;
 }

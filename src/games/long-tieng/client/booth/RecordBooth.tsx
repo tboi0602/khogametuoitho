@@ -6,7 +6,7 @@ import type { DubAction, DubLine, DubView } from "../../logic/types";
 import { fileUrl, loadAudio, uploadTake } from "../api/dub-api";
 import { DubMixer } from "../media/dub-mixer";
 import { openMic } from "../media/mic-recorder";
-import { lineAt, Subtitle } from "../components/Subtitle";
+import { linesAt, Subtitle } from "../components/Subtitle";
 import { clock, useClipTime } from "../components/use-clip-time";
 import { hushOf } from "../result/use-dub-cues";
 import { recordLine, type Recorded } from "./take-session";
@@ -131,7 +131,7 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
     finally { setBusy(null); }
   };
 
-  const current = lineAt(view.lines, time);
+  const current = linesAt(view.lines, time);
   const countdown = busy?.what === "record" && active ? active.start - time : 0;
   const recording = busy?.what === "record" && active && time >= active.start - 0.01;
   const missing = [...new Set(Object.values(view.assignment))].filter(id => !online.includes(id) && id !== view.hostId && view.lines.some(l => view.assignment[l.id] === id && !view.takes[l.id]));
@@ -144,7 +144,7 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
         <video ref={clipRef} src={view.video ? fileUrl(view.video.key) : undefined} playsInline preload="auto" />
         {countdown > 0.05 && <div className={styles.countdown} aria-live="assertive"><b>{Math.ceil(countdown)}</b><span>Chuẩn bị…</span></div>}
         {recording && <div className={styles.recDot}><i /> Đang thu</div>}
-        <Subtitle line={current} speaker={current && roleOf(current)} />
+        <Subtitle items={current.map(line => ({ line, speaker: roleOf(line) }))} />
       </div>
       {active ? <div className={styles.cue}>
         <header>

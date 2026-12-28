@@ -3,7 +3,7 @@ import { useRef, type ReactNode } from "react";
 import { Plus, X } from "@phosphor-icons/react";
 import { roleName } from "../../logic/pack";
 import { MAX_ROLES, type DubLine, type DubPack } from "../../logic/types";
-import { lineAt, Subtitle } from "../components/Subtitle";
+import { linesAt, Subtitle } from "../components/Subtitle";
 import { useClipTime } from "../components/use-clip-time";
 import { LineRow } from "./LineRow";
 import game from "../game.module.css";
@@ -44,13 +44,13 @@ export function ScriptEditor({ pack, videoSrc, onChange: update, note, header, m
     const roles = p.roles.filter(r => r.id !== id);
     return { ...p, roles, lines: p.lines.map(l => l.role === id ? { ...l, role: roles[0].id } : l) };
   });
-  const current = lineAt(pack.lines, time);
+  const current = linesAt(pack.lines, time);
   const roleOf = (id: string) => pack.roles.find(r => r.id === id)?.name;
   return <div className={styles.editor}>
     <div className={styles.preview}>
       <div className={game.stage}>
         <video ref={clipRef} src={videoSrc} controls playsInline preload="auto" />
-        <Subtitle line={current} speaker={current && roleOf(current.role)} />
+        <Subtitle items={current.map(line => ({ line, speaker: roleOf(line.role) }))} />
       </div>
       {header}
       {music}
@@ -74,7 +74,7 @@ export function ScriptEditor({ pack, videoSrc, onChange: update, note, header, m
       </header>
       {note && <p className={game.note}>{note}</p>}
       <ol>
-        {pack.lines.map((line, index) => <LineRow key={line.id} line={line} index={index} roles={pack.roles} duration={pack.video.duration} active={current?.id === line.id}
+        {pack.lines.map((line, index) => <LineRow key={line.id} line={line} index={index} roles={pack.roles} duration={pack.video.duration} active={current.includes(line)}
           video={video} time={time} onChange={patch => setLine(line.id, patch)} onRemove={() => update(p => ({ ...p, lines: p.lines.filter(l => l.id !== line.id) }))} />)}
       </ol>
     </div>

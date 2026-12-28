@@ -46,8 +46,9 @@ export async function renderClip(src: string, options: { mix?: Mix; captions?: C
   const paint = () => {
     draw.drawImage(video, 0, 0, size.width, size.height);
     const t = video.currentTime;
-    const caption = options.captions?.find(c => t >= c.start && t < c.end);
-    if (caption) drawSubtitle(draw, size.width, size.height, caption.text, caption.speaker);
+    // Overlapping lines all show, the earliest at the top.
+    const said = options.captions?.filter(c => t >= c.start && t < c.end) ?? [];
+    if (said.length) drawSubtitle(draw, size.width, size.height, said);
     // A few updates a second are enough for a progress bar.
     if (performance.now() - reported > 250) { reported = performance.now(); options.onProgress?.(Math.min(1, t / (video.duration || 1))); }
     frame = requestAnimationFrame(paint);

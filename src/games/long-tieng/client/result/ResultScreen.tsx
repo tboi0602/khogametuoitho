@@ -5,7 +5,7 @@ import type { DubAction, DubView } from "../../logic/types";
 import { fileUrl } from "../api/dub-api";
 import { DubMixer } from "../media/dub-mixer";
 import { renderClip } from "../media/render-clip";
-import { lineAt, Subtitle } from "../components/Subtitle";
+import { linesAt, Subtitle } from "../components/Subtitle";
 import { clock, useClipTime } from "../components/use-clip-time";
 import { useDubCues } from "./use-dub-cues";
 import game from "../game.module.css";
@@ -140,14 +140,17 @@ export function ResultScreen({ view, host, dispatch }: { view: DubView; host: bo
     } finally { setRender(null); abort.current = null; }
   };
 
-  const current = lineAt(view.lines, time);
-  const speaker = current && view.players.find(p => p.id === view.takes[current.id]?.by)?.name;
+  const speakerOf = (line: DubView["lines"][number]) => {
+    const name = view.players.find(p => p.id === view.takes[line.id]?.by)?.name;
+    return `${roleOf(line.role)}${name ? " (" + name + ")" : ""}`;
+  };
+  const current = linesAt(view.lines, time).map(line => ({ line, speaker: speakerOf(line) }));
   return <div className={styles.booth}>
     <div className={styles.stageColumn} data-big={big || undefined}>
       <div className={game.stage}>
         <video ref={clipRef} src={view.video ? fileUrl(view.video.key) : undefined} playsInline preload="auto" onClick={toggle} />
         {needsTap && <button className={`${game.primary} ${styles.join}`} onClick={() => void join()}><SpeakerHigh size={18} weight="fill" /> Bấm để nghe cùng</button>}
-        {subtitles && <Subtitle line={current} speaker={current && `${roleOf(current.role)}${speaker ? " (" + speaker + ")" : ""}`} />}
+        {subtitles && <Subtitle items={current} />}
         {!ready && <div className={styles.countdown}><span>{error || (waiting === "music" ? "Đang tải nhạc nền…" : `Đang tải giọng của cả nhóm ${loaded}/${total}`)}</span></div>}
       </div>
       <div className={styles.player}>

@@ -66,8 +66,9 @@ describe("normalizePack", () => {
   it("lists what stops the host from starting", () => {
     const p = pack(1, 2);
     expect(packProblems(p, 3)).toEqual(["Cần ít nhất 3 câu để ai cũng có phần."]);
+    // Lines may overlap: several people can talk at once.
     p.lines[1].start = 0.5;
-    expect(packProblems(p, 2)).toContain("Có câu bị chồng giờ lên câu trước.");
+    expect(packProblems(p, 2)).toEqual([]);
   });
 });
 

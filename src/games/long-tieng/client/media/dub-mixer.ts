@@ -16,6 +16,17 @@ export type Mix = { cues?: Cue[]; hushes?: Hush[]; bed?: AudioBuffer | null; ori
 
 const FADE = 0.04;
 
+/** Joins stretches that touch or overlap, so lines said at once hush the clip as one. */
+export function mergeHushes(hushes: readonly Hush[]): Hush[] {
+  const merged: Hush[] = [];
+  for (const h of [...hushes].sort((a, b) => a.start - b.start)) {
+    const last = merged.at(-1);
+    if (last && h.start <= last.end + FADE) last.end = Math.max(last.end, h.end);
+    else merged.push({ ...h });
+  }
+  return merged;
+}
+
 /** One mixer per video element: the browser lets an element feed Web Audio only once. */
 export class DubMixer {
   private readonly original: GainNode;
@@ -37,7 +48,7 @@ export class DubMixer {
   }
 
   set(mix: Mix) {
-    this.mix = { cues: mix.cues ?? [], hushes: mix.hushes ?? [], bed: mix.bed ?? null, original: mix.original ?? false };
+    this.mix = { cues: mix.cues ?? [], hushes: mergeHushes(mix.hushes ?? []), bed: mix.bed ?? null, original: mix.original ?? false };
     this.rest();
   }
 

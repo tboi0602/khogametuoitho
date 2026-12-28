@@ -1,8 +1,9 @@
-import { memo, type RefObject } from "react";
+import { memo, useState, type RefObject } from "react";
 import { Play, Trash } from "@phosphor-icons/react";
 import type { DubLine, DubRole } from "../../logic/types";
 import { MIN_LINE_SECONDS } from "../../logic/pack";
 import { playRange } from "../components/play-range";
+import { parseClock } from "../components/parse-clock";
 import { clock } from "../components/use-clip-time";
 import game from "../game.module.css";
 import styles from "./pack.module.css";
@@ -14,12 +15,26 @@ type Props = {
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
-function TimeField({ label, value, onStep, onHere }: { label: string; value: number; onStep: (by: number) => void; onHere: () => void }) {
+function TimeField({ label, value, onSet, onHere }: { label: string; value: number; onSet: (value: number) => void; onHere: () => void }) {
+  // What the host is typing; the time is set when they leave the box or press Enter.
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const typed = parseClock(draft);
+    if (typed !== null) onSet(typed);
+    setDraft(null);
+  };
   return <div className={styles.time}>
     <span>{label}</span>
-    <button aria-label={label + " sớm hơn"} onClick={() => onStep(-0.1)}>−</button>
-    <output>{clock(value)}</output>
-    <button aria-label={label + " muộn hơn"} onClick={() => onStep(0.1)}>+</button>
+    <button aria-label={label + " sớm hơn"} onClick={() => onSet(value - 0.1)}>−</button>
+    <input aria-label={label + " (giây, hoặc phút:giây)"} inputMode="decimal" value={draft ?? clock(value)}
+      onFocus={event => { setDraft(clock(value)); event.target.select(); }}
+      onChange={event => setDraft(event.target.value)} onBlur={commit}
+      onKeyDown={event => {
+        if (event.key === "Enter") event.currentTarget.blur();
+        if (event.key === "Escape") { setDraft(null); event.currentTarget.blur(); }
+      }} />
+    <button aria-label={label + " muộn hơn"} onClick={() => onSet(value + 0.1)}>+</button>
     <button className={styles.here} title="Lấy vị trí đang dừng của video" onClick={onHere}>Tại đây</button>
   </div>;
 }
@@ -32,8 +47,8 @@ export const LineRow = memo(function LineRow({ line, index, roles, duration, act
     <div className={styles.lineHead}>
       <b>{index + 1}</b>
       <button className={game.icon} aria-label={`Nghe câu ${index + 1}`} onClick={() => video.current && playRange(video.current, line.start, line.end)}><Play size={14} weight="fill" /></button>
-      <TimeField label="Từ" value={line.start} onStep={by => setStart(line.start + by)} onHere={() => setStart(time)} />
-      <TimeField label="Đến" value={line.end} onStep={by => setEnd(line.end + by)} onHere={() => setEnd(time)} />
+      <TimeField label="Từ" value={line.start} onSet={setStart} onHere={() => setStart(time)} />
+      <TimeField label="Đến" value={line.end} onSet={setEnd} onHere={() => setEnd(time)} />
     </div>
     <div className={styles.roleRow}>
       <div className={styles.rolePick} role="radiogroup" aria-label="Vai">

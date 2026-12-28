@@ -32,7 +32,8 @@
 .time { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; }
 .time > span { color: var(--muted); }
 .time button { width: 24px; height: 26px; padding: 0; border: 2px solid var(--line-soft); border-radius: 6px; background: var(--surface); color: var(--ink); font-weight: 800; cursor: pointer; }
-.time output { min-width: 48px; text-align: center; font-variant-numeric: tabular-nums; font-size: 13px; }
+.time input { flex: none; min-height: 0; width: 58px; height: 26px; padding: 0 4px; border: 2px solid var(--line-soft); border-radius: 6px; background: var(--surface); color: var(--ink); text-align: center; font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; }
+.time input:focus { outline: none; border-color: var(--accent-deep); background: #fff; }
 .time .here { width: auto; padding: 0 6px; font-size: 11px; }
 .time button:hover { border-color: var(--accent-deep); }
 .roleRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
