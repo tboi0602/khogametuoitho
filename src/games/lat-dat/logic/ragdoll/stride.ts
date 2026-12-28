@@ -40,7 +40,7 @@ export function moveVector(pilot: Pilot): V3 {
 export function stride(doll: Ragdoll, pilot: Pilot, dt: number, time: number) {
   const pelvis = doll.part("pelvis");
   const move = moveVector(pilot);
-  const reaching = pilot.input.left || pilot.input.right;
+  const reaching = pilot.input.left || pilot.input.right || pilot.pose?.kind === "uv-hold";
   const moving = length(move) > 0.1;
   if (reaching || moving) {
     // Strafe and backpedal relative to the camera. Alternating keys cannot

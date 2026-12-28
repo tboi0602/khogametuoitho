@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { defaultLook } from "../../look";
 import { add, qIdentity, v3 } from "../../math";
-import { museumSizeOptions, type MuseumSize } from "../../mode";
+import { museumSizeOptions } from "../../mode";
 import { BODY_STRIDE } from "../../snapshot";
 import { initPhysics, RAPIER } from "../../physics";
 import { buildArena } from "../build-arena";
@@ -17,53 +17,12 @@ import {
   ROOF_Y,
 } from "../maps/museum";
 import { seatApproachPoint } from "../../ragdoll/sit-pose";
-import { soloRules, type SoloState } from "../rules";
-import type { SoloAction } from "../actions";
+import { soloRules } from "../rules";
+import { act, moveFighterTo, startMuseumMatch } from "./test-match";
 import { ART_PIXELS, computeSimilarity } from "./artworks";
 import { museumAlert, museumInteractions, museumNotion } from "../../../client/components/museum-hud";
 
 beforeAll(() => initPhysics());
-
-function act(state: SoloState, id: string, action: SoloAction) {
-  soloRules.apply(state, id, action, 0);
-}
-
-function startMuseumMatch(
-  players: { id: string; name: string; seat: number }[],
-  settings: { policeCount?: number; paintings?: number; heistDuration?: number; minSimilarity?: number; npcCount?: number; museumSize?: MuseumSize } = {},
-) {
-  let seed = 0.25;
-  const random = () => {
-    seed = (seed * 9301 + 49297) % 233280;
-    return seed / 233280;
-  };
-  const state = soloRules.create({
-    matchId: "m-test",
-    players,
-    settings: { mode: "solo", map: "museum-heist", maxHp: 100, target: 3, ...settings },
-    random,
-  });
-  for (const p of players) {
-    act(state, p.id, { type: "ready", round: state.round });
-  }
-  for (let i = 0; i < 200 && state.game.phase !== "fight"; i++) {
-    soloRules.step(state, 1 / 60, 0);
-  }
-  return state;
-}
-
-function moveFighterTo(state: SoloState, id: string, x: number, y: number, z: number) {
-  const f = state.game.fighters.find((item) => item.person.id === id)!;
-  const cur = f.doll.part("pelvis").translation();
-  const dx = x - cur.x;
-  const dy = y + 0.65 - cur.y;
-  const dz = z - cur.z;
-  for (const body of f.doll.bodies) {
-    const p = body.translation();
-    body.setTranslation(v3(p.x + dx, p.y + dy, p.z + dz), true);
-    body.setLinvel(v3(0, 0, 0), true);
-  }
-}
 
 describe("museum-heist 3-size 2-floor museum with separate annex prison", () => {
   it.each(museumSizeOptions)(
@@ -305,7 +264,7 @@ describe("museum-heist 3-size 2-floor museum with separate annex prison", () => 
       expect(m.roles.get(thiefA)?.jailed).toBe(false);
       // Clean HUD: no static/carry/pickpocket-0% note clutter on screen!
       expect(museumNotion(soloRules.getPlayerView(state, thiefA), thiefA)).toBeNull();
-      expect(museumNotion(soloRules.getPlayerView(state, copId), copId)).toBeNull();
+      expect(museumNotion(soloRules.getPlayerView(state, copId), copId)?.items).toContainEqual(expect.objectContaining({key: "F", label: "Thả trộm"}));
 
       // Teammate ThiefB runs up & shoves Police (F) -> Police stunned & ThiefA drops free!
       const cp = copFighter.doll.part("pelvis").translation();
@@ -412,6 +371,14 @@ describe("museum-heist 3-size 2-floor museum with separate annex prison", () => 
       const thiefId = [...m.roles.entries()].find(([, r]) => r.role === "thief")![0];
       const copId = [...m.roles.entries()].find(([, r]) => r.role === "police")![0];
       const thiefFighter = state.game.fighters.find((f) => f.person.id === thiefId)!;
+      m.order = [4, 7, 8]; // Fix this scenario's contract to exercise three different exhibits.
+      function deliver(artwork: number, floor: number) {
+        const d = m.stations.drops[floor];
+        moveFighterTo(state, thiefId, d.x, d.y, d.z);
+        expect(museumInteractions(soloRules.getPlayerView(state, thiefId), thiefId).e?.kind).toBe("bagAction");
+        act(state, thiefId, { type: "bagAction", round: state.round, artwork });
+        expect(m.artworks[artwork].loot?.kind).toBe("delivered");
+      }
       const art = m.spec.artworks[4]; // Tầng 2 Hoa Hướng Dương
 
       moveFighterTo(state, copId, m.spec.halfW - 3, 0, -m.spec.halfD + 3);
@@ -468,7 +435,7 @@ describe("museum-heist 3-size 2-floor museum with separate annex prison", () => 
       expect(computeSimilarity(art.reference, blank)).toBeLessThan(35);
       act(state, thiefId, { type: "heistPaste", artwork: art.id, pixels: blank, round: state.round });
       expect(m.roles.get(thiefId)?.heistStage).toBe("draw");
-      expect(m.artworks[art.id].stolen).toBe(false);
+      expect(m.artworks[art.id].loot).toBeNull();
 
       // Submit valid painting (>= 35%) -> Step 3a (`takeoff`: pull down) -> Step 3b (`bag`: stash in bag) -> Step 4 (`hang`: mount forgery)!
       const goodFake = art.reference.slice(0, 180) + "2".repeat(ART_PIXELS - 180);
@@ -490,20 +457,22 @@ describe("museum-heist 3-size 2-floor museum with separate annex prison", () => 
 
       // Advance 1.0s -> completes swap & broadcasts concise location-only alert!
       for (let i = 0; i < 62; i++) soloRules.step(state, 1 / 60, 0);
-      expect(m.artworks[art.id].stolen).toBe(true);
+      expect(m.artworks[art.id].loot?.kind).toBe("held");
       expect(m.artworks[art.id].similarity).toBe(computeSimilarity(art.reference, goodFake));
       const copView = soloRules.getPlayerView(state, copId);
       expect(copView.museum?.alert.location).toBe("Tầng 2 · Phòng Tây");
       expect(copView.museum?.stained).toHaveLength(0);
       const copBanner = museumAlert(copView);
       expect(copBanner?.badge).toBe("BÁO ĐỘNG");
-      expect(copBanner?.text).toBe("Tầng 2 · Phòng Tây (1/3)");
+      expect(copView.museum?.swapped).toBe(0);
+      expect(copBanner?.text).toContain("Tầng 2 · Phòng Tây");
+      deliver(art.id, 1);
 
       // Steal 2 3D Artifacts (#7 Crown from BEHIND pedestal, #8 Golden Cat) -> MUST pass 3-Ring Laser Security Lock + Grab animation (NOT instant 1-press!)
       const crown = m.spec.artworks[7];
       moveFighterTo(state, thiefId, crown.at[0], 0, crown.at[2] - 2.0);
       act(state, thiefId, { type: "heistStart", artwork: crown.id, round: state.round });
-      expect(m.artworks[crown.id].stolen).toBe(false);
+      expect(m.artworks[crown.id].loot).toBeNull();
       expect(m.roles.get(thiefId)?.artifactOpen).toBe(crown.id);
       expect(m.roles.get(thiefId)?.heistStage).toBe("artifact-lock");
       // Missing a laser ring trips immediate Police sensor alarm!
@@ -514,14 +483,24 @@ describe("museum-heist 3-size 2-floor museum with separate annex prison", () => 
       soloRules.step(state, 1 / 60, 0);
       expect(m.roles.get(thiefId)?.heistStage).toBe("artifact-grab");
       for (let i = 0; i < 86; i++) soloRules.step(state, 1 / 60, 0);
-      expect(m.artworks[crown.id].stolen).toBe(true);
+      expect(m.artworks[crown.id].loot?.kind).toBe("held");
 
+      deliver(crown.id, 0);
       const cat = m.spec.artworks[8];
       moveFighterTo(state, thiefId, cat.at[0], 0, cat.at[2] + 2.0);
       act(state, thiefId, { type: "heistStart", artwork: cat.id, round: state.round });
       act(state, thiefId, { type: "artifactDone", artwork: cat.id, round: state.round });
       for (let i = 0; i < 86; i++) soloRules.step(state, 1 / 60, 0);
-      expect(m.artworks[cat.id].stolen).toBe(true);
+      expect(m.artworks[cat.id].loot?.kind).toBe("held");
+      expect(m.exitOpen).toBe(false);
+      deliver(cat.id, 0);
+      expect(m.exitOpen).toBe(false);
+      moveFighterTo(state, thiefId, 0, 0, m.spec.halfD - 1.6);
+      act(state, thiefId, { type: "unlockGate", round: state.round });
+      expect(m.exitOpen).toBe(false);
+      m.gateKey.found = true;
+      expect(museumInteractions(soloRules.getPlayerView(state, thiefId), thiefId).e?.kind).toBe("unlockGate");
+      act(state, thiefId, { type: "unlockGate", round: state.round });
       expect(m.exitOpen).toBe(true);
 
       // Stepping at the doorway does NOT instantly win anymore — must run outside to Getaway Truck, load loot (`E`), and watch truck drive away!
@@ -619,7 +598,8 @@ describe("museum-heist 3-size 2-floor museum with separate annex prison", () => 
       copFighter.pilot.input.yaw = 0;
       act(state, copId, { type: "throw", seq: 1, round: state.round });
       expect(m.carries).toHaveLength(1);
-      for (let i = 0; i < 30; i++) soloRules.step(state, 1 / 60, 0); // finish 0.36s scoop
+      for (let i = 0; i < 75; i++) soloRules.step(state, 1 / 60, 0); // seat both palms before sprinting
+      expect(m.carries[0].grips).toHaveLength(2);
       act(state, copId, {
         type: "input",
         mx: 0,
@@ -802,7 +782,7 @@ describe("museum-heist 3-size 2-floor museum with separate annex prison", () => 
       let sawDoorOpen = false;
       let sawDoorClosedWhileSitting = false;
       let sawToiletSitHold = false;
-      for (let i = 0; i < 240; i++) {
+      for (let i = 0; i < 360; i++) {
         soloRules.step(state, 1 / 60, 0);
         const phase: string = wcNpc.sitPhase;
         const stage: string = wcNpc.wcStage;

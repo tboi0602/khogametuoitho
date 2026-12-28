@@ -1,9 +1,16 @@
+import { hideGateKey } from "./gate-key";
 import { defaultLook, HATS, OUTFITS, type Look } from "../../look";
 import { qYaw, v3, type Vec } from "../../math";
 import { RAPIER, npcSolidGroups, worldGroups, type RigidBody, type World } from "../../physics";
 import { createRagdoll, type Ragdoll } from "../../ragdoll/body";
 import { createPilot, type Pilot } from "../../ragdoll/pilot";
 import type { SitPhase } from "../../ragdoll/sit-pose";
+import { DEFAULT_POLICE_BONUS } from "../../mode";
+import { drawOrder, museumStations } from "./mission";
+import { createSecurity } from "./security";
+import type { Beam } from "./uv";
+import type { ActiveCarry } from "./carry";
+import type { Loot } from "./loot";
 import { ARTWORKS } from "./artworks";
 import type { VisitorMotion } from "./npc-motion";
 import {
@@ -23,7 +30,7 @@ export type EscapePhase = "none" | "loading" | "driving";
 
 export type MuseumArtworkState = {
   id: number;
-  stolen: boolean;
+  loot: Loot | null;
   /** 256-char 16x16 palette-indexed pixel data drawn by the thief (empty until stolen). */
   fakePixels: string;
   /** 0..100 likeness score against reference painting. */
@@ -53,11 +60,13 @@ export type MuseumActorRole = {
   heistStageAt: number;
   pendingPixels: string;
   pendingSimilarity: number;
+  drawer: number;
   hasKey: boolean;
   keyCooldown: number;
   /** Dwell progress (0..PICKPOCKET_TIME seconds) standing near a Police officer to pickpocket the key. */
   pickpocketProgress: number;
   uvOn: boolean;
+  charge: number;
   paintStainUntil: number;
   stainColor: number;
   lastPrintAt: number;
@@ -107,17 +116,11 @@ export type MuseumNpc = VisitorMotion & {
   hasKey: boolean;
   keyCooldown: number;
   uvOn: boolean;
+  charge: number;
   stunnedUntil: number;
   chaseId: string;
   nextArrestAt: number;
   aiLockingCell: boolean;
-};
-
-/** Active overhead carry where Police holds a captured Thief aloft on the way to the Separate Detention Room. */
-export type ActiveCarry = {
-  officerId: string;
-  thiefId: string;
-  startedAt: number;
 };
 
 export type UvFootprint = {
@@ -176,7 +179,7 @@ function createDoorBody(world: World, x: number, y: number, z: number, w: number
   );
   world.createCollider(
     RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2)
-      .setFriction(0.5)
+      .setFriction(0.05).setRestitution(0)
       .setCollisionGroups(worldGroups),
     body,
   );
@@ -193,6 +196,7 @@ export function newMuseum(
   requestedDuration = HEIST_TIME,
   requestedMinSimilarity = 30,
   requestedNpcs?: number,
+  policeSpeedBonus = DEFAULT_POLICE_BONUS,
 ) {
   const active = people.filter((p) => !p.away);
   const desiredPolice = Math.max(1, Math.min(9, Math.round(requestedPolice)));
@@ -237,9 +241,11 @@ export function newMuseum(
       heistStageAt: 0,
       pendingPixels: "",
       pendingSimilarity: 0,
+      drawer: 0,
       hasKey: isCop,
       keyCooldown: 0,
       pickpocketProgress: 0,
+      charge: 1,
       uvOn: false,
       paintStainUntil: 0,
       stainColor: 2,
@@ -314,6 +320,7 @@ export function newMuseum(
       look: twinLook,
       hasKey: false,
       keyCooldown: 0,
+      charge: 1,
       uvOn: false,
       stunnedUntil: 0,
       chaseId: "",
@@ -327,7 +334,7 @@ export function newMuseum(
   for (let i = 0; i < extraOfficers; i++) {
     const [x, y, z] = spec.policeStarts[(i + 1) % spec.policeStarts.length];
     const id = `officer-ai-${i}`;
-    const yaw = Math.PI;
+    const yaw = Math.PI / 2;
     const doll = createRagdoll(world, (i + 8) % 10, v3(x, y + 0.05, z), yaw, { npc: id });
     const pilot = createPilot(yaw);
     npcs.push({
@@ -366,6 +373,7 @@ export function newMuseum(
       look: policeUniform(defaultLook(i + 3)),
       hasKey: true,
       keyCooldown: 0,
+      charge: 1,
       uvOn: i === 0,
       stunnedUntil: 0,
       chaseId: "",
@@ -375,16 +383,21 @@ export function newMuseum(
   }
 
   // Real dynamic swinging door colliders for Prison Gate, 3 WC Stall Doors, South Exit Doors & Getaway Truck!
-  const jailDoorBody = createDoorBody(world, spec.jail.barsX, 1.75, spec.jail.corridorZ, 0.28, 3.5, 2.3);
+  const jailDoorBody = createDoorBody(world, spec.jail.barsX, 2, spec.jail.corridorZ, 0.28, 4, 2.3);
   const wcStallBodies = spec.wc.stalls.map((st) =>
     createDoorBody(world, st.doorAt.x, 1.32, st.doorAt.z, 0.18, 2.6, st.doorHalfW * 2),
   );
-  const exitDoorBody = createDoorBody(world, 0, 1.85, spec.halfD + 0.12, spec.exitGate.halfW * 2 + 0.2, 3.7, 0.45);
+  const exitDoors = [-1, 1].map(side => createDoorBody(world, side * spec.exitGate.halfW / 2,
+    1.78, spec.halfD - 0.04, spec.exitGate.halfW - 0.04, 3.55, 0.22));
   const truckBody = createDoorBody(world, spec.truck.x, 1.6, spec.truck.z, 7.6, 3.2, 2.9);
 
   const state = {
     spec,
     policeCount: desiredPolice,
+    policeSprint: 1 + policeSpeedBonus / 100,
+    order: drawOrder(spec, goal, random),
+    stations: museumStations(spec),
+    security: createSecurity(spec),
     goal,
     duration,
     minSimilarity,
@@ -394,8 +407,10 @@ export function newMuseum(
     wcStallOpen: spec.wc.stalls.map(() => false),
     wcStallAngles: spec.wc.stalls.map(() => 0),
     wcStallBodies,
-    exitDoorBody,
+    exitDoors,
+    exitAngles: [0, 0],
     truckBody,
+    gateKey: hideGateKey(spec, random),
     exitOpen: false,
     escapePhase: "none" as EscapePhase,
     escapeBy: "",
@@ -405,7 +420,7 @@ export function newMuseum(
     artworks: ARTWORKS.map(
       (a): MuseumArtworkState => ({
         id: a.id,
-        stolen: false,
+        loot: null,
         fakePixels: "",
         similarity: 100,
         by: "",
@@ -414,6 +429,7 @@ export function newMuseum(
       }),
     ),
     roles,
+    beams: new Map<string, Beam>(),
     npcs,
     carries: [] as ActiveCarry[],
     prints: [] as UvFootprint[],

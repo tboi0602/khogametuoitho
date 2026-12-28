@@ -8,6 +8,7 @@ export type SoloAction =
   | { type: "struggle"; round: number; seq: number }
   | { type: "admire"; round: number }
   | { type: "uvToggle"; round: number }
+  | { type: "search" | "nextDrawer" | "unlockGate"; round: number }
   | { type: "doorToggle"; round: number }
   | { type: "roomAction"; round: number }
   | { type: "heistStart"; round: number; artwork: number }
@@ -16,6 +17,9 @@ export type SoloAction =
   | { type: "heistPaste"; round: number; artwork: number; pixels: string }
   | { type: "artifactDone"; round: number; artwork: number }
   | { type: "artifactTrip"; round: number; artwork: number }
+  | { type: "powerCut"; round: number }
+  | { type: "snatchBag"; round: number; artwork: number }
+  | { type: "bagAction"; round: number; artwork: number }
   | { type: "truckLoad"; round: number };
 
 export function parseSoloAction(raw: unknown): SoloAction | null {
@@ -25,9 +29,11 @@ export function parseSoloAction(raw: unknown): SoloAction | null {
     a.type === "ready" ||
     a.type === "admire" ||
     a.type === "uvToggle" ||
+    a.type === "search" || a.type === "nextDrawer" || a.type === "unlockGate" ||
     a.type === "doorToggle" ||
     a.type === "roomAction" ||
     a.type === "heistCancel" ||
+    a.type === "powerCut" ||
     a.type === "truckLoad"
   ) {
     return { type: a.type, round: a.round };
@@ -36,7 +42,7 @@ export function parseSoloAction(raw: unknown): SoloAction | null {
     return { type: a.type, round: a.round, seq: a.seq };
   }
   if (
-    (a.type === "heistStart" || a.type === "heistPhotoDone" || a.type === "artifactDone" || a.type === "artifactTrip") &&
+    (a.type === "snatchBag" || a.type === "bagAction" || a.type === "heistStart" || a.type === "heistPhotoDone" || a.type === "artifactDone" || a.type === "artifactTrip") &&
     typeof a.artwork === "number" &&
     Number.isSafeInteger(a.artwork) &&
     a.artwork >= 0 &&

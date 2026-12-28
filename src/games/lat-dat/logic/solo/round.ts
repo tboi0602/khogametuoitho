@@ -22,7 +22,7 @@ import { finishOrchardStep, inspectOrchard } from "./orchard/match";
 import { DEFAULT_PAINTINGS, DEFAULT_POLICE, DEFAULT_SPEC, HEIST_TIME } from "./maps/museum";
 import { newMuseum } from "./museum/state";
 import { stepMuseum } from "./museum/simulation";
-import { bombSettings, type BombSettings } from "../mode";
+import { DEFAULT_POLICE_BONUS, bombSettings, type BombSettings } from "../mode";
 import { mineStarts } from "./maps/bomb-tag";
 import { initialThrowables } from "./bomb/throwables";
 import { newBombTag } from "./bomb/state";
@@ -77,6 +77,7 @@ export function newRound(
   minSimilarity = 30,
   npcCount?: number,
   bombConfig?: BombSettings,
+  policeSpeedBonus = DEFAULT_POLICE_BONUS,
 ) {
   const bridges: Bridge[] = [];
   const world = buildArena(arena, bridges);
@@ -85,7 +86,7 @@ export function newRound(
   const mSpec = arena.museum ?? DEFAULT_SPEC;
   const museum =
     arena.id === "museum-heist"
-      ? newMuseum(world, mSpec, people, random, policeCount, paintings, heistDuration, minSimilarity, npcCount)
+      ? newMuseum(world, mSpec, people, random, policeCount, paintings, heistDuration, minSimilarity, npcCount, policeSpeedBonus)
       : null;
   const resolvedBomb = bombSettings(bombConfig);
   const roundNumber = 1 + people.reduce((sum, person) => sum + person.wins, 0);
@@ -94,14 +95,9 @@ export function newRound(
       ? newBombTag(world, arena.bombMine, resolvedBomb, roundNumber)
       : null;
   if (arena.id === "coal-express" || orchard || museum || bombTag) maxHp = 0;
-  // Shuffle museum spawns every round so Police and Thieves appear at random rooms/floors instead of fixed spots!
-  const shuffledPolice = museum ? [...mSpec.policeStarts] : [];
+  // Thieves disperse across both floors. Officers start in separate spots inside the jail.
   const shuffledThieves = museum ? [...mSpec.thiefStarts] : [];
   if (museum) {
-    for (let i = shuffledPolice.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1));
-      [shuffledPolice[i], shuffledPolice[j]] = [shuffledPolice[j], shuffledPolice[i]];
-    }
     for (let i = shuffledThieves.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1));
       [shuffledThieves[i], shuffledThieves[j]] = [shuffledThieves[j], shuffledThieves[i]];
@@ -120,13 +116,13 @@ export function newRound(
       const isPolice = museum?.roles.get(person.id)?.role === "police";
       const [x, y, z] = museum
         ? isPolice
-          ? shuffledPolice[officer++ % shuffledPolice.length]
+          ? mSpec.policeStarts[officer++ % mSpec.policeStarts.length]
           : shuffledThieves[thief++ % shuffledThieves.length]
         : guarding
           ? GUARD_STARTS[officer++]
           : starts[orchard ? thief++ : i];
       const yaw = museum
-        ? Math.PI
+        ? isPolice ? Math.PI / 2 : Math.PI
         : guarding
           ? 0
           : arena.id === "coal-express" || orchard
@@ -156,6 +152,7 @@ export function newRound(
     heistDuration,
     minSimilarity,
     npcCount,
+    policeSpeedBonus,
     // A draw repeats the displayed round, but old network commands still expire.
     number: 1 + people.reduce((sum, person) => sum + person.wins, 0),
     fighters,

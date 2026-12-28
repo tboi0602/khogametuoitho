@@ -169,7 +169,7 @@ export function PaintingStudio({
               </div>
               <small>
                 {!canSwap
-                  ? `Cần vẽ giống tối thiểu ${minSimilarity}% mới có thể gỡ & tráo tranh!`
+                  ? "Vẽ đúng màu, vị trí và đường nét. Tô cả tranh một màu được 0%."
                   : similarity >= 65
                     ? "Đạt yêu cầu · Rất giống mẫu!"
                     : "Đạt yêu cầu · Có thể tráo tranh!"}

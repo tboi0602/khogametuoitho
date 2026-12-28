@@ -12,6 +12,13 @@ import type { Pilot } from "./pilot";
 
 /** Runs every muscle of one doll for a physics tick, before `world.step()`. */
 export function steer(world: World, doll: Ragdoll, pilot: Pilot, dt: number, time: number): GripEvent[] {
+  // A carried doll is supported by both palms. Ground balance and walking
+  // would oppose the carry pose and pull it upright through the officer.
+  if (pilot.pose?.kind === "caught-carry") {
+    applyMuseumPose(doll, pilot, dt, time);
+    dampTwist(doll, dt);
+    return [];
+  }
   const v = doll.part("pelvis").linvel();
   balance(world, doll, pilot, dt, time, Math.hypot(v.x, v.z));
   climb(world, doll, pilot, dt, time);

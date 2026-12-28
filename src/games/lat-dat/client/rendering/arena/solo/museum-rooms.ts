@@ -1,3 +1,4 @@
+import { F1_H, ARCH_H, ROOF_Y } from "../../../../logic/solo/maps/museum-heights";
 import * as T from "three";
 import type { MuseumSpec } from "../../../../logic/solo/maps/museum";
 import type { MuseumView } from "../../../../logic/solo/museum/simulation";
@@ -26,10 +27,10 @@ export function createMuseumRooms(spec: MuseumSpec, s: Shapes, decor: Shapes, pa
   const wcCX = (wc.minX + wc.maxX) / 2;
   // Solid camera-blocking floor, outer walls, and ceiling slab!
   s.box("#e2f3f0", wcW, 0.8, wcD, wcCX, -0.4, wc.z);
-  s.box("#d9ece9", 0.6, 4.4, wcD + 0.8, wc.maxX + 0.3, 2.2, wc.z);
-  s.box("#d9ece9", wcW + 0.6, 4.4, 0.6, wcCX, 2.2, wc.minZ - 0.3);
-  s.box("#d9ece9", wcW + 0.6, 4.4, 0.6, wcCX, 2.2, wc.maxZ + 0.3);
-  s.box("#f8fafc", wcW + 0.8, 0.48, wcD + 0.8, wcCX, 4.64, wc.z);
+  s.box("#d9ece9", 0.6, F1_H, wcD + 0.8, wc.maxX + 0.3, F1_H / 2, wc.z);
+  s.box("#d9ece9", wcW + 0.6, F1_H, 0.6, wcCX, F1_H / 2, wc.minZ - 0.3);
+  s.box("#d9ece9", wcW + 0.6, F1_H, 0.6, wcCX, F1_H / 2, wc.maxZ + 0.3);
+  s.box("#f8fafc", wcW + 0.8, 0.48, wcD + 0.8, wcCX, F1_H + 0.24, wc.z);
 
   // Clean mint checkerboard WC floor tiles across expanded 11.4m × 11.6m room
   for (let gx = 0; gx < 8; gx++) {
@@ -40,9 +41,9 @@ export function createMuseumRooms(spec: MuseumSpec, s: Shapes, decor: Shapes, pa
     }
   }
   // Open teal WC entrance archway trim (NO outer door!)
-  decor.box("#0d9488", 0.32, 3.45, 0.26, wc.minX + 0.06, 1.72, wc.z - wc.archHalfW - 0.12);
-  decor.box("#0d9488", 0.32, 3.45, 0.26, wc.minX + 0.06, 1.72, wc.z + wc.archHalfW + 0.12);
-  decor.box("#0d9488", 0.36, 0.32, wc.archHalfW * 2 + 0.5, wc.minX + 0.06, 3.44, wc.z);
+  decor.box("#0d9488", 0.32, ARCH_H, 0.26, wc.minX + 0.06, ARCH_H / 2, wc.z - wc.archHalfW - 0.12);
+  decor.box("#0d9488", 0.32, ARCH_H, 0.26, wc.minX + 0.06, ARCH_H / 2, wc.z + wc.archHalfW + 0.12);
+  decor.box("#0d9488", 0.36, 0.32, wc.archHalfW * 2 + 0.5, wc.minX + 0.06, ARCH_H, wc.z);
 
   // Triple vanity counter (solid), 3 porcelain basins, chrome faucets & huge wall mirror on North WC wall
   const sinkX = wc.minX + 3.6;
@@ -133,23 +134,23 @@ export function createMuseumRooms(spec: MuseumSpec, s: Shapes, decor: Shapes, pa
   // Solid camera-blocking floors, outer walls, divider wall, and ceiling slabs!
   s.box("#b88450", dW, 0.8, dkD, dCX, -0.4, dining.z); // Dining warm oak floor
   s.box("#e5e7eb", kW, 0.8, dkD, kCX, -0.4, kitchen.z); // Kitchen light tile floor
-  s.box("#f3e8d4", 0.6, 4.4, dkD + 0.8, kitchen.maxX + 0.3, 2.2, dining.z);
-  s.box("#f3e8d4", dkTotalW + 0.6, 4.4, 0.6, dkCX, 2.2, dining.minZ - 0.3);
-  s.box("#f3e8d4", dkTotalW + 0.6, 4.4, 0.6, dkCX, 2.2, dining.maxZ + 0.3);
-  s.box("#f5efe4", dkTotalW + 0.8, 0.48, dkD + 0.8, dkCX, 4.64, dining.z);
+  s.box("#f3e8d4", 0.6, F1_H, dkD + 0.8, kitchen.maxX + 0.3, F1_H / 2, dining.z);
+  s.box("#f3e8d4", dkTotalW + 0.6, F1_H, 0.6, dkCX, F1_H / 2, dining.minZ - 0.3);
+  s.box("#f3e8d4", dkTotalW + 0.6, F1_H, 0.6, dkCX, F1_H / 2, dining.maxZ + 0.3);
+  s.box("#f5efe4", dkTotalW + 0.8, 0.48, dkD + 0.8, dkCX, F1_H + 0.24, dining.z);
 
   // Dining <-> Kitchen shared partition wall with wide pass-through archway
   const dkNorthLen = kitchen.z - kitchen.archHalfW - kitchen.minZ;
   const dkSouthLen = kitchen.maxZ - (kitchen.z + kitchen.archHalfW);
-  s.box("#ede3d2", 0.4, 4.4, dkNorthLen, kitchen.minX, 2.2, kitchen.minZ + dkNorthLen / 2);
-  s.box("#ede3d2", 0.4, 4.4, dkSouthLen, kitchen.minX, 2.2, kitchen.maxZ - dkSouthLen / 2);
-  s.box("#ede3d2", 0.4, 1.1, kitchen.archHalfW * 2, kitchen.minX, 3.85, kitchen.z);
+  s.box("#ede3d2", 0.4, F1_H, dkNorthLen, kitchen.minX, F1_H / 2, kitchen.minZ + dkNorthLen / 2);
+  s.box("#ede3d2", 0.4, F1_H, dkSouthLen, kitchen.minX, F1_H / 2, kitchen.maxZ - dkSouthLen / 2);
+  s.box("#ede3d2", 0.4, F1_H - ARCH_H, kitchen.archHalfW * 2, kitchen.minX, (F1_H + ARCH_H) / 2, kitchen.z);
   decor.box("#dca73b", 0.48, 0.16, kitchen.archHalfW * 2 + 0.24, kitchen.minX, 3.3, kitchen.z);
 
   // Royal Dining Hall entrance gold archway trim + expansive crimson carpet + mahogany wainscot
-  decor.box("#dca73b", 0.34, 3.65, 0.26, dining.minX + 0.06, 1.82, dining.z - dining.archHalfW - 0.12);
-  decor.box("#dca73b", 0.34, 3.65, 0.26, dining.minX + 0.06, 1.82, dining.z + dining.archHalfW + 0.12);
-  decor.box("#dca73b", 0.38, 0.3, dining.archHalfW * 2 + 0.5, dining.minX + 0.06, 3.64, dining.z);
+  decor.box("#dca73b", 0.34, ARCH_H, 0.26, dining.minX + 0.06, ARCH_H / 2, dining.z - dining.archHalfW - 0.12);
+  decor.box("#dca73b", 0.34, ARCH_H, 0.26, dining.minX + 0.06, ARCH_H / 2, dining.z + dining.archHalfW + 0.12);
+  decor.box("#dca73b", 0.38, 0.3, dining.archHalfW * 2 + 0.5, dining.minX + 0.06, ARCH_H, dining.z);
   decor.box("#7c2d12", 8.4, 0.025, 6.8, dCX, 0.014, dining.z);
   decor.box("#dca73b", 8.65, 0.018, 7.05, dCX, 0.009, dining.z);
   decor.box("#6f442c", dW - 0.2, 1.05, 0.12, dCX, 0.52, dining.minZ + 0.06);
@@ -239,10 +240,10 @@ export function createMuseumRooms(spec: MuseumSpec, s: Shapes, decor: Shapes, pa
   });
   const discoBall = new T.Mesh(ballGeo, ballMat);
   discoBall.position.set(dance.x, dance.y + 3.78, dance.z);
-  const rodGeo = new T.CylinderGeometry(0.035, 0.035, 1.15, 6);
+  const rodGeo = new T.CylinderGeometry(0.035, 0.035, ROOF_Y - dance.y - 3.78, 6);
   const rodMat = new T.MeshBasicMaterial({ color: "#94a3b8" });
   const discoRod = new T.Mesh(rodGeo, rodMat);
-  discoRod.position.set(dance.x, dance.y + 4.42, dance.z);
+  discoRod.position.set(dance.x, (ROOF_Y + dance.y + 3.78) / 2, dance.z);
   disposables.push(ballGeo, ballMat, rodGeo, rodMat);
   roomGroup.add(discoBall, discoRod);
 
@@ -281,12 +282,12 @@ export function createMuseumRooms(spec: MuseumSpec, s: Shapes, decor: Shapes, pa
   const gateHalf = 1.15;
   jailGatePivot.position.set(jail.barsX, 0, jail.corridorZ - gateHalf);
   const gateShapes = solidShapes();
-  gateShapes.box("#334155", 0.18, 0.16, gateHalf * 2 - 0.06, 0, 3.18, gateHalf);
+  gateShapes.box("#334155", 0.18, 0.16, gateHalf * 2 - 0.06, 0, 3.91, gateHalf);
   gateShapes.box("#334155", 0.18, 0.16, gateHalf * 2 - 0.06, 0, 0.14, gateHalf);
   gateShapes.box("#334155", 0.16, 0.14, gateHalf * 2 - 0.06, 0, 1.65, gateHalf);
   for (let i = 0; i < 5; i++) {
     const bz = 0.18 + (i / 4) * (gateHalf * 2 - 0.36);
-    gateShapes.add(new T.CylinderGeometry(0.055, 0.055, 3.16, 6), "#64748b", 0, 1.66, bz);
+    gateShapes.add(new T.CylinderGeometry(0.055, 0.055, 3.8, 6), "#64748b", 0, 2.02, bz);
   }
   gateShapes.box("#facc15", 0.24, 0.32, 0.22, 0.14, 1.52, gateHalf * 1.65);
   const jailGateMesh = gateShapes.mesh();
@@ -303,10 +304,10 @@ export function createMuseumRooms(spec: MuseumSpec, s: Shapes, decor: Shapes, pa
   function sync(m: MuseumView, seconds: number, dt: number) {
     // Rotate all 3 individual WC stall doors + Prison Cell Gate smoothly to match live physics bodies!
     for (let i = 0; i < wcStallPivots.length; i++) {
-      wcStallPivots[i].rotation.y = -(m.wcStallAngles[i] ?? 0);
+      wcStallPivots[i].rotation.y = m.wcStallAngles[i] ?? 0;
       wcStallBadges[i].material = m.wcStallOpen[i] ? openIndMat : closedIndMat;
     }
-    jailGatePivot.rotation.y = m.jailDoorAngle;
+    jailGatePivot.rotation.y = -m.jailDoorAngle;
 
     // Spin Tầng 2 Disco Ball & pulse Disco Floor tiles on the beat!
     discoBall.rotation.y += dt * 1.4;

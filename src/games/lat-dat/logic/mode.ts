@@ -26,6 +26,9 @@ export const DEFAULT_BOMB_BONUS = 30;
 export const bombSpeedOptions = [0, 15, DEFAULT_BOMB_BONUS, 50, 75] as const;
 export const healthOptions = [100, 200, 500, 1000] as const;
 export const winOptions = Array.from({ length: 10 }, (_, i) => i + 1);
+export const DEFAULT_POLICE_BONUS = 15;
+export const POLICE_SPEED_RANGE = [0, 100] as const;
+export const policeSpeedOptions = [0, 10, DEFAULT_POLICE_BONUS, 20, 25, 30] as const;
 export const policeOptions = [1, 2, 3] as const;
 export const paintingOptions = [3, 4, 5, 6] as const;
 export const durationOptions = [120, 210, 300, 480] as const;
@@ -61,6 +64,7 @@ export type SoloConfig = {
   maxHp: number;
   target: number;
   policeCount?: number;
+  policeSpeedBonus?: number;
   paintings?: number;
   heistDuration?: number;
   minSimilarity?: number;
@@ -96,6 +100,7 @@ export function soloConfig(raw: unknown): SoloConfig {
     maxHp,
     target,
     policeCount,
+    policeSpeedBonus,
     paintings,
     heistDuration,
     minSimilarity,
@@ -111,6 +116,7 @@ export function soloConfig(raw: unknown): SoloConfig {
     map: arenas.find((a) => a.id === map)?.id ?? arenas[0].id,
     target: validInt(target, ROUND_RANGE, 3),
     maxHp: validInt(maxHp, HEALTH_RANGE, 100),
+    policeSpeedBonus: validInt(policeSpeedBonus, POLICE_SPEED_RANGE, DEFAULT_POLICE_BONUS),
     policeCount: validInt(policeCount, POLICE_RANGE, 1),
     ...(train ? { train: trainSettings(train) } : {}),
     ...(orchard ? { orchard: gardenSettings(orchard) } : {}),

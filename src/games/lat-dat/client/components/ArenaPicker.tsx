@@ -186,7 +186,7 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
           {mode === "bomb"
             ? "Giữ chuột để nhặt · F ném đồ · Chạm người để truyền bom · Shift chạy nhanh · Bước lên ô mũi tên để bật nhảy."
             : mode === "museum"
-              ? "Q ngắm / ngồi ghế / nhảy · E trộm, mở cửa WC/giam & móc chìa · Cảnh sát: Q Đèn UV, F vác/thả trộm (giữ Shift chạy nhanh)."
+              ? "Trộm dùng Q đổi ngăn, E tìm chìa, giao đủ đồ rồi mở cổng Nam · Cảnh sát dùng Q soi UV, F bắt hoặc thả trộm."
               : mode === "orchard"
                 ? "Chạm để hái · Xoài vàng ×3 · Bấm chuột để thả từng tay · Z núp bụi · E cứu bạn · F đẩy hàng xóm"
                 : mode === "train"

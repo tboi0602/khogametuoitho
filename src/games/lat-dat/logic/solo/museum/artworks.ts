@@ -1,3 +1,4 @@
+import { FLOOR2_Y } from "../maps/museum-heights";
 /** 16-color museum palette shared by reference paintings, the 2D forgery canvas, and 3D wall textures. */
 export const ART_PALETTE = [
   "#181d2b", // 0: deep midnight / outline
@@ -21,12 +22,6 @@ export const ART_PALETTE = [
 export const ART_SIZE = 16;
 export const ART_PIXELS = ART_SIZE * ART_SIZE;
 const HEX = "0123456789abcdef";
-
-function rgbOf(hex: string): [number, number, number] {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-const PALETTE_RGB = ART_PALETTE.map(rgbOf);
 
 function encodeGrid(rows: readonly string[]): string {
   const out = rows.join("");
@@ -286,25 +281,25 @@ export const ARTWORKS: readonly ArtworkSpec[] = [
   // Tầng 1 — Phòng Cổ Điển Tây Bắc
   { id: 0, title: "Mona Lật Đật", value: 18000, kind: "painting", room: "Tầng 1 · Phòng Cổ Điển", at: [-17.55, 2.25, -4.8], facing: Math.PI / 2, viewAt: [-15.1, 0, -4.8], reference: MONA },
   // Tầng 2 — Ban Công Thiên Văn Bắc
-  { id: 1, title: "Đêm Đầy Sao", value: 22000, kind: "painting", room: "Tầng 2 · Ban Công Thiên Văn", at: [0, 6.85, -13.55], facing: 0, viewAt: [0, 4.6, -11.2], reference: STARRY },
+  { id: 1, title: "Đêm Đầy Sao", value: 22000, kind: "painting", room: "Tầng 2 · Ban Công Thiên Văn", at: [0, FLOOR2_Y + 2.25, -13.55], facing: 0, viewAt: [0, FLOOR2_Y, -11.2], reference: STARRY },
   // Tầng 1 — Thư Viện Đông Bắc
   { id: 2, title: "Tiếng Thét Hoàng Hôn", value: 20000, kind: "painting", room: "Tầng 1 · Thư Viện Đông", at: [17.55, 2.25, -8.2], facing: -Math.PI / 2, viewAt: [15.1, 0, -8.2], reference: SCREAM },
   // Tầng 1 — Phòng Phương Đông (Đông Nam)
   { id: 3, title: "Sóng Lừng Phú Sĩ", value: 19000, kind: "painting", room: "Tầng 1 · Phòng Phương Đông", at: [17.55, 2.25, 5.8], facing: -Math.PI / 2, viewAt: [15.1, 0, 5.8], reference: WAVE },
   // Tầng 2 — Phòng Hoàng Gia Tây
-  { id: 4, title: "Hoa Hướng Dương", value: 16000, kind: "painting", room: "Tầng 2 · Phòng Tây", at: [-17.55, 6.85, 3.6], facing: Math.PI / 2, viewAt: [-15.1, 4.6, 3.6], reference: SUNFLOWERS },
+  { id: 4, title: "Hoa Hướng Dương", value: 16000, kind: "painting", room: "Tầng 2 · Phòng Tây", at: [-17.55, FLOOR2_Y + 2.25, 3.6], facing: Math.PI / 2, viewAt: [-15.1, FLOOR2_Y, 3.6], reference: SUNFLOWERS },
   // Tầng 2 — Phòng Châu Âu Đông
-  { id: 5, title: "Thiếu Nữ Khuyên Tai", value: 21000, kind: "painting", room: "Tầng 2 · Phòng Đông", at: [17.55, 6.85, 3.6], facing: -Math.PI / 2, viewAt: [15.1, 4.6, 3.6], reference: PEARL },
+  { id: 5, title: "Thiếu Nữ Khuyên Tai", value: 21000, kind: "painting", room: "Tầng 2 · Phòng Đông", at: [17.55, FLOOR2_Y + 2.25, 3.6], facing: -Math.PI / 2, viewAt: [15.1, FLOOR2_Y, 3.6], reference: PEARL },
   // Tầng 1 — Đại Sảnh Trung Tâm (Cổ vật 3D biến mất khi trộm)
   { id: 6, title: "Bình Sứ Hoàng Gia", value: 25000, kind: "artifact", room: "Tầng 1 · Đại Sảnh", at: [-2.8, 2.0, 4.4], facing: 0, viewAt: [-2.8, 0, 6.6], reference: ROYAL_VASE },
   { id: 7, title: "Vương Miện Hoàng Kim", value: 30000, kind: "artifact", room: "Tầng 1 · Đại Sảnh", at: [2.8, 2.0, 4.4], facing: 0, viewAt: [2.8, 0, 6.6], reference: CROWN },
   // Tầng 1 — Sảnh Điêu Khắc Bắc (Cổ vật 3D biến mất khi trộm)
   { id: 8, title: "Tượng Mèo Vàng", value: 28000, kind: "artifact", room: "Tầng 1 · Sảnh Điêu Khắc", at: [0, 2.0, -13.4], facing: 0, viewAt: [0, 0, -11.2], reference: GOLDEN_CAT },
   // Tầng 2 — Cầu Châu Báu Nam (Cổ vật 3D biến mất khi trộm)
-  { id: 9, title: "Chén Thánh Hồng Ngọc", value: 27000, kind: "artifact", room: "Tầng 2 · Cầu Châu Báu Nam", at: [0, 6.6, 14.4], facing: Math.PI, viewAt: [0, 4.6, 12.2], reference: RUBY_CHALICE },
+  { id: 9, title: "Chén Thánh Hồng Ngọc", value: 27000, kind: "artifact", room: "Tầng 2 · Cầu Châu Báu Nam", at: [0, FLOOR2_Y + 2, 14.4], facing: Math.PI, viewAt: [0, FLOOR2_Y, 12.2], reference: RUBY_CHALICE },
   // Tầng 2 — Phòng Đông Bắc & Phòng Tây Bắc (2 bức tranh mới!)
-  { id: 10, title: "Vườn Hoa Nhật Bản", value: 23000, kind: "painting", room: "Tầng 2 · Phòng Đông Bắc", at: [17.55, 6.85, -9.2], facing: -Math.PI / 2, viewAt: [15.1, 4.6, -9.2], reference: JAPANESE_GARDEN },
-  { id: 11, title: "Thuyền Buồm Vàng", value: 24000, kind: "painting", room: "Tầng 2 · Phòng Tây Bắc", at: [-17.55, 6.85, -9.2], facing: Math.PI / 2, viewAt: [-15.1, 4.6, -9.2], reference: GOLDEN_SHIP },
+  { id: 10, title: "Vườn Hoa Nhật Bản", value: 23000, kind: "painting", room: "Tầng 2 · Phòng Đông Bắc", at: [17.55, FLOOR2_Y + 2.25, -9.2], facing: -Math.PI / 2, viewAt: [15.1, FLOOR2_Y, -9.2], reference: JAPANESE_GARDEN },
+  { id: 11, title: "Thuyền Buồm Vàng", value: 24000, kind: "painting", room: "Tầng 2 · Phòng Tây Bắc", at: [-17.55, FLOOR2_Y + 2.25, -9.2], facing: Math.PI / 2, viewAt: [-15.1, FLOOR2_Y, -9.2], reference: GOLDEN_SHIP },
 ];
 
 export function isValidPixels(raw: unknown): raw is string {
@@ -320,24 +315,39 @@ export function paletteIndex(ch: string): number {
   return i >= 0 ? i : 1;
 }
 
-/**
- * Compare a player's 16x16 hand-drawn forgery against the original masterpiece.
- * Returns `0..100` similarity score: higher means harder for Police to spot without UV!
- */
+/** Balance prominent colours against small details and compare contours in both axes. */
 export function computeSimilarity(reference: string, drawn: string): number {
   if (!isValidPixels(reference) || !isValidPixels(drawn)) return 0;
-  let score = 0;
-  let nonBlank = 0;
-  for (let i = 0; i < ART_PIXELS; i++) {
-    const a = PALETTE_RGB[paletteIndex(reference[i])];
-    const b = PALETTE_RGB[paletteIndex(drawn[i])];
-    if (drawn[i] !== "1") nonBlank++;
-    const dist = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 441.67;
-    score += 1 - dist;
+  const counts = new Uint16Array(ART_PALETTE.length);
+  const matches = new Uint16Array(counts.length);
+  const painted = new Uint16Array(counts.length);
+  let edges = 0, drawnEdges = 0, aligned = 0;
+  function compareEdge(i: number, j: number) {
+    const expected = reference[i] !== reference[j];
+    const actual = drawn[i] !== drawn[j];
+    if (expected) edges++;
+    if (actual) drawnEdges++;
+    if (expected && actual) aligned++;
   }
-  // Penalize completely blank canvases so a blank sheet always looks glaringly fake.
-  if (nonBlank < 10) return Math.min(18, Math.round((score / ART_PIXELS) * 25));
-  return Math.max(0, Math.min(100, Math.round((score / ART_PIXELS) * 100)));
+  for (let i = 0; i < ART_PIXELS; i++) {
+    const a = paletteIndex(reference[i]), b = paletteIndex(drawn[i]);
+    counts[a]++;
+    painted[b]++;
+    if (a === b) matches[a]++;
+    if (i % ART_SIZE) compareEdge(i, i - 1);
+    if (i >= ART_SIZE) compareEdge(i, i - ART_SIZE);
+  }
+  if (!drawnEdges) return 0;
+  let weight = 0, colour = 0;
+  for (let i = 0; i < counts.length; i++) {
+    if (!counts[i]) continue;
+    const w = Math.sqrt(counts[i]);
+    weight += w;
+    colour += w * (2 * matches[i]) / (counts[i] + painted[i]);
+  }
+  // A token dot on an otherwise solid fill must not restore the background score.
+  const detail = Math.min(1, (ART_PIXELS - Math.max(...painted)) / 36);
+  return Math.round(detail * colour / weight * (75 + 25 * (2 * aligned) / (edges + drawnEdges)));
 }
 
 /** Dominant non-canvas paint color on the thief's forgery (used for glowing UV footprints!). */

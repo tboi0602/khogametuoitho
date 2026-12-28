@@ -1,6 +1,6 @@
 import { GRAVITY } from "../physics";
 import { add, clampLength, forward, qMul, qPitch, qRoll, qYaw, right, scale, sub, v3 } from "../math";
-import { SIDE, TOTAL_MASS } from "./anatomy";
+import { SIDE } from "./anatomy";
 import { handPoint } from "./arms";
 import type { Ragdoll } from "./body";
 import { driveOrientation } from "./drive";
@@ -120,6 +120,7 @@ export function applyMuseumPose(doll: Ragdoll, pilot: Pilot, dt: number, time: n
     const yaw = pilot.input.yaw;
     const base = qYaw(yaw);
     const aimPitch = Math.max(-0.55, Math.min(0.45, pilot.input.pitch * 0.65));
+    driveOrientation(head, qMul(base, qPitch(-aimPitch)), POSE_HEAD, dt, chest);
     const uR = qMul(base, qMul(qPitch(-1.42 - aimPitch), qRoll(-0.08)));
     driveOrientation(doll.part("upperArmR"), uR, POSE_ARM, dt, chest);
     driveOrientation(doll.part("lowerArmR"), qMul(uR, qPitch(-0.16)), POSE_ELBOW, dt, doll.part("upperArmR"));
@@ -215,9 +216,7 @@ export function applyMuseumPose(doll: Ragdoll, pilot: Pilot, dt: number, time: n
   if (pose.kind === "arrest-scoop") {
     // Brief initial hug/scoop grabbing the Thief before hoisting them overhead!
     const tp = pose.target.part("pelvis").translation();
-    const p = pelvis.translation();
-    const yaw = Math.atan2(tp.x - p.x, tp.z - p.z);
-    pilot.facing = yaw;
+    const yaw = pilot.facing;
     const base = qYaw(yaw);
     driveOrientation(head, qMul(base, qPitch(-0.15)), POSE_HEAD, dt, chest);
     for (const side of ["L", "R"] as const) {
@@ -255,13 +254,13 @@ export function applyMuseumPose(doll: Ragdoll, pilot: Pilot, dt: number, time: n
       const hand = handPoint(doll, side);
       const supportPt = add(
         chest.translation(),
-        add(scale(right(yaw), -SIDE[side] * 0.34), v3(0, 1.24, 0)),
+        add(scale(right(yaw), -SIDE[side] * 0.30), add(scale(forward(yaw), 0.06), v3(0, 1.33, 0))),
       );
       const rel = sub(lower.velocityAtPoint(hand), chest.linvel());
       const f = clampLength(sub(scale(sub(supportPt, hand), 420), scale(rel, 32)), 260);
       const imp = scale(f, dt);
       lower.applyImpulseAtPoint(imp, hand, true);
-      chest.applyImpulse(scale(imp, -0.35), true);
+      chest.applyImpulse(scale(imp, -1), true);
     }
     return;
   }
@@ -269,24 +268,19 @@ export function applyMuseumPose(doll: Ragdoll, pilot: Pilot, dt: number, time: n
   if (pose.kind === "caught-carry") {
     // Captured Thief held horizontally / lying still & helpless right on top of Police's raised hands!
     // Cannot escape on their own — only a teammate ramming the Police drops them free!
-    const copHead = pose.officer.part("head").translation();
     const copChest = pose.officer.part("chest");
-    const copForward = forward(pilot.facing);
-    const carryPos = pose.scooping
-      ? add(copChest.translation(), add(scale(copForward, 0.55), v3(0, 0.35, 0)))
-      : add(copHead, v3(0, 0.68, 0));
-
-    // Counteract gravity cleanly across all Thief bodies so carrying feels light and zero-jitter!
-    for (const body of doll.bodies) {
-      body.applyImpulse(v3(0, -GRAVITY * body.mass() * dt, 0), true);
-    }
-    const p = pelvis.translation();
-    const relV = sub(pelvis.linvel(), copChest.linvel());
-    const holdForce = clampLength(sub(scale(sub(carryPos, p), 720), scale(relV, 58)), TOTAL_MASS * 48);
-    pelvis.applyImpulse(scale(holdForce, dt), true);
-
-    // Pose Thief lying peacefully/still sideways across the Police's raised hands!
     const yaw = pilot.facing;
+    const sideAxis = right(yaw);
+    const center = add(copChest.translation(), add(scale(forward(yaw), pose.scooping ? 0.88 : 0.08),
+      v3(0, pose.scooping ? 0.52 : 1.5, 0)));
+    const error = sub(add(center, scale(sideAxis, 0.21)), pelvis.translation());
+    const acceleration = clampLength(sub(scale(error, 130), scale(sub(pelvis.linvel(), copChest.linvel()), 20)), 42);
+    for (const body of doll.bodies) {
+      const massStep = body.mass() * dt;
+      body.applyImpulse(scale(add(acceleration, v3(0, -GRAVITY, 0)), massStep), true);
+      if (pose.supported) copChest.applyImpulse(scale(acceleration, -massStep), true);
+    }
+
     const flatBase = qMul(qYaw(yaw + Math.PI / 2), qPitch(Math.PI / 2));
     driveOrientation(pelvis, flatBase, POSE_TORSO, dt);
     driveOrientation(chest, flatBase, POSE_TORSO, dt);

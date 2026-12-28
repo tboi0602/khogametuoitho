@@ -7,6 +7,7 @@ import { readBody } from "../../logic/snapshot";
 import { FighterBoard } from "./FighterBoard";
 import { PlayerHealth } from "./PlayerHealth";
 import { EscapeRing } from "./EscapeRing";
+import { MuseumOrder, orderItems } from "./MuseumOrder";
 import { museumAlert, museumNotion } from "./museum-hud";
 import { orchardHud } from "./orchard-hud";
 import { OrchardGoal } from "./OrchardBoard";
@@ -72,9 +73,14 @@ export function hudState(v: SoloView, self: string) {
     museum: museum
       ? {
           swapped: museum.swapped,
+          security: museum.security,
+          targets: orderItems(v, self),
           goal: museum.goal,
           minSimilarity: museum.minSimilarity,
           exitOpen: museum.exitOpen,
+          gate: museum.gate.found
+            ? museum.swapped >= museum.goal ? "Đến cổng Nam · E mở" : "Đã có chìa cổng Nam"
+            : museum.gate.clue ? "Tìm chìa · " + museum.gate.clue : "Tìm chìa cổng Nam",
           winnerTeam: museum.winnerTeam,
           role: museum.self?.role ?? ("thief" as const),
           jailed: !!museum.self?.jailed,
@@ -197,7 +203,7 @@ export function SoloHud({ hud: v, self }: { hud: Hud; self: string }) {
         <aside className={s.museumProgress} data-open={v.museum.exitOpen} aria-label="Tiến trình trộm tranh">
           <div className={s.museumProgressHead}>
             <Palette weight="fill" size={22} />
-            <span>{v.museum.exitOpen ? "Cửa Thoát Hiểm đã mở!" : "Tranh đã trộm"}</span>
+            <span>{v.museum.exitOpen ? "Cổng Nam đã mở!" : "Đã giao"}</span>
           </div>
           <div className={s.museumProgressValue}>
             <strong>{v.museum.swapped}</strong>
@@ -206,7 +212,19 @@ export function SoloHud({ hud: v, self }: { hud: Hud; self: string }) {
           <div className={s.museumProgressTrack} aria-hidden="true">
             <i style={{ width: `${Math.min(100, Math.round((v.museum.swapped / Math.max(1, v.museum.goal)) * 100))}%` }} />
           </div>
+          {v.phase === "fight" && !v.museum.exitOpen && v.museum.role === "thief" && (
+            <span className={s.gateObjective}><Key weight="fill" size={17} /> {v.museum.gate}</span>
+          )}
+          {v.phase === "fight" && v.museum.targets.length > 0 && (
+            <MuseumOrder items={v.museum.targets} />
+          )}
+          {v.phase === "fight" && v.museum.security.offline > 0 && (
+            <span className={s.cameraOff}>Camera tắt · {v.museum.security.offline}s</span>
+          )}
         </aside>
+      )}
+      {v.phase === "fight" && v.museum && v.museum.security.danger > 0 && (
+        <span className={s.cameraWarning} data-modal={v.museum.photoOpen >= 0 || v.museum.painting >= 0 || v.museum.artifactOpen >= 0}>Camera đang quét · {v.museum.security.danger}%</span>
       )}
       {v.phase === "fight" && v.garden && <OrchardGoal garden={v.garden} />}
       {v.phase === "fight" && v.museum?.alert && v.museum.painting < 0 && v.museum.photoOpen < 0 && v.museum.artifactOpen < 0 && (
@@ -248,7 +266,7 @@ export function SoloHud({ hud: v, self }: { hud: Hud; self: string }) {
           </strong>
           <span>
             {v.museum
-              ? `Tranh đã tráo: ${v.museum.swapped}/${v.museum.goal} · Ván mới sau ${v.remaining} giây`
+              ? `Đã giao ${v.museum.swapped}/${v.museum.goal} · Ván mới sau ${v.remaining} giây`
               : v.garden
                 ? (v.garden.swept ? "Đã bắt hết trộm" : v.garden.score + "/" + v.garden.goal + " điểm") + " · Bốc thăm lại sau " + v.remaining + " giây"
                 : v.bombTag && v.bombTag.awards.length > 0
@@ -316,7 +334,7 @@ export function SoloHud({ hud: v, self }: { hud: Hud; self: string }) {
                   </div>
                 )}
                 {v.museum.role === "thief" && v.museum.hasKey && (
-                  <div className={s.keySlot} aria-label="Đang giữ Chìa khoá">
+                  <div className={s.keySlot} aria-label="Đang giữ chìa phòng giam">
                     <Key weight="fill" size={30} />
                     <kbd>E</kbd>
                   </div>

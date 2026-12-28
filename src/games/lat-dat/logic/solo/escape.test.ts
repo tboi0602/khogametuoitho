@@ -89,7 +89,7 @@ it("clears partial progress on a pause, grip release or disconnect, and ignores 
 it("does not use E to break scripted museum carries or escape a stun", () => {
   const r = start("museum-heist");
   grab();
-  r.museum!.carries.push({ officerId: "a", thiefId: "b", startedAt: 0 });
+  r.museum!.carries.push({ grips: [], officerId: "a", thiefId: "b", startedAt: 0 });
   expect(presses()).toBeUndefined();
   for (let seq = 1; seq <= 20; seq++) expect(press(seq)).toBe(false);
   expect(r.museum!.carries).toHaveLength(1);

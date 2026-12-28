@@ -132,6 +132,16 @@
 .museumNotion[data-has-key="true"] {
   bottom: max(96px, 13vh);
 }
+.gateObjective {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  color: #ffe29b;
+  font-size: 13px;
+  font-weight: 800;
+  text-shadow: 0 1px 3px #10223f;
+}
 .museumProgress {
   position: absolute;
   top: max(14px, 2.2vh);
@@ -146,6 +156,38 @@
   box-shadow: none;
   pointer-events: none;
 }
+.order, .cameraOff, .cameraWarning {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: right;
+  font-size: clamp(11px, 1vw, 14px);
+  color: #fff;
+  font-weight: 800;
+  line-height: 1.55;
+  -webkit-text-stroke: 3px #102838;
+  paint-order: stroke fill;
+}
+.order {
+  max-width: min(34vw, 390px);
+}
+.order li {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.order b { color: #ffeb99; }
+.order [data-taken="true"] b, .cameraOff { color: #6fffc1; }
+.cameraWarning {
+  position: absolute;
+  bottom: 20vh;
+  right: 50%;
+  transform: translateX(50%);
+  color: #ffdf54;
+  z-index: 44;
+  font-size: clamp(13px, 1.3vw, 18px);
+}
+.cameraWarning[data-modal="true"] { top: 8px; bottom: auto; }
 .museumProgressHead {
   display: flex;
   align-items: center;

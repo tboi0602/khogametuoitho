@@ -55,7 +55,7 @@ export default function PauseMenu({
             {bomb
               ? "Giữ chuột trái hoặc phải để nhặt đá, than, gạch hoặc thùng gỗ nhỏ. Nhắm rồi nhấn F để ném gây choáng. Đồ rơi ai cũng nhặt lại được. Chạm người để truyền bom, sau đó bạn có 0,8 giây miễn nhận lại. Mỏ thu hẹp sau mỗi đợt nổ."
               : museum
-              ? "Bảo tàng 2 tầng có mái kính, nhiều phòng trưng bày và Trại Giam Riêng tách biệt ngoài hành lang Tây Nam. Trà trộn cùng các khách NPC vật lý mặc đồ giống người chơi: Q/1 đưa tay lên cằm ngước ngắm tranh, E/2 trộm & tự vẽ tranh giả dán lên khung. Cảnh sát dùng F bắt & khiêng tên trộm về nhốt tại Trại Giam Riêng — đồng đội có thể chạy lại ủi (hoặc nhấn F) để cứu bạn rơi xuống!"
+              ? "Trộm dùng E lấy đồ theo đơn và giao túi tại dấu xanh. Tìm chìa chung ở hai kho phía Bắc, tầng hai, bếp, bàn ăn hoặc WC. Q đổi ngăn tủ, E kéo hoặc đóng ngăn. Giao đủ đồ rồi dùng E mở cổng Nam và chất đồ lên xe. F ném túi cho đồng đội. Camera vàng đang nghi ngờ, đỏ sẽ báo phòng. Dùng E tại tủ điện Tây Nam để ngắt camera 15 giây. Cảnh sát dùng Q bật hoặc tắt UV theo hướng chuột. Pin dùng được 12 giây, tắt là sạc. F bắt hoặc thả trộm, E nhặt túi và trả về đúng chỗ. Trộm áp sát bấm E để giành lại!"
               : orchard
               ? "Qua cổng hoặc bám rào bằng hai tay. Bấm Space để rướn, nhả rồi bấm lại hai nút chuột để bám cao hơn. Sát mép, giữ W và bấm Space để vượt rào. Chạm xoài sau nhà để hái. Cây rung sẽ gọi chó tới. Giữ Z trong bụi để núp. Mang xoài về xuồng, xoài vàng được 3 điểm. Quả rơi nhặt lại được. Đến chuồng gà nhấn E để cứu bạn."
               : train
@@ -148,9 +148,9 @@ export default function PauseMenu({
 const MUSEUM_KEYS: typeof KEYS = [
   [["W", "A", "S", "D"], "Đi bộ chậm giống NPC"],
   [["Shift"], "Chạy nhanh / Chạy ủi Cảnh sát cứu đồng đội"],
-  [["Q", "1"], "Đưa tay lên cằm ngắm tranh / Cảnh sát bật Đèn UV"],
-  [["E", "2"], "Trộm & vẽ tranh giả / Đứng gần 2s móc chìa khoá & mở Trại Giam"],
-  [["F"], "Cảnh sát bắt & khiêng / Trộm đẩy Cảnh sát đang khiêng bạn"],
+  [["Q"], "Đổi ngăn tủ, ngắm tranh hoặc bật và tắt đèn UV"],
+  [["E"], "Tìm chìa, mở cửa, lấy hoặc giao đồ. Áp sát cảnh sát 2 giây để móc chìa giam"],
+  [["F"], "Bắt hoặc thả trộm · Ném túi hoặc đẩy cảnh sát cứu bạn"],
   ...KEYS.slice(-3),
 ];
 

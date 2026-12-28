@@ -1,6 +1,8 @@
 import type { Vec } from "../../math";
 import type { MuseumSize } from "../../mode";
 import { piece, type Arena, type Piece } from "./arena";
+import { ARCH_H, FLOOR2_Y, ROOF_Y, F1_H } from "./museum-heights";
+import { storagePieces } from "./museum-storage";
 import { ARTWORKS, type ArtworkSpec } from "../museum/artworks";
 
 export type Flat = { x: number; z: number };
@@ -14,9 +16,7 @@ export const DEFAULT_PAINTINGS = 4;
 export const POLICE_OPTIONS = [1, 2, 3] as const;
 export const PAINTING_OPTIONS = [3, 4, 5, 6] as const;
 
-export const FLOOR2_Y = 4.6;
-export const ROOF_Y = 9.6;
-export const F1_H = FLOOR2_Y - 0.4; // 4.2m
+export { FLOOR2_Y, ROOF_Y, F1_H };
 
 export const MUSEUM_SIZE_META: Record<MuseumSize, { label: string; scale: number; visitors: number; hint: string }> = {
   small: { label: "Nhỏ", scale: 1.24, visitors: 10, hint: "2–3 người" },
@@ -185,7 +185,7 @@ export function museumSpec(size: MuseumSize = "medium"): MuseumSpec {
   const wingCenterX = wingX + wingW / 2;
 
   // Grand Dual Staircases sit FLUSH against the wing partition walls (eliminating narrow dead-end crevices!)
-  const stairRun = 11.0;
+  const stairRun = 13.4;
   const stairWidth = 2.6;
   const stairXOffset = wingX - 0.24 - stairWidth / 2;
   const stairZTop = -(halfD - 7.0);
@@ -359,15 +359,15 @@ export function museumSpec(size: MuseumSize = "medium"): MuseumSpec {
     // #0 Mona Lật Đật — T1 Phòng Cổ Điển Tây Bắc
     { at: [-halfW + 0.45, 2.25, northArtZ], viewAt: [-halfW + 2.8, 0, northArtZ] },
     // #1 Đêm Đầy Sao — T2 Ban Công Thiên Văn Bắc
-    { at: [0, 6.85, -halfD + 0.45], viewAt: [0, FLOOR2_Y, -halfD + 2.8] },
+    { at: [0, FLOOR2_Y + 2.25, -halfD + 0.45], viewAt: [0, FLOOR2_Y, -halfD + 2.8] },
     // #2 Tiếng Thét Hoàng Hôn — T1 Thư Viện Đông Bắc
     { at: [halfW - 0.45, 2.25, northArtZ], viewAt: [halfW - 2.8, 0, northArtZ] },
     // #3 Sóng Lừng Phú Sĩ — T1 Phòng Phương Đông (Đông Nam)
     { at: [halfW - 0.45, 2.25, southArtZ], viewAt: [halfW - 2.8, 0, southArtZ] },
     // #4 Hoa Hướng Dương — T2 Phòng Tây
-    { at: [-halfW + 0.45, 6.85, upperArtZ], viewAt: [-halfW + 2.8, FLOOR2_Y, upperArtZ] },
+    { at: [-halfW + 0.45, FLOOR2_Y + 2.25, upperArtZ], viewAt: [-halfW + 2.8, FLOOR2_Y, upperArtZ] },
     // #5 Thiếu Nữ Khuyên Tai — T2 Phòng Đông
-    { at: [halfW - 0.45, 6.85, upperArtZ], viewAt: [halfW - 2.8, FLOOR2_Y, upperArtZ] },
+    { at: [halfW - 0.45, FLOOR2_Y + 2.25, upperArtZ], viewAt: [halfW - 2.8, FLOOR2_Y, upperArtZ] },
     // #6 Bình Sứ Hoàng Gia — T1 Đại Sảnh Trung Tâm
     { at: [-pedX, 2.0, pedZ], viewAt: [-pedX, 0, pedZ + 2.2] },
     // #7 Vương Miện Hoàng Kim — T1 Đại Sảnh Trung Tâm
@@ -377,9 +377,9 @@ export function museumSpec(size: MuseumSize = "medium"): MuseumSpec {
     // #9 Chén Thánh Hồng Ngọc — T2 Cầu Châu Báu Nam
     { at: [0, FLOOR2_Y + 2.0, southBridgeZ], viewAt: [-2.1, FLOOR2_Y, southBridgeZ] },
     // #10 Vườn Hoa Nhật Bản — T2 Phòng Đông Bắc
-    { at: [halfW - 0.45, 6.85, upperNorthArtZ], viewAt: [halfW - 2.8, FLOOR2_Y, upperNorthArtZ] },
+    { at: [halfW - 0.45, FLOOR2_Y + 2.25, upperNorthArtZ], viewAt: [halfW - 2.8, FLOOR2_Y, upperNorthArtZ] },
     // #11 Thuyền Buồm Vàng — T2 Phòng Tây Bắc
-    { at: [-halfW + 0.45, 6.85, upperNorthArtZ], viewAt: [-halfW + 2.8, FLOOR2_Y, upperNorthArtZ] },
+    { at: [-halfW + 0.45, FLOOR2_Y + 2.25, upperNorthArtZ], viewAt: [-halfW + 2.8, FLOOR2_Y, upperNorthArtZ] },
   ];
   const artworks: MuseumArtworkPlacement[] = ARTWORKS.map((art, i) => ({
     ...art,
@@ -387,16 +387,13 @@ export function museumSpec(size: MuseumSize = "medium"): MuseumSpec {
     viewAt: placements[i].viewAt,
   }));
 
+  // Keep the inward swing clear. The lead officer starts within reach of the lock.
   const policeStarts: readonly Vec[] = [
-    [0, 0, halfD - 4.2],
-    [-3.2, 0, halfD - 4.2],
-    [3.2, 0, halfD - 4.2],
-    [-4.4, 0, -halfD + 4.4],
-    [4.4, 0, -halfD + 4.4],
-    [0, 0, -halfD + 7.2],
-    [0, FLOOR2_Y, -halfD + 3.8],
-    [-3.6, FLOOR2_Y, -halfD + 3.8],
-    [3.6, FLOOR2_Y, -halfD + 3.8],
+    [barsX - 3.05, 0, corridorZ],
+    ...[2.3, -2.65].flatMap(offset =>
+      [3, 1.4, 4.6].map(distance => [barsX - distance, 0, corridorZ + offset] as Vec)),
+    [barsX - 1.4, 0, corridorZ + 3.7],
+    [barsX - 3, 0, corridorZ + 3.7],
   ];
 
   const thiefStarts: readonly Vec[] = [
@@ -501,7 +498,7 @@ export function insideJail(p: Point3, spec: MuseumSpec = DEFAULT_SPEC) {
 
 export function nearJailDoor(p: Point3, spec: MuseumSpec = DEFAULT_SPEC) {
   const j = spec.jail;
-  return p.y < j.maxY && flatDist(p, j.door) < 2.85;
+  return p.y < j.maxY && Math.hypot(p.x - j.barsX, p.z - j.corridorZ) < 3.25;
 }
 
 /** Returns the closest WC private stall door index (`0..2`) within 2.35m on Tầng 1, or `-1`. */
@@ -606,9 +603,9 @@ function wingPartitionPieces(x: number, halfD: number, dNorth: number, dSouth: n
   seg(n0, n1);
   seg(m0, m1);
   seg(s0, s1);
-  // Doorway top lintels (y = 3.4..4.2)
-  out.push(piece("steel", [x, 3.8, dNorth], [t, 0.8, dw]));
-  out.push(piece("steel", [x, 3.8, dSouth], [t, 0.8, dw]));
+  for (const z of [dNorth, dSouth]) {
+    out.push(piece("steel", [x, (F1_H + ARCH_H) / 2, z], [t, F1_H - ARCH_H, dw]));
+  }
   return out;
 }
 
@@ -617,12 +614,23 @@ function wingArchPieces(xMin: number, xMax: number, z: number, yBase: number, he
   const w = xMax - xMin;
   const openW = Math.min(4.6, w * 0.48);
   const jambW = (w - openW) / 2;
-  const openH = 3.4;
+  const openH = ARCH_H;
   return [
     piece("steel", [xMin + jambW / 2, yBase + height / 2, z], [jambW, height, t]),
     piece("steel", [xMax - jambW / 2, yBase + height / 2, z], [jambW, height, t]),
     piece("steel", [(xMin + xMax) / 2, yBase + openH + (height - openH) / 2, z], [openW, height - openH, t]),
   ];
+}
+
+/** Shared positions for the solid pillars and their decorative capitals. */
+export function museumColumns({ stair, halfD, wingX, southBridgeD }: MuseumSpec) {
+  const north = stair.xOffset - stair.width / 2 - 0.45;
+  return [
+    [-north, stair.zTop],
+    [north, stair.zTop],
+    [-wingX, halfD - southBridgeD],
+    [wingX, halfD - southBridgeD],
+  ] as const;
 }
 
 /** Build the complete Rapier collision Arena for any museum size (`small` / `medium` / `large`). */
@@ -663,9 +671,8 @@ export function museumArenaLayout(size: MuseumSize = "medium", players = 10): Ar
   const pieces: Piece[] = [
     // === GROUND FLOOR & OUTER SHELL + SOLID ROOF ===
     piece("plaza", [0, -0.5, 0], [hallW + 1.2, 1, hallD + 1.2]),
-    // North full-height outer wall
-    piece("steel", [0, ROOF_Y / 2, -halfD - wallT / 2], [hallW + wallT * 2, ROOF_Y, wallT]),
-    // South outer wall split cleanly around the 4.8m South Exit Doorway (sealed dynamically by `exitDoorBody` until exitOpen!)
+    ...storagePieces(spec),
+    // South outer wall split cleanly around the 4.8m South Exit Doorway (sealed dynamically by `exitDoors` until exitOpen!)
     piece("steel", [-sWingCX, ROOF_Y / 2, halfD + wallT / 2], [sWingW, ROOF_Y, wallT]),
     piece("steel", [sWingCX, ROOF_Y / 2, halfD + wallT / 2], [sWingW, ROOF_Y, wallT]),
     piece("steel", [0, 3.7 + (ROOF_Y - 3.7) / 2, halfD + wallT / 2], [exitGate.halfW * 2 + 0.2, ROOF_Y - 3.7, wallT]),
@@ -678,21 +685,21 @@ export function museumArenaLayout(size: MuseumSize = "medium", players = 10): Ar
     piece("steel", [halfW + wallT / 2, ROOF_Y / 2, -halfD + eSeg1Len / 2], [wallT, ROOF_Y, eSeg1Len]),
     piece("steel", [halfW + wallT / 2, ROOF_Y / 2, eSeg2Start + eSeg2Len / 2], [wallT, ROOF_Y, eSeg2Len]),
     piece("steel", [halfW + wallT / 2, ROOF_Y / 2, eSeg3Start + eSeg3Len / 2], [wallT, ROOF_Y, eSeg3Len]),
-    piece("steel", [halfW + wallT / 2, 3.4 + (ROOF_Y - 3.4) / 2, wc.z], [wallT, ROOF_Y - 3.4, wc.archHalfW * 2]),
-    piece("steel", [halfW + wallT / 2, 3.6 + (ROOF_Y - 3.6) / 2, dining.z], [wallT, ROOF_Y - 3.6, dining.archHalfW * 2]),
+    piece("steel", [halfW + wallT / 2, ARCH_H + (ROOF_Y - ARCH_H) / 2, wc.z], [wallT, ROOF_Y - ARCH_H, wc.archHalfW * 2]),
+    piece("steel", [halfW + wallT / 2, ARCH_H + (ROOF_Y - ARCH_H) / 2, dining.z], [wallT, ROOF_Y - ARCH_H, dining.archHalfW * 2]),
     // West outer wall split cleanly around the Security Corridor Entrance!
     piece("steel", [-halfW - wallT / 2, ROOF_Y / 2, -halfD + wNorthLen / 2], [wallT, ROOF_Y, wNorthLen]),
     piece("steel", [-halfW - wallT / 2, ROOF_Y / 2, halfD - wSouthLen / 2], [wallT, ROOF_Y, wSouthLen]),
-    piece("steel", [-halfW - wallT / 2, 3.4 + (ROOF_Y - 3.4) / 2, jail.corridorZ], [wallT, ROOF_Y - 3.4, corrHalf * 2]),
-    // Main gallery solid roof collider at y = 9.6..10.2
+    piece("steel", [-halfW - wallT / 2, ARCH_H + (ROOF_Y - ARCH_H) / 2, jail.corridorZ], [wallT, ROOF_Y - ARCH_H, corrHalf * 2]),
+    // Main gallery solid roof collider
     piece("steel", [0, ROOF_Y + 0.3, 0], [hallW + 1.6, 0.6, hallD + 1.6]),
 
     // === SPACIOUS WC RESTROOM ANNEX (OPEN ARCHWAY + 3 PRIVATE STALLS WITH INDIVIDUAL DOORS!) ===
     piece("plaza", [(wc.minX + wc.maxX) / 2, -0.5, wc.z], [wc.maxX - wc.minX + 0.8, 1, wc.maxZ - wc.minZ + 0.8]),
-    piece("steel", [wc.maxX + 0.3, 2.2, wc.z], [0.6, 4.4, wc.maxZ - wc.minZ + 0.8]),
-    piece("steel", [(wc.minX + wc.maxX) / 2, 2.2, wc.minZ - 0.3], [wc.maxX - wc.minX + 0.8, 4.4, 0.6]),
-    piece("steel", [(wc.minX + wc.maxX) / 2, 2.2, wc.maxZ + 0.3], [wc.maxX - wc.minX + 0.8, 4.4, 0.6]),
-    piece("steel", [(wc.minX + wc.maxX) / 2, 4.65, wc.z], [wc.maxX - wc.minX + 1.0, 0.5, wc.maxZ - wc.minZ + 1.0]),
+    piece("steel", [wc.maxX + 0.3, F1_H / 2, wc.z], [0.6, F1_H, wc.maxZ - wc.minZ + 0.8]),
+    piece("steel", [(wc.minX + wc.maxX) / 2, F1_H / 2, wc.minZ - 0.3], [wc.maxX - wc.minX + 0.8, F1_H, 0.6]),
+    piece("steel", [(wc.minX + wc.maxX) / 2, F1_H / 2, wc.maxZ + 0.3], [wc.maxX - wc.minX + 0.8, F1_H, 0.6]),
+    piece("steel", [(wc.minX + wc.maxX) / 2, F1_H + 0.25, wc.z], [wc.maxX - wc.minX + 1.0, 0.5, wc.maxZ - wc.minZ + 1.0]),
     // WC North triple-sink vanity collider + Stall partition walls (leaving 1.68m door openings sealed by kinetic stall doors!)
     piece("cargo", [wc.minX + 3.6, 0.45, wc.minZ + 0.52], [5.6, 0.9, 0.84]),
     piece("steel", [(wc.stallFrontX + wc.maxX) / 2, 1.35, wc.z - 1.9], [wc.maxX - wc.stallFrontX, 2.7, 0.2]),
@@ -708,14 +715,14 @@ export function museumArenaLayout(size: MuseumSize = "medium", players = 10): Ar
 
     // === GRAND ROYAL DINING HALL (PHÒNG ĂN) & SPACIOUS MUSEUM KITCHEN (NHÀ BẾP) ANNEXES ===
     piece("plaza", [(dining.minX + kitchen.maxX) / 2, -0.5, dining.z], [kitchen.maxX - dining.minX + 0.8, 1, dining.maxZ - dining.minZ + 0.8]),
-    piece("steel", [kitchen.maxX + 0.3, 2.2, dining.z], [0.6, 4.4, dining.maxZ - dining.minZ + 0.8]),
-    piece("steel", [(dining.minX + kitchen.maxX) / 2, 2.2, dining.minZ - 0.3], [kitchen.maxX - dining.minX + 0.8, 4.4, 0.6]),
-    piece("steel", [(dining.minX + kitchen.maxX) / 2, 2.2, dining.maxZ + 0.3], [kitchen.maxX - dining.minX + 0.8, 4.4, 0.6]),
-    piece("steel", [(dining.minX + kitchen.maxX) / 2, 4.65, dining.z], [kitchen.maxX - dining.minX + 1.0, 0.5, dining.maxZ - dining.minZ + 1.0]),
+    piece("steel", [kitchen.maxX + 0.3, F1_H / 2, dining.z], [0.6, F1_H, dining.maxZ - dining.minZ + 0.8]),
+    piece("steel", [(dining.minX + kitchen.maxX) / 2, F1_H / 2, dining.minZ - 0.3], [kitchen.maxX - dining.minX + 0.8, F1_H, 0.6]),
+    piece("steel", [(dining.minX + kitchen.maxX) / 2, F1_H / 2, dining.maxZ + 0.3], [kitchen.maxX - dining.minX + 0.8, F1_H, 0.6]),
+    piece("steel", [(dining.minX + kitchen.maxX) / 2, F1_H + 0.25, dining.z], [kitchen.maxX - dining.minX + 1.0, 0.5, dining.maxZ - dining.minZ + 1.0]),
     // Dining <-> Kitchen divider wall with wide 4.0m open pass-through archway
-    piece("steel", [kitchen.minX, 2.2, kitchen.minZ + dkNorthLen / 2], [0.4, 4.4, dkNorthLen]),
-    piece("steel", [kitchen.minX, 2.2, kitchen.maxZ - dkSouthLen / 2], [0.4, 4.4, dkSouthLen]),
-    piece("steel", [kitchen.minX, 3.85, kitchen.z], [0.4, 1.1, kitchen.archHalfW * 2]),
+    piece("steel", [kitchen.minX, F1_H / 2, kitchen.minZ + dkNorthLen / 2], [0.4, F1_H, dkNorthLen]),
+    piece("steel", [kitchen.minX, F1_H / 2, kitchen.maxZ - dkSouthLen / 2], [0.4, F1_H, dkSouthLen]),
+    piece("steel", [kitchen.minX, (ARCH_H + F1_H) / 2, kitchen.z], [0.4, F1_H - ARCH_H, kitchen.archHalfW * 2]),
     // Solid Grand Dining Banquet Table + Solid Kitchen Prep Counters, Double Stove & Double-Door Silver Fridge!
     piece("cargo", [dining.table.x, 0.45, dining.table.z], [dining.table.w, 0.9, dining.table.d]),
     piece("cargo", [(kitchen.minX + kitchen.maxX) / 2 - 0.6, 0.5, kitchen.minZ + 0.62], [6.8, 1.0, 1.04]),
@@ -746,16 +753,18 @@ export function museumArenaLayout(size: MuseumSize = "medium", players = 10): Ar
     piece("steel", [(jail.corridorXEnd + jail.corridorXStart) / 2, F1_H / 2, jail.corridorZ + 1.9], [4.2, F1_H, 0.44]),
     piece("steel", [(jail.corridorXEnd + jail.corridorXStart) / 2, F1_H + 0.25, jail.corridorZ], [4.4, 0.5, 4.4]),
     // Separate Prison Building outer walls (West, North, South, East flanking corridor) + solid roof
-    piece("steel", [jail.annexMinX - 0.3, 2.2, jail.corridorZ], [0.6, 4.4, jail.annexMaxZ - jail.annexMinZ + 0.8]),
-    piece("steel", [(jail.annexMinX + jail.annexMaxX) / 2, 2.2, jail.annexMinZ - 0.3], [jail.annexMaxX - jail.annexMinX + 0.8, 4.4, 0.6]),
-    piece("steel", [(jail.annexMinX + jail.annexMaxX) / 2, 2.2, jail.annexMaxZ + 0.3], [jail.annexMaxX - jail.annexMinX + 0.8, 4.4, 0.6]),
-    piece("steel", [jail.annexMaxX, 2.2, (jail.annexMinZ + (jail.corridorZ - 1.7)) / 2], [0.44, 4.4, jail.corridorZ - 1.7 - jail.annexMinZ]),
-    piece("steel", [jail.annexMaxX, 2.2, (jail.annexMaxZ + (jail.corridorZ + 1.7)) / 2], [0.44, 4.4, jail.annexMaxZ - (jail.corridorZ + 1.7)]),
-    piece("steel", [(jail.annexMinX + jail.annexMaxX) / 2, 4.65, jail.corridorZ], [jail.annexMaxX - jail.annexMinX + 1.0, 0.5, jail.annexMaxZ - jail.annexMinZ + 1.0]),
+    piece("steel", [jail.annexMinX - 0.3, F1_H / 2, jail.corridorZ], [0.6, F1_H, jail.annexMaxZ - jail.annexMinZ + 0.8]),
+    piece("steel", [(jail.annexMinX + jail.annexMaxX) / 2, F1_H / 2, jail.annexMinZ - 0.3], [jail.annexMaxX - jail.annexMinX + 0.8, F1_H, 0.6]),
+    piece("steel", [(jail.annexMinX + jail.annexMaxX) / 2, F1_H / 2, jail.annexMaxZ + 0.3], [jail.annexMaxX - jail.annexMinX + 0.8, F1_H, 0.6]),
+    piece("steel", [jail.annexMaxX, F1_H / 2, (jail.annexMinZ + (jail.corridorZ - 1.7)) / 2], [0.44, F1_H, jail.corridorZ - 1.7 - jail.annexMinZ]),
+    piece("steel", [jail.annexMaxX, F1_H / 2, (jail.annexMaxZ + (jail.corridorZ + 1.7)) / 2], [0.44, F1_H, jail.annexMaxZ - (jail.corridorZ + 1.7)]),
+    piece("steel", [(jail.annexMinX + jail.annexMaxX) / 2, F1_H + 0.25, jail.corridorZ], [jail.annexMaxX - jail.annexMinX + 1.0, 0.5, jail.annexMaxZ - jail.annexMinZ + 1.0]),
     // Fixed Iron Cell Bars flanking the 2.3m swinging Iron Cell Gate (sealed dynamically by `jailDoorBody`!)
-    piece("steel", [jail.barsX, 2.2, jail.annexMinZ + jBarNorthLen / 2], [0.36, 4.4, jBarNorthLen]),
-    piece("steel", [jail.barsX, 2.2, jail.annexMaxZ - jBarSouthLen / 2], [0.36, 4.4, jBarSouthLen]),
-    piece("steel", [jail.barsX, 3.8, jail.corridorZ], [0.36, 1.2, jailDoorHalf * 2]),
+    piece("steel", [jail.barsX, F1_H / 2, jail.annexMinZ + jBarNorthLen / 2], [0.36, F1_H, jBarNorthLen]),
+    piece("steel", [jail.barsX, F1_H / 2, jail.annexMaxZ - jBarSouthLen / 2], [0.36, F1_H, jBarSouthLen]),
+    piece("steel", [jail.barsX, (ARCH_H + F1_H) / 2, jail.corridorZ], [0.36, F1_H - ARCH_H, jailDoorHalf * 2]),
+
+    ...museumColumns(spec).map(([x, z]) => piece("stone", [x, ROOF_Y / 2, z], [0.86, ROOF_Y, 0.86])),
 
     // === TẦNG 1 & TẦNG 2: ARTIFACT PEDESTALS (4 pedestals!) ===
     piece("cargo", [-pedX, 0.72, pedZ], [2.1, 1.44, 2.1]),
@@ -791,7 +800,7 @@ export function museumArenaLayout(size: MuseumSize = "medium", players = 10): Ar
     ...wingArchPieces(-halfW, -wingX, -0.8, 0, F1_H, partT),
     ...wingArchPieces(wingX, halfW, -0.8, 0, F1_H, partT),
 
-    // === TẦNG 2: FULL 360° MEZZANINE FLOOR SLABS (top surface = 4.6m) ===
+    // === TẦNG 2: FULL 360° MEZZANINE FLOOR SLABS ===
     piece("plaza", [0, FLOOR2_Y - 0.2, (-halfD + stair.zTop) / 2], [hallW + 0.4, 0.4, stair.zTop - -halfD]),
     piece("plaza", [-wingCenterX, FLOOR2_Y - 0.2, (stair.zTop + halfD) / 2], [wingW, 0.4, halfD - stair.zTop]),
     piece("plaza", [wingCenterX, FLOOR2_Y - 0.2, (stair.zTop + halfD) / 2], [wingW, 0.4, halfD - stair.zTop]),
@@ -819,7 +828,7 @@ export function museumArenaLayout(size: MuseumSize = "medium", players = 10): Ar
 
   return {
     id: "museum-heist",
-    revision: 3,
+    revision: 5,
     killY: -3,
     museum: spec,
     starts: spec.thiefStarts.slice(0, players),

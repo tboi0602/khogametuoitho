@@ -154,7 +154,7 @@ export function startSolo(
 
         // Strict 1:1 key binding matching the 3D object prompt (`Q` triggers ONLY `q` or Police UV; `E` triggers ONLY `e`!)
         if (event.code === "KeyQ") {
-          if (interact.q && (interact.q.kind === "roomAction" || interact.q.kind === "admire")) {
+          if (interact.q && (interact.q.kind === "nextDrawer" || interact.q.kind === "roomAction" || interact.q.kind === "admire")) {
             runtime.dispatch({ type: interact.q.kind, round });
             audio.sfx?.uiPop();
           } else if (selfRole.role === "police") {
@@ -164,10 +164,12 @@ export function startSolo(
         }
         if (event.code === "KeyE") {
           if (!interact.e) return;
-          if (interact.e.kind === "heistStart" && interact.e.artwork !== undefined) {
+          if ((interact.e.kind === "heistStart" || interact.e.kind === "bagAction" || interact.e.kind === "snatchBag") && interact.e.artwork !== undefined) {
             audio.sfx?.grab();
-            runtime.dispatch({ type: "heistStart", artwork: interact.e.artwork, round });
+            runtime.dispatch({ type: interact.e.kind, artwork: interact.e.artwork, round });
           } else if (
+            interact.e.kind === "unlockGate" || interact.e.kind === "search" ||
+            interact.e.kind === "powerCut" ||
             interact.e.kind === "doorToggle" ||
             interact.e.kind === "escape" ||
             interact.e.kind === "truckLoad"
@@ -178,7 +180,7 @@ export function startSolo(
           return;
         }
         if (event.code === "KeyF") {
-          if (selfRole.role === "police" || (selfRole.role === "thief" && !selfRole.jailed && ms.carries.length > 0)) {
+          if (selfRole.role === "police" || (selfRole.role === "thief" && !selfRole.jailed && (ms.carries.length > 0 || ms.bags.some(b => b.carrier === playerId)))) {
             runtime.dispatch({ type: "throw", round, seq: ++seq });
             audio.sfx?.grab();
           }

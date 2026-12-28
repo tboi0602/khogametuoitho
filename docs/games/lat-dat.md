@@ -14,6 +14,16 @@ Mục **Diện mạo** có các kiểu tóc tự nhiên như side part, undercut
 
 Trong cả năm tab SOLO, chủ phòng mở danh sách của từng thông số, chọn mức có sẵn hoặc **Khác** để nhập số nguyên trong khoảng hiển thị. Nhấn Enter hoặc dấu ✓ để áp dụng, Esc để hủy. Khách trong phòng chỉ xem cấu hình. Thời gian tự nhập tính bằng giây. Cỡ mỏ và cỡ bảo tàng có ba bố cục Nhỏ, Vừa, Lớn.
 
+**Trộm Tranh** cho chủ phòng chọn 1–12 món cần giao. Mỗi ván chỉ phe Trộm nhận đơn hàng. Từ hai món trở lên, đơn luôn có tranh và cổ vật ở cả hai tầng. Cảnh sát người chơi và máy chạy nước rút nhanh hơn trộm tay không 15% theo mặc định. Chủ phòng chọn **Tăng tốc chạy cảnh sát → Khác** để nhập từ 0 đến 100%.
+
+- Trộm dùng **E** ở đúng tác phẩm. Tranh được chấm theo vị trí từng màu và đường nét. Tô kín một màu được 0%. Cổ vật vẫn có khóa laser.
+- Mỗi người mang một túi. Trộm mang túi chậm hơn 15%, có thể nhấn **F** ném cho đồng đội bắt hoặc **E** nhặt lại túi rơi. Dùng **E** tại vòng xanh giữa đại sảnh tầng một hoặc ban công Bắc tầng hai để giao.
+- Trộm xuất hiện ngẫu nhiên ở hai tầng. Cả đội có thể tìm chìa cổng Nam ngay từ đầu ván. Tám tủ nằm ở hai kho phía Bắc, phòng ăn, ban công Bắc và phòng Tây Nam tầng hai. Nhấn **Q** để đổi ngăn, **E** để kéo hoặc đóng. Dấu ✓ chỉ ngăn đồng đội đã lục. Dùng **E** để tìm ở bàn ăn, bàn bếp hoặc bồn cầu. Sau nửa thời gian hoặc khi đã giao đủ đồ, đội trộm nhận gợi ý tên phòng nếu vẫn thiếu chìa.
+- Chìa cổng dùng chung, độc lập với chìa phòng giam móc từ cảnh sát. Khi đã có chìa và giao đủ đơn, một trộm đến cổng Nam nhấn **E** mở, rồi ra xe nhấn **E** chất đồ.
+- Cảnh sát xuất phát trong phòng giam. Dùng **E** mở cửa, hướng về nghi phạm rồi nhấn **F** để bắt. Hai tay đỡ người bị bắt, đi qua lối rộng để tránh mắc cả hai. **F** lần nữa để thả, **E** để đóng cửa giam. Người bị bắt đánh rơi túi. Cảnh sát dùng **E** nhặt túi, mang đến đúng khung tranh hoặc bệ cũ rồi nhấn **E** để trả. Trộm có thể áp sát và nhấn **E** giành lại túi trên đường.
+- **Q** bật hoặc tắt đèn UV khi không có thao tác Q tại vật thể. Rê chuột để soi tranh, vệt sơn và dấu chân. Pin đầy cho 12 giây chiếu liên tục, hết pin đèn tự tắt. Tắt đèn lúc nào cũng bắt đầu sạc ngay, mỗi giây tắt bù một giây chiếu.
+- Camera chuyển từ xanh sang vàng khi thấy trộm thao tác hoặc mang túi, rồi sang đỏ và báo phòng sau 1,2 giây liên tục. Nấp sau vật cản để ngắt phát hiện. Nhấn **E** ở tủ điện trong phòng an ninh Tây Nam tầng một để tắt camera 15 giây. Tủ cần thêm 25 giây để dùng lại.
+
 **Đấu sinh tồn** có ba bản đồ. Chủ phòng đặt từ 1 đến 10.000 HP và từ 1 đến 100 ván cần thắng, mặc định 100 HP và 3 ván. Khi quay lại tab này trong cùng sảnh, bản đồ đã chọn vẫn được giữ.
 
 Khi mọi người bấm **Bắt đầu**, cả nhóm đếm ngược 3 giây. Esc mở menu riêng, trận vẫn tiếp tục. F3 hiển thị FPS, số lệnh vẽ và số tam giác.

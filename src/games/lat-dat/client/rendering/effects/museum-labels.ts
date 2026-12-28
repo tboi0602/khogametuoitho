@@ -1,6 +1,8 @@
+import { DRAWERS, searchPlaces, storeX } from "../../../logic/solo/maps/museum-storage";
 import { PART_INDEX } from "../../../logic/ragdoll/anatomy";
 import { readBody } from "../../../logic/snapshot";
 import type { V3 } from "../../../logic/math";
+import { museumStations } from "../../../logic/solo/museum/mission";
 import { museumSpec, sameFloor } from "../../../logic/solo/maps/museum";
 import type { SoloView } from "../../../logic/solo/snapshot";
 import { museumInteractions, type MuseumObjectPrompt } from "../../components/museum-hud";
@@ -126,6 +128,76 @@ export function museumLabels(
   const myPos = me ? readBody(me.b, PART_INDEX.pelvis) : null;
   const isCop = m.self?.role === "police";
 
+  const { q, e } = museumInteractions(view, self);
+  // Reserve space for actions before adding optional teammates and waypoints.
+  const prompt = (item: MuseumObjectPrompt, items: MuseumObjectPrompt[]) => {
+    const pt = project({ x: item.at[0], y: item.at[1], z: item.at[2] });
+    if (!pt) return;
+    const margin = 8 + items.reduce((width, entry) => width + c.measureText(entry.label).width + 60, 0) / 2;
+    drawKeyPrompt(c, Math.max(margin, Math.min(c.canvas.clientWidth - margin, pt[0])),
+      Math.max(20, Math.min(c.canvas.clientHeight - 20, pt[1])), items, labels, overlaps);
+  };
+  if (q && e && (q.kind === "nextDrawer" || (q.artwork !== undefined && q.artwork === e.artwork))) {
+    prompt(e, [q, e]);
+  } else {
+    if (e) prompt(e, [e]);
+    if (q) prompt(q, [q]);
+  }
+  if (myPos && view.phase === "fight" && !m.exitOpen && m.self && !m.self.jailed) {
+    const stations = museumStations(spec);
+    const held = m.bags.find(b => b.carrier === self);
+    function mark(x: number, y: number, z: number, text: string, color: string) {
+      const pt = project({ x, y, z });
+      if (!pt) return;
+      const margin = c.measureText(text).width / 2 + 6;
+      if (pt[0] < margin || pt[0] > c.canvas.clientWidth - margin || pt[1] < 14 || pt[1] > c.canvas.clientHeight - 14) return;
+      drawPlainName(c, pt[0], pt[1], text, color, labels, overlaps);
+    }
+    if (held && isCop) {
+      const art = spec.artworks[held.art];
+      if (!e) mark(art.at[0], art.at[1] + 1.1, art.at[2], "↓ Trả · " + art.title, "#fcd34d");
+    }
+    if (m.self.role === "thief") {
+      if (!m.gate.found) {
+        for (const side of [-1, 1]) {
+          const x = side * storeX(spec);
+          if (myPos.y < 3 && myPos.z > -spec.halfD) {
+            mark(x, 3.4, -spec.halfD + 0.1, side < 0 ? "Kho Tây Bắc" : "Kho Đông Bắc", "#ffe7b7");
+          }
+        }
+        searchPlaces(spec).forEach((place, i) => {
+          const cabinet = place.kind === "cabinet";
+          if (!sameFloor(myPos.y, place.y + 0.65) || Math.hypot(myPos.x-place.x,myPos.z-place.z) > 7 ||
+              m.gate.checked[i] === (cabinet ? (1 << DRAWERS) - 1 : 1) || e?.kind === "search") return;
+          mark(place.x, place.y + 1.9, place.z, place.name, "#ffe7b7");
+        });
+      } else if (m.swapped >= m.goal && e?.kind !== "unlockGate") {
+        mark(0, 2.9, spec.halfD - 0.2, "↓ Cổng Nam", "#67ffbe");
+      }
+      const power = stations.power;
+      if (myPos.y < 3 && Math.hypot(myPos.x - power.x, myPos.z - power.z) < 14 && e?.kind !== "powerCut") {
+        mark(power.x, 2.6, power.z, m.security.cooldown ? "Tủ điện · " + m.security.cooldown + "s" : "⚡ Tủ điện", "#fde68a");
+      }
+      if (held && !e) {
+        for (const drop of stations.drops) {
+          const d = Math.round(Math.hypot(drop.x - myPos.x, drop.z - myPos.z));
+          mark(drop.x, drop.y + 1.05, drop.z, "↓ " + drop.name + " · " + d + "m", "#67ffbe");
+        }
+      } else if (!held) {
+        for (const id of m.order) {
+          if (m.artworks[id].stolen || q?.artwork === id || e?.artwork === id) continue;
+          const art = spec.artworks[id];
+          if (!sameFloor(myPos.y, art.viewAt[1] + 0.65)) continue;
+          mark(art.at[0], art.at[1] + 1.25, art.at[2], "◆ " + art.title, "#ffe486");
+        }
+      }
+    }
+    for (const bag of m.bags) {
+      if (!bag.at || !sameFloor(myPos.y, bag.at.y) || e?.artwork === bag.art) continue;
+      mark(bag.at.x, bag.at.y + 0.75, bag.at.z, "Túi rơi", "#ffd65f");
+    }
+  }
+
   // 1. Police UV scan verdicts on paintings
   if (view.phase === "fight" && myPos && isCop) {
     for (const art of spec.artworks) {
@@ -138,7 +210,7 @@ export function museumLabels(
       if (!at) continue;
       if (st.detected) {
         drawBadge(c, at[0], at[1], `TRANH GIẢ (${st.similarity}%)`, "#881337e8", "#fecdd3", labels, overlaps);
-      } else if (m.self?.uvOn && onFloor && dist < 5.8) {
+      } else if (st.lit && onFloor && dist < 5.8) {
         drawBadge(c, at[0], at[1], st.stolen ? "TRANH GIẢ" : "TRANH THẬT", st.stolen ? "#7e22cee8" : "#065f46e0", "#ffffff", labels, overlaps);
       }
     }
@@ -164,21 +236,5 @@ export function museumLabels(
     const head = readBody(npc.b, PART_INDEX.head);
     const at = project({ x: head.x, y: head.y + 0.88, z: head.z });
     if (at) drawBadge(c, at[0], at[1], "Cảnh sát", "#1d4ed8e6", "#ffffff", labels, overlaps);
-  }
-
-  // 3. Strict 3D keycap prompts ONLY on objects that are genuinely interactable right now!
-  const { q, e } = museumInteractions(view, self);
-  if (q && e && q.artwork !== undefined && q.artwork === e.artwork) {
-    const at = project({ x: q.at[0], y: q.at[1], z: q.at[2] });
-    if (at) drawKeyPrompt(c, at[0], at[1], [q, e], labels, overlaps);
-    return;
-  }
-  if (q) {
-    const at = project({ x: q.at[0], y: q.at[1], z: q.at[2] });
-    if (at) drawKeyPrompt(c, at[0], at[1], [q], labels, overlaps);
-  }
-  if (e) {
-    const at = project({ x: e.at[0], y: e.at[1], z: e.at[2] });
-    if (at) drawKeyPrompt(c, at[0], at[1], [e], labels, overlaps);
   }
 }
