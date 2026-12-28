@@ -4,7 +4,7 @@ import { available } from "../src/core/release/policy";
 import { FILE_KEY } from "../src/games/long-tieng/logic/pack";
 
 type R2Body = { body: ReadableStream; size: number; httpMetadata?: { contentType?: string }; range?: { offset: number; length: number } };
-type R2Listed = { key: string; uploaded: Date };
+type R2Listed = { key: string; uploaded: Date; size: number };
 export type DubBucket = {
   put(key: string, value: ReadableStream | ArrayBuffer | Uint8Array, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
   get(key: string, options?: { range?: { offset: number; length?: number } | { suffix: number } }): Promise<R2Body | null>;
@@ -27,6 +27,26 @@ export const MAX_TAKE_BYTES = 4 * 1024 * 1024;
 /** Two minutes of 16 kHz mono WAV is about 3.8 MB. */
 export const MAX_SPEECH_BYTES = 6 * 1024 * 1024;
 export const KEEP_MS = 24 * 60 * 60 * 1000;
+/**
+ * All Lồng Tiếng files together stay under this, below R2's free 10 GB a month
+ * (which every game on the account shares), so a full store never turns into a bill.
+ */
+export const STORAGE_CAP_BYTES = 9 * 1024 ** 3;
+export const STORAGE_FULL = "Kho lưu video của web đã đầy. Bạn thử lại sau khi clip cũ tự xoá, hoặc xoá bớt clip đã chuẩn bị.";
+
+/** Bytes kept now in room files and prepared clips. */
+export async function storedBytes(bucket: DubBucket) {
+  let total = 0;
+  for (const prefix of ["dub/", "clips/"]) {
+    let cursor: string | undefined;
+    do {
+      const page = await bucket.list({ prefix, cursor, limit: 1000 });
+      for (const o of page.objects) total += o.size ?? 0;
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+  }
+  return total;
+}
 const WHISPER = "@cf/openai/whisper-large-v3-turbo";
 const TRANSLATE = "@cf/meta/m2m100-1.2b";
 
@@ -41,6 +61,11 @@ function hourStamp(now: number) {
   const d = new Date(now);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}`;
+}
+
+/** A fresh room file name for a clip, removed with the room's files after 24 hours. */
+export function roomVideoKey(now: number, ext: string) {
+  return `dub/${hourStamp(now)}/${folderId()}/video.${ext}`;
 }
 
 function folderId() {
@@ -68,7 +93,7 @@ function base64(bytes: ArrayBuffer) {
   return btoa(out);
 }
 
-async function serveFile(request: Request, bucket: DubBucket, key: string) {
+export async function serveFile(request: Request, bucket: DubBucket, key: string) {
   const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("Range") ?? "");
   let option: { offset: number; length?: number } | { suffix: number } | undefined;
   if (range && (range[1] || range[2])) {
@@ -151,7 +176,8 @@ export async function dubFiles(request: Request, env: DubEnv, now = Date.now()):
     if (!ext) return json({ error: "BAD_TYPE" }, 415);
     const body = await readBody(request, MAX_VIDEO_BYTES);
     if (!body) return json({ error: "TOO_LARGE" }, 413);
-    const key = `dub/${hourStamp(now)}/${folderId()}/video.${ext}`;
+    if ((await storedBytes(bucket)) + body.byteLength > STORAGE_CAP_BYTES) return json({ error: "STORAGE_FULL" }, 507);
+    const key = roomVideoKey(now, ext);
     await bucket.put(key, body, { httpMetadata: { contentType: "video/" + ext } });
     return json({ key, aiAvailable: Boolean(env.AI) });
   }

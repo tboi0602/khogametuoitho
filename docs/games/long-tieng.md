@@ -9,6 +9,12 @@ Cả nhóm lồng tiếng một đoạn video do chủ phòng tải lên, rồi 
 3. **Thu giọng** (`record`): video chạy trước 2 giây có tiếng gốc, đến câu thì tắt tiếng gốc và thu micro. Người chơi nghe thử, thu lại và gửi. Mỗi câu chỉ người được chia mới gửi được. Người rời phòng giữa chừng: chủ phòng bấm "Chia lại phần của …" để chuyển các câu chưa thu sang người khác.
 4. **Thành phẩm** (`result`): mỗi máy tải các câu đã thu, phát video với tiếng gốc tắt trong từng câu (`client/media/dub-mixer.ts`). Bấm "Tải video về" để máy tự ghép (có hoặc không kèm vietsub) bằng MediaRecorder, mất khoảng bằng độ dài clip. Không có bình chọn.
 
+## Tạo video trước
+
+Trang `/tao-video-long-tieng/` (nút "Tạo video trước" ở trang game) cho người đã đăng nhập chuẩn bị clip ngoài phòng: tải video, máy cắt lời và làm vietsub, sửa lời và vai, đặt tên rồi lưu. Khi tạo phòng, chủ phòng đã đăng nhập thấy danh sách "Hoặc dùng clip đã chuẩn bị" ngay dưới nút chọn video. Chọn clip thì phòng nhận một bản sao của video, nên giọng thu trong phòng vẫn tự xoá sau 24 giờ như clip tải lên thẳng.
+
+Mỗi tài khoản lưu bao nhiêu clip cũng được. Clip tự xoá 2 ngày sau lần chơi cuối trong phòng (`PLAYED_KEEP_MS`), hoặc 30 ngày sau khi lưu nếu chưa ai chơi (`CLIP_KEEP_MS`), cả hai trong `cloudflare/dub-clips.ts`. Toàn bộ file Lồng Tiếng (video phòng, giọng thu và clip đã chuẩn bị) giữ dưới 9 GB (`STORAGE_CAP_BYTES` trong `cloudflare/dub-storage.ts`), dưới mức R2 miễn phí 10 GB mà mọi game dùng chung. Khi đầy, tải video, lưu clip và dùng clip trong phòng báo kho đã đầy cho tới khi file cũ tự xoá.
+
 Phòng chạy P2P với máy chủ phòng (`src/games/connections.ts`). File không đi qua kênh P2P: trạng thái chỉ chứa tên file.
 
 ## Chạy thử với Next.js
@@ -28,8 +34,9 @@ Máy chủ dev không có Workers AI. Khi phản hồi tải video trả về `a
 | `GET /api/dub/file/<tên>` | Trả file, hỗ trợ `Range` để tua video. |
 | `POST /api/dub/transcribe` | WAV tối đa 6 MB → `@cf/openai/whisper-large-v3-turbo`. |
 | `POST /api/dub/translate` | Tối đa 20 câu mỗi lần → `@cf/meta/m2m100-1.2b`, sang tiếng Việt. |
+| `/api/account/dub/clips` | Clip chuẩn bị trước (`cloudflare/dub-clips.ts`): liệt kê, lưu, sửa, xoá, xem video và chép sang phòng. Cần cookie đăng nhập, nên nằm dưới `/api/account/`. Lưu ở `clips/<mã tài khoản>/`. |
 
-Các đường POST chỉ nhận khi game đã được bật ở `/setting`. Cron mỗi giờ (`triggers` trong `wrangler.jsonc`) xoá file tải lên quá 24 giờ.
+Các đường POST chỉ nhận khi game đã được bật ở `/setting`. Cron mỗi giờ (`triggers` trong `wrangler.jsonc`) xoá file phòng tải lên quá 24 giờ và clip chuẩn bị trước đã quá hạn (2 ngày sau khi chơi, 30 ngày nếu chưa chơi).
 
 Cần chuẩn bị trên tài khoản Cloudflare trước lần deploy đầu tiên có game này:
 
@@ -38,6 +45,17 @@ Cần chuẩn bị trên tài khoản Cloudflare trước lần deploy đầu ti
 3. Gói miễn phí: R2 10 GB lưu trữ mỗi tháng, Workers AI 10.000 neuron mỗi ngày (khoảng 200 phút nghe Whisper), dùng chung cho cả tài khoản.
 
 Nếu thiếu bucket hoặc AI binding, Worker trả lỗi rõ ràng và chủ phòng vẫn thêm câu bằng tay được khi chỉ thiếu nhận diện.
+
+## Chạy trên máy
+
+`pnpm dev` chỉ chạy Next.js, không có Worker, nên `/api/dub/video` trả 404. Cách đơn giản nhất:
+
+1. Chép `.dev.vars.example` thành `.dev.vars`, giữ dòng `DUB_DEV_OPEN=1` để mở game mà không cần bật ở `/setting`.
+2. Chạy `pnpm preview:cloudflare` (build rồi chạy `wrangler dev`) và mở http://localhost:8787/games/long-tieng/.
+
+R2 chạy giả lập trong `.wrangler/`. Workers AI không chạy trên máy, nên bước nhận diện báo lỗi và chủ phòng thêm câu bằng tay.
+
+Muốn giữ `pnpm dev` để sửa giao diện cho nhanh: chạy thêm `pnpm exec wrangler dev` ở cửa sổ khác. `next dev` chuyển `/api/dub/*` sang http://127.0.0.1:8787 (đổi bằng `DUB_WORKER_ORIGIN`). Trang Tạo video cần đăng nhập nên chỉ thử được trên cổng 8787.
 
 ## Giới hạn hiện tại
 
