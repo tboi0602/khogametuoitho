@@ -1,7 +1,7 @@
 // Files and speech recognition for Lồng Tiếng. Clips and recorded lines live in R2, are uploaded
 // through this Worker (no R2 keys in the browser), and are removed 24 hours after upload.
 import { available } from "../src/core/release/policy";
-import { FILE_KEY } from "../src/games/long-tieng/logic/pack";
+import { FILE_KEY, musicKeyOf } from "../src/games/long-tieng/logic/pack";
 
 type R2Body = { body: ReadableStream; size: number; httpMetadata?: { contentType?: string }; range?: { offset: number; length: number } };
 type R2Listed = { key: string; uploaded: Date; size: number };
@@ -24,6 +24,8 @@ export const DUB_GAME = "long-tieng";
 /** Free Workers accept request bodies up to 100 MB. */
 export const MAX_VIDEO_BYTES = 95 * 1024 * 1024;
 export const MAX_TAKE_BYTES = 4 * 1024 * 1024;
+/** Two minutes of 32 kHz stereo WAV is about 15 MB. */
+export const MAX_MUSIC_BYTES = 20 * 1024 * 1024;
 /** Two minutes of 16 kHz mono WAV is about 3.8 MB. */
 export const MAX_SPEECH_BYTES = 6 * 1024 * 1024;
 export const KEEP_MS = 24 * 60 * 60 * 1000;
@@ -52,7 +54,7 @@ const TRANSLATE = "@cf/meta/m2m100-1.2b";
 
 const VIDEO_TYPES: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm" };
 const TAKE_TYPES: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg" };
-const CONTENT_TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", ogg: "audio/ogg" };
+const CONTENT_TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", ogg: "audio/ogg", wav: "audio/wav" };
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const baseType = (request: Request) => (request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase();
@@ -193,6 +195,18 @@ export async function dubFiles(request: Request, env: DubEnv, now = Date.now()):
     if (!body) return json({ error: "TOO_LARGE" }, 413);
     const key = video.replace(/video\.\w+$/, `take-${line}-${version}.${ext}`);
     await bucket.put(key, body, { httpMetadata: { contentType: (ext === "ogg" ? "audio/ogg" : "audio/" + ext) } });
+    return json({ key });
+  }
+  if (path === "/api/dub/music") {
+    const video = url.searchParams.get("video") ?? "";
+    if (baseType(request) !== "audio/wav") return json({ error: "BAD_TYPE" }, 415);
+    if (!FILE_KEY.test(video) || !video.includes("/video.")) return json({ error: "BAD_REQUEST" }, 400);
+    if (!(await bucket.head(video))) return json({ error: "NO_VIDEO" }, 404);
+    const body = await readBody(request, MAX_MUSIC_BYTES);
+    if (!body) return json({ error: "TOO_LARGE" }, 413);
+    if ((await storedBytes(bucket)) + body.byteLength > STORAGE_CAP_BYTES) return json({ error: "STORAGE_FULL" }, 507);
+    const key = musicKeyOf(video);
+    await bucket.put(key, body, { httpMetadata: { contentType: "audio/wav" } });
     return json({ key });
   }
   return json({}, 404);

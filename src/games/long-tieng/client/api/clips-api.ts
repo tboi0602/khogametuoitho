@@ -2,7 +2,7 @@
 import { api } from "@/core/account/api";
 import type { DubPack } from "../../logic/types";
 
-export type ClipSummary = { id: string; title: string; duration: number; lines: number; roles: number; savedAt: number; played: boolean; expiresAt: number };
+export type ClipSummary = { id: string; title: string; duration: number; lines: number; roles: number; savedAt: number; played: boolean; expiresAt: number; music: boolean };
 export type SavedVideo = { duration: number; width: number; height: number };
 
 export const clipVideoUrl = (id: string) => `/api/account/dub/clips/${id}/video`;

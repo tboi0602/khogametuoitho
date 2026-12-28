@@ -50,6 +50,7 @@ export function ScriptEditor({ pack, videoSrc, onChange: update, note, header, f
         <video ref={clipRef} src={videoSrc} controls playsInline preload="auto" />
         <Subtitle line={current} speaker={current && roleOf(current.role)} />
       </div>
+      {pack.video.music && <p className={game.note}>Đã tách nhạc nền. Khi xem lại và tải về chỉ còn nhạc nền cùng giọng cả nhóm.</p>}
       {header}
       <div className={styles.roles}>
         <h3>Vai trong clip</h3>

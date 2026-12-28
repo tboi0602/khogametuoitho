@@ -51,6 +51,11 @@ export async function uploadTake(videoKey: string, lineId: string, version: numb
   return (await send("/api/dub/take?" + query, audio)).key;
 }
 
+/** The clip's background music without voices, stored next to the room's video. */
+export async function uploadMusic(videoKey: string, wav: Blob, onProgress?: (part: number) => void) {
+  return (await send("/api/dub/music?" + new URLSearchParams({ video: videoKey }), wav, onProgress)).key;
+}
+
 export async function transcribe(wav: Blob): Promise<{ language: string | null; segments: HeardSegment[] }> {
   const response = await fetch("/api/dub/transcribe", { method: "POST", body: wav, headers: { "Content-Type": "audio/wav" } });
   if (!response.ok) await fail(response);
@@ -74,6 +79,6 @@ export async function translateLines(from: string, lines: string[], onProgress?:
 
 export async function loadAudio(context: BaseAudioContext, key: string) {
   const response = await fetch(fileUrl(key));
-  if (!response.ok) throw new DubApiError("Không tải được một câu đã thu.");
+  if (!response.ok) throw new DubApiError(key.endsWith("/music.wav") ? "Không tải được nhạc nền." : "Không tải được một câu đã thu.");
   return context.decodeAudioData(await response.arrayBuffer());
 }

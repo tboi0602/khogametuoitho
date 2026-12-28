@@ -22,8 +22,12 @@ export type DubLine = {
 
 export type DubRole = { id: string; name: string };
 
-/** The clip stored for this room. `key` is the file name the Worker gave it. */
-export type DubVideo = { key: string; duration: number; width: number; height: number };
+/**
+ * The clip stored for this room. `key` is the file name the Worker gave it. `music`, when the host
+ * separated it, is the clip's sound with the voices taken out: playback and the merged file then
+ * use it instead of the original sound.
+ */
+export type DubVideo = { key: string; duration: number; width: number; height: number; music?: string };
 
 /** A recorded line. `offset` is where the recording starts, relative to the line's start. */
 export type DubTake = { key: string; offset: number; duration: number; by: PlayerId; version: number };

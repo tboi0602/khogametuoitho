@@ -65,3 +65,8 @@
 .saved li > svg { color: var(--accent-deep); flex: none; }
 .saved li span { flex: 1; min-width: 0; display: grid; }
 .saved li small { color: var(--muted); font-size: 12px; }
+.upload[data-dragging] { border-color: var(--accent-deep); background: #fff9ea; }
+.dropHint { color: var(--muted); font-size: 13px; }
+.option { display: flex; gap: 10px; align-items: flex-start; max-width: 520px; padding: 10px 12px; border: 2px solid var(--line-soft); border-radius: 10px; background: #fbfcff; text-align: left; font-size: 13px; color: var(--muted); cursor: pointer; }
+.option input { margin-top: 2px; accent-color: var(--accent-deep); }
+.option b { display: block; color: var(--ink); font-size: 14px; }

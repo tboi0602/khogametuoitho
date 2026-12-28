@@ -17,7 +17,11 @@ function setup(user: string | null = "tai") {
     const response = await dubFiles(new Request(ORIGIN + "/api/dub/video", { method: "POST", body: new Uint8Array([1, 2, 3]), headers: { "Content-Type": "video/mp4" } }), { DUB_FILES: bucket, policy: async () => ({ "long-tieng": ["online-2"] }) }, clock.now);
     return (await response.json() as { key: string }).key;
   };
-  return { call, upload, files, env };
+  const uploadMusic = async (video: string) => {
+    const response = await dubFiles(new Request(ORIGIN + "/api/dub/music?video=" + encodeURIComponent(video), { method: "POST", body: new Uint8Array([4, 5]), headers: { "Content-Type": "audio/wav" } }), { DUB_FILES: bucket, policy: async () => ({ "long-tieng": ["online-2"] }) }, clock.now);
+    return (await response.json() as { key: string }).key;
+  };
+  return { call, upload, uploadMusic, files, env };
 }
 const pack = (key: string) => ({
   video: { key, duration: 20, width: 1280, height: 720 }, language: "en",
@@ -25,6 +29,21 @@ const pack = (key: string) => ({
 });
 
 describe("prepared clips", () => {
+  it("keeps the separated background music with the clip and hands it to the room", async () => {
+    const { call, upload, uploadMusic, files } = setup();
+    const key = await upload();
+    const music = await uploadMusic(key);
+    expect(music).toBe(key.replace(/video\.mp4$/, "music.wav"));
+    const { clip } = await (await call("", "POST", { title: "Có nhạc", pack: { ...pack(key), video: { ...pack(key).video, music } } })).json() as { clip: { id: string; music: boolean } };
+    expect(clip.music).toBe(true);
+    expect(files.has(`clips/${[...files.keys()].find(k => k.endsWith("/clip.json"))!.split("/")[1]}/${clip.id}/music.wav`)).toBe(true);
+    const used = await (await call("/" + clip.id + "/use", "POST")).json() as { pack: { video: { key: string; music?: string } } };
+    expect(used.pack.video.music).toBe(used.pack.video.key.replace(/video\.mp4$/, "music.wav"));
+    expect(files.has(used.pack.video.music!)).toBe(true);
+    expect((await call("/" + clip.id, "DELETE")).status).toBe(200);
+    expect([...files.keys()].filter(k => k.startsWith("clips/"))).toHaveLength(0);
+  });
+
   it("saves a clip apart from room files, lists it and lets the owner edit it", async () => {
     const { call, upload, files } = setup();
     const key = await upload();
