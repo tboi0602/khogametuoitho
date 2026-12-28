@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowsClockwise, Check, FilmReel, Microphone, PaperPlaneTilt, Play, Stop, UserMinus } from "@phosphor-icons/react";
+import { ArrowsClockwise, Check, Eye, FilmReel, Microphone, PaperPlaneTilt, Play, Stop, UserMinus } from "@phosphor-icons/react";
 import { allRecorded } from "../../logic/rules";
 import type { DubAction, DubLine, DubView } from "../../logic/types";
 import { fileUrl, loadAudio, uploadTake } from "../api/dub-api";
@@ -22,7 +22,8 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
   const mic = useRef<MediaStream | null>(null);
   const audio = useRef<{ context: AudioContext; mixer: DubMixer } | null>(null);
   const stop = useRef<AbortController | null>(null);
-  const [busy, setBusy] = useState<{ lineId: string; what: "record" | "send" | "listen" } | null>(null);
+  const music = useRef<{ key: string; buffer: Promise<AudioBuffer> } | null>(null);
+  const [busy, setBusy] = useState<{ lineId: string; what: "record" | "send" | "listen" | "preview" } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState("");
   const mine = useMemo(() => view.lines.filter(l => view.assignment[l.id] === playerId), [view, playerId]);
@@ -44,6 +45,40 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
     }
     if (audio.current?.context.state === "suspended") void audio.current.context.resume();
     return audio.current;
+  };
+
+  /** Plays until the clip passes `end`, is paused or `stop` aborts. */
+  const playUntil = (end: number) => new Promise<void>(resolve => {
+    const watch = () => {
+      const clip = video.current;
+      if (!clip || clip.paused || clip.currentTime >= end || stop.current?.signal.aborted) { clip?.pause(); resolve(); }
+      else requestAnimationFrame(watch);
+    };
+    watch();
+  });
+
+  /** "Xem": the line as it is in the clip, with its own sound, as often as the player likes. */
+  const preview = async (line: DubLine) => {
+    const sound = ensureAudio();
+    if (!sound || !video.current) return;
+    setError(""); setSelected(line.id);
+    sound.mixer.set([], []);
+    video.current.muted = false;
+    stop.current = new AbortController();
+    setBusy({ lineId: line.id, what: "preview" });
+    try {
+      await sound.mixer.play(line.start);
+      await playUntil(line.end + 0.15);
+    } catch { setError("Không phát được câu này."); }
+    finally { setBusy(null); stop.current = null; }
+  };
+
+  /** The background music without voices, when the host separated it. */
+  const bed = (context: AudioContext) => {
+    const key = view.video?.music;
+    if (!key) return Promise.resolve(null);
+    if (music.current?.key !== key) music.current = { key, buffer: loadAudio(context, key) };
+    return music.current.buffer;
   };
 
   const record = async (line: DubLine) => {
@@ -73,13 +108,9 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
       const buffer = local ? await sound.context.decodeAudioData(await local.blob.arrayBuffer()) : sent ? await loadAudio(sound.context, sent.key) : null;
       if (!buffer) return;
       const offset = local?.offset ?? sent!.offset;
-      sound.mixer.set([{ buffer, at: line.start + offset }], [{ start: line.start, end: line.end }]);
-      const from = Math.max(0, line.start - 1);
-      await sound.mixer.play(from);
-      await new Promise<void>(resolve => {
-        const watch = () => { if (!video.current || video.current.paused || video.current.currentTime >= line.end + 0.6) { video.current?.pause(); resolve(); } else requestAnimationFrame(watch); };
-        watch();
-      });
+      sound.mixer.set([{ buffer, at: line.start + offset }], [{ start: line.start, end: line.end }], await bed(sound.context));
+      await sound.mixer.play(Math.max(0, line.start - 1));
+      await playUntil(line.end + 0.6);
     } catch { setError("Không phát lại được câu này."); }
     finally { setBusy(null); }
   };
@@ -120,6 +151,9 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
         <p className={styles.cueText}>{active.vi || active.text}</p>
         {active.text && active.text !== active.vi && <p className={styles.cueOriginal}>{active.text}</p>}
         <div className={styles.actions}>
+          {busy?.what === "preview" && busy.lineId === active.id
+            ? <button className={game.ghost} onClick={() => stop.current?.abort()}><Stop size={16} weight="fill" /> Dừng xem</button>
+            : <button className={game.ghost} disabled={!!busy} onClick={() => void preview(active)}><Eye size={16} weight="bold" /> Xem</button>}
           {busy?.what === "record" && busy.lineId === active.id
             ? <button className={game.danger} onClick={() => stop.current?.abort()}><Stop size={18} weight="fill" /> Dừng</button>
             : <button className={game.primary} disabled={!!busy} onClick={() => void record(active)}>
@@ -128,7 +162,7 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
           {(draft?.lineId === active.id || view.takes[active.id]) && <button className={game.ghost} disabled={!!busy} onClick={() => void listen(active)}><Play size={16} weight="fill" /> Nghe thử</button>}
           {draft?.lineId === active.id && <button className={game.primary} disabled={!!busy} onClick={() => void send()}><PaperPlaneTilt size={18} weight="fill" /> {busy?.what === "send" ? "Đang gửi…" : "Gửi câu này"}</button>}
         </div>
-        <p className={game.hint}>Video chạy trước 2 giây có tiếng gốc, đến câu của bạn thì tắt tiếng để bạn nói.</p>
+        <p className={game.hint}>Bấm Xem để nghe câu gốc, xem bao nhiêu lần cũng được. Khi thu, video tắt hẳn tiếng, đếm ngược 2 giây rồi bạn nói theo hình.</p>
         {error && <p className={game.error} role="alert">{error}</p>}
       </div> : <div className={styles.cue}><p>Lần này bạn không có câu nào. Ngồi nghe cả nhóm thu nhé.</p></div>}
     </div>

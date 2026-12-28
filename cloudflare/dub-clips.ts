@@ -3,7 +3,7 @@
 // as fit under the shared storage cap. A clip goes 2 days after it was last played in a room,
 // or 30 days after it was saved if nobody played it. A room gets its own
 // copy of the video, so recordings never land next to a saved clip.
-import { FILE_KEY, normalizePack } from "../src/games/long-tieng/logic/pack";
+import { FILE_KEY, musicKeyOf, normalizePack } from "../src/games/long-tieng/logic/pack";
 import type { DubPack } from "../src/games/long-tieng/logic/types";
 import { roomVideoKey, serveFile, STORAGE_CAP_BYTES, STORAGE_FULL, storedBytes, type DubBucket } from "./dub-storage";
 
@@ -21,8 +21,8 @@ export type ClipsEnv = {
   whoami: (request: Request) => Promise<string | null>;
   released: () => Promise<boolean>;
 };
-type Stored = { id: string; title: string; ext: string; savedAt: number; playedAt: number | null; pack: Omit<DubPack, "video"> & { video: { duration: number; width: number; height: number } } };
-export type ClipSummary = { id: string; title: string; duration: number; lines: number; roles: number; savedAt: number; played: boolean; expiresAt: number };
+type Stored = { id: string; title: string; ext: string; savedAt: number; playedAt: number | null; music?: boolean; pack: Omit<DubPack, "video"> & { video: { duration: number; width: number; height: number } } };
+export type ClipSummary = { id: string; title: string; duration: number; lines: number; roles: number; savedAt: number; played: boolean; expiresAt: number; music: boolean };
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const fail = (status: number, message: string) => json({ message }, status);
@@ -48,7 +48,7 @@ function cleanPack(raw: unknown): DubPack | null {
 const expiry = (s: Pick<Stored, "savedAt" | "playedAt">) => s.playedAt !== null ? s.playedAt + PLAYED_KEEP_MS : s.savedAt + CLIP_KEEP_MS;
 const summary = (s: Stored): ClipSummary => ({
   id: s.id, title: s.title, duration: s.pack.video.duration, lines: s.pack.lines.length, roles: s.pack.roles.length,
-  savedAt: s.savedAt, played: s.playedAt !== null, expiresAt: expiry(s),
+  savedAt: s.savedAt, played: s.playedAt !== null, expiresAt: expiry(s), music: !!s.music,
 });
 
 async function readClip(bucket: DubBucket, base: string, id: string) {
@@ -101,7 +101,7 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     if (method === "GET") return json({ clips: (await listClips(bucket, base)).map(summary) });
     if (method !== "POST") return fail(405, "Không hỗ trợ.");
     if (!(await env.released())) return fail(403, "Game đang tắt nên chưa lưu được clip.");
-    const body = await request.json().catch(() => null) as { title?: unknown; pack?: { video?: { key?: unknown } } } | null;
+    const body = await request.json().catch(() => null) as { title?: unknown; pack?: { video?: { key?: unknown; music?: unknown } } } | null;
     const pack = cleanPack(body?.pack);
     const source = body?.pack?.video?.key;
     if (!pack || typeof source !== "string" || !FILE_KEY.test(source) || !source.includes("/video.")) return fail(400, "Clip chưa hợp lệ.");
@@ -111,7 +111,9 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     const clipId = newId();
     const ext = source.endsWith(".webm") ? "webm" : "mp4";
     if (!(await copy(bucket, source, base + clipId + "/video." + ext))) return fail(404, "Video tạm đã bị xoá, bạn tải lại video nhé.");
-    const clip: Stored = { id: clipId, title: title(body?.title) || "Clip chưa đặt tên", ext, savedAt: now, playedAt: null, pack: { ...pack, video: { duration: pack.video!.duration, width: pack.video!.width, height: pack.video!.height } } };
+    // The separated background music travels with the clip when the host made one.
+    const music = body?.pack?.video?.music === musicKeyOf(source) && await copy(bucket, musicKeyOf(source), base + clipId + "/music.wav");
+    const clip: Stored = { id: clipId, title: title(body?.title) || "Clip chưa đặt tên", ext, savedAt: now, playedAt: null, ...(music && { music: true }), pack: { ...pack, video: { duration: pack.video!.duration, width: pack.video!.width, height: pack.video!.height } } };
     await writeClip(bucket, base, clip);
     return json({ clip: summary(clip) });
   }
@@ -129,8 +131,9 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     if ((await storedBytes(bucket)) + size > STORAGE_CAP_BYTES) return fail(507, STORAGE_FULL);
     const key = roomVideoKey(now, clip.ext);
     if (!(await copy(bucket, base + id + "/video." + clip.ext, key))) return fail(404, "Video của clip đã bị xoá.");
+    const music = clip.music && await copy(bucket, base + id + "/music.wav", musicKeyOf(key));
     await writeClip(bucket, base, { ...clip, playedAt: now });
-    return json({ pack: { ...clip.pack, video: { key, ...clip.pack.video } } satisfies DubPack });
+    return json({ pack: { ...clip.pack, video: { key, ...clip.pack.video, ...(music && { music: musicKeyOf(key) }) } } satisfies DubPack });
   }
   if (sub !== undefined) return fail(404, "Không tìm thấy.");
   if (method === "GET") return json({ clip: summary(clip), pack: clip.pack });
@@ -143,7 +146,7 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     return json({ clip: summary(next) });
   }
   if (method === "DELETE") {
-    await bucket.delete([base + id + "/clip.json", base + id + "/video." + clip.ext]);
+    await bucket.delete([base + id + "/clip.json", base + id + "/video." + clip.ext, ...(clip.music ? [base + id + "/music.wav"] : [])]);
     return json({ ok: true });
   }
   return fail(405, "Không hỗ trợ.");

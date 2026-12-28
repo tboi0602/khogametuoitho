@@ -48,7 +48,7 @@ export function localDubBucket(directory: string): DubBucket {
     async get(key, options) {
       if (!(await info(key))) return null;
       const blob = await openAsBlob(path(key));
-      const format = key.endsWith(".ogg") ? "ogg" : key.endsWith(".mp4") ? "mp4" : "webm";
+      const format = key.endsWith(".ogg") ? "ogg" : key.endsWith(".mp4") ? "mp4" : key.endsWith(".wav") ? "wav" : "webm";
       const contentType = (key.includes("/video.") ? "video/" : "audio/") + format;
       const object = { size: blob.size, httpMetadata: { contentType } };
       const range = options?.range;
@@ -64,7 +64,7 @@ export function localDubBucket(directory: string): DubBucket {
         const key = name.replaceAll("_", "/");
         if (!key.startsWith(prefix) || !FILE_KEY.test(key)) continue;
         const file = await metadata(key);
-        if (file) objects.push({ key, uploaded: file.mtime });
+        if (file) objects.push({ key, uploaded: file.mtime, size: file.size });
       }
       return { objects, truncated: false };
     },
