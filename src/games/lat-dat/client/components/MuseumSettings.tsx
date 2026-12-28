@@ -3,6 +3,9 @@ import { NumberRule, formatDuration } from "./NumberRule";
 import { RuleDropdown } from "./RuleDropdown";
 import { Palette, ShieldCheck, Timer, Users } from "@phosphor-icons/react";
 import {
+  DEFAULT_POLICE_BONUS,
+  POLICE_SPEED_RANGE,
+  policeSpeedOptions,
   DURATION_RANGE,
   NPC_RANGE,
   PAINTING_RANGE,
@@ -31,6 +34,7 @@ type Props = {
 export function MuseumSettings({ online, readOnly, solo, onChange }: Props) {
   const heistDuration = solo.heistDuration ?? HEIST_TIME;
   const policeCount = solo.policeCount ?? 1;
+  const policeSpeed = solo.policeSpeedBonus ?? DEFAULT_POLICE_BONUS;
   const paintings = solo.paintings ?? 4;
   const minSimilarity = solo.minSimilarity ?? 30;
   const museumSize = solo.museumSize ?? "medium";
@@ -43,10 +47,8 @@ export function MuseumSettings({ online, readOnly, solo, onChange }: Props) {
         <div>
           <h3>Bảo Tàng Hoàng Gia</h3>
           <p>
-            {online
-              ? "Chia phe Cảnh sát và Siêu Trộm trà trộn giữa khách NPC trong bảo tàng 2 tầng có WC, Phòng Nhảy & Phòng Giam."
-              : "Siêu Trộm trà trộn giữa khách NPC trong bảo tàng 2 tầng có WC, Phòng Nhảy & Phòng Giam đối đầu Cảnh sát."}{" "}
-            Tráo đủ {paintings} tác phẩm (giống ≥ {minSimilarity}%) để mở Cửa Thoát Hiểm!
+            {online ? "Trộm và cảnh sát đối đầu trong bảo tàng hai tầng." : "Trà trộn giữa khách và né cảnh sát máy."}{" "}
+            Giao đúng {paintings} món và tìm chìa cổng Nam trong tủ, bếp, phòng ăn hoặc WC. Mở cổng rồi chất đồ lên xe.
           </p>
           <div className={s.timing}>
             <span>
@@ -56,7 +58,7 @@ export function MuseumSettings({ online, readOnly, solo, onChange }: Props) {
               <ShieldCheck size={16} weight="fill" /> {policeCount} Cảnh sát
             </span>
             <span>
-              <Palette size={16} weight="fill" /> {paintings} tranh (≥{minSimilarity}%)
+              <Palette size={16} weight="fill" /> {paintings} món (≥{minSimilarity}%)
             </span>
             <span>
               <Users size={16} weight="fill" /> {npcCount} NPC
@@ -105,8 +107,18 @@ export function MuseumSettings({ online, readOnly, solo, onChange }: Props) {
           onChange={(n) => onChange({ ...solo, policeCount: n })}
         />
         <NumberRule
-          label="Số tranh cần tráo"
-          unit="tranh"
+          label="Tăng tốc chạy cảnh sát"
+          unit="%"
+          value={policeSpeed}
+          options={policeSpeedOptions}
+          range={POLICE_SPEED_RANGE}
+          disabled={readOnly}
+          format={(n) => "+" + n + "%"}
+          onChange={(n) => onChange({ ...solo, policeSpeedBonus: n })}
+        />
+        <NumberRule
+          label="Số món cần giao"
+          unit="món"
           value={paintings}
           options={paintingOptions}
           range={PAINTING_RANGE}

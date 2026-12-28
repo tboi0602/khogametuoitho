@@ -1,0 +1,62 @@
+/* Recording and result screens: the clip on the left, lists on the right. */
+.booth { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); gap: 16px; align-items: start; }
+.stageColumn { display: grid; gap: 14px; position: sticky; top: 14px; }
+.lists { display: grid; gap: 14px; }
+.lists > section { padding: 12px 14px; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); }
+.lists h3 { margin: 0 0 8px; font-size: 18px; }
+.lists h3 small { margin-left: 6px; color: var(--muted); font-size: 13px; }
+
+.countdown { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; background: rgb(20 22 44 / .35); color: #fff; text-align: center; }
+.countdown b { font: 800 72px var(--font-display), sans-serif; line-height: 1; text-shadow: 0 4px 0 var(--accent-deep); }
+.countdown span { padding: 4px 12px; border-radius: 8px; background: rgb(20 22 44 / .6); font-size: 15px; }
+.recDot { position: absolute; top: 12px; left: 12px; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--red); color: #fff; font-size: 13px; }
+.recDot i { width: 9px; height: 9px; border-radius: 50%; background: #fff; animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: .2; } }
+
+.cue { padding: 14px 16px; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); }
+.cue header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cue time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tag { padding: 3px 10px; border-radius: 999px; background: #fff6df; border: 2px solid var(--accent-deep); font-size: 12px; }
+.cueText { margin: 10px 0 2px; font-size: clamp(18px, 2.2vw, 24px); line-height: 1.35; }
+.cueOriginal { margin: 0; color: var(--muted); font-size: 14px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.lines { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lines button { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 2px solid var(--line-soft); border-radius: 10px; background: #fbfcff; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.lines button[aria-pressed="true"] { border-color: var(--accent-deep); background: #fff9ea; }
+.lines time, .script time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lines svg { color: #217a43; }
+.lines em { color: var(--accent-deep); font-size: 12px; font-style: normal; }
+.script { display: grid; gap: 3px; max-height: 40dvh; margin: 0; padding: 0; overflow: auto; list-style: none; }
+.script li { display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(0, 1fr) 16px; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; font-size: 13px; }
+.script li[data-mine] { background: #fff6df; }
+.script li span { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.script li svg { color: #217a43; }
+.script li i { width: 10px; height: 10px; border: 2px solid var(--line); border-radius: 50%; }
+.hostBox { display: grid; gap: 8px; }
+
+.player { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); }
+.player .primaryRound { width: 44px; }
+.player input[type="range"] { flex: 1; height: 7px; appearance: none; border-radius: 999px; background: var(--line-soft); cursor: pointer; }
+.player input[type="range"]::-webkit-slider-thumb { width: 18px; height: 18px; appearance: none; border: 2px solid var(--accent-deep); border-radius: 50%; background: var(--accent); }
+.player input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border: 2px solid var(--accent-deep); border-radius: 50%; background: var(--accent); }
+.player output { min-width: 96px; color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.export { display: grid; gap: 10px; }
+.export h3 { margin: 0; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent-deep); }
+.progress { display: grid; gap: 6px; }
+.progress span { font-size: 14px; }
+.progress::before { content: ""; height: 10px; border-radius: 999px; background: var(--line-soft); grid-area: 2 / 1; }
+.progress i { grid-area: 2 / 1; height: 10px; border-radius: 999px; background: var(--accent); transition: width .3s; }
+
+@media (max-width: 1000px) {
+  .booth { grid-template-columns: 1fr; }
+  .stageColumn { position: static; }
+}
+
+/* "Phóng to": the clip fills the screen for everyone watching together. */
+.stageColumn[data-big] { position: fixed; inset: 0; z-index: 10001; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 10px; padding: 14px; background: #10122a; }
+.stageColumn[data-big] > div:first-child { aspect-ratio: auto; min-height: 0; }
+.stageColumn[data-big] > p { margin: 0; color: #c9cde8; text-align: center; }
+.join { position: absolute; left: 50%; top: 50%; z-index: 3; transform: translate(-50%, -50%); }

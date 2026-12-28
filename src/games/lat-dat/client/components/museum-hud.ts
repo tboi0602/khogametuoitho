@@ -1,9 +1,11 @@
+import { nearestSearch, nearMainGate, searchPlaces } from "../../logic/solo/maps/museum-storage";
 import { PART_INDEX } from "../../logic/ragdoll/anatomy";
 import { readBody } from "../../logic/snapshot";
 import {
   artworkInReach,
   flatDist,
   inDanceFloor,
+  inArtworkReach,
   museumSpec,
   nearGetawayTruck,
   nearJailDoor,
@@ -13,6 +15,7 @@ import {
   seatInReach,
   type MuseumArtworkPlacement,
 } from "../../logic/solo/maps/museum";
+import { museumStations, nearStation, withinGrab } from "../../logic/solo/museum/mission";
 import type { SoloView } from "../../logic/solo/snapshot";
 
 export type MuseumActionPill = {
@@ -39,7 +42,7 @@ export type MuseumAlert = {
 
 export type MuseumObjectPrompt = {
   key: "Q" | "E";
-  kind: "roomAction" | "admire" | "doorToggle" | "escape" | "heistStart" | "truckLoad";
+  kind: "search" | "unlockGate" | "nextDrawer" | "roomAction" | "admire" | "doorToggle" | "escape" | "heistStart" | "truckLoad" | "bagAction" | "snatchBag" | "powerCut";
   label: string;
   at: readonly [number, number, number];
   tone: "gold" | "green" | "purple";
@@ -158,6 +161,63 @@ export function museumInteractions(v: SoloView, self: string): MuseumInteraction
     }
   }
 
+  if (m.self.role === "police" && m.self.uvOn) q = null;
+  const bag = m.bags.find(b => b.carrier === self);
+  const { drops, power } = museumStations(spec);
+  if (!carrying && m.self.seatId < 0) {
+    if (bag) {
+      if (m.self.role === "thief") {
+        const dest = drops.find(d => nearStation(p, d));
+        if (dest) e = { key: "E", kind: "bagAction", label: "Giao túi", artwork: bag.art,
+          at: [dest.x, dest.y + 1.25, dest.z], tone: "green" };
+      } else {
+        const art = spec.artworks[bag.art];
+        if (inArtworkReach(p, art)) e = { key: "E", kind: "bagAction", label: "Trả hiện vật",
+          artwork: bag.art, at: artPromptAt(art), tone: "gold" };
+      }
+    } else {
+      let closest = Infinity;
+      for (const b of m.bags) {
+        const carrier = v.fighters.find(f => b.carrier === f.id) ?? m.npcs.find(n => b.carrier === n.id);
+        if (carrier && (m.self.role !== "thief" || m.teammates.includes(b.carrier))) continue;
+        const pos = b.at ?? (carrier?.b.length ? readBody(carrier.b, PART_INDEX.pelvis) : null);
+        if (!pos || !withinGrab(p, pos) || flatDist(p, pos) >= closest) continue;
+        closest = flatDist(p, pos);
+        e = { key: "E", kind: carrier ? "snatchBag" : "bagAction", label: carrier ? "Giành túi" : "Nhặt túi",
+          artwork: b.art, at: [pos.x, pos.y + (carrier ? 1.5 : 0.9), pos.z], tone: "green" };
+      }
+    }
+  }
+  if (e) return { q, e };
+  if (m.self.role === "thief" && !m.security.cooldown && nearStation(p, power)) {
+    return { q, e: { key: "E", kind: "powerCut", label: "Cắt điện 15 giây",
+      at: [power.x, 2.55, power.z], tone: "gold" } };
+  }
+
+  if (m.self.role === "thief" && !m.exitOpen && m.self.seatId < 0) {
+    if (nearMainGate(spec, p) && m.gate.found && m.swapped >= m.goal) {
+      return {q, e: {key: "E", kind: "unlockGate", label: "Mở cổng Nam", tone: "green", at: [0, 2.1, spec.halfD - 0.3]}};
+    }
+    const index = nearestSearch(spec, p);
+    const place = searchPlaces(spec)[index];
+    if (place) {
+      const at = [place.x, place.y + 1.94, place.z] as const;
+      if (place.kind === "cabinet") {
+        const bit = 1 << m.self.drawer;
+        const opened = m.gate.open[index] & bit;
+        const checked = m.gate.checked[index] & bit;
+        const label = (opened ? "Đóng" : "Kéo") + " ngăn " + (m.self.drawer + 1) + (checked ? " ✓" : "");
+        return {
+          q: {key: "Q", kind: "nextDrawer", label: "Đổi ngăn", tone: "purple", at},
+          e: {key: "E", kind: "search", label, tone: "gold", at},
+        };
+      }
+      if (!m.gate.found && !m.gate.checked[index]) {
+        return {q, e: {key: "E", kind: "search", label: "Tìm ở " + place.name.toLowerCase(), tone: "gold", at}};
+      }
+    }
+  }
+
   // === Strict E Actions (Getaway Truck Load, WC Stall Door, Prison Gate, Pickpocket Ready, or Steal Artwork/Artifact) ===
   if (m.self.role === "thief" && m.exitOpen && nearGetawayTruck(p, spec)) {
     e = {
@@ -202,7 +262,7 @@ export function museumInteractions(v: SoloView, self: string): MuseumInteraction
         e = { key: "E", kind: "escape", label: "Móc chìa", at: copPos, tone: "green" };
       } else {
         const artIdx = artworkInReach(p, spec);
-        if (artIdx >= 0 && !m.artworks[artIdx]?.stolen) {
+        if (!bag && m.order.includes(artIdx) && !m.artworks[artIdx]?.stolen) {
           e = {
             key: "E",
             kind: "heistStart",
@@ -257,6 +317,10 @@ export function museumAlert(v: SoloView): MuseumAlert | null {
     };
   }
 
+  if (m.security.report && m.self.role === "police") {
+    return { badge: "CAMERA", text: m.security.report, tone: "alert" };
+  }
+
   const freshEvent = m.event && v.seconds - m.event.time < 4.5 ? m.event : null;
   if (freshEvent && freshEvent.alert && freshEvent.text !== location) {
     return {
@@ -287,11 +351,7 @@ export function museumAlert(v: SoloView): MuseumAlert | null {
   return null;
 }
 
-/**
- * Bottom-center HUD stays completely clean for object interactions (all `[Q]` / `[E]` prompts
- * appear strictly above the 3D object itself!). Only displays active progress gauges (charging key
- * pickpocket or active physical painting-swap step).
- */
+/** Keep officer controls visible without revealing who is disguised. */
 export function museumNotion(v: SoloView, self: string): MuseumNotion | null {
   const m = v.museum;
   const me = v.fighters.find((f) => f.id === self);
@@ -320,6 +380,25 @@ export function museumNotion(v: SoloView, self: string): MuseumNotion | null {
   }
   if (m.self.heistStage === "hang") {
     return { items: [{ label: "Bước 4/4 · Đang gắn tranh giả lên khung…", tone: "green" }] };
+  }
+
+  const bag = m.bags.find(b => b.carrier === self);
+  if (m.self.role === "police") {
+    if (m.carries.some(c => c.officerId === self)) return { items: [{key: "F", label: "Thả trộm", tone: "gold"}] };
+    const items: MuseumActionPill[] = [{ key: "F", label: "Bắt nghi phạm", tone: "gold" }];
+    if (!museumInteractions(v, self).q) {
+      items.push({ key: "Q", label: (m.self.uvOn ? "Tắt UV" : "Bật UV") + " · Pin " + m.self.uvPct + "%", tone: "purple" });
+    }
+    if (bag) {
+      const art = museumSpec(m.size).artworks[bag.art];
+      items.push({label: "Trả " + art.title + " · " + art.room, tone: "gold"});
+    }
+    return { items };
+  }
+  if (bag) {
+    const p = readBody(me.b, PART_INDEX.pelvis);
+    const dest = museumStations(museumSpec(m.size)).drops[p.y > 3 ? 1 : 0];
+    return { items: [{ label: "Giao túi · " + dest.name + " · " + Math.round(flatDist(p, dest)) + " m", tone: "green" }, { key: "F", label: "Ném túi" }] };
   }
 
   // 2. Active pickpocket charging gauge ONLY while charging (0 < pct < 100); once 100%, `[E] Móc chìa` shows on the 3D officer!

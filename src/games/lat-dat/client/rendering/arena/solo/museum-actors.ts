@@ -1,8 +1,8 @@
 import * as T from "three";
 import type { Look } from "../../../../logic/look";
-import { PART_INDEX } from "../../../../logic/ragdoll/anatomy";
+import { HAND_LOCAL, PART_INDEX } from "../../../../logic/ragdoll/anatomy";
 import { readBody } from "../../../../logic/snapshot";
-import { ART_PALETTE } from "../../../../logic/solo/museum/artworks";
+import { ART_PALETTE, ARTWORKS } from "../../../../logic/solo/museum/artworks";
 import type { MuseumView } from "../../../../logic/solo/museum/simulation";
 import type { SoloView } from "../../../../logic/solo/snapshot";
 import { buildDoll, type DollModel } from "../../characters/doll/body";
@@ -45,8 +45,8 @@ function disableShadows(root: T.Object3D) {
 export function createMuseumActors(parent: T.Group) {
   const npcDolls = new Map<string, { doll: DollModel; look: Look; visitor: boolean }>();
 
-  // UV handheld flashlight + volumetric cone pool (up to 4 simultaneous officers — pure GPU-cheap beam!)
-  const coneGeo = new T.ConeGeometry(1.55, 5.2, 14, 1, true);
+  // UV handheld flashlight + volumetric cone pool (up to 9 simultaneous officers — pure GPU-cheap beam!)
+  const coneGeo = new T.ConeGeometry(2, 5.2, 14, 1, true);
   coneGeo.translate(0, -2.6, 0);
   coneGeo.rotateX(-Math.PI / 2);
   const coneMat = new T.MeshBasicMaterial({
@@ -63,7 +63,7 @@ export function createMuseumActors(parent: T.Group) {
   const torchHeadMat = new T.MeshStandardMaterial({ color: "#334155", roughness: 0.3, metalness: 0.75 });
   const torchLensGeo = new T.CircleGeometry(0.06, 10);
   const torchLensMat = new T.MeshBasicMaterial({ color: "#e879f9" });
-  const cones = Array.from({ length: 4 }, () => {
+  const cones = Array.from({ length: 9 }, () => {
     const rig = new T.Group();
     const body = new T.Mesh(torchBodyGeo, torchBodyMat);
     const head = new T.Mesh(torchHeadGeo, torchHeadMat);
@@ -75,7 +75,7 @@ export function createMuseumActors(parent: T.Group) {
     rig.add(body, head, lens, beam);
     rig.visible = false;
     parent.add(rig);
-    return rig;
+    return {rig, beam};
   });
 
   // Floating golden Key indicators (up to 4 holders)
@@ -152,7 +152,7 @@ export function createMuseumActors(parent: T.Group) {
   const sackCollarMat = new T.MeshStandardMaterial({ color: "#facc15", roughness: 0.45 });
   const stashCanvasGeo = new T.BoxGeometry(0.42, 0.34, 0.045);
   const stashCanvasMat = new T.MeshStandardMaterial({ color: "#d4af37", roughness: 0.5 });
-  const lootBags = Array.from({ length: 3 }, () => {
+  const lootBags = Array.from({ length: ARTWORKS.length }, () => {
     const g = new T.Group();
     const sack = new T.Mesh(sackGeo, sackMat);
     const collar = new T.Mesh(sackCollarGeo, sackCollarMat);
@@ -247,29 +247,20 @@ export function createMuseumActors(parent: T.Group) {
     const tmpQuat = new T.Quaternion();
     const palmOff = new T.Vector3();
     let coneIdx = 0;
-    for (const copId of m.uvUsers) {
+    for (const light of m.beams) {
       if (coneIdx >= cones.length) break;
-      const f = view.fighters.find((x) => x.id === copId && !x.out && x.b.length);
-      if (!f) continue;
+      const f = view.fighters.find(x => x.id === light.id && !x.out) ?? m.npcs.find(n => n.id === light.id);
+      if (!f?.b.length) continue;
       const arm = readBody(f.b, PART_INDEX.lowerArmR);
       tmpQuat.set(arm.qx, arm.qy, arm.qz, arm.qw);
-      palmOff.set(0, -0.22, 0).applyQuaternion(tmpQuat);
-      const cone = cones[coneIdx++];
-      cone.position.set(arm.x + palmOff.x, arm.y + palmOff.y, arm.z + palmOff.z);
-      cone.rotation.set(0, f.yaw, 0);
-      cone.visible = true;
+      palmOff.set(...HAND_LOCAL).applyQuaternion(tmpQuat);
+      const { rig, beam } = cones[coneIdx++];
+      rig.position.set(arm.x + palmOff.x, arm.y + palmOff.y, arm.z + palmOff.z);
+      rig.rotation.set(-light.pitch, light.yaw, 0, "YXZ");
+      beam.scale.setScalar(Math.max(0, light.range - 0.21) / 5.2);
+      rig.visible = true;
     }
-    for (const npc of m.npcs) {
-      if (npc.kind !== "officer" || !npc.uvOn || !npc.b.length || coneIdx >= cones.length) continue;
-      const arm = readBody(npc.b, PART_INDEX.lowerArmR);
-      tmpQuat.set(arm.qx, arm.qy, arm.qz, arm.qw);
-      palmOff.set(0, -0.22, 0).applyQuaternion(tmpQuat);
-      const cone = cones[coneIdx++];
-      cone.position.set(arm.x + palmOff.x, arm.y + palmOff.y, arm.z + palmOff.z);
-      cone.rotation.set(0, npc.yaw, 0);
-      cone.visible = true;
-    }
-    for (let i = coneIdx; i < cones.length; i++) cones[i].visible = false;
+    for (let i = coneIdx; i < cones.length; i++) cones[i].rig.visible = false;
 
     // 3. Position floating golden Keys on keyholders (3D pelvis position!)
     let keyIdx = 0;
@@ -343,6 +334,26 @@ export function createMuseumActors(parent: T.Group) {
         bag.canvasProp.scale.setScalar(1 - tuck * 0.62);
         bag.group.visible = true;
       }
+    }
+    for (const item of m.bags) {
+      if (bagIdx >= lootBags.length) break;
+      const bag = lootBags[bagIdx++];
+      const owner = view.fighters.find(f => f.id === item.carrier) ?? m.npcs.find(n => n.id === item.carrier);
+      if (item.at) {
+        bag.group.position.copy(item.at);
+        bag.group.rotation.set(0, 0, 0);
+      } else if (owner?.b.length) {
+        const hip = readBody(owner.b, PART_INDEX.pelvis);
+        bag.group.position.set(hip.x - Math.sin(owner.yaw) * 0.37,
+          hip.y + 0.28 + Math.sin(view.seconds * 6) * 0.025, hip.z - Math.cos(owner.yaw) * 0.37);
+        bag.group.rotation.set(0, owner.yaw, 0);
+      } else {
+        bag.group.visible = false;
+        continue;
+      }
+      bag.canvasProp.position.set(0, 0.29, 0);
+      bag.canvasProp.scale.setScalar(0.55);
+      bag.group.visible = true;
     }
     for (let i = camIdx; i < cameras.length; i++) cameras[i].group.visible = false;
     for (let i = brushIdx; i < brushes.length; i++) brushes[i].visible = false;

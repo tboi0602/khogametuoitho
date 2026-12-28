@@ -11,6 +11,7 @@ Kho mới chưa có kết quả kiểm định. Worker mặc định khóa toàn
 | Bắn xe tăng | local-2, local-3 | online-2 đến online-10 | Chưa có              |
 | Tiến Lên    | Không hỗ trợ     | online-2 đến online-4  | Chưa có              |
 | Vẽ Đoán Từ  | Không hỗ trợ     | online-2 đến online-10 | Chưa có              |
+| Lồng Tiếng  | Không hỗ trợ     | online-2 đến online-8  | Chưa có              |
 
 Mỗi khóa online-N cấp đúng N ghế. Ví dụ mở online-4 vẫn cho phép chờ đủ bốn người, không cho bắt đầu ở hai hoặc ba ghế nếu các mức này chưa mở. Kiểm thử mô phỏng chỉ hỗ trợ tìm lỗi.
 

@@ -1,11 +1,18 @@
-import { qYaw, v3 } from "../../math";
+import { gateAction, gateView } from "./gate-key";
+import { stepLamps } from "./uv";
+import { leaveCell, stepDoors } from "./doors";
+import { v3 } from "../../math";
 import type { Ragdoll } from "../../ragdoll/body";
 import { steer } from "../../ragdoll/control";
 import { idleInput } from "../../ragdoll/pilot";
 import { computeSitFrame, seatApproachPoint, SIT_DOWN_TIME, STAND_UP_TIME } from "../../ragdoll/sit-pose";
+import { bagViews, deliveredCount, handleBag, heldBag, recoveryGoal, releaseBag, stepBags } from "./loot";
+import { cutPower, securityView, stepSecurity } from "./security";
+import { clearPath } from "./sight";
 import { packBodies } from "../../snapshot";
 import type { Fighter, Round } from "../round";
 import {
+  FLOOR2_Y,
   artworkInReach,
   closestVisitorNavNode,
   extendVisitorRoute,
@@ -29,7 +36,9 @@ import {
 } from "../maps/museum";
 import { computeSimilarity, dominantPaintColor } from "./artworks";
 import { packVisitorBodies, stepVisitorMotion } from "./npc-motion";
-import type { ActiveCarry, MuseumActorRole, MuseumArtworkState, MuseumNpc, MuseumState } from "./state";
+import { seated, detachCaptive, SCOOP_DURATION, supportCaptive, type ActiveCarry } from "./carry";
+import { releaseAll } from "../../ragdoll/grab";
+import type { MuseumActorRole, MuseumArtworkState, MuseumNpc, MuseumState } from "./state";
 
 /** Shared walking pace scale used 1:1 by BOTH strolling Thieves and Visitor NPCs! */
 const GALLERY_WALK_SCALE = 0.84;
@@ -37,7 +46,6 @@ const PANIC_RUN_SCALE = 1.24;
 const PANIC_DURATION = 14;
 const COP_PACE_SCALE = 0.98;
 const COP_CARRY_PACE = 0.96;
-const COP_CARRY_SPRINT = 1.08;
 const PAINT_STAIN_DURATION = 24;
 const ARTIFACT_ALERT_DURATION = 14;
 const TAKEOFF_DURATION = 0.95;
@@ -50,7 +58,6 @@ const PANIC_HEIST_SPEEDUP = 0.58;
 const KEY_RESPAWN_DELAY = 14;
 const WRONG_ARREST_STUN = 3.0;
 const RAM_RESCUE_STUN = 2.6;
-const SCOOP_DURATION = 0.36;
 const MAX_PRINTS = 48;
 
 function syncNpcBody(npc: MuseumNpc) {
@@ -79,42 +86,8 @@ function resetHeist(st: MuseumActorRole) {
   st.pendingSimilarity = 0;
 }
 
-/** Update kinematic Rapier door bodies for Prison Gate, 3 WC Stall Doors, South Exit Doors & Getaway Truck! */
-function stepDoors(m: MuseumState, dt: number) {
-  const targetJail = m.jailDoorOpen ? Math.PI * 0.52 : 0;
-  m.jailDoorAngle += (targetJail - m.jailDoorAngle) * Math.min(1, dt * 7);
-  const jHalf = 1.15;
-  const jHingeX = m.spec.jail.barsX;
-  const jHingeZ = m.spec.jail.corridorZ - jHalf;
-  m.jailDoorBody.setNextKinematicTranslation(
-    v3(jHingeX + Math.sin(m.jailDoorAngle) * jHalf, 1.75, jHingeZ + Math.cos(m.jailDoorAngle) * jHalf),
-  );
-  m.jailDoorBody.setNextKinematicRotation(qYaw(m.jailDoorAngle));
-
-  // Each of the 3 spacious WC private stalls has its own swinging door opening outward into the WC hall!
-  for (let i = 0; i < m.spec.wc.stalls.length; i++) {
-    const st = m.spec.wc.stalls[i];
-    const target = m.wcStallOpen[i] ? Math.PI * 0.52 : 0;
-    m.wcStallAngles[i] += (target - m.wcStallAngles[i]) * Math.min(1, dt * 7.5);
-    const ang = m.wcStallAngles[i];
-    const half = st.doorHalfW;
-    m.wcStallBodies[i].setNextKinematicTranslation(
-      v3(st.hingeAt.x - Math.sin(ang) * half, 1.32, st.hingeAt.z + Math.cos(ang) * half),
-    );
-    m.wcStallBodies[i].setNextKinematicRotation(qYaw(-ang));
-  }
-
-  // South Exit Double Doors collider seals doorway while locked, opens cleanly so players run out to Getaway Truck!
-  m.exitDoorBody.setNextKinematicTranslation(v3(0, m.exitOpen ? -6 : 1.85, m.spec.halfD + 0.12));
-  m.truckBody.setNextKinematicTranslation(v3(m.truckX, 1.6, m.spec.truck.z));
-}
-
 function roleOf(m: MuseumState, id: string): MuseumActorRole {
   return m.roles.get(id)!;
-}
-
-function swappedCount(m: MuseumState) {
-  return m.artworks.reduce((sum, a) => sum + (a.stolen ? 1 : 0), 0);
 }
 
 function announce(m: MuseumState, seconds: number, text: string, alert = false) {
@@ -168,6 +141,16 @@ function startCarry(r: Round, m: MuseumState, thief: Fighter, officerId: string)
   if (m.escapePhase === "driving" && m.escapeBy === thief.person.id) return false;
   if (carryForThief(m, thief.person.id) || carryForOfficer(m, officerId)) return false;
 
+  const officer = dollById(r, m, officerId);
+  if (!officer || !clearPath(r.world, posOf(officer), posOf(thief.doll))) return false;
+  const police = m.roles.get(officerId) ?? m.npcs.find(n => n.id === officerId);
+  if (police) police.uvOn = false;
+  const pilot = r.fighters.find(f => f.person.id === officerId)?.pilot ?? m.npcs.find(n => n.id === officerId)?.pilot;
+  if (pilot) {
+    releaseAll(r.world, pilot);
+    pilot.facing = pilot.input.yaw;
+  }
+  releaseAll(r.world, thief.pilot);
   if (m.escapePhase === "loading" && m.escapeBy === thief.person.id) {
     m.escapePhase = "none";
     m.escapeBy = "";
@@ -179,7 +162,10 @@ function startCarry(r: Round, m: MuseumState, thief: Fighter, officerId: string)
   resetHeist(st);
   st.hasKey = false;
   st.pickpocketProgress = 0;
+  releaseBag(r, m, thief.person.id, posOf(thief.doll));
+  releaseBag(r, m, officerId, posOf(officer));
   m.carries.push({
+    grips: [],
     officerId,
     thiefId: thief.person.id,
     startedAt: r.seconds,
@@ -193,6 +179,7 @@ function startCarry(r: Round, m: MuseumState, thief: Fighter, officerId: string)
  * Police must then step out & close the Prison Cell Gate (`E`) to lock them behind bars!
  */
 function dropCarriedThief(r: Round, m: MuseumState, carry: ActiveCarry, forwardDrop = true) {
+  detachCaptive(r.world, carry);
   const thief = r.fighters.find((f) => f.person.id === carry.thiefId && !f.out);
   const officerDoll = dollById(r, m, carry.officerId);
   const officerFighter = r.fighters.find((f) => f.person.id === carry.officerId);
@@ -204,18 +191,9 @@ function dropCarriedThief(r: Round, m: MuseumState, carry: ActiveCarry, forwardD
   thief.pilot.pose = undefined;
   thief.health.immuneUntil = r.seconds + 1.1;
   if (officerDoll && forwardDrop) {
-    const op = posOf(officerDoll);
-    const tp = posOf(thief.doll);
-    const copYaw = officerFighter?.pilot.facing ?? officerNpc?.pilot?.facing ?? officerNpc?.yaw ?? 0;
-    const tx = op.x + Math.sin(copYaw) * 0.9;
-    const tz = op.z + Math.cos(copYaw) * 0.9;
-    const dx = tx - tp.x;
-    const dy = op.y - tp.y;
-    const dz = tz - tp.z;
+    const yaw = officerFighter?.pilot.facing ?? officerNpc?.pilot?.facing ?? 0;
     for (const body of thief.doll.bodies) {
-      const bp = body.translation();
-      body.setTranslation(v3(bp.x + dx, bp.y + dy, bp.z + dz), true);
-      body.setLinvel(v3(0, -0.5, 0), true);
+      body.setLinvel(v3(Math.sin(yaw) * 1.7, -0.6, Math.cos(yaw) * 1.7), true);
     }
   } else {
     for (const body of thief.doll.bodies) {
@@ -226,6 +204,7 @@ function dropCarriedThief(r: Round, m: MuseumState, carry: ActiveCarry, forwardD
 
 /** Teammate rams the carrying Police officer -> Police gets knocked back & stunned, dropping the Thief free! */
 function dropCarriedByRam(r: Round, m: MuseumState, carry: ActiveCarry, rescuer: Fighter) {
+  detachCaptive(r.world, carry);
   const officerDoll = dollById(r, m, carry.officerId);
   const thief = r.fighters.find((f) => f.person.id === carry.thiefId && !f.out);
   const officerFighter = r.fighters.find((f) => f.person.id === carry.officerId);
@@ -273,31 +252,8 @@ function dropCarriedByRam(r: Round, m: MuseumState, carry: ActiveCarry, rescuer:
   }
 }
 
-/** Check if an officer's UV lamp detects a suspicious target on the same floor. */
-function uvSees(origin: Point3, yaw: number, target: Point3, maxRange: number, halfAngle = 0.72) {
-  if (!sameFloor(origin.y, target.y)) return false;
-  const d = flatDist(origin, target);
-  if (d > maxRange) return false;
-  const toTarget = Math.atan2(target.x - origin.x, target.z - origin.z);
-  return Math.abs(angleDiff(yaw, toTarget)) <= halfAngle;
-}
-
-/** Scan paintings within a Police officer's active UV beam to reveal forgeries (artifacts simply disappear!). */
-function runUvScan(r: Round, m: MuseumState, origin: Point3, yaw: number) {
-  for (const art of m.spec.artworks) {
-    if (art.kind !== "painting") continue;
-    const state = m.artworks[art.id];
-    if (!state.stolen || state.detected) continue;
-    const detectRange = 4.2 + ((100 - state.similarity) / 100) * 3.8;
-    if (uvSees(origin, yaw, { x: art.at[0], y: art.viewAt[1] + 0.65, z: art.at[2] }, detectRange, 0.78)) {
-      state.detected = true;
-      announce(m, r.seconds, art.room, true);
-    }
-  }
-}
-
 /** Find a suspicious Thief on the same floor that an AI Police officer can legitimately recognize. */
-function spotSuspiciousThief(r: Round, m: MuseumState, origin: Point3, yaw: number, uvOn: boolean): Fighter | null {
+function spotSuspiciousThief(r: Round, m: MuseumState, origin: Point3, officerId: string): Fighter | null {
   let best: Fighter | null = null;
   let bestD = Infinity;
   for (const f of r.fighters) {
@@ -308,14 +264,15 @@ function spotSuspiciousThief(r: Round, m: MuseumState, origin: Point3, yaw: numb
     const p = posOf(f.doll);
     if (!sameFloor(origin.y, p.y)) continue;
     const d = flatDist(origin, p);
-    if (d > 11) continue;
+    if (d > 11 || !clearPath(r.world, origin, p)) continue;
     const caughtPainting = (st.painting >= 0 || st.artifactOpen >= 0 || st.heistStage === "artifact-grab") && d < 8.5;
     // During Museum Panic Alarm, EVERY visitor is sprinting in chaos -> Thieves can sprint right alongside them undetected!
     const caughtSprinting = m.panicUntil <= r.seconds && f.pilot.input.sprint && (f.pilot.input.mx !== 0 || f.pilot.input.mz !== 0) && d < 9;
     const caughtJumping = f.pilot.input.jump && d < 8;
-    const caughtUvStain = uvOn && st.paintStainUntil > r.seconds && uvSees(origin, yaw, p, 6.2, 0.75);
+    const caughtUvStain = m.beams.get(officerId)?.stains.has(f.person.id);
     const caughtExitDash = m.exitOpen && inExitZone(p, m.spec) && d < 10;
-    if ((caughtPainting || caughtSprinting || caughtJumping || caughtUvStain || caughtExitDash) && d < bestD) {
+    const carryingLoot = !!heldBag(m, f.person.id) && d < 8.5;
+    if ((carryingLoot || caughtPainting || caughtSprinting || caughtJumping || caughtUvStain || caughtExitDash) && d < bestD) {
       bestD = d;
       best = f;
     }
@@ -323,24 +280,20 @@ function spotSuspiciousThief(r: Round, m: MuseumState, origin: Point3, yaw: numb
   return best;
 }
 
+function policeDuty(r: Round, m: MuseumState, id: string, p: Point3) {
+  if (r.phase !== "fight") return;
+  const bag = recoveryGoal(r, m, id, p);
+  if (bag) return bag;
+  const alarm = m.security.report;
+  if (alarm && alarm.until > r.seconds) return alarm.at;
+}
+
 /** Smart Police patrol & jail-escort AI used by `dummy-1` (local play) or disconnected human officers. */
 function drivePoliceFighter(r: Round, m: MuseumState, f: Fighter, carrying: ActiveCarry | undefined) {
   const st = roleOf(m, f.person.id);
   const p = posOf(f.doll);
 
-  // If AI Police just dropped a prisoner inside the cell, step out to the vestibule and lock the cell gate!
-  if (st.aiLockingCell) {
-    if (p.x > m.spec.jail.barsX + 0.9) {
-      m.jailDoorOpen = false;
-      st.aiLockingCell = false;
-      f.pilot.input = idleInput(Math.PI / 2);
-      return;
-    }
-    const exitPt: Point3 = { x: m.spec.jail.barsX + 1.5, y: 0, z: m.spec.jail.corridorZ };
-    const yaw = Math.atan2(exitPt.x - p.x, exitPt.z - p.z);
-    f.pilot.input = { ...idleInput(yaw), mz: 1 };
-    return;
-  }
+  if (!carrying && leaveCell(m, st, p, f.pilot)) return;
 
   // If carrying a captured Thief overhead: open cell gate -> walk INSIDE cell -> drop Thief -> step out & lock!
   if (carrying) {
@@ -364,15 +317,16 @@ function drivePoliceFighter(r: Round, m: MuseumState, f: Fighter, carrying: Acti
   }
 
   const patrolCycle = Math.floor(r.seconds / 5) % 2 === 0;
-  st.uvOn = patrolCycle || m.artworks.some((a) => a.detected);
+  st.uvOn = (st.uvOn || st.charge >= 0.5) && (patrolCycle || m.artworks.some((a) => a.detected));
 
-  const suspect = spotSuspiciousThief(r, m, p, f.pilot.facing, st.uvOn);
+  const suspect = spotSuspiciousThief(r, m, p, f.person.id);
   const waypointArt = m.spec.artworks[Math.floor(r.seconds / 9) % m.spec.artworks.length];
-  const goal: Point3 = suspect
+  const duty = suspect ? undefined : policeDuty(r, m, f.person.id, p);
+  const goal: Point3 = duty ?? (suspect
     ? posOf(suspect.doll)
     : m.exitOpen && Math.floor(r.seconds / 8) % 2 === 0
       ? { x: 0, y: 0, z: m.spec.halfD - 3.2 }
-      : { x: waypointArt.viewAt[0], y: waypointArt.viewAt[1], z: waypointArt.viewAt[2] };
+      : { x: waypointArt.viewAt[0], y: waypointArt.viewAt[1], z: waypointArt.viewAt[2] });
 
   const stepDest = nextMuseumWaypoint(p, goal, m.spec);
   const d = flatDist(p, stepDest);
@@ -380,7 +334,7 @@ function drivePoliceFighter(r: Round, m: MuseumState, f: Fighter, carrying: Acti
   f.pilot.input = {
     ...idleInput(yaw),
     mz: d > 0.9 ? 1 : 0,
-    sprint: !!suspect && d > 1.8,
+    sprint: (!!suspect || !!duty) && d > 1.8,
   };
   if (r.phase === "fight" && suspect && sameFloor(p.y, posOf(suspect.doll).y) && flatDist(p, posOf(suspect.doll)) < 2.2) {
     startCarry(r, m, suspect, f.person.id);
@@ -401,7 +355,7 @@ export function prepareMuseum(r: Round, m: MuseumState, f: Fighter) {
     f.pilot.speedScale = 0;
     f.pilot.input = idleInput(copYaw);
     f.pilot.pose = officerDoll
-      ? { kind: "caught-carry", officer: officerDoll, scooping: r.seconds - carried.startedAt < SCOOP_DURATION }
+      ? { kind: "caught-carry", officer: officerDoll, supported: carried.grips.length === 2, scooping: r.seconds - carried.startedAt < SCOOP_DURATION }
       : undefined;
     return;
   }
@@ -413,10 +367,10 @@ export function prepareMuseum(r: Round, m: MuseumState, f: Fighter) {
     const scooping = r.seconds - carrying.startedAt < SCOOP_DURATION;
     if (f.person.id === "dummy-1" || f.person.away) {
       drivePoliceFighter(r, m, f, carrying);
-    } else if (scooping) {
-      f.pilot.input = idleInput(f.pilot.facing);
+      if (!carryForOfficer(m, f.person.id)) return;
     }
-    f.pilot.speedScale = scooping ? 0 : f.pilot.input.sprint ? COP_CARRY_SPRINT : COP_CARRY_PACE;
+    f.pilot.input.left = f.pilot.input.right = false;
+    f.pilot.speedScale = scooping || !seated(carrying) ? 0 : f.pilot.input.sprint ? m.policeSprint : COP_CARRY_PACE;
     f.pilot.pose = thiefDoll
       ? scooping
         ? { kind: "arrest-scoop", target: thiefDoll }
@@ -494,9 +448,12 @@ export function prepareMuseum(r: Round, m: MuseumState, f: Fighter) {
   }
 
   if (st.role === "police") {
-    f.pilot.speedScale = COP_PACE_SCALE;
     if (f.person.id === "dummy-1" || f.person.away) drivePoliceFighter(r, m, f, undefined);
-    if (st.uvOn) f.pilot.pose = { kind: "uv-hold" };
+    f.pilot.speedScale = f.pilot.input.sprint ? m.policeSprint : COP_PACE_SCALE;
+    if (st.uvOn) {
+      f.pilot.input.right = false;
+      f.pilot.pose = { kind: "uv-hold" };
+    }
     return;
   }
 
@@ -557,7 +514,7 @@ export function prepareMuseum(r: Round, m: MuseumState, f: Fighter) {
   // Moving or stealing the admired artifact cancels the chin-thinking admire pose automatically.
   if (st.admiring >= 0) {
     const art = m.spec.artworks[st.admiring];
-    if (moving || (art.kind === "artifact" && m.artworks[st.admiring].stolen)) {
+    if (moving || (art.kind === "artifact" && m.artworks[st.admiring].loot)) {
       st.admiring = -1;
     } else {
       const p = posOf(f.doll);
@@ -571,7 +528,8 @@ export function prepareMuseum(r: Round, m: MuseumState, f: Fighter) {
   }
 
   // Calm walk speed matches Visitor NPCs 1:1 through the exact same ragdoll physics; Shift sprints briskly!
-  f.pilot.speedScale = f.pilot.input.sprint ? 1.0 : GALLERY_WALK_SCALE;
+  f.pilot.speedScale = (f.pilot.input.sprint ? 1 : GALLERY_WALK_SCALE) *
+    (heldBag(m, f.person.id) ? 0.85 : 1);
 }
 
 /**
@@ -720,7 +678,7 @@ function maybePickTourActivity(m: MuseumState, npc: MuseumNpc) {
   if (roll < 0.66) {
     const nearArt = m.spec.artworks.find(
       (a) =>
-        !(a.kind === "artifact" && m.artworks[a.id].stolen) &&
+        !(a.kind === "artifact" && m.artworks[a.id].loot) &&
         sameFloor(p.y, a.viewAt[1]) &&
         flatDist(p, { x: a.viewAt[0], z: a.viewAt[2] }) < 6.0,
     );
@@ -763,19 +721,8 @@ export function prepareMuseumNpcs(r: Round, m: MuseumState, dt: number) {
         continue;
       }
 
-      // Extra AI Police officer locking cell after dropping prisoner
-      if (npc.aiLockingCell) {
-        if (p.x > m.spec.jail.barsX + 0.9) {
-          m.jailDoorOpen = false;
-          npc.aiLockingCell = false;
-          npc.pilot.input = idleInput(Math.PI / 2);
-          steer(r.world, npc.doll, npc.pilot, dt, r.seconds);
-          continue;
-        }
-        const exitPt: Point3 = { x: m.spec.jail.barsX + 1.5, y: 0, z: m.spec.jail.corridorZ };
-        const yaw = Math.atan2(exitPt.x - p.x, exitPt.z - p.z);
+      if (!carryForOfficer(m, npc.id) && leaveCell(m, npc, p, npc.pilot)) {
         npc.pilot.speedScale = COP_PACE_SCALE;
-        npc.pilot.input = { ...idleInput(yaw), mz: 1 };
         steer(r.world, npc.doll, npc.pilot, dt, r.seconds);
         continue;
       }
@@ -795,7 +742,7 @@ export function prepareMuseumNpcs(r: Round, m: MuseumState, dt: number) {
           : m.spec.jail.door;
         const stepDest = nextMuseumWaypoint(p, dest, m.spec);
         const yaw = Math.atan2(stepDest.x - p.x, stepDest.z - p.z);
-        npc.pilot.speedScale = scooping ? 0 : COP_CARRY_SPRINT;
+        npc.pilot.speedScale = scooping || !seated(carrying) ? 0 : m.policeSprint;
         npc.pilot.input = scooping ? idleInput(yaw) : { ...idleInput(yaw), mz: 1, sprint: true };
         npc.pilot.pose = thiefDoll
           ? scooping
@@ -812,22 +759,22 @@ export function prepareMuseumNpcs(r: Round, m: MuseumState, dt: number) {
         continue;
       }
 
-      npc.uvOn = Math.floor((r.seconds + 2.5) / 5) % 2 === 0;
+      npc.uvOn = (npc.uvOn || npc.charge >= 0.5) && Math.floor((r.seconds + 2.5) / 5) % 2 === 0;
       if (npc.uvOn) {
         npc.pilot.pose = { kind: "uv-hold" };
-        runUvScan(r, m, p, npc.pilot.facing);
       }
 
-      const suspect = r.phase === "fight" ? spotSuspiciousThief(r, m, p, npc.pilot.facing, npc.uvOn) : null;
-      if (suspect) {
+      const suspect = r.phase === "fight" ? spotSuspiciousThief(r, m, p, npc.id) : null;
+      const duty = suspect ? undefined : policeDuty(r, m, npc.id, p);
+      if (suspect || duty) {
         npc.state = "chase";
-        npc.chaseId = suspect.person.id;
-        const targetPos = posOf(suspect.doll);
+        npc.chaseId = suspect?.person.id ?? "";
+        const targetPos = duty ?? posOf(suspect!.doll);
         const stepDest = nextMuseumWaypoint(p, targetPos, m.spec);
         const yaw = Math.atan2(stepDest.x - p.x, stepDest.z - p.z);
-        npc.pilot.speedScale = COP_PACE_SCALE;
-        npc.pilot.input = { ...idleInput(yaw), mz: 1, sprint: true };
-        if (sameFloor(p.y, targetPos.y) && flatDist(p, targetPos) < 2.2 && r.seconds >= npc.nextArrestAt) {
+        npc.pilot.speedScale = m.policeSprint;
+        npc.pilot.input = { ...idleInput(yaw), mz: flatDist(p, stepDest) > 0.65 ? 1 : 0, sprint: true };
+        if (suspect && sameFloor(p.y, targetPos.y) && flatDist(p, targetPos) < 2.2 && r.seconds >= npc.nextArrestAt) {
           npc.nextArrestAt = r.seconds + 2.0;
           startCarry(r, m, suspect, npc.id);
         }
@@ -945,7 +892,7 @@ export function prepareMuseumNpcs(r: Round, m: MuseumState, dt: number) {
         resumeVisitorTour(m, npc);
       } else if (npc.activity === "dance") {
         if (npc.timer <= 0 || !inDanceFloor(p, m.spec)) resumeVisitorTour(m, npc);
-      } else if (npc.timer <= 0 || (art && art.kind === "artifact" && m.artworks[art.id].stolen)) {
+      } else if (npc.timer <= 0 || (art && art.kind === "artifact" && m.artworks[art.id].loot)) {
         resumeVisitorTour(m, npc);
       } else if (art) {
         targetYaw = Math.atan2(art.at[0] - npc.x, art.at[2] - npc.z);
@@ -1157,14 +1104,13 @@ function completeArtworkTheft(
   similarity: number,
   leavesPaint: boolean,
 ) {
-  art.stolen = true;
+  art.loot = { kind: "held", by: f.person.id };
   art.fakePixels = pixels;
   art.similarity = similarity;
   art.by = f.person.id;
   art.stolenAt = r.seconds;
   st.painting = -1;
   st.admiring = -1;
-  st.swappedCount++;
 
   const alertDuration = leavesPaint ? PAINT_STAIN_DURATION : ARTIFACT_ALERT_DURATION;
   if (leavesPaint) {
@@ -1179,13 +1125,7 @@ function completeArtworkTheft(
   m.theftAlertUntil = r.seconds + alertDuration;
   m.theftAlertDuration = alertDuration;
 
-  const total = swappedCount(m);
-  if (total >= m.goal && !m.exitOpen) {
-    m.exitOpen = true;
-    announce(m, r.seconds, "Cửa Nam đã mở · Chạy ra xe tải!", true);
-  } else {
-    announce(m, r.seconds, spec.room, true);
-  }
+  announce(m, r.seconds, spec.room, true);
 }
 
 export function museumAction(
@@ -1197,6 +1137,7 @@ export function museumAction(
     | { type: "escape" }
     | { type: "admire" }
     | { type: "uvToggle" }
+    | { type: "search" | "nextDrawer" | "unlockGate" }
     | { type: "doorToggle" }
     | { type: "roomAction" }
     | { type: "heistStart"; artwork: number }
@@ -1205,6 +1146,9 @@ export function museumAction(
     | { type: "heistPaste"; artwork: number; pixels: string }
     | { type: "artifactDone"; artwork: number }
     | { type: "artifactTrip"; artwork: number }
+    | { type: "snatchBag"; artwork: number }
+    | { type: "bagAction"; artwork: number }
+    | { type: "powerCut" }
     | { type: "truckLoad" },
 ) {
   const st = roleOf(m, f.person.id);
@@ -1212,9 +1156,22 @@ export function museumAction(
   if (carryForThief(m, f.person.id)) return;
   if (r.phase !== "fight" && action.type !== "heistCancel") return;
 
+  if (action.type === "bagAction" || action.type === "snatchBag") {
+    handleBag(r, m, f, action.artwork, action.type === "snatchBag");
+    return;
+  }
+  if (action.type === "search" || action.type === "nextDrawer" || action.type === "unlockGate") {
+    gateAction(r, m, f, action.type);
+    return;
+  }
+  if (action.type === "powerCut") {
+    if (st.role === "thief" && !st.jailed && st.heistStage === "idle") cutPower(m, p, r.seconds);
+    return;
+  }
+
   if (action.type === "uvToggle") {
     if (st.role !== "police" || carryForOfficer(m, f.person.id)) return;
-    st.uvOn = !st.uvOn;
+    st.uvOn = !st.uvOn && st.charge > 0;
     return;
   }
 
@@ -1297,7 +1254,7 @@ export function museumAction(
       return;
     }
     const art = artworkInReach(p, m.spec);
-    if (art >= 0 && !(m.spec.artworks[art].kind === "artifact" && m.artworks[art].stolen)) {
+    if (art >= 0 && !(m.spec.artworks[art].kind === "artifact" && m.artworks[art].loot)) {
       st.admiring = art;
       st.seatId = -1;
       st.dancing = false;
@@ -1306,9 +1263,10 @@ export function museumAction(
   }
 
   if (action.type === "heistStart") {
+    if (!m.order.includes(action.artwork) || heldBag(m, f.person.id)) return;
     if (st.role !== "thief" || st.jailed || st.heistStage !== "idle") return;
     const art = m.artworks[action.artwork];
-    if (!art || art.stolen) return;
+    if (!art || art.loot) return;
     const spec = m.spec.artworks[action.artwork];
     if (!inArtworkReach(p, spec, 3.8)) return;
     st.admiring = -1;
@@ -1350,7 +1308,7 @@ export function museumAction(
     if (st.role !== "thief" || st.jailed || st.heistStage !== "artifact-lock" || st.heistArt !== action.artwork) return;
     const art = m.artworks[action.artwork];
     const spec = m.spec.artworks[action.artwork];
-    if (!art || art.stolen || !spec || !inArtworkReach(p, spec, 4.1)) {
+    if (!art || art.loot || !spec || !inArtworkReach(p, spec, 4.1)) {
       resetHeist(st);
       return;
     }
@@ -1380,7 +1338,7 @@ export function museumAction(
     if (st.role !== "thief" || st.jailed || st.heistStage !== "photo" || st.heistArt !== action.artwork) return;
     const art = m.artworks[action.artwork];
     const spec = m.spec.artworks[action.artwork];
-    if (!art || art.stolen || !spec || !inArtworkReach(p, spec, 4.1)) {
+    if (!art || art.loot || !spec || !inArtworkReach(p, spec, 4.1)) {
       resetHeist(st);
       return;
     }
@@ -1398,10 +1356,11 @@ export function museumAction(
   }
 
   if (action.type === "heistPaste") {
-    if (st.role !== "thief" || st.jailed) return;
+    if (st.role !== "thief" || st.jailed || st.heistStage !== "draw" ||
+        st.heistArt !== action.artwork || st.painting !== action.artwork) return;
     const art = m.artworks[action.artwork];
     const spec = m.spec.artworks[action.artwork];
-    if (!art || art.stolen) {
+    if (!art || art.loot) {
       resetHeist(st);
       return;
     }
@@ -1450,6 +1409,10 @@ export function museumAction(
   // - For free Thief: manual shoulder-shove ram against a carrying Police officer to rescue a teammate!
   if (action.type === "throw") {
     if (st.role === "thief" && !st.jailed && st.heistStage === "idle") {
+      if (heldBag(m, f.person.id)) {
+        releaseBag(r, m, f.person.id, p, f.pilot.input.yaw);
+        return;
+      }
       const idx = m.carries.findIndex((c) => {
         const copDoll = dollById(r, m, c.officerId);
         if (!copDoll) return false;
@@ -1482,7 +1445,7 @@ export function museumAction(
       if (!sameFloor(p.y, tp.y)) continue;
       const d = flatDist(p, tp);
       const ang = Math.abs(angleDiff(facing, Math.atan2(tp.x - p.x, tp.z - p.z)));
-      if (d < bestFighterD && ang < 1.1) {
+      if (d < bestFighterD && ang < 1.1 && clearPath(r.world, p, tp)) {
         bestFighterD = d;
         bestFighter = target;
       }
@@ -1496,7 +1459,7 @@ export function museumAction(
       if (!sameFloor(p.y, np.y)) continue;
       const d = flatDist(p, np);
       const ang = Math.abs(angleDiff(facing, Math.atan2(np.x - p.x, np.z - p.z)));
-      if (d < bestNpcD && ang < 1.1) {
+      if (d < bestNpcD && ang < 1.1 && clearPath(r.world, p, np)) {
         bestNpcD = d;
         bestNpc = npc;
       }
@@ -1517,6 +1480,7 @@ function endMuseumMatch(r: Round, m: MuseumState, winnerTeam: "thieves" | "polic
   r.winner = winnerId;
   r.phase = "done";
   r.remaining = 5; // 5 seconds of live play before auto-reset (no pause screen!)
+  for (const carry of m.carries) detachCaptive(r.world, carry);
   m.carries = [];
   for (const f of r.fighters) {
     const st = roleOf(m, f.person.id);
@@ -1534,7 +1498,7 @@ function endMuseumMatch(r: Round, m: MuseumState, winnerTeam: "thieves" | "polic
 
 export function stepMuseum(r: Round, m: MuseumState, dt: number) {
   // 0. Smoothly swing the Prison Cell Gate & WC Room Door colliders!
-  stepDoors(m, dt);
+  stepDoors(r.world, m, dt);
 
   // 1. Check active Police carries: teammates can ram Police to knock them down and rescue!
   //    (Police drops the Thief inside the open cell with F, then steps out & locks the gate with E!)
@@ -1542,7 +1506,15 @@ export function stepMuseum(r: Round, m: MuseumState, dt: number) {
   for (const carry of m.carries) {
     const officerDoll = dollById(r, m, carry.officerId);
     const thief = r.fighters.find((f) => f.person.id === carry.thiefId && !f.out && !f.person.away);
-    if (!officerDoll || !thief) continue;
+    if (!officerDoll || !thief) {
+      detachCaptive(r.world, carry);
+      continue;
+    }
+    supportCaptive(r.world, carry, officerDoll, thief.doll, dt);
+    if (r.seconds - carry.startedAt > 1.6 && !seated(carry)) {
+      dropCarriedThief(r, m, carry, false);
+      continue;
+    }
 
     const copPos = posOf(officerDoll);
 
@@ -1575,6 +1547,7 @@ export function stepMuseum(r: Round, m: MuseumState, dt: number) {
 
   // 2. Per-fighter updates: key cooldowns, UV scans, 4-stage heist progression, dynamic jail status, pickpocket & footprints!
   m.prints = m.prints.filter((pt) => pt.until > r.seconds);
+  stepLamps(r, m, dt);
 
   let lockedInCellThieves = 0;
   let totalThieves = 0;
@@ -1591,9 +1564,6 @@ export function stepMuseum(r: Round, m: MuseumState, dt: number) {
         st.hasKey = true;
         st.keyCooldown = 0;
       }
-      if (st.uvOn && !carryForOfficer(m, f.person.id) && r.seconds >= f.health.stunnedUntil) {
-        runUvScan(r, m, p, f.pilot.input.yaw);
-      }
       continue;
     }
 
@@ -1608,7 +1578,7 @@ export function stepMuseum(r: Round, m: MuseumState, dt: number) {
     // Dynamic jail state: trapped ONLY when physically inside cell AND gate is closed!
     // Opening the gate lets any trapped prisoner sprint right out to freedom!
     const inCell = insideJail(p, m.spec);
-    if (inCell && !m.jailDoorOpen) {
+    if (inCell && !m.jailDoorOpen && m.jailDoorAngle < 0.05) {
       if (!st.jailed) {
         st.jailed = true;
         st.admiring = -1;
@@ -1627,7 +1597,7 @@ export function stepMuseum(r: Round, m: MuseumState, dt: number) {
     if (st.heistStage !== "idle" && st.heistArt >= 0) {
       const art = m.artworks[st.heistArt];
       const spec = m.spec.artworks[st.heistArt];
-      if (!art || art.stolen || !spec || !inArtworkReach(p, spec, 4.2)) {
+      if (!art || art.loot || !spec || !m.order.includes(st.heistArt) || heldBag(m, f.person.id) || !inArtworkReach(p, spec, 4.2)) {
         resetHeist(st);
       } else {
         const elapsed = r.seconds - st.heistStageAt;
@@ -1661,13 +1631,18 @@ export function stepMuseum(r: Round, m: MuseumState, dt: number) {
     if (st.paintStainUntil > r.seconds && r.seconds - st.lastPrintAt >= 0.58 && f.pilot.grounded) {
       if (f.pilot.input.mx !== 0 || f.pilot.input.mz !== 0) {
         st.lastPrintAt = r.seconds;
-        const floorY = p.y >= 3.2 ? 4.6 : 0;
+        const floorY = p.y >= 3.2 ? FLOOR2_Y : 0;
         m.prints.push({ x: p.x, y: floorY, z: p.z, color: st.stainColor, until: r.seconds + 20 });
         if (m.prints.length > MAX_PRINTS) m.prints.shift();
       }
     }
 
     // Keep checking only physical getaway truck escape below (no instant win at doorway!)
+  }
+
+  if (r.phase === "fight") {
+    stepBags(r, m);
+    stepSecurity(r, m);
   }
 
   // Advance outdoor Getaway Truck escape sequence: loading loot (1.45s) -> truck drives away (2.65s) -> Victory!
@@ -1768,9 +1743,8 @@ export function museumNpcViews(m: MuseumState, seconds: number) {
 export function museumSnapshot(m: MuseumState, seconds: number, viewer?: string, npcs = museumNpcViews(m, seconds)) {
   const viewerRole = viewer ? m.roles.get(viewer) : undefined;
   const viewerIsCop = viewerRole?.role === "police";
-  const viewerSeesUv = !!viewerIsCop && !!viewerRole?.uvOn;
+  const beam = viewer && viewerRole?.uvOn ? m.beams.get(viewer) : undefined;
   const police: string[] = [];
-  const uvUsers: string[] = [];
   const keyHolders: string[] = [];
   const jailed: string[] = [];
   const teammates: string[] = [];
@@ -1789,7 +1763,6 @@ export function museumSnapshot(m: MuseumState, seconds: number, viewer?: string,
   for (const [id, st] of m.roles) {
     if (st.role === "police") {
       police.push(id);
-      if (st.uvOn) uvUsers.push(id);
       // Key indicator in 3D is shown ONLY on Police officers — Thieves hold stolen key cleanly inside their HUD Key Box!
       if (st.hasKey) keyHolders.push(id);
     } else if (!viewerIsCop) {
@@ -1820,7 +1793,7 @@ export function museumSnapshot(m: MuseumState, seconds: number, viewer?: string,
         const left = Math.ceil(st.paintStainUntil - seconds);
         if (left > activeStainLeft) activeStainLeft = left;
       }
-      if (viewerSeesUv || id === viewer) {
+      if (beam?.stains.has(id) || id === viewer) {
         stained.push({ id, color: st.stainColor });
       }
     }
@@ -1835,8 +1808,13 @@ export function museumSnapshot(m: MuseumState, seconds: number, viewer?: string,
     goal: m.goal,
     duration: m.duration,
     minSimilarity: m.minSimilarity,
-    swapped: swappedCount(m),
+    swapped: deliveredCount(m),
+    order: viewerRole?.role === "thief" ? [...m.order] : [],
+    bags: bagViews(m),
+    security: securityView(m, seconds, viewer),
+    gate: gateView(m, seconds, viewerRole?.role === "thief"),
     exitOpen: m.exitOpen,
+    exitAngles: [...m.exitAngles],
     escapePhase: m.escapePhase,
     escapeBy: m.escapeBy,
     escapeProgress:
@@ -1862,7 +1840,7 @@ export function museumSnapshot(m: MuseumState, seconds: number, viewer?: string,
       stainedCount,
     },
     police,
-    uvUsers,
+    beams: [...m.beams.values()].map(({id, yaw, pitch, range}) => ({id, yaw, pitch, range})),
     keyHolders,
     jailed,
     teammates,
@@ -1881,9 +1859,11 @@ export function museumSnapshot(m: MuseumState, seconds: number, viewer?: string,
           painting: viewerRole.painting,
           artifactOpen: viewerRole.artifactOpen,
           heistStage: viewerRole.heistStage,
+          drawer: viewerRole.drawer,
           hasKey: viewerRole.hasKey,
           pickpocketPct: Math.round((viewerRole.pickpocketProgress / PICKPOCKET_TIME) * 100),
           uvOn: viewerRole.uvOn,
+          uvPct: Math.round(viewerRole.charge * 100),
           stainLeft: Math.max(0, Math.ceil(viewerRole.paintStainUntil - seconds)),
           swapped: viewerRole.swappedCount,
           caught: viewerRole.caughtCount,
@@ -1891,13 +1871,15 @@ export function museumSnapshot(m: MuseumState, seconds: number, viewer?: string,
       : undefined,
     artworks: m.artworks.map((a) => ({
       id: a.id,
-      stolen: a.stolen,
+      stolen: !!a.loot,
+      delivered: a.loot?.kind === "delivered",
       fakePixels: a.fakePixels,
       similarity: a.similarity,
       detected: a.detected,
+      lit: !!beam?.art.has(a.id),
     })),
     npcs,
-    prints: viewerSeesUv ? m.prints.map((p) => ({ x: p.x, y: p.y, z: p.z, color: p.color })) : [],
+    prints: beam ? m.prints.filter(pt => beam.prints.has(pt)).map((p) => ({ x: p.x, y: p.y, z: p.z, color: p.color })) : [],
     event: m.event,
   };
 }

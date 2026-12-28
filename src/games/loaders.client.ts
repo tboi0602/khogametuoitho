@@ -7,6 +7,7 @@ type Loader = () => Promise<{ default: GameClientModule }>;
 export const gameLoaders: Partial<Record<GameId, Loader>> = {
   "lat-dat": () => import("./lat-dat") as unknown as ReturnType<Loader>,
   "ve-doan-tu": () => import("./ve-doan-tu"),
+  "long-tieng": () => import("./long-tieng"),
   "mist-herd": () => import("./mist-herd"),
   "tron-trong-tranh": () => import("./tron-trong-tranh"),
   "bleach-vs-naruto": () => import("./bleach-vs-naruto"),

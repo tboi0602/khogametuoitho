@@ -25,7 +25,7 @@ import { prepareBombTag } from "./bomb/simulation";
 
 function create({ players, matchId, settings, random }: CreateContext<SoloConfig>) {
   if (players.length < 2 || players.length > MAX_PLAYERS) throw new Error("SOLO cần 2–10 người");
-  const { map, maxHp, target, policeCount, paintings, heistDuration, minSimilarity, npcCount, museumSize, orchard, bomb, train } =
+  const { map, maxHp, target, policeCount, policeSpeedBonus, paintings, heistDuration, minSimilarity, npcCount, museumSize, orchard, bomb, train } =
     soloConfig(settings);
   const arena = arenaFor(map, players.length, orchard, museumSize, bomb?.size, train);
   const people = lineup(players);
@@ -36,7 +36,7 @@ function create({ players, matchId, settings, random }: CreateContext<SoloConfig
     matchId,
     tick: 0,
     round: 1,
-    game: newRound(arena, people, maxHp, random, target, policeCount, paintings, heistDuration, minSimilarity, npcCount, bomb),
+    game: newRound(arena, people, maxHp, random, target, policeCount, paintings, heistDuration, minSimilarity, npcCount, bomb, policeSpeedBonus),
   };
 }
 export type SoloState = ReturnType<typeof create>;
@@ -72,6 +72,10 @@ function apply(s: SoloState, id: string, a: SoloAction) {
       a.type === "artifactDone" ||
       a.type === "artifactTrip" ||
       a.type === "truckLoad" ||
+      a.type === "snatchBag" ||
+      a.type === "bagAction" ||
+      a.type === "powerCut" ||
+      a.type === "search" || a.type === "nextDrawer" || a.type === "unlockGate" ||
       a.type === "doorToggle" ||
       a.type === "roomAction")
   ) {
@@ -128,6 +132,7 @@ function step(s: SoloState, dt: number) {
       r.minSimilarity,
       r.npcCount,
       r.bombConfig,
+      r.policeSpeedBonus,
     );
     return;
   }
@@ -160,6 +165,7 @@ function step(s: SoloState, dt: number) {
       r.minSimilarity,
       r.npcCount,
       r.bombConfig,
+      r.policeSpeedBonus,
     );
       return;
     }
@@ -187,6 +193,7 @@ function step(s: SoloState, dt: number) {
       r.minSimilarity,
       r.npcCount,
       r.bombConfig,
+      r.policeSpeedBonus,
     );
       return;
     }

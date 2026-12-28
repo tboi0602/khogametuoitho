@@ -1,0 +1,62 @@
+/* Shell shared by the three steps: header, stage, side list and the buttons. */
+.game { min-height: 100dvh; padding: 0 16px 16px; color: var(--ink); background: var(--paws), radial-gradient(1240px 1240px at 50% 60px, #fff, rgb(255 255 255 / 0) 50%), var(--bg); }
+.header { min-height: 76px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.header > button { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 16px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 4px 0 var(--line); color: inherit; font: 800 15px var(--font-display), sans-serif; cursor: pointer; }
+.header h1 { margin: 0; font-size: 26px; text-shadow: 0 2px 0 var(--title-pop); }
+.header h1 span { margin-left: 6px; color: var(--muted); font: 800 14px var(--font-body), sans-serif; text-shadow: none; }
+.steps { display: flex; gap: 6px; margin: 0 0 0 auto; padding: 0; list-style: none; }
+.steps li { display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 6px; border: 2px solid var(--line-soft); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 13px; }
+.steps b { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--line-soft); color: var(--ink); font-size: 12px; }
+.steps li[aria-current] { border-color: var(--accent-deep); background: #fff6df; color: var(--ink); }
+.steps li[aria-current] b { background: var(--accent); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; align-items: start; }
+.main { min-width: 0; }
+.side { position: sticky; top: 14px; }
+.waiting { padding: 60px; text-align: center; color: var(--muted); }
+
+.players { display: grid; gap: 8px; padding: 0 10px 10px; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); }
+.players h2 { margin: 0 -10px 2px; padding: 8px 12px; border-bottom: 2px solid var(--line-soft); background: #f4f7fd; border-radius: 10px 10px 0 0; font-size: 18px; text-align: center; }
+.player { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 8px; background: #f2f5fc; }
+.player[data-away] { opacity: .55; }
+.player > div { flex: 1; min-width: 0; }
+.player strong { display: flex; align-items: center; gap: 4px; font-size: 14px; overflow-wrap: anywhere; }
+.player strong svg { color: var(--accent-deep); }
+.player small { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; }
+.count { display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12px; }
+.count[data-done] { background: #e3f6e8; color: #217a43; }
+
+/* The clip with its subtitle. The red ring shows the microphone is on. */
+.stage { position: relative; overflow: hidden; border: 2px solid var(--edge); border-radius: 12px; background: #1d2140; box-shadow: 0 6px 0 var(--edge); aspect-ratio: 16 / 9; }
+.stage[data-recording] { border-color: var(--red); box-shadow: 0 6px 0 var(--red); }
+.stage video { display: block; width: 100%; height: 100%; object-fit: contain; background: #1d2140; }
+.subtitle { position: absolute; left: 6%; right: 6%; bottom: 5%; display: grid; justify-items: center; gap: 6px; text-align: center; pointer-events: none; }
+.subtitle > div { display: grid; justify-items: center; gap: 2px; }
+.subtitle p { margin: 0; padding: 4px 12px; border-radius: 8px; background: rgb(20 22 44 / .72); color: #fff; font-size: clamp(15px, 2.2vw, 24px); line-height: 1.35; }
+.subtitle b { color: var(--accent); }
+.stage:has(video[controls]) .subtitle { bottom: 17%; }
+.subtitle small { padding: 2px 8px; border-radius: 6px; background: rgb(20 22 44 / .55); color: #dfe4ff; font-size: clamp(11px, 1.3vw, 14px); }
+
+.primary, .ghost, .danger { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 18px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 4px 0 var(--line); color: var(--ink); font: 800 15px var(--font-display), sans-serif; cursor: pointer; text-decoration: none; }
+.primary { border-color: var(--accent-deep); background: var(--accent); box-shadow: 0 4px 0 var(--accent-deep); color: var(--accent-ink); }
+.danger { border-color: #b8352b; background: var(--red); box-shadow: 0 4px 0 #b8352b; color: #fff; }
+:is(.primary, .ghost, .danger):hover:not(:disabled) { transform: translateY(-1px); }
+:is(.primary, .ghost, .danger):active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--line); }
+:is(.primary, .ghost, .danger):disabled { opacity: .5; cursor: not-allowed; }
+.ghost { min-height: 38px; padding: 0 12px; font-size: 14px; box-shadow: 0 3px 0 var(--line); }
+.icon { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 2px solid var(--line-soft); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.icon:hover { border-color: var(--accent-deep); background: #fff6df; }
+.error { margin: 6px 0 0; color: var(--red); font-size: 13px; font-weight: 800; }
+.note { margin: 8px 0; padding: 10px 12px; border: 2px solid var(--line-soft); border-radius: 10px; background: #fff6df; font-size: 14px; }
+.hint { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .steps { margin-left: 0; }
+  .steps li { font-size: 12px; }
+}
+@media (max-width: 600px) {
+  /* Only the current step keeps its words on a phone. */
+  .steps li:not([aria-current]) { padding-right: 6px; font-size: 0; }
+  .steps li:not([aria-current]) b { font-size: 12px; }
+}

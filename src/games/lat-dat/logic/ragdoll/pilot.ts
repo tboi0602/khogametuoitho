@@ -28,7 +28,7 @@ export type RagdollPose =
   | { kind: "heist-lock" }
   | { kind: "arrest-scoop"; target: Ragdoll }
   | { kind: "arrest-carry"; target: Ragdoll }
-  | { kind: "caught-carry"; officer: Ragdoll; scooping: boolean };
+  | { kind: "caught-carry"; officer: Ragdoll; supported: boolean; scooping: boolean };
 
 /** What a player is asking for this tick; yaw/pitch are the camera's look angles. */
 export type Input = { mx: number; mz: number; yaw: number; pitch: number; left: boolean; right: boolean; jump: boolean; sprint?: boolean; crouch?: boolean };

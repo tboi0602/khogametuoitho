@@ -9,6 +9,9 @@ const references: Record<GameId, React.ReactNode> = {
   "ve-doan-tu": (
     <>Cùng thể loại vẽ hình đoán từ với <a href="https://skribbl.io/">skribbl.io</a>, dùng bộ từ tiếng Việt tự soạn và công thức điểm riêng.</>
   ),
+  "long-tieng": (
+    <>Lấy cảm hứng từ chế độ Nhân vật của Dub Together. Video do người chơi tự tải lên, nhận diện lời thoại bằng Workers AI.</>
+  ),
   "tron-trong-tranh": (
     <>Lấy cảm hứng từ <a href="https://store.steampowered.com/app/4704690/">MECCHA CHAMELEON</a> của lemorion_1224. <a href="/games/tron-trong-tranh/audio/preview.html">Nghe thử hiệu ứng tự tạo</a>.</>
   ),

@@ -4,5 +4,7 @@
 TURN_KEY_ID=
 TURN_KEY_API_TOKEN=
 TURN_ANALYTICS_API_TOKEN=
+# Lồng Tiếng on a local wrangler dev: 1 opens the game without switching it on in /setting.
+DUB_DEV_OPEN=1
 # CLOUDFLARE_ACCOUNT_ID is set in wrangler.jsonc. Analytics token requires only
 # Account Analytics: Read for this account. Missing/failed lookup blocks TURN.

@@ -1,7 +1,9 @@
 import type { MuseumSpec, Point3 } from "./museum";
 
+import { FLOOR2_Y } from "./museum-heights";
+import { storeX } from "./museum-storage";
+
 const FLOOR2_THRESHOLD = 3.2;
-const FLOOR2_Y = 4.6;
 
 export type NavNode = {
   id: string;
@@ -40,6 +42,8 @@ export function museumNavGraph(spec: MuseumSpec): MuseumNavGraph {
   const northClearZ = -halfD + 6.4;
 
   const raw: [string, Point3][] = [
+    ["store_w", {x: -storeX(spec), y: 0, z: -halfD - 0.45}],
+    ["store_e", {x: storeX(spec), y: 0, z: -halfD - 0.45}],
     // Tầng 1 Central Hall
     ["c_nw_door", { x: -wingX + 2.0, y: 0, z: doorNorthZ }],
     ["c_ne_door", { x: wingX - 2.0, y: 0, z: doorNorthZ }],
@@ -126,6 +130,8 @@ export function museumNavGraph(spec: MuseumSpec): MuseumNavGraph {
   link("c_se_door", "c_s");
 
   // Tầng 1 Wings & Annexes
+  link("c_n_w", "store_w");
+  link("c_n_e", "store_e");
   link("c_nw_door", "w1_n");
   link("w1_n", "w1_arch");
   link("w1_arch", "w1_s");
@@ -226,6 +232,13 @@ function classifyZone(p: Point3, spec: MuseumSpec): ZoneInfo {
   }
 
   // Tầng 1 zones
+  if (p.z < -halfD) {
+    const zone = p.x < 0 ? "store_w" : "store_e";
+    return {zone, candidates: [zone]};
+  }
+  if (p.x >= jail.corridorXEnd - 1.6 && p.x <= -halfW + 1.6 && Math.abs(p.z - jail.corridorZ) < 1.6) {
+    return { zone: "jail_corridor", candidates: ["jail_vest", "w1_corr"] };
+  }
   if (p.x < -halfW + 0.05) {
     return p.x < jail.barsX
       ? { zone: "jail_cell", candidates: ["jail_cell"] }
@@ -315,7 +328,7 @@ export function nearestMuseumNavPoint(p: Point3, spec: MuseumSpec): Point3 {
   return best;
 }
 
-const VISITOR_EXCLUDED = new Set(["jail_vest", "jail_cell", "w1_corr"]);
+const VISITOR_EXCLUDED = new Set(["store_w", "store_e", "jail_vest", "jail_cell", "w1_corr"]);
 
 /** Closest unobstructed visitor-safe nav node index in `p`'s physical room/zone. */
 export function closestVisitorNavNode(p: Point3, spec: MuseumSpec): number {

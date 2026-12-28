@@ -1,5 +1,7 @@
 import { beforeAll, expect, it } from "vitest";
 import { initPhysics } from "../physics";
+import { placeRagdoll } from "../ragdoll/body";
+import { stepLamps } from "./museum/uv";
 import { soloRules } from "./rules";
 import { sharedPoses, soloView } from "./snapshot";
 
@@ -19,8 +21,13 @@ it.each(["mango-orchard", "museum-heist"] as const)("reuses poses without leakin
       bag.hands[0] = 1;
     }
     if (museum) {
-      for (const role of museum.roles.values()) role.uvOn = role.role === "police";
-      museum.prints.push({ x: 1, y: 0, z: 2, color: 3, until: 10 });
+      const cop = state.game.fighters.find(f => museum.roles.get(f.person.id)?.role === "police")!;
+      placeRagdoll(cop.doll, {x: 0, y: 0, z: 0}, 0);
+      Object.assign(cop.pilot.input, {yaw: 0, pitch: -0.16});
+      museum.roles.get(cop.person.id)!.uvOn = true;
+      for (const z of [3, -3]) museum.prints.push({ x: 0, y: 0, z, color: 3, until: 10 });
+      world.step();
+      stepLamps(state.game, museum, 1 / 60);
     }
     const batch = sharedPoses(state);
     if (museum) expect(batch.npcs!.every((n) => n.b.every(Number.isFinite))).toBe(true);
@@ -34,7 +41,7 @@ it.each(["mango-orchard", "museum-heist"] as const)("reuses poses without leakin
       }
       if (museum) {
         expect(view.museum!.npcs).toBe(batch.npcs);
-        expect(view.museum!.prints).toHaveLength(view.museum!.self?.role === "police" ? 1 : 0);
+        expect(view.museum!.prints.map(p => p.z)).toEqual(view.museum!.self?.role === "police" ? [3] : []);
       }
     }
   } finally {

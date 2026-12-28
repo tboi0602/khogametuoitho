@@ -21,6 +21,30 @@ export function soloBuffer() {
       }} : {}),
       ...(a.museum && b.museum ? { museum: {
         ...b.museum,
+        jailDoorAngle: a.museum.jailDoorAngle + (b.museum.jailDoorAngle - a.museum.jailDoorAngle) * t,
+        wcStallAngles: b.museum.wcStallAngles.map((angle, i) => angle + (a.museum!.wcStallAngles[i] - angle) * (1 - t)),
+        exitAngles: b.museum.exitAngles.map((angle, i) => angle + (a.museum!.exitAngles[i] - angle) * (1 - t)),
+        beams: b.museum.beams.map(beam => {
+          const prev = a.museum?.beams.find(light => light.id === beam.id);
+          if (!prev) return beam;
+          const delta = beam.yaw - prev.yaw;
+          return {
+            ...beam,
+            yaw: prev.yaw + Math.atan2(Math.sin(delta), Math.cos(delta)) * t,
+            pitch: prev.pitch + (beam.pitch - prev.pitch) * t,
+            range: prev.range + (beam.range - prev.range) * t,
+          };
+        }),
+        bags: b.museum.bags.map(bag => {
+          if (!bag.at) return bag;
+          const prev = a.museum?.bags.find(item => item.art === bag.art)?.at;
+          if (!prev) return bag;
+          return { ...bag, at: {
+            x: prev.x + (bag.at.x - prev.x) * t,
+            y: prev.y + (bag.at.y - prev.y) * t,
+            z: prev.z + (bag.at.z - prev.z) * t,
+          } };
+        }),
         npcs: b.museum.npcs.map((n) => {
           const prev = a.museum?.npcs.find((o) => o.id === n.id);
           if (!prev) return n;

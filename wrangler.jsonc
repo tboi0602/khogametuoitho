@@ -63,6 +63,22 @@
       ]
     }
   ],
+  // Lồng Tiếng: clips and recorded lines (removed after 24 hours by the cron below), and
+  // Workers AI for speech recognition and Vietnamese subtitles.
+  "r2_buckets": [
+    {
+      "binding": "DUB_FILES",
+      "bucket_name": "khogametuoitho-long-tieng"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "triggers": {
+    "crons": [
+      "17 * * * *"
+    ]
+  },
   "assets": {
     "directory": "./out",
     "binding": "ASSETS",

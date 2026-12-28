@@ -74,19 +74,20 @@ it("keeps the museum heist in its own SOLO tab with size, heist duration, police
   expect(html).toContain("Cỡ bản đồ");
   expect(html).toContain("Thời gian chơi");
   expect(html).toContain("Số Cảnh sát");
-  expect(html).toContain("Số tranh cần tráo");
+  expect(html).toContain("Số món cần giao");
   expect(html).toContain("Độ giống tranh tối thiểu");
+  expect(html).toContain("Tăng tốc chạy cảnh sát · +15%");
   expect(html).toContain("Số NPC");
   expect(html).toContain("Cỡ bản đồ · Lớn (7–10 người)");
   expect(html).toContain("Thời gian chơi · 5 phút");
   expect(html).toContain("Độ giống tranh tối thiểu · 30%");
   expect(html).toContain("Số NPC · 20 NPC");
-  expect(html.match(/aria-haspopup="listbox"/g)).toHaveLength(6);
+  expect(html.match(/aria-haspopup="listbox"/g)).toHaveLength(7);
   expect(html).not.toContain("<select");
   expect(html).not.toMatch(/ HP|Số ván cần thắng|coal-express\.webp/);
 
-  const customHtml = render("museum-heist", true, { heistDuration: 180, policeCount: 5, paintings: 7, minSimilarity: 45, npcCount: 24 });
-  for (const text of ["5 người", "7 tranh", "3 phút", "45%", "24 NPC"])
+  const customHtml = render("museum-heist", true, { heistDuration: 180, policeSpeedBonus: 23, policeCount: 5, paintings: 7, minSimilarity: 45, npcCount: 24 });
+  for (const text of ["5 người", "7 món", "+23%", "3 phút", "45%", "24 NPC"])
     expect(customHtml).toContain(text);
   expect(customHtml).not.toMatch(/<button(?![^>]*disabled)/);
   expect(customHtml).not.toMatch(/<input(?![^>]*disabled)/);

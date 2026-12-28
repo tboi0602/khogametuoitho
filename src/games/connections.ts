@@ -23,6 +23,8 @@ export type GameConnection = {
 
 export const GAME_CONNECTIONS: Record<GameId, GameConnection> = {
   "lat-dat": { cloud: null },
+  // Files go through `cloudflare/dub-storage.ts`; the room itself is P2P with the host.
+  "long-tieng": { cloud: null, turnBased: true, sameSocketRematch: true },
   "ve-doan-tu": { cloud: { room: "match", seats: 10 }, cloudByDefault: true, turnBased: true, sameSocketRematch: true },
   "tron-trong-tranh": { cloud: { room: "match", seats: 6 }, sameSocketRematch: true },
   "mist-herd": { cloud: { room: "match", seats: 10 }, sameSocketRematch: true },

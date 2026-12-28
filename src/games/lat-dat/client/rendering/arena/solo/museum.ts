@@ -1,11 +1,14 @@
 import * as T from "three";
 import { ART_PALETTE, ART_SIZE, paletteIndex } from "../../../../logic/solo/museum/artworks";
-import { DEFAULT_SPEC, F1_H, FLOOR2_Y, ROOF_Y, type MuseumSpec } from "../../../../logic/solo/maps/museum";
+import { DEFAULT_SPEC, F1_H, FLOOR2_Y, ROOF_Y, museumColumns, type MuseumSpec } from "../../../../logic/solo/maps/museum";
 import type { MuseumView } from "../../../../logic/solo/museum/simulation";
 import type { SoloView } from "../../../../logic/solo/snapshot";
 import type { DollVisibility } from "../../characters/doll/visibility";
 import type { DollMesh } from "../../characters/doll/doll-mesh";
 import { solidShapes, type Shapes } from "../../solid-shapes";
+import { ARCH_H } from "../../../../logic/solo/maps/museum-heights";
+import { createMuseumStorage } from "./museum-storage";
+import { createMuseumSecurity } from "./museum-security";
 import { createMuseumActors } from "./museum-actors";
 import { createMuseumExit } from "./museum-exit";
 import { createMuseumRooms } from "./museum-rooms";
@@ -99,8 +102,8 @@ function addWingPartitionVisual(
   seg(dNorth + dw / 2, dSouth - dw / 2);
   seg(dSouth + dw / 2, halfD);
   for (const dz of [dNorth, dSouth]) {
-    s.box(wallCol, 0.44, 0.8, dw, x, 3.8, dz);
-    d.box(gold, 0.52, 0.12, dw + 0.12, x, 3.4, dz);
+    s.box(wallCol, 0.44, F1_H - ARCH_H, dw, x, (F1_H + ARCH_H) / 2, dz);
+    d.box(gold, 0.52, 0.12, dw + 0.12, x, ARCH_H, dz);
   }
 }
 
@@ -119,7 +122,7 @@ function addWingArchVisual(
   const w = xMax - xMin;
   const openW = Math.min(4.6, w * 0.48);
   const jambW = (w - openW) / 2;
-  const openH = 3.4;
+  const openH = ARCH_H;
   s.box(wallCol, jambW, height, 0.44, xMin + jambW / 2, yBase + height / 2, z);
   s.box(wallCol, jambW, height, 0.44, xMax - jambW / 2, yBase + height / 2, z);
   s.box(wallCol, openW, height - openH, 0.44, (xMin + xMax) / 2, yBase + openH + (height - openH) / 2, z);
@@ -201,9 +204,7 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
   // =========================================================================
   // 2. OUTER 2-STORY PALACE WALLS (Structural walls in `solid`, trims in `decor`)
   // =========================================================================
-  s.box(wallColor, hallW + 1.6, ROOF_Y, 0.8, 0, ROOF_Y / 2, -halfD - 0.4);
-  decor.box(wainscot, hallW, 1.15, 0.14, 0, 0.58, -halfD + 0.02);
-  decor.box(gold, hallW, 0.12, 0.18, 0, 1.18, -halfD + 0.03);
+  const storage = createMuseumStorage(spec, s, decor, group);
   decor.box(wainscot, hallW, 1.0, 0.14, 0, FLOOR2_Y + 0.5, -halfD + 0.02);
   decor.box(gold, hallW, 0.14, 0.2, 0, FLOOR2_Y + 1.04, -halfD + 0.03);
   decor.box(gold, hallW, 0.24, 0.28, 0, ROOF_Y - 0.14, -halfD + 0.06);
@@ -229,8 +230,8 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
   s.box(wallColor, 0.8, ROOF_Y, eSeg1Len, halfW + 0.4, ROOF_Y / 2, -halfD + eSeg1Len / 2);
   s.box(wallColor, 0.8, ROOF_Y, eSeg2Len, halfW + 0.4, ROOF_Y / 2, eSeg2Start + eSeg2Len / 2);
   s.box(wallColor, 0.8, ROOF_Y, eSeg3Len, halfW + 0.4, ROOF_Y / 2, eSeg3Start + eSeg3Len / 2);
-  s.box(wallColor, 0.8, ROOF_Y - 3.4, wc.archHalfW * 2 + 0.1, halfW + 0.4, 3.4 + (ROOF_Y - 3.4) / 2, wc.z);
-  s.box(wallColor, 0.8, ROOF_Y - 3.6, dining.archHalfW * 2 + 0.1, halfW + 0.4, 3.6 + (ROOF_Y - 3.6) / 2, dining.z);
+  s.box(wallColor, 0.8, ROOF_Y - ARCH_H, wc.archHalfW * 2 + 0.1, halfW + 0.4, ARCH_H + (ROOF_Y - ARCH_H) / 2, wc.z);
+  s.box(wallColor, 0.8, ROOF_Y - ARCH_H, dining.archHalfW * 2 + 0.1, halfW + 0.4, ARCH_H + (ROOF_Y - ARCH_H) / 2, dining.z);
   decor.box(wainscot, 0.14, 1.15, eSeg1Len, halfW - 0.02, 0.58, -halfD + eSeg1Len / 2);
   decor.box(wainscot, 0.14, 1.15, eSeg2Len, halfW - 0.02, 0.58, eSeg2Start + eSeg2Len / 2);
   decor.box(wainscot, 0.14, 1.15, eSeg3Len, halfW - 0.02, 0.58, eSeg3Start + eSeg3Len / 2);
@@ -244,15 +245,15 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
   const wSouthLen = halfD - (jail.corridorZ + corrHalf);
   s.box(wallColor, 0.8, ROOF_Y, wNorthLen, -halfW - 0.4, ROOF_Y / 2, -halfD + wNorthLen / 2);
   s.box(wallColor, 0.8, ROOF_Y, wSouthLen, -halfW - 0.4, ROOF_Y / 2, halfD - wSouthLen / 2);
-  s.box(wallColor, 0.8, ROOF_Y - 3.4, corrHalf * 2 + 0.2, -halfW - 0.4, 3.4 + (ROOF_Y - 3.4) / 2, jail.corridorZ);
+  s.box(wallColor, 0.8, ROOF_Y - ARCH_H, corrHalf * 2 + 0.2, -halfW - 0.4, ARCH_H + (ROOF_Y - ARCH_H) / 2, jail.corridorZ);
   decor.box(wainscot, 0.14, 1.15, wNorthLen, -halfW + 0.02, 0.58, -halfD + wNorthLen / 2);
   decor.box(wainscot, 0.14, 1.15, wSouthLen, -halfW + 0.02, 0.58, halfD - wSouthLen / 2);
   decor.box(wainscot, 0.14, 1.0, hallD, -halfW + 0.02, FLOOR2_Y + 0.5, 0);
   decor.box(gold, 0.18, 0.12, hallD, -halfW + 0.02, FLOOR2_Y + 1.04, 0);
   decor.box(gold, 0.28, 0.24, hallD, -halfW + 0.06, ROOF_Y - 0.14, 0);
-  decor.box(slate, 0.34, 3.55, 0.32, -halfW + 0.06, 1.78, jail.corridorZ - corrHalf - 0.12);
-  decor.box(slate, 0.34, 3.55, 0.32, -halfW + 0.06, 1.78, jail.corridorZ + corrHalf + 0.12);
-  decor.box("#dc2626", 0.38, 0.34, corrHalf * 2 + 0.6, -halfW + 0.06, 3.45, jail.corridorZ);
+  decor.box(slate, 0.34, ARCH_H, 0.32, -halfW + 0.06, ARCH_H / 2, jail.corridorZ - corrHalf - 0.12);
+  decor.box(slate, 0.34, ARCH_H, 0.32, -halfW + 0.06, ARCH_H / 2, jail.corridorZ + corrHalf + 0.12);
+  decor.box("#dc2626", 0.38, 0.34, corrHalf * 2 + 0.6, -halfW + 0.06, ARCH_H, jail.corridorZ);
 
   // =========================================================================
   // 3. DEDICATED SEPARATE PRISON ANNEX BUILDING (OUTSIDE THE GALLERY HALL — ZERO Z-FIGHTING!)
@@ -270,20 +271,20 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
   decor.box("#dc2626", 3.88, 0.14, 0.12, corrCX, 1.35, jail.corridorZ - 1.66);
   decor.box("#dc2626", 3.88, 0.14, 0.12, corrCX, 1.35, jail.corridorZ + 1.66);
   s.box("#243140", 4.4, 0.46, 4.4, corrCX, F1_H + 0.23, jail.corridorZ);
-  s.box(slate, 0.6, 4.4, annexD + 0.8, jail.annexMinX - 0.3, 2.2, jail.corridorZ);
-  s.box(slate, annexW + 0.8, 4.4, 0.6, annexCX, 2.2, jail.annexMinZ - 0.3);
-  s.box(slate, annexW + 0.8, 4.4, 0.6, annexCX, 2.2, jail.annexMaxZ + 0.3);
-  s.box(slate, 0.44, 4.4, jail.corridorZ - 1.7 - jail.annexMinZ, jail.annexMaxX, 2.2, (jail.annexMinZ + jail.corridorZ - 1.7) / 2);
-  s.box(slate, 0.44, 4.4, jail.annexMaxZ - (jail.corridorZ + 1.7), jail.annexMaxX, 2.2, (jail.annexMaxZ + jail.corridorZ + 1.7) / 2);
-  s.box("#243140", annexW + 1.2, 0.52, annexD + 1.2, annexCX, 4.66, jail.corridorZ);
+  s.box(slate, 0.6, F1_H, annexD + 0.8, jail.annexMinX - 0.3, F1_H / 2, jail.corridorZ);
+  s.box(slate, annexW + 0.8, F1_H, 0.6, annexCX, F1_H / 2, jail.annexMinZ - 0.3);
+  s.box(slate, annexW + 0.8, F1_H, 0.6, annexCX, F1_H / 2, jail.annexMaxZ + 0.3);
+  s.box(slate, 0.44, F1_H, jail.corridorZ - 1.7 - jail.annexMinZ, jail.annexMaxX, F1_H / 2, (jail.annexMinZ + jail.corridorZ - 1.7) / 2);
+  s.box(slate, 0.44, F1_H, jail.annexMaxZ - (jail.corridorZ + 1.7), jail.annexMaxX, F1_H / 2, (jail.annexMaxZ + jail.corridorZ + 1.7) / 2);
+  s.box("#243140", annexW + 1.2, 0.52, annexD + 1.2, annexCX, F1_H + 0.26, jail.corridorZ);
   // Fixed iron bars flanking the 2.3m swinging Steel Cell Gate (the gate itself swings in museum-rooms.ts!)
-  decor.box("#1e293b", 0.42, 0.34, annexD, jail.barsX, 4.2, jail.corridorZ);
-  decor.box("#1e293b", 0.42, 0.9, 2.3, jail.barsX, 3.75, jail.corridorZ);
+  decor.box("#1e293b", 0.42, 0.34, annexD, jail.barsX, F1_H - 0.17, jail.corridorZ);
+  decor.box("#1e293b", 0.42, F1_H - ARCH_H, 2.3, jail.barsX, (F1_H + ARCH_H) / 2, jail.corridorZ);
   const barCount = Math.floor(annexD / 0.56);
   for (let i = 0; i < barCount; i++) {
     const bz = jail.annexMinZ + 0.35 + i * 0.56;
     if (Math.abs(bz - jail.corridorZ) < 1.12) continue; // leave opening for hinged cell gate!
-    decor.add(new T.CylinderGeometry(0.055, 0.055, 4.05, 6), "#334155", jail.barsX, 2.12, bz);
+    decor.add(new T.CylinderGeometry(0.055, 0.055, F1_H, 6), "#334155", jail.barsX, F1_H / 2, bz);
   }
   s.box("#475569", 1.1, 0.55, 3.6, jail.annexMinX + 0.85, 0.28, jail.corridorZ);
   decor.box("#94a3b8", 1.15, 0.08, 3.7, jail.annexMinX + 0.85, 0.58, jail.corridorZ);
@@ -377,13 +378,7 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
   addWingArchVisual(s, decor, wingX, halfW, spec.upperArchSouthZ, FLOOR2_Y, upperH, upperWall, gold);
 
   // Place North columns cleanly on the inner balcony corners (zero overlap with flush staircases!)
-  const northColX = stair.xOffset - stair.width / 2 - 0.45;
-  for (const [cx, cz] of [
-    [-northColX, stair.zTop],
-    [northColX, stair.zTop],
-    [-wingX, halfD - southBridgeD],
-    [wingX, halfD - southBridgeD],
-  ] as const) {
+  for (const [cx, cz] of museumColumns(spec)) {
     decor.box("#e6dac4", 1.15, 0.4, 1.15, cx, 0.2, cz);
     s.add(new T.CylinderGeometry(0.42, 0.46, ROOF_Y - 0.6, 10), "#f6efe1", cx, ROOF_Y / 2, cz);
     decor.box(gold, 1.18, 0.28, 1.18, cx, FLOOR2_Y - 0.1, cz);
@@ -537,6 +532,7 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
 
   // Merge ALL extra themed rooms (WC + 3 Stalls, Royal Dining Hall, Kitchen, T2 Cafe) AND Outdoor Courtyard/Street
   // directly into `s` & `decor` BEFORE calling `s.mesh()` -> 100% camera-blocking with ZERO extra draw calls!
+  const security = createMuseumSecurity(group, decor, spec);
   const extraRooms = createMuseumRooms(spec, s, decor, group);
   const exitArea = createMuseumExit(spec, s, decor, group);
 
@@ -658,7 +654,6 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
   const actors = createMuseumActors(group);
   const tempM = new T.Matrix4();
   const tempC = new T.Color();
-  let doorOpenLerp = 0;
 
   function syncMuseum(
     m: MuseumView,
@@ -667,7 +662,6 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
     mesh: DollMesh,
     dt: number,
   ) {
-    const viewerHasUv = m.self?.role === "police" && m.self.uvOn;
     for (const artState of m.artworks) {
       // 3D Artifacts (Vase / Crown / Golden Cat / Chalice) & Security Glass Domes disappear once stolen!
       const artifactMesh = artifactMeshes.get(artState.id);
@@ -711,10 +705,10 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
       if (artState.detected) {
         disp.uvMat.color.set("#ff3b5c");
         disp.uvMat.opacity = 0.55 + 0.3 * Math.sin(view.seconds * 7);
-      } else if (viewerHasUv && artState.stolen) {
+      } else if (artState.lit && artState.stolen) {
         disp.uvMat.color.set("#c084fc");
         disp.uvMat.opacity = 0.25 + ((100 - artState.similarity) / 100) * 0.45;
-      } else if (viewerHasUv) {
+      } else if (artState.lit) {
         disp.uvMat.color.set("#34d399");
         disp.uvMat.opacity = 0.22;
       } else {
@@ -722,10 +716,8 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
       }
     }
 
-    const targetDoor = m.exitOpen ? 1 : 0;
-    doorOpenLerp += (targetDoor - doorOpenLerp) * Math.min(1, dt * 4.5);
-    leftDoorPivot.rotation.y = -doorOpenLerp * 1.35;
-    rightDoorPivot.rotation.y = doorOpenLerp * 1.35;
+    leftDoorPivot.rotation.y = m.exitAngles[0];
+    rightDoorPivot.rotation.y = -m.exitAngles[1];
     exitBeaconMat.color.set(m.exitOpen ? "#22c55e" : "#e53e3e");
     exitLight.color.set(m.exitOpen ? "#34d399" : "#ff4444");
     exitLight.intensity = m.exitOpen ? 6.2 + 1.5 * Math.sin(view.seconds * 5) : 3.0;
@@ -753,6 +745,8 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
       if (printMesh.instanceColor) printMesh.instanceColor.needsUpdate = true;
     }
 
+    storage.sync(m, view.seconds, dt);
+    security.sync(m, view.seconds);
     extraRooms.sync(m, view.seconds, dt);
     exitArea.sync(m, view.seconds, dt);
     actors.sync(m, view, visibility, mesh, dt);
@@ -765,6 +759,8 @@ export function museumArena(spec: MuseumSpec = DEFAULT_SPEC) {
     bush: new T.Group(),
     syncMuseum,
     release() {
+      security.dispose();
+      storage.dispose();
       extraRooms.dispose();
       exitArea.dispose();
       actors.dispose();

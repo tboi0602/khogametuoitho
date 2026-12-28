@@ -1,4 +1,4 @@
-export type GameId = "tank-maze" | "caro" | "tien-len" | "bleach-vs-naruto" | "mist-herd" | "tron-trong-tranh" | "ve-doan-tu" | "lat-dat";
+export type GameId = "tank-maze" | "caro" | "tien-len" | "bleach-vs-naruto" | "mist-herd" | "tron-trong-tranh" | "ve-doan-tu" | "lat-dat" | "long-tieng";
 
 export type GameCatalogItem = {
   id: GameId;
@@ -39,6 +39,12 @@ export const games: readonly GameCatalogItem[] = [
     status: "available",
     accent: "#ffc93c",
     ownScreens: true,
+  },
+  {
+    id: "long-tieng", name: "Lồng Tiếng", shortName: "Lồng tiếng cùng hội bạn",
+    description: "Chủ phòng tải lên một đoạn video. Máy cắt lời thoại, làm vietsub và chia vai ngẫu nhiên; ai cũng thu giọng phần mình rồi cả nhóm xem bản ghép và tải về.",
+    players: "2–8 người", minPlayers: 2, maxPlayers: 8, localPlayers: [], online: true,
+    genre: "Lồng tiếng & ghép video", status: "available", accent: "#ff9fb2",
   },
   {
     id: "tron-trong-tranh", name: "Trốn tìm", shortName: "Tô màu để trốn",
