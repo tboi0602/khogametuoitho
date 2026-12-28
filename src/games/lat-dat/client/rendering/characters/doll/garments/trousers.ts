@@ -2,7 +2,8 @@ import * as T from "three";
 import { HIP_X, SIDE } from "../../../../../logic/ragdoll/anatomy";
 import { cream, spine, tint, type Fabric, type Row } from "./fabric";
 import { pantsBase } from "./pants-base";
-import { adventureCut, NO_PANTS } from "../../../../../logic/look";
+import { adventureCut, festivalCut, NO_PANTS } from "../../../../../logic/look";
+import { festivalLayers } from "./festival-layers";
 import { adventureLegs } from "./adventure-legs";
 
 /** Radial scaling factor for thighs, calves, cuffs and footwear (preserves cute stubby width at LEG_SCALE). */
@@ -12,6 +13,18 @@ export function trousers(f: Fabric, denim: T.Color, accent: T.Color, cut: number
   if (cut === NO_PANTS) return adventureLegs(f, null, skin, skin);
   const design = adventureCut(cut);
   if (design) return adventureLegs(f, design, denim, skin);
+  const layer = festivalCut(cut);
+  if (layer) {
+    // Reuse the same tailored trousers, boots and sandals as the existing cuts.
+    const base = layer === "summer" ? 5 : layer === "silk" ? 6 : layer === "rescue" ? 1 : 0;
+    const lining = layer === "bell" || layer === "gown" ? cream : denim;
+    classicLegs(f, lining, accent, base, skin, layer === "summer");
+    return festivalLayers(f, layer, denim, accent);
+  }
+  classicLegs(f, denim, accent, cut, skin);
+}
+
+function classicLegs(f: Fabric, denim: T.Color, accent: T.Color, cut: number, skin: T.Color, summer = false) {
   const { loft } = f;
   const slim = (rows: Row[]): Row[] =>
     rows.map(([y, w, d, z = 0, rx = 0]) => [y, w * LEG_GIRTH, d * LEG_GIRTH, z * LEG_GIRTH, rx]);
@@ -33,7 +46,7 @@ export function trousers(f: Fabric, denim: T.Color, accent: T.Color, cut: number
   const wideLegs = (cuffed || jumpsuit || (ninja && cut !== 9)) ? 0.009 : 0;
   pantsBase(f, denim, wideLegs);
 
-  if (cuffed) {
+  if (cuffed && !summer) {
     // Smooth waist sash hugging outside the continuous waist contour (clears bare skin completely).
     loft(
       spine,
@@ -74,7 +87,7 @@ export function trousers(f: Fabric, denim: T.Color, accent: T.Color, cut: number
             [0.437, 0.175, 0.184, 0, x],
             [0.45, 0.158, 0.166, 0, x],
           ],
-          cream,
+          summer ? tint(denim, 0.21) : cream,
           18,
         );
       if (!cuffed && side === "R") {
@@ -243,7 +256,7 @@ export function trousers(f: Fabric, denim: T.Color, accent: T.Color, cut: number
           [0.092, 0.153, 0.197, 0.051, x],
           [0.137, 0.142, 0.168, 0.033, x],
         ],
-        new T.Color("#58302b"),
+        summer ? accent : new T.Color("#58302b"),
         16,
       );
   }

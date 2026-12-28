@@ -78,6 +78,7 @@ export function fabric() {
     }
     pos.push(x, y, z);
     colors.push(paint.r, paint.g, paint.b);
+    return pos.length / 3 - 1;
   }
 
   // A turned edge (extra, inset last row) gives cuffs and hems a visible underside.
@@ -171,7 +172,7 @@ export function fabric() {
     g.computeVertexNormals();
     return g;
   }
-  return { get count() { return pos.length / 3; }, sections, loft, panel, wrap, addVertex, addTriangle, finish };
+  return { get count() { return pos.length / 3; }, sections, point, loft, panel, wrap, addVertex, addTriangle, finish };
 }
 export type Fabric = ReturnType<typeof fabric>;
 export function tint(c: T.Color, amount: number) {

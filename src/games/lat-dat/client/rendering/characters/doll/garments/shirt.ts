@@ -1,6 +1,7 @@
 import * as T from "three";
-import { adventureTop, animeTop, NO_SHIRT, shirtTheme } from "../../../../../logic/look";
+import { adventureTop, animeTop, festivalTop, NO_SHIRT, shirtTheme } from "../../../../../logic/look";
 import { adventureShirt } from "./adventure-shirt";
+import { festivalShirt } from "./festival-shirt";
 import { animeShirt } from "./anime-shirt";
 import { costumeDetails } from "./costume-details";
 import { BIND_PARTS, PART_INDEX } from "../../../../../logic/ragdoll/anatomy";
@@ -156,6 +157,8 @@ function overalls({ panel, loft }: Fabric, color: T.Color) {
 
 export function shirt(f: Fabric, outfit: number, shirt: T.Color, pants: T.Color, skin: T.Color) {
   if (outfit === NO_SHIRT) return;
+  const festival = festivalTop(outfit);
+  if (festival) return festivalShirt(f, festival, shirt, shape, sleeve);
   const design = adventureTop(outfit);
   if (design) return adventureShirt(f, design, shirt, shape, sleeve);
   const { loft, panel } = f;

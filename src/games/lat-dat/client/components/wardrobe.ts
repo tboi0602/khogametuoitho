@@ -1,5 +1,6 @@
 import { animeGear, animeParts, costumes, defaultLook, FACES, HAIR_STYLES, HATS, OUTFITS, type AnimeGear, type AnimeStyle, type Costume, type Look } from "../../logic/look";
 
+import { festivalGroups } from "./festival-presets";
 import { adventurePresets } from "./adventure-presets";
 
 function preset(name: string, background: string, look: Partial<Look>) {
@@ -74,6 +75,7 @@ const animeGroups = ANIME_SERIES.map(({ title, names }) => ({
 const extraAnime = animePool.filter((entry) => !placed.has(entry.name));
 
 export const presetGroups = [
+  ...festivalGroups,
   ...animeGroups,
   ...(extraAnime.length ? [{ title: "Anime khác", items: extraAnime }] : []),
   { title: "Hoạt hình", items: cartoons },

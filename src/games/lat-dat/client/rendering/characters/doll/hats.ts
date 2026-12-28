@@ -1,6 +1,7 @@
 import * as T from "three";
 import { animeGear, hatTheme } from "../../../../logic/look";
-import { extraHat } from "../../../../logic/look";
+import { festivalHeadwear } from "./festival-headwear";
+import { extraHat, festivalHat } from "../../../../logic/look";
 import { streetHat } from "./street-hats";
 import { animeHeadwear } from "./anime/headwear";
 import { costumeHat } from "./costume-hats";
@@ -136,7 +137,8 @@ export function buildHat(hat: number, color: string): T.Object3D | null {
   const theme = hatTheme(hat);
   const gear = animeGear(hat);
   const extra = extraHat(hat);
-  const built = extra ? streetHat(extra, tint) : gear ? animeHeadwear(gear) : theme ? costumeHat(theme, tint) : hat === 1 ? beanie(tint) : hat === 2 ? strawHat() : hat === 3 ? paperCrown() : hat === 4 ? bucketHat(tint) : hat >= 5 ? headband(hat, tint) : null;
+  const special = festivalHat(hat);
+  const built = special ? festivalHeadwear(special, tint) : extra ? streetHat(extra, tint) : gear ? animeHeadwear(gear) : theme ? costumeHat(theme, tint) : hat === 1 ? beanie(tint) : hat === 2 ? strawHat() : hat === 3 ? paperCrown() : hat === 4 ? bucketHat(tint) : hat >= 5 ? headband(hat, tint) : null;
   if (!built) return null;
   const holder = new T.Group();
   holder.position.set(...HEAD_CENTER);

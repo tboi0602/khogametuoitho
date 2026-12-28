@@ -1,5 +1,6 @@
 import { FaceIcon, HairIcon, NoseIcon } from "./appearance-icons";
-import { adventureCut, adventureTop, extraHat, salonStyle } from "../../../logic/look";
+import { adventureCut, adventureTop, extraHat, festivalCut, festivalHat, festivalTop, salonStyle } from "../../../logic/look";
+import { FestivalCutIcon, FestivalHatIcon, FestivalTopIcon } from "./festival-icons";
 import { AdventureCutIcon, AdventureTopIcon } from "./adventure-icons";
 import { GlassesIcon, SalonIcon, StreetHatIcon } from "./extra-icons";
 import { HatIcon } from "./hat-icons";
@@ -22,14 +23,20 @@ export function ChoiceIcon({ category, index, colors }: { category: ChoiceKey; i
     case "glasses":
       return <GlassesIcon index={index} />;
     case "hat": {
+      const hat = festivalHat(index);
+      if (hat) return <FestivalHatIcon hat={hat} color={colors.shirt} />;
       const extra = extraHat(index);
       return extra ? <StreetHatIcon hat={extra} shirt={colors.shirt} /> : <HatIcon index={index} colors={colors} />;
     }
     case "outfit": {
+      const top = festivalTop(index);
+      if (top) return <FestivalTopIcon top={top} color={colors.shirt} />;
       const style = adventureTop(index);
       return style ? <AdventureTopIcon style={style} color={colors.shirt}/> : <OutfitIcon index={index} colors={colors} />;
     }
     case "cut": {
+      const cut = festivalCut(index);
+      if (cut) return <FestivalCutIcon cut={cut} color={colors.pants} />;
       const style = adventureCut(index);
       return style ? <AdventureCutIcon style={style} color={colors.pants}/> : <CutIcon index={index} colors={colors} />;
     }

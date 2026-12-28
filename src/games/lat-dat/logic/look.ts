@@ -1,9 +1,11 @@
+import { festivalHats, festivalTops, festivalCuts, type FestivalHat, type FestivalTop, type FestivalCut } from "./festival-pieces";
+
 // Character customisation, shared by the lobby picker, the host (validation) and the renderer.
 // The last skin, a plain cream, is the default "blank doll" look; it is appended so saved choices keep their meaning.
 export const SKIN = ["#f6d7c3", "#eab48f", "#c98d63", "#8d5a3b", "#fbe7dc", "#ffd6e0", "#f1e9de"] as const;
 export const HAIR = ["#2b2118", "#6b4226", "#c58c4b", "#f1d27a", "#e8e3da", "#ff8fab", "#7cc6fe", "#9b7ede", "#32bda4", "#e86639", "#344276", "#171926", "#7aca60", "#ffda52", "#ffb6c6"] as const;
-export const SHIRT = ["#ff8fab", "#7cc6fe", "#a8e5af", "#ffd166", "#c3a6ff", "#fdfdfd", "#ff9f68", "#4d5b7c", "#166e81", "#ee4856", "#7460d6", "#44c9bf", "#c51f29", "#171b2d", "#ff802e", "#193e79", "#9f2146", "#ab6a3e", "#829d7d", "#913c32", "#30597b", "#60367b", "#654436"] as const;
-export const PANTS = ["#4d5b7c", "#8fb8de", "#6b4f3f", "#2d3142", "#b8e0d2", "#f4a261", "#e9edc9", "#612957", "#26565e", "#c15a3b", "#5955a4", "#1b1c2e", "#fb832f", "#f5f3f2", "#203951", "#f9b532", "#603877", "#534738", "#232928"] as const;
+export const SHIRT = ["#ff8fab", "#7cc6fe", "#a8e5af", "#ffd166", "#c3a6ff", "#fdfdfd", "#ff9f68", "#4d5b7c", "#166e81", "#ee4856", "#7460d6", "#44c9bf", "#c51f29", "#171b2d", "#ff802e", "#193e79", "#9f2146", "#ab6a3e", "#829d7d", "#913c32", "#30597b", "#60367b", "#654436", "#00ae60", "#ffca16", "#00c7cf", "#557248", "#df3a77", "#904839", "#71d5fa"] as const;
+export const PANTS = ["#4d5b7c", "#8fb8de", "#6b4f3f", "#2d3142", "#b8e0d2", "#f4a261", "#e9edc9", "#612957", "#26565e", "#c15a3b", "#5955a4", "#1b1c2e", "#fb832f", "#f5f3f2", "#203951", "#f9b532", "#603877", "#534738", "#232928", "#557248", "#df3a77", "#be232c", "#82d5ff", "#eba3bb", "#422b66"] as const;
 const haircuts = ["Trọc", "Layer Hàn", "Búi cao", "Xoăn bồng", "Mái 7/3", "Hai chùm", "Vuốt pompadour", "Búi đôi", "Wolf-cut"] as const;
 const metaHaircuts = ["Đuôi ngựa", "Mái bay", "Tóc dài mượt", "Sóng nước", "Vuốt ngược", "Bob mái bằng"] as const;
 const faces = ["Vui", "Tròn mắt", "Tinh nghịch", "Ngái ngủ", "Mắt to", "Cười tươi"] as const;
@@ -45,9 +47,11 @@ const extraHats = ["Lưỡi trai", "Lưỡi trai ngược", "Cao bồi", "Mũ �
 export const GLASSES = ["Không kính", "Gọng tròn", "Gọng vuông", "Kính râm", "Kính tim", "Mắt mèo", "Kính phi công", "Kính sao", "Kính một mắt"] as const;
 export const HAIR_STYLES = [...haircuts, ...animeParts.map(p => p.hair), ...metaHaircuts, ...salon];
 export const FACES = [...faces, ...animeParts.map(p => p.face), "Mắt biển", "Vệt đỏ", "Cười xạ thủ"];
-export const HATS = [...hats, ...costumes.map(c => c.hat), ...accessories.map(a => a.name), ...extraHats];
+const originalHats = [...hats, ...costumes.map(c => c.hat), ...accessories.map(a => a.name), ...extraHats];
+export const HATS = [...originalHats, ...festivalHats.map(([, name]) => name)];
+export const festivalHat = (index: number): FestivalHat | undefined => festivalHats[index - originalHats.length]?.[0];
 export const salonStyle = (index: number) => salon[index - (HAIR_STYLES.length - salon.length)];
-export const extraHat = (index: number) => extraHats[index - (HATS.length - extraHats.length)];
+export const extraHat = (index: number) => extraHats[index - (originalHats.length - extraHats.length)];
 const classicTops = [...tops, ...costumes.map(c => c.top), ...animeParts.map(p => p.top)];
 const adventureTops = [
   ["scarf", "Áo trinh sát khăn đỏ"], ["cape", "Áo choàng trinh sát"], ["scout", "Áo trinh sát"],
@@ -56,7 +60,9 @@ const adventureTops = [
 ] as const;
 export type AdventureTop = (typeof adventureTops)[number][0];
 export const NO_SHIRT = classicTops.length;
-export const OUTFITS = [...classicTops, "Không mặc áo", ...adventureTops.map(([, name]) => name)];
+const originalTops = [...classicTops, "Không mặc áo", ...adventureTops.map(([, name]) => name)];
+export const OUTFITS = [...originalTops, ...festivalTops.map(([, name]) => name)];
+export const festivalTop = (index: number): FestivalTop | undefined => festivalTops[index - originalTops.length]?.[0];
 export const adventureTop = (index: number): AdventureTop | undefined => adventureTops[index - NO_SHIRT - 1]?.[0];
 export const bareShoulders = (outfit: number) =>
   outfit === NO_SHIRT || animeTop(outfit) === "luffy" || adventureTop(outfit) === "sling";
@@ -76,7 +82,9 @@ const adventureCuts = [
 ] as const;
 export type AdventureCut = (typeof adventureCuts)[number][0];
 export const NO_PANTS = classicCuts.length;
-export const CUTS = [...classicCuts, "Không mặc quần", ...adventureCuts.map(([, name]) => name)];
+const originalCuts = [...classicCuts, "Không mặc quần", ...adventureCuts.map(([, name]) => name)];
+export const CUTS = [...originalCuts, ...festivalCuts.map(([, name]) => name)];
+export const festivalCut = (index: number): FestivalCut | undefined => festivalCuts[index - originalCuts.length]?.[0];
 export const adventureCut = (index: number): AdventureCut | undefined => adventureCuts[index - NO_PANTS - 1]?.[0];
 
 export type Look = { skin: number; hair: number; shirt: number; pants: number; style: number; face: number; hat: number; outfit: number; nose: number; cut: number; glasses: number };

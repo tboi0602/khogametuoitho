@@ -1,5 +1,5 @@
 import * as T from "three";
-import { animeGear, animeHair, extraHat, hatTheme, type Look } from "../../../../logic/look";
+import { animeGear, animeHair, extraHat, festivalHat, hatTheme, type Look } from "../../../../logic/look";
 import { buildDoll } from "./body";
 import type { DollMesh } from "./doll-mesh";
 
@@ -15,7 +15,7 @@ export function dollPortraits(renderer: T.WebGLRenderer, mesh: DollMesh) {
     if (cached) return cached;
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(32, 1, 0.1, 8);
-    const tall = hatTheme(look.hat) || extraHat(look.hat) || animeGear(look.hat) === "straw" || animeHair(look.style) === "naruto";
+    const tall = festivalHat(look.hat) || hatTheme(look.hat) || extraHat(look.hat) || animeGear(look.hat) === "straw" || animeHair(look.style) === "naruto";
     camera.position.set(0.26, 1.77, tall ? 2.48 : 2.04);
     camera.lookAt(0, tall ? 1.878 : 1.7, 0);
     const fill = new T.DirectionalLight(0xfff5e8, 2.65);

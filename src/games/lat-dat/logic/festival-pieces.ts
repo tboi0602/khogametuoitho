@@ -1,0 +1,56 @@
+// Order is part of a saved Look. Append new pieces at the end of each list.
+export const festivalHats = [
+  ["turban", "Khăn đóng"],
+  ["flat", "Nón quai thao"],
+  ["apricot", "Hoa mai"],
+  ["grab", "Mũ Grab"],
+  ["be", "Mũ be"],
+  ["sm", "Mũ Xanh SM"],
+  ["fire", "Mũ cứu hỏa"],
+  ["pith", "Mũ cối"],
+  ["apple", "Tiara táo đỏ"],
+  ["hood", "Mũ trùm đỏ"],
+  ["glass", "Vương miện pha lê"],
+  ["frog", "Mũ hoàng tử ếch"],
+  ["witch", "Mũ phù thủy"],
+  ["peach", "Hoa đào"],
+  ["forest", "Băng đô rừng"],
+  ["moon", "Trâm trăng ngọc"],
+] as const;
+export const festivalTops = [
+  ["baba", "Bà ba khăn rằn"],
+  ["silk", "Áo dài hoa sen"],
+  ["four", "Áo tứ thân"],
+  ["melon", "Áo thun dưa hấu"],
+  ["star", "Áo cờ đỏ sao vàng"],
+  ["pupil", "Áo trắng khăn quàng đỏ"],
+  ["tet", "Áo gấm ngày Tết"],
+  ["football", "Áo sân cỏ số 10"],
+  ["grab", "Khoác Grab"],
+  ["be", "Khoác be"],
+  ["sm", "Khoác Xanh SM"],
+  ["coffee", "Tạp dề cà phê"],
+  ["bread", "Tạp dề bánh mì"],
+  ["fire", "Áo cứu hỏa"],
+  ["doctor", "Blouse ống nghe"],
+  ["army", "Áo bộ đội"],
+  ["snow", "Áo táo tuyết"],
+  ["hood", "Choàng quàng khăn đỏ"],
+  ["glass", "Áo dạ hội pha lê"],
+  ["frog", "Lễ phục hoàng gia"],
+  ["witch", "Áo choàng sao"],
+  ["tam", "Yếm hoa đào"],
+  ["forest", "Áo chéo vai lá rừng"],
+  ["moon", "Áo trăng ngọc"],
+] as const;
+export const festivalCuts = [
+  ["silk", "Quần lụa hai tà"],
+  ["skirt", "Váy lụa thắt đai"],
+  ["summer", "Quần đùi dép lê"],
+  ["rescue", "Quần phản quang"],
+  ["bell", "Váy chuông viền vàng"],
+  ["gown", "Váy xòe hai tầng"],
+] as const;
+export type FestivalHat = (typeof festivalHats)[number][0];
+export type FestivalTop = (typeof festivalTops)[number][0];
+export type FestivalCut = (typeof festivalCuts)[number][0];

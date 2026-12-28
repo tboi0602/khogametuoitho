@@ -3,7 +3,7 @@ import { useContext, useEffect, useRef } from "react";
 import * as T from "three";
 import { createLineup, type PreviewPlayer } from "./preview-lineup";
 import type { DollMesh } from "../rendering/characters/doll/doll-mesh";
-import { previewPortraits } from "./preview-portraits";
+import { loadFestivalPortraits, previewPortraits } from "./preview-portraits";
 import { PreviewStatus } from "./Preparation";
 import { buildLighting } from "../rendering/lighting";
 import { loadDollMesh } from "../rendering/assets/models";
@@ -12,6 +12,7 @@ import styles from "./customizer.module.css";
 function startPreview(
   canvas: HTMLCanvasElement,
   mesh: DollMesh,
+  atlas: HTMLImageElement | undefined,
   ready: (urls: string[]) => void,
   fail: (error: unknown) => void,
 ) {
@@ -82,7 +83,7 @@ function startPreview(
   };
   // Preset capture uses the same canvas. Finish it before drawing any players.
   async function prepare() {
-    const urls = await previewPortraits(renderer, scene, mesh);
+    const urls = await previewPortraits(renderer, scene, mesh, atlas);
     if (stopped) return;
     cards = urls;
     lineup.sync(players);
@@ -134,12 +135,13 @@ export default function DollPreview({
       console.error("Lật Đật: không thể dựng phòng thay đồ.", error);
       report("failed");
     }
-    void loadDollMesh()
-      .then((mesh) => {
+    void Promise.all([loadDollMesh(), loadFestivalPortraits()])
+      .then(([mesh, atlas]) => {
         if (disposed || !canvasRef.current) return;
         preview.current = startPreview(
           canvasRef.current,
           mesh,
+          atlas,
           (urls) => {
             if (disposed) return;
             portraits(urls);

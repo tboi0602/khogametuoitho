@@ -45,7 +45,7 @@ export default function LatDatDetail({ roomEntry }: { roomEntry: React.ReactNode
       <h3>Đấu trường</h3>
       <p>Phế Tích Trên Mây có binh khí cổ, Công Trường Lơ Lửng có dụng cụ xây dựng, Quần Đảo Cầu Treo có đồ đi biển và đồ vui. Sau trận, chủ phòng có thể cho chơi lại hoặc về sảnh đổi đấu trường.</p>
       <p>Nếu khách mất mạng giữa ván, nhân vật vẫn ở trên sân và có thể bị đánh. Bấm “Kết nối lại” để tiếp tục khi phòng còn mở.</p>
-      <p>Trong phòng thay đồ, bạn có thể chọn một trong 35 bộ ở các mục Anime, Hoạt hình và Phối sẵn, rồi phối riêng tóc, nón, kính, áo và quần. Chọn ô “Không mặc” ở đầu mục Kiểu áo hoặc Kiểu quần để bỏ riêng từng món. Mọi người trong phòng đều thấy lựa chọn của bạn.</p>
+      <p>Trong phòng thay đồ, bạn có thể chọn một trong 59 bộ, từ áo bà ba, đồng phục tài xế, trang phục cổ tích đến các bộ anime và hoạt hình, rồi phối riêng tóc, nón, kính, áo và quần. Chọn ô “Không mặc” ở đầu mục Kiểu áo hoặc Kiểu quần để bỏ riêng từng món. Mọi người trong phòng đều thấy lựa chọn của bạn.</p>
     </section>
   </main>;
 }
