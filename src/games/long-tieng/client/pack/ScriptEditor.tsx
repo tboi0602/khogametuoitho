@@ -23,11 +23,13 @@ type Props = {
   note?: string;
   /** Shown above the roles, e.g. the clip's title field. */
   header?: ReactNode;
+  /** The background music box, under the video. */
+  music?: ReactNode;
   footer: ReactNode;
 };
 
 /** The script of a clip: lines, times, subtitles and roles. Used in a room and on the clip page. */
-export function ScriptEditor({ pack, videoSrc, onChange: update, note, header, footer }: Props) {
+export function ScriptEditor({ pack, videoSrc, onChange: update, note, header, music, footer }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [time, clipRef] = useClipTime(video);
   const setLine = (id: string, patch: Partial<DubLine>) => update(p => ({ ...p, lines: p.lines.map(l => l.id === id ? { ...l, ...patch } : l) }));
@@ -50,8 +52,8 @@ export function ScriptEditor({ pack, videoSrc, onChange: update, note, header, f
         <video ref={clipRef} src={videoSrc} controls playsInline preload="auto" />
         <Subtitle line={current} speaker={current && roleOf(current.role)} />
       </div>
-      {pack.video.music && <p className={game.note}>Đã tách nhạc nền. Khi xem lại và tải về chỉ còn nhạc nền cùng giọng cả nhóm.</p>}
       {header}
+      {music}
       <div className={styles.roles}>
         <h3>Vai trong clip</h3>
         <p>Máy chưa tự biết ai nói câu nào. Bạn đặt vai cho từng câu, máy sẽ chia vai ngẫu nhiên cho mọi người.</p>

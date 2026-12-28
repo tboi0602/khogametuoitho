@@ -1,23 +1,21 @@
 /** A recorded line placed on the clip: `at` is the video time where its sound starts. */
 export type Cue = { buffer: AudioBuffer; at: number };
-/** Where the clip's own sound is muted because someone dubs over it. */
-export type Hush = { start: number; end: number };
-
-const FADE = 0.04;
 
 /**
- * Plays a clip with the recorded lines on top. Without background music the clip's own sound is
- * muted under each dubbed line; with it (the clip's sound with the voices taken out) the clip's
- * own sound stays off and the music plays instead, so no original voice is ever heard.
- * One mixer per video element: the browser lets an element feed Web Audio only once.
+ * What plays alongside the picture.
+ * - `cues`: the recorded lines.
+ * - `bed`: background music the host uploaded, from the start of the clip.
+ * - `original`: whether the clip's own sound plays. Only "Xem" and shrinking a video keep it;
+ *   the finished dub never has it, so no original voice is ever heard over the recordings.
  */
+export type Mix = { cues?: Cue[]; bed?: AudioBuffer | null; original?: boolean };
+
+/** One mixer per video element: the browser lets an element feed Web Audio only once. */
 export class DubMixer {
   private readonly original: GainNode;
   private readonly voices: GainNode;
   private playing: AudioBufferSourceNode[] = [];
-  private cues: Cue[] = [];
-  private hushes: Hush[] = [];
-  private bed: AudioBuffer | null = null;
+  private mix: Required<Mix> = { cues: [], bed: null, original: true };
   private disposed = false;
 
   constructor(readonly video: HTMLVideoElement, readonly context: AudioContext, output: AudioNode) {
@@ -29,17 +27,12 @@ export class DubMixer {
     video.addEventListener("seeking", this.silence);
   }
 
-  set(cues: Cue[], hushes: Hush[], bed: AudioBuffer | null = null) {
-    this.cues = cues;
-    this.hushes = hushes;
-    this.bed = bed;
-    this.original.gain.setValueAtTime(this.rest, this.context.currentTime);
+  set(mix: Mix) {
+    this.mix = { cues: mix.cues ?? [], bed: mix.bed ?? null, original: mix.original ?? false };
+    this.original.gain.setValueAtTime(this.mix.original ? 1 : 0, this.context.currentTime);
   }
 
-  /** The clip's own volume when nothing is scheduled. */
-  private get rest() { return this.bed ? 0 : 1; }
-
-  /** Plays from `from` (seconds) and lines the recorded lines up with the picture. */
+  /** Plays from `from` (seconds) and lines the recorded lines and the music up with the picture. */
   async play(from = this.video.currentTime) {
     if (this.disposed) return;
     if (this.context.state === "suspended") await this.context.resume();
@@ -55,36 +48,15 @@ export class DubMixer {
 
   private schedule() {
     this.silence();
-    const now = this.context.currentTime;
-    const base = now - this.video.currentTime;
     const position = this.video.currentTime;
-    const gain = this.original.gain;
-    gain.cancelScheduledValues(now);
-    if (this.bed) {
-      gain.setValueAtTime(0, now);
-      if (position < this.bed.duration) this.start(this.bed, base, 0, position);
-      for (const cue of this.cues) this.cue(cue, base, position);
-      return;
-    }
-    gain.setValueAtTime(this.hushes.some(h => position >= h.start && position < h.end) ? 0 : 1, now);
-    for (const hush of this.hushes) {
-      if (hush.end <= position) continue;
-      if (hush.start > position) {
-        gain.setValueAtTime(1, base + hush.start - FADE);
-        gain.linearRampToValueAtTime(0, base + hush.start);
-      }
-      gain.setValueAtTime(0, base + hush.end);
-      gain.linearRampToValueAtTime(1, base + hush.end + FADE);
-    }
-    for (const cue of this.cues) this.cue(cue, base, position);
-  }
-
-  private cue(cue: Cue, base: number, position: number) {
-    if (cue.at + cue.buffer.duration > position) this.start(cue.buffer, base, cue.at, position);
+    const base = this.context.currentTime - position;
+    if (this.mix.bed) this.start(this.mix.bed, base, 0, position);
+    for (const cue of this.mix.cues) this.start(cue.buffer, base, cue.at, position);
   }
 
   /** Starts `buffer`, which belongs at clip time `at`, in step with the clip playing from `position`. */
   private start(buffer: AudioBuffer, base: number, at: number, position: number) {
+    if (at + buffer.duration <= position) return;
     const source = this.context.createBufferSource();
     source.buffer = buffer;
     source.connect(this.voices);
@@ -96,8 +68,6 @@ export class DubMixer {
   private silence = () => {
     for (const source of this.playing) { try { source.stop(); } catch { /* already ended */ } }
     this.playing = [];
-    this.original.gain.cancelScheduledValues(this.context.currentTime);
-    this.original.gain.setValueAtTime(this.rest, this.context.currentTime);
   };
 
   dispose() {

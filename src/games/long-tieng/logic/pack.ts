@@ -2,7 +2,7 @@ import { MAX_CLIP_SECONDS, MAX_LINES, MAX_ROLES, MAX_TEXT, type DubLine, type Du
 
 const ID = /^[a-z0-9-]{1,24}$/;
 /** Keys come from the Worker (see `cloudflare/dub-storage.ts`), never from a player. */
-export const FILE_KEY = /^dub\/\d{10}\/[a-z0-9]{24}\/(video\.(mp4|webm)|music\.wav|take-[a-z0-9-]{1,24}-\d{1,3}\.(webm|mp4|ogg))$/;
+export const FILE_KEY = /^dub\/\d{10}\/[a-z0-9]{24}\/(video\.(mp4|webm)|music\.mp3|take-[a-z0-9-]{1,24}-\d{1,3}\.(webm|mp4|ogg))$/;
 /** A line shorter than this cannot be recorded in time. */
 export const MIN_LINE_SECONDS = 0.3;
 
@@ -22,8 +22,8 @@ export function normalizeVideo(raw: unknown): DubVideo | null {
   return video;
 }
 
-/** Where the Worker stores the clip's background music, next to its video. */
-export const musicKeyOf = (videoKey: string) => videoKey.replace(/video\.\w+$/, "music.wav");
+/** Where the Worker stores the clip's background music (MP3), next to its video. */
+export const musicKeyOf = (videoKey: string) => videoKey.replace(/video\.\w+$/, "music.mp3");
 
 export const roleName = (index: number) => "Nhân vật " + String.fromCharCode(65 + (index % 26));
 

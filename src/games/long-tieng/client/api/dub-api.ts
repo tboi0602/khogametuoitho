@@ -9,13 +9,13 @@ const ERRORS: Record<string, string> = {
   AI_OFF: "Nhận diện lời thoại chưa được bật trên máy chủ.",
   AI_FAILED: "Máy chủ chưa nhận diện được lời thoại, bạn thử lại hoặc tự thêm câu.",
   TOO_LARGE: "File quá lớn.",
-  BAD_TYPE: "Định dạng file không hỗ trợ.",
+  BAD_TYPE: "Định dạng file không hỗ trợ. Nhạc nền cần là file MP3.",
   NO_VIDEO: "Video của phòng đã bị xoá.",
   STORAGE_FULL: "Kho lưu video của web đã đầy. Bạn thử lại sau khi clip cũ tự xoá.",
 };
 
-/** What a 404 without an error code means: the page is served without the Worker. */
-const NO_WORKER = "Không gặp Worker lưu video. Trên máy, bạn chạy thêm `pnpm exec wrangler dev` (xem docs/games/long-tieng.md).";
+/** What a 404 without an error code means: nothing behind /api/dub answers this page. */
+const NO_WORKER = "Không gặp máy chủ lưu video. Trên máy, bạn chạy `pnpm dev` hoặc `pnpm preview:cloudflare` (xem docs/games/long-tieng.md).";
 
 export class DubApiError extends Error {}
 
@@ -51,9 +51,9 @@ export async function uploadTake(videoKey: string, lineId: string, version: numb
   return (await send("/api/dub/take/?" + query, audio)).key;
 }
 
-/** The clip's background music without voices, stored next to the room's video. */
-export async function uploadMusic(videoKey: string, wav: Blob, onProgress?: (part: number) => void) {
-  return (await send("/api/dub/music/?" + new URLSearchParams({ video: videoKey }), wav, onProgress)).key;
+/** The host's MP3 background music, stored next to the room's video. */
+export async function uploadMusic(videoKey: string, mp3: Blob, onProgress?: (part: number) => void) {
+  return (await send("/api/dub/music/?" + new URLSearchParams({ video: videoKey }), new Blob([mp3], { type: "audio/mpeg" }), onProgress)).key;
 }
 
 export async function transcribe(wav: Blob): Promise<{ language: string | null; segments: HeardSegment[] }> {
@@ -78,7 +78,7 @@ export async function translateLines(from: string, lines: string[], onProgress?:
 }
 
 export async function loadAudio(context: BaseAudioContext, key: string) {
-  const response = await fetch(fileUrl(key));
-  if (!response.ok) throw new DubApiError(key.endsWith("/music.wav") ? "Không tải được nhạc nền." : "Không tải được một câu đã thu.");
+  const response = await fetch(fileUrl(key)).catch(() => fetch(fileUrl(key)));
+  if (!response.ok) throw new DubApiError(key.endsWith("/music.mp3") ? "Không tải được nhạc nền." : "Không tải được một câu đã thu.");
   return context.decodeAudioData(await response.arrayBuffer());
 }

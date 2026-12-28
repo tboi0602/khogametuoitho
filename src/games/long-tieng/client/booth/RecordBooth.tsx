@@ -62,7 +62,7 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
     const sound = ensureAudio();
     if (!sound || !video.current) return;
     setError(""); setSelected(line.id);
-    sound.mixer.set([], []);
+    sound.mixer.set({ original: true });
     video.current.muted = false;
     stop.current = new AbortController();
     setBusy({ lineId: line.id, what: "preview" });
@@ -73,19 +73,20 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
     finally { setBusy(null); stop.current = null; }
   };
 
-  /** The background music without voices, when the host separated it. */
+  /** The background music, when the host added one. */
   const bed = (context: AudioContext) => {
     const key = view.video?.music;
     if (!key) return Promise.resolve(null);
     if (music.current?.key !== key) music.current = { key, buffer: loadAudio(context, key) };
-    return music.current.buffer;
+    // Without the music the line still plays on its own.
+    return music.current.buffer.catch(() => { music.current = null; return null; });
   };
 
   const record = async (line: DubLine) => {
     if (!video.current) return;
     setError(""); setDraft(null); setSelected(line.id);
     ensureAudio();
-    audio.current?.mixer.set([], []);
+    audio.current?.mixer.set({ original: true });
     try {
       mic.current ??= await openMic();
       stop.current = new AbortController();
@@ -108,7 +109,7 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
       const buffer = local ? await sound.context.decodeAudioData(await local.blob.arrayBuffer()) : sent ? await loadAudio(sound.context, sent.key) : null;
       if (!buffer) return;
       const offset = local?.offset ?? sent!.offset;
-      sound.mixer.set([{ buffer, at: line.start + offset }], [{ start: line.start, end: line.end }], await bed(sound.context));
+      sound.mixer.set({ cues: [{ buffer, at: line.start + offset }], bed: await bed(sound.context) });
       await sound.mixer.play(Math.max(0, line.start - 1));
       await playUntil(line.end + 0.6);
     } catch { setError("Không phát lại được câu này."); }

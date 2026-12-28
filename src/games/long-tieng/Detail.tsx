@@ -26,10 +26,11 @@ export default function LongTiengDetail({ roomEntry }: { roomEntry: React.ReactN
       <p>Muốn chuẩn bị trước? Bấm “Tạo video trước” để tải clip, sửa lời và vai rồi lưu vào tài khoản (tự xoá 2 ngày sau khi chơi, hoặc sau 30 ngày nếu chưa chơi). Lúc mở phòng, chủ phòng chọn lại clip đó.</p>
       <p>Chọn video dưới 2 phút từ máy. Video lớn hơn 720p được thu nhỏ ngay trên máy bạn rồi mới tải lên. Máy nghe lời thoại, cắt thành từng câu và dịch vietsub khi clip không phải tiếng Việt.</p>
       <p>Máy chưa biết ai nói câu nào, nên chủ phòng đặt vai cho từng câu. Chủ phòng cũng sửa được giờ bắt đầu, giờ kết thúc, lời gốc và vietsub, thêm hoặc xoá câu khi máy nghe chưa đúng.</p>
+      <p>Muốn có nhạc nền, chủ phòng tách nhạc khỏi giọng ở trang tách giọng rồi tải file MP3 lên. Không có nhạc nền thì thành phẩm chỉ có giọng cả nhóm. Bấm “Lưu gói về máy” để giữ clip, nhạc và lời trong một file, lần sau chọn file đó là dùng lại được.</p>
       <h3>2. Máy chia vai ngẫu nhiên</h3>
       <p>Không ai được chọn vai, và vai nào có lời cũng phải có người nhận. Nhiều vai hơn người thì có người lồng hai vai. Ít vai hơn người thì câu của một vai được chia lần lượt cho vài người.</p>
       <h3>3. Thu giọng</h3>
-      <p>Bấm thu, video chạy trước 2 giây có tiếng gốc để bạn bắt nhịp. Đến câu của bạn thì tiếng gốc tắt và micro bắt đầu thu. Nghe thử, thu lại bao nhiêu lần cũng được, ưng thì gửi.</p>
+      <p>Bấm Xem để nghe câu gốc, xem bao nhiêu lần cũng được. Bấm thu thì video tắt hẳn tiếng, đếm ngược 2 giây rồi micro thu. Nghe thử, thu lại bao nhiêu lần cũng được, ưng thì gửi.</p>
       <h3>4. Xem thành phẩm</h3>
       <p>Khi mọi câu đã có giọng, chủ phòng ghép video. Cả nhóm xem lại cùng nhau và ai cũng tải được video về máy, có hoặc không kèm vietsub. Video trên máy chủ tự xoá sau 24 giờ.</p>
     </section>

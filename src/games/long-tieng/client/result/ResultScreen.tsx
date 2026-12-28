@@ -16,14 +16,13 @@ export function ResultScreen({ view, host, dispatch }: { view: DubView; host: bo
   const video = useRef<HTMLVideoElement>(null);
   const [time, clipRef] = useClipTime(video);
   const sound = useRef<{ context: AudioContext; mixer: DubMixer } | null>(null);
-  const { cues, hushes, bed, loaded, total, error } = useDubCues(view);
+  const { cues, bed, loaded, total, error, ready, waiting, musicFailed } = useDubCues(view);
   const [playing, setPlaying] = useState(false);
   const [subtitles, setSubtitles] = useState(true);
   const [render, setRender] = useState<{ part: number } | null>(null);
   const [file, setFile] = useState<{ url: string; name: string } | null>(null);
   const [renderError, setRenderError] = useState("");
   const abort = useRef<AbortController | null>(null);
-  const ready = loaded === total && !error && (!view.video?.music || !!bed);
 
   useEffect(() => {
     const element = video.current;
@@ -32,7 +31,7 @@ export function ResultScreen({ view, host, dispatch }: { view: DubView; host: bo
     element.addEventListener("play", update); element.addEventListener("pause", update); element.addEventListener("ended", update);
     return () => { element.removeEventListener("play", update); element.removeEventListener("pause", update); element.removeEventListener("ended", update); };
   }, []);
-  useEffect(() => { sound.current?.mixer.set(cues, hushes, bed); }, [cues, hushes, bed]);
+  useEffect(() => { sound.current?.mixer.set({ cues, bed }); }, [cues, bed]);
   useEffect(() => () => {
     abort.current?.abort();
     sound.current?.mixer.dispose();
@@ -43,7 +42,7 @@ export function ResultScreen({ view, host, dispatch }: { view: DubView; host: bo
     if (!sound.current && video.current) {
       const context = new AudioContext();
       sound.current = { context, mixer: new DubMixer(video.current, context, context.destination) };
-      sound.current.mixer.set(cues, hushes, bed);
+      sound.current.mixer.set({ cues, bed });
     }
     return sound.current?.mixer;
   };
@@ -71,7 +70,7 @@ export function ResultScreen({ view, host, dispatch }: { view: DubView; host: bo
     abort.current = new AbortController();
     try {
       const captions = subtitles ? view.lines.map(l => ({ start: l.start, end: l.end, text: l.vi || l.text, speaker: roleOf(l.role) })) : [];
-      const blob = await renderClip(fileUrl(view.video.key), { cues, hushes, bed, captions, signal: abort.current.signal, onProgress: part => setRender({ part }) });
+      const blob = await renderClip(fileUrl(view.video.key), { mix: { cues, bed }, captions, signal: abort.current.signal, onProgress: part => setRender({ part }) });
       setFile({ url: URL.createObjectURL(blob), name: `long-tieng-luot-${view.round}.${blob.type.includes("mp4") ? "mp4" : "webm"}` });
     } catch (failure) {
       if (!(failure instanceof DOMException && failure.name === "AbortError")) setRenderError(failure instanceof Error ? failure.message : "Không ghép được video.");
@@ -85,7 +84,7 @@ export function ResultScreen({ view, host, dispatch }: { view: DubView; host: bo
       <div className={game.stage}>
         <video ref={clipRef} src={view.video ? fileUrl(view.video.key) : undefined} playsInline preload="auto" onClick={toggle} />
         {subtitles && <Subtitle line={current} speaker={current && `${roleOf(current.role)}${speaker ? " (" + speaker + ")" : ""}`} />}
-        {!ready && <div className={styles.countdown}><span>{error || (loaded < total ? `Đang tải giọng của cả nhóm ${loaded}/${total}` : "Đang tải nhạc nền…")}</span></div>}
+        {!ready && <div className={styles.countdown}><span>{error || (waiting === "music" ? "Đang tải nhạc nền…" : `Đang tải giọng của cả nhóm ${loaded}/${total}`)}</span></div>}
       </div>
       <div className={styles.player}>
         <button className={game.primary} disabled={!ready} onClick={toggle} aria-label={playing ? "Dừng" : "Phát"}>{playing ? <Pause size={20} weight="fill" /> : <Play size={20} weight="fill" />}</button>
@@ -104,6 +103,7 @@ export function ResultScreen({ view, host, dispatch }: { view: DubView; host: bo
         </div> : file ? <a className={game.primary} href={file.url} download={file.name}><DownloadSimple size={18} weight="bold" /> Lưu video về máy</a>
           : <button className={game.primary} disabled={!ready} onClick={() => void download()}><DownloadSimple size={18} weight="bold" /> Tải video về</button>}
         <p className={game.hint}>Máy bạn tự ghép video, mất khoảng bằng độ dài clip. Clip trên máy chủ tự xoá sau 24 giờ.</p>
+        {musicFailed && <p className={game.note}>Máy bạn chưa tải được nhạc nền, nên đang phát và ghép chỉ với giọng cả nhóm.</p>}
         {renderError && <p className={game.error} role="alert">{renderError}</p>}
       </section>
       <section>

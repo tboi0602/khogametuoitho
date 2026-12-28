@@ -5,10 +5,11 @@ Cả nhóm lồng tiếng một đoạn video do chủ phòng tải lên, rồi 
 ## Luồng chơi
 
 1. **Chuẩn bị clip** (`pack`, chỉ chủ phòng thao tác): chọn video dưới 2 phút. Video lớn hơn 720p, nặng hơn 95 MB hoặc không phải MP4/WebM được ghi lại trên trình duyệt về 720p (`client/media/render-clip.ts`). Video tải lên R2 qua Worker. Trình duyệt tách tiếng thành WAV 16 kHz mono, Worker nhận diện bằng Whisper, `logic/transcript.ts` cắt thành câu, rồi dịch vietsub bằng m2m100 nếu clip không phải tiếng Việt. Chủ phòng sửa giờ, lời gốc, vietsub, vai, thêm hoặc xoá câu. Khách xem kịch bản cập nhật theo thời gian thực. Có thể kéo thả file vào khung thay cho nút chọn. Trình duyệt nào thoát toàn màn hình khi mở hộp chọn file thì trang tự xin vào lại khi hộp đóng, hoặc hiện nút "Về lại toàn màn hình" nếu trình duyệt cần một lần bấm.
-   Khi bật "Tách giọng gốc khỏi nhạc nền", máy chủ phòng chạy Demucs ngay trên trình duyệt một lần (`client/media/separate-music.ts`), tải nhạc nền (WAV 32 kHz stereo) lên cạnh video thành `music.wav`. Lỗi khi tách không chặn phòng: thiếu nhạc nền thì tiếng gốc tắt trong từng câu như cũ.
+   Chủ phòng có thể thêm nhạc nền là file MP3 tự tách ở nơi khác (ví dụ trang tách giọng), tối đa 20 MB (`client/pack/MusicBox.tsx`). File lưu cạnh video thành `music.mp3`.
+   "Lưu gói về máy" đóng clip thành một file `.longtieng.zip` (`client/pack/clip-file.ts`): `long-tieng.json` (tên, ngôn ngữ, vai, câu với giờ và vietsub), `video.mp4` hoặc `video.webm`, và `music.mp3` nếu có. Chọn hoặc kéo thả file này ở chỗ chọn video để mở lại clip, không cần nhận diện lại.
 2. **Chia vai** (`logic/assign.ts`): máy chia ngẫu nhiên, không ai chọn. Vai có lời nào cũng phải có người nhận, không giữ giọng gốc. Nhiều vai hơn người thì có người nhận hai vai. Ít vai hơn người thì câu của một vai được chia lần lượt cho những người cùng vai.
 3. **Thu giọng** (`record`): nút "Xem" phát đúng đoạn của câu với tiếng gốc rồi dừng, xem lại bao nhiêu lần cũng được. Nút "Thu" chạy video tắt hẳn tiếng từ 2 giây đếm ngược trước câu tới hết câu và thu micro. Người chơi nghe thử, thu lại và gửi. Mỗi câu chỉ người được chia mới gửi được. Người rời phòng giữa chừng: chủ phòng bấm "Chia lại phần của …" để chuyển các câu chưa thu sang người khác.
-4. **Thành phẩm** (`result`): mỗi máy tải các câu đã thu. Có nhạc nền thì phát nhạc nền cùng giọng thu, tiếng gốc tắt suốt clip; chưa có thì tiếng gốc tắt trong từng câu (`client/media/dub-mixer.ts`). File tải về ghép theo cùng cách. Bấm "Tải video về" để máy tự ghép (có hoặc không kèm vietsub) bằng MediaRecorder, mất khoảng bằng độ dài clip. Không có bình chọn.
+4. **Thành phẩm** (`result`): mỗi máy tải các câu đã thu. Tiếng gốc của video không bao giờ phát: có nhạc nền thì phát nhạc nền cùng giọng thu, không có thì chỉ có giọng thu (`client/media/dub-mixer.ts`). File tải về ghép theo cùng cách. Bấm "Tải video về" để máy tự ghép (có hoặc không kèm vietsub) bằng MediaRecorder, mất khoảng bằng độ dài clip. Không có bình chọn.
 
 ## Tạo video trước
 
@@ -32,7 +33,7 @@ Máy chủ dev không có Workers AI. Khi phản hồi tải video trả về `a
 | --- | --- |
 | `POST /api/dub/video` | Nhận video MP4/WebM tối đa 95 MB, đặt tên ngẫu nhiên `dub/<giờ UTC>/<24 ký tự>/video.<đuôi>`. |
 | `POST /api/dub/take?video=…&line=…&v=…` | Nhận câu thu tối đa 4 MB, lưu cạnh video của phòng. |
-| `POST /api/dub/music?video=…` | Nhận nhạc nền đã tách (WAV tối đa 20 MB), lưu thành `music.wav` cạnh video. Clip chuẩn bị trước giữ và chép nhạc nền theo video. |
+| `POST /api/dub/music?video=…` | Nhận nhạc nền MP3 tối đa 20 MB, lưu thành `music.mp3` cạnh video. Clip chuẩn bị trước giữ và chép nhạc nền theo video, và nhận nhạc nền riêng qua `/api/account/dub/clips/<id>/music`. |
 | `GET /api/dub/file/<tên>` | Trả file, hỗ trợ `Range` để tua video. |
 | `POST /api/dub/transcribe` | WAV tối đa 6 MB → `@cf/openai/whisper-large-v3-turbo`. |
 | `POST /api/dub/translate` | Tối đa 20 câu mỗi lần → `@cf/meta/m2m100-1.2b`, sang tiếng Việt. |
@@ -50,18 +51,18 @@ Nếu thiếu bucket hoặc AI binding, Worker trả lỗi rõ ràng và chủ p
 
 ## Chạy trên máy
 
-`pnpm dev` chỉ chạy Next.js, không có Worker, nên `/api/dub/video` trả 404. Cách đơn giản nhất:
+`pnpm dev` dùng route chỉ có khi dev (`src/app/api/dub/[...path]/route.mts`, xem "Chạy thử với Next.js" ở trên): video, nhạc nền và giọng thu lưu tạm trong `.next/dev/cache/long-tieng`, không có nhận diện lời thoại.
+
+Muốn thử giống bản thật hơn, hoặc thử trang Tạo video (cần đăng nhập):
 
 1. Chép `.dev.vars.example` thành `.dev.vars`, giữ dòng `DUB_DEV_OPEN=1` để mở game mà không cần bật ở `/setting`.
 2. Chạy `pnpm preview:cloudflare` (build rồi chạy `wrangler dev`) và mở http://localhost:8787/games/long-tieng/.
 
 R2 chạy giả lập trong `.wrangler/`. Workers AI không chạy trên máy, nên bước nhận diện báo lỗi và chủ phòng thêm câu bằng tay.
 
-Muốn giữ `pnpm dev` để sửa giao diện cho nhanh: chạy thêm `pnpm exec wrangler dev` ở cửa sổ khác. `next dev` chuyển `/api/dub/*` sang http://127.0.0.1:8787 (đổi bằng `DUB_WORKER_ORIGIN`). Trang Tạo video cần đăng nhập nên chỉ thử được trên cổng 8787.
-
 ## Giới hạn hiện tại
 
-- Tách nhạc nền dùng `demucs-web` (HTDemucs) trên `onnxruntime-web`, chạy trong Web Worker (`client/media/demucs.worker.ts`) để phòng vẫn chạy trong lúc tách. Chỉ chạy bằng CPU: bản WebGPU của ONNX Runtime nặng gần 30 MB, quá giới hạn 25 MB mỗi file của Workers. Trang không bật cross-origin isolation nên tách một luồng, clip 2 phút có thể mất vài phút. Mô hình (khoảng 170 MB) tải từ Hugging Face lần đầu rồi giữ trong cache trình duyệt (`long-tieng-demucs-v1`).
+- Máy không tự tách giọng khỏi nhạc: chủ phòng tự tách ở nơi khác rồi tải MP3 lên.
 - Máy chưa tự nhận ra ai nói câu nào, chủ phòng đặt vai bằng tay.
 - Ghép video chạy theo thời gian thực trên trình duyệt; tab cần mở trong lúc ghép. Safari ghép ra MP4, Chrome/Edge mới ra MP4 hoặc WebM tùy bản.
 - Chưa chặn lạm dụng ngoài giới hạn kích thước và tên file ngẫu nhiên.
