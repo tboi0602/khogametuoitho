@@ -22,33 +22,33 @@ async function fail(response: Response): Promise<never> {
 
 /** Upload with progress (fetch has no upload progress yet). */
 function send(url: string, body: Blob, onProgress?: (part: number) => void) {
-  return new Promise<{ key: string }>((resolve, reject) => {
+  return new Promise<{ key: string; aiAvailable?: boolean }>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
     xhr.setRequestHeader("Content-Type", body.type);
     xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress?.(event.loaded / event.total); };
     xhr.onerror = () => reject(new DubApiError("Mất mạng khi đang tải lên."));
     xhr.onload = () => {
-      let parsed: { key?: string; error?: string } = {};
+      let parsed: { key?: string; error?: string; aiAvailable?: boolean } = {};
       try { parsed = JSON.parse(xhr.responseText); } catch { /* handled below */ }
-      if (xhr.status === 200 && parsed.key) resolve({ key: parsed.key });
+      if (xhr.status === 200 && parsed.key) resolve({ key: parsed.key, aiAvailable: parsed.aiAvailable });
       else reject(new DubApiError(ERRORS[parsed.error ?? ""] ?? `Máy chủ báo lỗi (${xhr.status}).`));
     };
     xhr.send(body);
   });
 }
 
-export async function uploadVideo(file: Blob, onProgress?: (part: number) => void) {
-  return (await send("/api/dub/video", file, onProgress)).key;
+export function uploadVideo(file: Blob, onProgress?: (part: number) => void) {
+  return send("/api/dub/video/", file, onProgress);
 }
 
 export async function uploadTake(videoKey: string, lineId: string, version: number, audio: Blob) {
   const query = new URLSearchParams({ video: videoKey, line: lineId, v: String(version) });
-  return (await send("/api/dub/take?" + query, audio)).key;
+  return (await send("/api/dub/take/?" + query, audio)).key;
 }
 
 export async function transcribe(wav: Blob): Promise<{ language: string | null; segments: HeardSegment[] }> {
-  const response = await fetch("/api/dub/transcribe", { method: "POST", body: wav, headers: { "Content-Type": "audio/wav" } });
+  const response = await fetch("/api/dub/transcribe/", { method: "POST", body: wav, headers: { "Content-Type": "audio/wav" } });
   if (!response.ok) await fail(response);
   return response.json();
 }
@@ -57,7 +57,7 @@ export async function transcribe(wav: Blob): Promise<{ language: string | null; 
 export async function translateLines(from: string, lines: string[], onProgress?: (part: number) => void) {
   const out: string[] = [];
   for (let i = 0; i < lines.length; i += 12) {
-    const response = await fetch("/api/dub/translate", {
+    const response = await fetch("/api/dub/translate/", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ from, lines: lines.slice(i, i + 12) }),
     });

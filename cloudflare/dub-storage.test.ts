@@ -38,7 +38,8 @@ describe("dub storage", () => {
   it("stores a clip under a key the server makes and serves byte ranges", async () => {
     const e = env();
     const res = await dubFiles(post("/api/dub/video", new Uint8Array([1, 2, 3, 4, 5, 6]), "video/mp4"), e, now);
-    const { key } = await res.json() as { key: string };
+    const { key, aiAvailable } = await res.json() as { key: string; aiAvailable: boolean };
+    expect(aiAvailable).toBe(true);
     expect(key).toMatch(/^dub\/2026122801\/[a-z0-9]{24}\/video\.mp4$/);
     const part = await dubFiles(new Request("https://site/api/dub/file/" + key, { headers: { Range: "bytes=2-3" } }), e);
     expect(part.status).toBe(206);

@@ -6,6 +6,9 @@ const turnWorkerOrigin = process.env.TURN_WORKER_ORIGIN ?? "https://khogametuoit
 const nextConfig: NextConfig = {
   ...(isDevelopment
     ? {
+        // The local Lồng Tiếng handler is a dev-only .mts route. The static
+        // export has no API routes and uses the Cloudflare Worker instead.
+        pageExtensions: ["tsx", "ts", "jsx", "js", "mts"],
         async rewrites() {
           return [
             {

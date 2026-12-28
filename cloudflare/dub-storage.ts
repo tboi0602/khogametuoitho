@@ -153,7 +153,7 @@ export async function dubFiles(request: Request, env: DubEnv, now = Date.now()):
     if (!body) return json({ error: "TOO_LARGE" }, 413);
     const key = `dub/${hourStamp(now)}/${folderId()}/video.${ext}`;
     await bucket.put(key, body, { httpMetadata: { contentType: "video/" + ext } });
-    return json({ key });
+    return json({ key, aiAvailable: Boolean(env.AI) });
   }
   if (path === "/api/dub/take") {
     const ext = TAKE_TYPES[baseType(request)];
