@@ -38,12 +38,11 @@ export async function prepareClip(file: File, report: (step: PrepareStep) => voi
   report({ text: "Đang tải video lên", part: 0 });
   const { key, aiAvailable } = await uploadVideo(upload, part => report({ text: "Đang tải video lên", part }));
   const pack: DubPack = { video: { key, duration: Math.min(info.duration, MAX_CLIP_SECONDS), width, height }, language: null, roles: [{ id: "r1", name: roleName(0) }], lines: [] };
+  let note = "";
   // Older Workers omit this flag. Only skip recognition when explicitly unavailable.
   if (aiAvailable === false) {
-    return { pack, note: "Máy chủ chưa bật nhận diện giọng nói. Dừng video tại vị trí muốn lồng tiếng rồi bấm “Thêm câu”." };
-  }
-  let note = "";
-  try {
+    note = "Máy chủ chưa bật nhận diện giọng nói. Dừng video tại vị trí muốn lồng tiếng rồi bấm “Thêm câu”.";
+  } else try {
     report({ text: "Đang tách tiếng để nhận diện" });
     const wav = await speechWav(upload);
     report({ text: "Máy đang nghe lời thoại" });
@@ -61,8 +60,8 @@ export async function prepareClip(file: File, report: (step: PrepareStep) => voi
   }
   if (options.separateMusic) {
     try {
-      report({ text: "Đang tách nhạc nền khỏi giọng gốc", part: 0 });
-      const music = await musicWav(upload, part => report({ text: "Đang tách nhạc nền khỏi giọng gốc", part }), signal);
+      report({ text: "Đang chuẩn bị bộ tách nhạc nền" });
+      const music = await musicWav(upload, (part, stage) => report({ text: stage === "download" ? "Đang tải mô hình tách nhạc (một lần)" : "Đang tách nhạc nền khỏi giọng gốc", part }), signal);
       report({ text: "Đang tải nhạc nền lên", part: 0 });
       pack.video!.music = await uploadMusic(key, music, part => report({ text: "Đang tải nhạc nền lên", part }));
     } catch (error) {

@@ -8,7 +8,7 @@ const MUSIC_RATE = 32000;
  * The clip's sound with the voices taken out, as stereo WAV. It runs once, on the host's
  * computer, while the clip is prepared; every player then only downloads the result.
  */
-export async function musicWav(file: Blob, onProgress: (part: number) => void, signal?: AbortSignal) {
+export async function musicWav(file: Blob, onProgress: (part: number, stage: "download" | "separate") => void, signal?: AbortSignal) {
   const decoder = new OfflineAudioContext(2, 1, DEMUCS_RATE);
   let decoded: AudioBuffer;
   try { decoded = await decoder.decodeAudioData(await file.arrayBuffer()); }

@@ -61,7 +61,7 @@ Muốn giữ `pnpm dev` để sửa giao diện cho nhanh: chạy thêm `pnpm ex
 
 ## Giới hạn hiện tại
 
-- Bộ tách Demucs chưa được cài (`client/media/demucs.ts` báo `separatorReady = false`), nên ô "Tách giọng gốc khỏi nhạc nền" chưa hiện. Phần lưu, phát và ghép nhạc nền đã sẵn.
+- Tách nhạc nền dùng `demucs-web` (HTDemucs) trên `onnxruntime-web`, chạy trong Web Worker (`client/media/demucs.worker.ts`) để phòng vẫn chạy trong lúc tách. Chỉ chạy bằng CPU: bản WebGPU của ONNX Runtime nặng gần 30 MB, quá giới hạn 25 MB mỗi file của Workers. Trang không bật cross-origin isolation nên tách một luồng, clip 2 phút có thể mất vài phút. Mô hình (khoảng 170 MB) tải từ Hugging Face lần đầu rồi giữ trong cache trình duyệt (`long-tieng-demucs-v1`).
 - Máy chưa tự nhận ra ai nói câu nào, chủ phòng đặt vai bằng tay.
 - Ghép video chạy theo thời gian thực trên trình duyệt; tab cần mở trong lúc ghép. Safari ghép ra MP4, Chrome/Edge mới ra MP4 hoặc WebM tùy bản.
 - Chưa chặn lạm dụng ngoài giới hạn kích thước và tên file ngẫu nhiên.

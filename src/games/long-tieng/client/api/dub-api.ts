@@ -53,7 +53,7 @@ export async function uploadTake(videoKey: string, lineId: string, version: numb
 
 /** The clip's background music without voices, stored next to the room's video. */
 export async function uploadMusic(videoKey: string, wav: Blob, onProgress?: (part: number) => void) {
-  return (await send("/api/dub/music?" + new URLSearchParams({ video: videoKey }), wav, onProgress)).key;
+  return (await send("/api/dub/music/?" + new URLSearchParams({ video: videoKey }), wav, onProgress)).key;
 }
 
 export async function transcribe(wav: Blob): Promise<{ language: string | null; segments: HeardSegment[] }> {
