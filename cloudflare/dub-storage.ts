@@ -181,7 +181,7 @@ export async function dubFiles(request: Request, env: DubEnv, now = Date.now()):
     if ((await storedBytes(bucket)) + body.byteLength > STORAGE_CAP_BYTES) return json({ error: "STORAGE_FULL" }, 507);
     const key = roomVideoKey(now, ext);
     await bucket.put(key, body, { httpMetadata: { contentType: "video/" + ext } });
-    return json({ key });
+    return json({ key, aiAvailable: Boolean(env.AI) });
   }
   if (path === "/api/dub/take") {
     const ext = TAKE_TYPES[baseType(request)];

@@ -18,6 +18,12 @@ Mỗi tài khoản lưu bao nhiêu clip cũng được. Clip tự xoá 2 ngày s
 
 Phòng chạy P2P với máy chủ phòng (`src/games/connections.ts`). File không đi qua kênh P2P: trạng thái chỉ chứa tên file.
 
+## Chạy thử với Next.js
+
+Khi chạy `pnpm dev`, tất cả người chơi cần mở cùng một máy chủ dev để dùng chung clip và bản thu. Next.js chỉ đăng ký `src/app/api/dub/[...path]/route.mts` trong môi trường này. Đường dẫn POST có dấu `/` cuối để trình duyệt gửi tệp một lần. Máy chủ dùng cùng bộ xử lý `dubFiles` với Worker và lưu tạm trong `.next/dev/cache/long-tieng`. Tệp hết hạn sau 24 giờ. Máy chủ dọn tệp hết hạn khi đọc và kiểm tra thư mục vào lần tải lên đầu tiên mỗi giờ.
+
+Máy chủ dev không có Workers AI. Khi phản hồi tải video trả về `aiAvailable: false`, trình soạn thảo bỏ qua bước tách và gửi âm thanh. Chủ phòng dừng video rồi bấm **Thêm câu** để nhập lời. Bản xuất tĩnh vẫn dùng Cloudflare Worker, R2 và Workers AI theo cấu hình triển khai.
+
 ## Lưu trữ và nhận diện trên Cloudflare
 
 `cloudflare/dub-storage.ts` xử lý `/api/dub/*`:

@@ -36,8 +36,12 @@ export async function prepareClip(file: File, report: (step: PrepareStep) => voi
     if (upload.size > UPLOAD_LIMIT) throw new Error("Video vẫn còn quá lớn sau khi thu nhỏ.");
   }
   report({ text: "Đang tải video lên", part: 0 });
-  const key = await uploadVideo(upload, part => report({ text: "Đang tải video lên", part }));
+  const { key, aiAvailable } = await uploadVideo(upload, part => report({ text: "Đang tải video lên", part }));
   const pack: DubPack = { video: { key, duration: Math.min(info.duration, MAX_CLIP_SECONDS), width, height }, language: null, roles: [{ id: "r1", name: roleName(0) }], lines: [] };
+  // Older Workers omit this flag. Only skip recognition when explicitly unavailable.
+  if (aiAvailable === false) {
+    return { pack, note: "Máy chủ chưa bật nhận diện giọng nói. Dừng video tại vị trí muốn lồng tiếng rồi bấm “Thêm câu”." };
+  }
   let note = "";
   try {
     report({ text: "Đang tách tiếng để nhận diện" });

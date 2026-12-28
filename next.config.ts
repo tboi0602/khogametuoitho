@@ -8,6 +8,9 @@ const dubWorkerOrigin = process.env.DUB_WORKER_ORIGIN ?? "http://127.0.0.1:8787"
 const nextConfig: NextConfig = {
   ...(isDevelopment
     ? {
+        // The local Lồng Tiếng handler is a dev-only .mts route. The static
+        // export has no API routes and uses the Cloudflare Worker instead.
+        pageExtensions: ["tsx", "ts", "jsx", "js", "mts"],
         async rewrites() {
           return [
             {
