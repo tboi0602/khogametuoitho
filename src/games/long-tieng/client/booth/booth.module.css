@@ -54,3 +54,9 @@
   .booth { grid-template-columns: 1fr; }
   .stageColumn { position: static; }
 }
+
+/* "Phóng to": the clip fills the screen for everyone watching together. */
+.stageColumn[data-big] { position: fixed; inset: 0; z-index: 10001; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; gap: 10px; padding: 14px; background: #10122a; }
+.stageColumn[data-big] > div:first-child { aspect-ratio: auto; min-height: 0; }
+.stageColumn[data-big] > p { margin: 0; color: #c9cde8; text-align: center; }
+.join { position: absolute; left: 50%; top: 50%; z-index: 3; transform: translate(-50%, -50%); }

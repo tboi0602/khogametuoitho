@@ -56,9 +56,17 @@ export type DubState = DubPack & {
   /** roleId → players sharing it. */
   roleOwners: Record<string, PlayerId[]>;
   takes: Record<string, DubTake>;
+  show: DubShow;
 };
 
 export type DubView = Omit<DubState, "players" | "seed"> & { players: Player[] };
+
+/**
+ * The finished dub plays for everyone at once, driven by the host: whether it plays, where the
+ * host's clip was when this was sent, whether it is shown large, and a counter that changes on
+ * every update so each device knows to follow it.
+ */
+export type DubShow = { playing: boolean; at: number; big: boolean; seq: number };
 
 export type DubAction =
   | { type: "status"; text: string }
@@ -69,4 +77,5 @@ export type DubAction =
   | { type: "finish" }
   | { type: "reopen" }
   | { type: "again" }
-  | { type: "newClip" };
+  | { type: "newClip" }
+  | { type: "show"; playing: boolean; at: number; big: boolean };

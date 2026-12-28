@@ -105,7 +105,16 @@ describe("rules", () => {
     expect(allRecorded(state)).toBe(true);
     expect(rules.apply(state, "p0", { type: "finish" }, 0)).toBe(true);
     expect(rules.getResult(state)?.outcome).toBe("completed");
+    // Only the host drives the shared playback, and everyone gets a new counter to follow.
+    const guest = state.players.find(p => p.id !== "p0")!.id;
+    expect(rules.parseAction({ type: "show", playing: true, at: 3.25, big: true })).toEqual({ type: "show", playing: true, at: 3.25, big: true });
+    expect(rules.parseAction({ type: "show", playing: true, at: -1, big: false })).toBeNull();
+    expect(rules.apply(state, guest, { type: "show", playing: true, at: 1, big: false }, 0)).toBe(false);
+    const seq = state.show.seq;
+    expect(rules.apply(state, "p0", { type: "show", playing: true, at: 3.25, big: true }, 0)).toBe(true);
+    expect(state.show).toEqual({ playing: true, at: 3.25, big: true, seq: seq + 1 });
     expect(rules.apply(state, "p0", { type: "again" }, 0)).toBe(true);
+    expect(state.show).toMatchObject({ playing: false, big: false });
     expect(state).toMatchObject({ phase: "pack", takes: {}, round: 2 });
     expect(state.lines).toHaveLength(6);
   });

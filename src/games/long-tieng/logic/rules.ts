@@ -5,10 +5,15 @@ import type { DubAction, DubSettings, DubState, DubView } from "./types";
 
 const emptyPack = { video: null, language: null, roles: [], lines: [] };
 
+function stopShow(state: DubState) {
+  state.show = { playing: false, at: 0, big: false, seq: state.show.seq + 1 };
+}
+
 function clearRound(state: DubState) {
   state.assignment = {};
   state.roleOwners = {};
   state.takes = {};
+  stopShow(state);
 }
 
 export const allRecorded = (state: Pick<DubState, "lines" | "takes">) =>
@@ -21,6 +26,7 @@ export const longTiengRules: GameRules<DubState, DubAction, DubView, DubSettings
     return {
       matchId, players: [...players], hostId, seed: Math.floor(random() * 2 ** 31), round: 1,
       phase: "pack", status: "", ...emptyPack, assignment: {}, roleOwners: {}, takes: {},
+      show: { playing: false, at: 0, big: false, seq: 0 },
     };
   },
   parseAction(raw) {
@@ -37,6 +43,9 @@ export const longTiengRules: GameRules<DubState, DubAction, DubView, DubSettings
       }
       case "drop": return typeof a.playerId === "string" ? { type: "drop", playerId: a.playerId } : null;
       case "start": case "finish": case "reopen": case "again": case "newClip": return { type: a.type };
+      case "show":
+        if (typeof a.playing !== "boolean" || typeof a.big !== "boolean" || typeof a.at !== "number" || !Number.isFinite(a.at) || a.at < 0 || a.at > 600) return null;
+        return { type: "show", playing: a.playing, at: Math.round(a.at * 1000) / 1000, big: a.big };
       default: return null;
     }
   },
@@ -92,10 +101,16 @@ export const longTiengRules: GameRules<DubState, DubAction, DubView, DubSettings
       case "finish":
         if (state.phase !== "record" || !allRecorded(state)) return false;
         state.phase = "result";
+        stopShow(state);
         return true;
       case "reopen":
         if (state.phase !== "result") return false;
         state.phase = "record";
+        stopShow(state);
+        return true;
+      case "show":
+        if (state.phase !== "result") return false;
+        state.show = { playing: action.playing, at: action.at, big: action.big, seq: state.show.seq + 1 };
         return true;
       case "again":
         if (state.phase === "pack") return false;

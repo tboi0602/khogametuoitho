@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { DubView } from "../../logic/types";
 import { loadAudio } from "../api/dub-api";
-import type { Cue } from "../media/dub-mixer";
+import type { Cue, Hush } from "../media/dub-mixer";
+import type { DubTake } from "../../logic/types";
 
 type Loaded = { signature: string; cues: Cue[]; bed: AudioBuffer | null; loaded: number; error: string; musicDone: boolean; musicFailed: boolean };
 
@@ -12,6 +13,15 @@ const EMPTY = { cues: [], bed: null, loaded: 0, error: "", musicDone: false, mus
  * added one, for playback and for the merged file. The music is extra: if it cannot be loaded,
  * the dub still plays with the recorded lines alone.
  */
+/**
+ * Where the clip's own sound gives way to a recording: the line, widened to everything the
+ * recording covers, so a line typed shorter than the speech does not let the old voice through.
+ */
+export function hushOf(line: { start: number; end: number }, take: Pick<DubTake, "offset" | "duration">): Hush {
+  const at = line.start + take.offset;
+  return { start: Math.max(0, Math.min(line.start, at)), end: Math.max(line.end, at + take.duration) };
+}
+
 export function useDubCues(view: DubView) {
   const music = view.video?.music ?? "";
   const signature = music + "#" + view.lines.map(l => `${l.id}:${view.takes[l.id]?.key ?? ""}`).join("|");
@@ -37,10 +47,12 @@ export function useDubCues(view: DubView) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);
   const total = view.lines.filter(l => view.takes[l.id]).length;
+  // Lines nobody recorded keep the clip's own sound.
+  const hushes = view.lines.filter(l => view.takes[l.id]).map(l => hushOf(l, view.takes[l.id]));
   const current = state.signature === signature ? state : EMPTY;
   const voices = current.loaded === total && current.cues.length === total;
   return {
-    cues: current.cues, bed: current.bed, loaded: current.loaded, error: current.error, total,
+    cues: current.cues, hushes, bed: current.bed, loaded: current.loaded, error: current.error, total,
     musicFailed: current.musicFailed,
     /** Waiting is "voices" or "music"; null once everything that can load has. */
     waiting: current.error ? null : !voices ? "voices" as const : !current.musicDone ? "music" as const : null,

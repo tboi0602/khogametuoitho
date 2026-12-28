@@ -8,6 +8,7 @@ import { DubMixer } from "../media/dub-mixer";
 import { openMic } from "../media/mic-recorder";
 import { lineAt, Subtitle } from "../components/Subtitle";
 import { clock, useClipTime } from "../components/use-clip-time";
+import { hushOf } from "../result/use-dub-cues";
 import { recordLine, type Recorded } from "./take-session";
 import game from "../game.module.css";
 import styles from "./booth.module.css";
@@ -109,7 +110,8 @@ export function RecordBooth({ view, playerId, host, online, dispatch }: Props) {
       const buffer = local ? await sound.context.decodeAudioData(await local.blob.arrayBuffer()) : sent ? await loadAudio(sound.context, sent.key) : null;
       if (!buffer) return;
       const offset = local?.offset ?? sent!.offset;
-      sound.mixer.set({ cues: [{ buffer, at: line.start + offset }], bed: await bed(sound.context) });
+      const take = local ?? sent!;
+      sound.mixer.set({ cues: [{ buffer, at: line.start + offset }], hushes: [hushOf(line, take)], bed: await bed(sound.context) });
       await sound.mixer.play(Math.max(0, line.start - 1));
       await playUntil(line.end + 0.6);
     } catch { setError("Không phát lại được câu này."); }

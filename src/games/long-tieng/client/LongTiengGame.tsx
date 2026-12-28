@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft } from "@phosphor-icons/react";
+import { ArrowLeft, House } from "@phosphor-icons/react";
 import type { GameViewProps } from "@/core/game/client";
 import { createGameRuntime } from "@/core/game/runtime";
 import { seededRandom } from "../logic/assign";
@@ -15,7 +15,7 @@ import styles from "./game.module.css";
 
 const STEPS = [["pack", "Chuẩn bị clip"], ["record", "Thu giọng"], ["result", "Xem thành phẩm"]] as const;
 
-export default function LongTiengGame({ mode, players, playerId, sessionId, matchId, seed, transport, onExit, connectedPlayerIds }: GameViewProps<unknown>) {
+export default function LongTiengGame({ mode, players, playerId, sessionId, matchId, seed, transport, onExit, onOpenLounge, connectedPlayerIds }: GameViewProps<unknown>) {
   const [view, setView] = useState<DubView | null>(null);
   const runtime = useRef<{ dispatch(action: DubAction): void } | null>(null);
   useEffect(() => {
@@ -32,6 +32,7 @@ export default function LongTiengGame({ mode, players, playerId, sessionId, matc
   return <main className={styles.game}>
     <header className={styles.header}>
       <button onClick={onExit}><ArrowLeft size={19} /> Rời phòng</button>
+      {onOpenLounge && <button onClick={onOpenLounge}><House size={19} /> Về sảnh · Cấu hình</button>}
       <h1>Lồng Tiếng {view && view.round > 1 && <span>lượt {view.round}</span>}</h1>
       <ol className={styles.steps} aria-label="Các bước">
         {STEPS.map(([id, label], index) => <li key={id} aria-current={view?.phase === id ? "step" : undefined}><b>{index + 1}</b>{label}</li>)}

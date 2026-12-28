@@ -27,7 +27,7 @@ export function MusicBox({ src, onUpload, onRemove }: Props) {
     <h3><MusicNotes size={18} weight="bold" /> Nhạc nền</h3>
     {src
       ? <audio controls preload="none" src={src} />
-      : <p>Chưa có nhạc nền: bản ghép chỉ có giọng cả nhóm. Bạn tách nhạc khỏi giọng ở trang tách giọng rồi tải file MP3 lên đây.</p>}
+      : <p>Chưa có nhạc nền: trong câu có giọng thu chỉ nghe giọng cả nhóm. Bạn tách nhạc khỏi giọng ở trang tách giọng rồi tải file MP3 lên đây.</p>}
     <div className={styles.musicActions}>
       <label className={game.ghost} aria-disabled={busy || undefined}>
         <UploadSimple size={16} weight="bold" /> {busy ? "Đang tải lên…" : src ? "Đổi file MP3" : "Thêm nhạc nền MP3"}
