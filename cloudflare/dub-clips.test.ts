@@ -18,10 +18,13 @@ function setup(user: string | null = "tai") {
     return (await response.json() as { key: string }).key;
   };
   const uploadMusic = async (video: string) => {
-    const response = await dubFiles(new Request(ORIGIN + "/api/dub/music?video=" + encodeURIComponent(video), { method: "POST", body: new Uint8Array([4, 5]), headers: { "Content-Type": "audio/wav" } }), { DUB_FILES: bucket, policy: async () => ({ "long-tieng": ["online-2"] }) }, clock.now);
+    const response = await dubFiles(new Request(ORIGIN + "/api/dub/music?video=" + encodeURIComponent(video), { method: "POST", body: new Uint8Array([0x49, 0x44, 0x33, 4]), headers: { "Content-Type": "audio/mpeg" } }), { DUB_FILES: bucket, policy: async () => ({ "long-tieng": ["online-2"] }) }, clock.now);
     return (await response.json() as { key: string }).key;
   };
-  return { call, upload, uploadMusic, files, env };
+  const raw = (path: string, method: string, body: Uint8Array<ArrayBuffer>, type: string) => dubClips(new Request(ORIGIN + "/api/account/dub/clips" + path, {
+    method, headers: { Origin: ORIGIN, "Content-Type": type }, body,
+  }), env, clock.now);
+  return { call, raw, upload, uploadMusic, files, env };
 }
 const pack = (key: string) => ({
   video: { key, duration: 20, width: 1280, height: 720 }, language: "en",
@@ -29,16 +32,29 @@ const pack = (key: string) => ({
 });
 
 describe("prepared clips", () => {
-  it("keeps the separated background music with the clip and hands it to the room", async () => {
+  it("adds, serves and removes background music on a saved clip, MP3 only", async () => {
+    const { call, raw, upload, files } = setup();
+    const key = await upload();
+    const { clip } = await (await call("", "POST", { title: "Chưa có nhạc", pack: pack(key) })).json() as { clip: { id: string; music: boolean } };
+    expect(clip.music).toBe(false);
+    expect((await raw("/" + clip.id + "/music", "POST", new Uint8Array([1, 2, 3]), "audio/mpeg")).status).toBe(415);
+    expect((await raw("/" + clip.id + "/music", "POST", new Uint8Array([0xff, 0xfb, 0x90, 0]), "audio/mpeg")).status).toBe(200);
+    expect((await (await call("")).json() as { clips: { music: boolean }[] }).clips[0].music).toBe(true);
+    expect((await call("/" + clip.id + "/music")).status).toBe(200);
+    expect((await call("/" + clip.id + "/music", "DELETE")).status).toBe(200);
+    expect([...files.keys()].some(k => k.endsWith("/music.mp3"))).toBe(false);
+    expect((await call("/" + clip.id + "/music")).status).toBe(404);
+  });
+  it("keeps the background music with the clip and hands it to the room", async () => {
     const { call, upload, uploadMusic, files } = setup();
     const key = await upload();
     const music = await uploadMusic(key);
-    expect(music).toBe(key.replace(/video\.mp4$/, "music.wav"));
+    expect(music).toBe(key.replace(/video\.mp4$/, "music.mp3"));
     const { clip } = await (await call("", "POST", { title: "Có nhạc", pack: { ...pack(key), video: { ...pack(key).video, music } } })).json() as { clip: { id: string; music: boolean } };
     expect(clip.music).toBe(true);
-    expect(files.has(`clips/${[...files.keys()].find(k => k.endsWith("/clip.json"))!.split("/")[1]}/${clip.id}/music.wav`)).toBe(true);
+    expect(files.has(`clips/${[...files.keys()].find(k => k.endsWith("/clip.json"))!.split("/")[1]}/${clip.id}/music.mp3`)).toBe(true);
     const used = await (await call("/" + clip.id + "/use", "POST")).json() as { pack: { video: { key: string; music?: string } } };
-    expect(used.pack.video.music).toBe(used.pack.video.key.replace(/video\.mp4$/, "music.wav"));
+    expect(used.pack.video.music).toBe(used.pack.video.key.replace(/video\.mp4$/, "music.mp3"));
     expect(files.has(used.pack.video.music!)).toBe(true);
     expect((await call("/" + clip.id, "DELETE")).status).toBe(200);
     expect([...files.keys()].filter(k => k.startsWith("clips/"))).toHaveLength(0);

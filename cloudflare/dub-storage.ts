@@ -24,8 +24,13 @@ export const DUB_GAME = "long-tieng";
 /** Free Workers accept request bodies up to 100 MB. */
 export const MAX_VIDEO_BYTES = 95 * 1024 * 1024;
 export const MAX_TAKE_BYTES = 4 * 1024 * 1024;
-/** Two minutes of 32 kHz stereo WAV is about 15 MB. */
+/** A long, high-quality MP3 is still well under this. */
 export const MAX_MUSIC_BYTES = 20 * 1024 * 1024;
+
+/** MP3 files start with an ID3 tag or an MPEG audio frame. */
+export function looksLikeMp3(bytes: Uint8Array) {
+  return (bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+}
 /** Two minutes of 16 kHz mono WAV is about 3.8 MB. */
 export const MAX_SPEECH_BYTES = 6 * 1024 * 1024;
 export const KEEP_MS = 24 * 60 * 60 * 1000;
@@ -54,7 +59,7 @@ const TRANSLATE = "@cf/meta/m2m100-1.2b";
 
 const VIDEO_TYPES: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm" };
 const TAKE_TYPES: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg" };
-const CONTENT_TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", ogg: "audio/ogg", wav: "audio/wav" };
+const CONTENT_TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", ogg: "audio/ogg", mp3: "audio/mpeg" };
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const baseType = (request: Request) => (request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase();
@@ -81,7 +86,7 @@ async function released(env: DubEnv) {
   try { return available((await env.policy()) as Record<string, string[]>, DUB_GAME).online.length > 0; } catch { return false; }
 }
 
-async function readBody(request: Request, limit: number) {
+export async function readBody(request: Request, limit: number) {
   const declared = Number(request.headers.get("Content-Length") ?? NaN);
   if (Number.isFinite(declared) && declared > limit) return null;
   const body = await request.arrayBuffer();
@@ -199,14 +204,15 @@ export async function dubFiles(request: Request, env: DubEnv, now = Date.now()):
   }
   if (path === "/api/dub/music") {
     const video = url.searchParams.get("video") ?? "";
-    if (baseType(request) !== "audio/wav") return json({ error: "BAD_TYPE" }, 415);
+    if (baseType(request) !== "audio/mpeg") return json({ error: "BAD_TYPE" }, 415);
     if (!FILE_KEY.test(video) || !video.includes("/video.")) return json({ error: "BAD_REQUEST" }, 400);
     if (!(await bucket.head(video))) return json({ error: "NO_VIDEO" }, 404);
     const body = await readBody(request, MAX_MUSIC_BYTES);
     if (!body) return json({ error: "TOO_LARGE" }, 413);
+    if (!looksLikeMp3(new Uint8Array(body))) return json({ error: "BAD_TYPE" }, 415);
     if ((await storedBytes(bucket)) + body.byteLength > STORAGE_CAP_BYTES) return json({ error: "STORAGE_FULL" }, 507);
     const key = musicKeyOf(video);
-    await bucket.put(key, body, { httpMetadata: { contentType: "audio/wav" } });
+    await bucket.put(key, body, { httpMetadata: { contentType: "audio/mpeg" } });
     return json({ key });
   }
   return json({}, 404);

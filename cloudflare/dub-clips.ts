@@ -5,7 +5,7 @@
 // copy of the video, so recordings never land next to a saved clip.
 import { FILE_KEY, musicKeyOf, normalizePack } from "../src/games/long-tieng/logic/pack";
 import type { DubPack } from "../src/games/long-tieng/logic/types";
-import { roomVideoKey, serveFile, STORAGE_CAP_BYTES, STORAGE_FULL, storedBytes, type DubBucket } from "./dub-storage";
+import { looksLikeMp3, MAX_MUSIC_BYTES, readBody, roomVideoKey, serveFile, STORAGE_CAP_BYTES, STORAGE_FULL, storedBytes, type DubBucket } from "./dub-storage";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** A clip nobody has played yet. */
@@ -111,8 +111,8 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     const clipId = newId();
     const ext = source.endsWith(".webm") ? "webm" : "mp4";
     if (!(await copy(bucket, source, base + clipId + "/video." + ext))) return fail(404, "Video tạm đã bị xoá, bạn tải lại video nhé.");
-    // The separated background music travels with the clip when the host made one.
-    const music = body?.pack?.video?.music === musicKeyOf(source) && await copy(bucket, musicKeyOf(source), base + clipId + "/music.wav");
+    // The background music travels with the clip when the host added one.
+    const music = body?.pack?.video?.music === musicKeyOf(source) && await copy(bucket, musicKeyOf(source), base + clipId + "/music.mp3");
     const clip: Stored = { id: clipId, title: title(body?.title) || "Clip chưa đặt tên", ext, savedAt: now, playedAt: null, ...(music && { music: true }), pack: { ...pack, video: { duration: pack.video!.duration, width: pack.video!.width, height: pack.video!.height } } };
     await writeClip(bucket, base, clip);
     return json({ clip: summary(clip) });
@@ -124,6 +124,25 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     if (method !== "GET" && method !== "HEAD") return fail(405, "Không hỗ trợ.");
     return serveFile(request, bucket, base + id + "/video." + clip.ext);
   }
+  if (sub === "music") {
+    const key = base + id + "/music.mp3";
+    if (method === "GET" || method === "HEAD") return clip.music ? serveFile(request, bucket, key) : fail(404, "Clip chưa có nhạc nền.");
+    if (method === "DELETE") {
+      await bucket.delete(key);
+      await writeClip(bucket, base, { ...clip, music: false });
+      return json({ ok: true });
+    }
+    if (method !== "POST") return fail(405, "Không hỗ trợ.");
+    if (!(await env.released())) return fail(403, "Game đang tắt nên chưa lưu được nhạc nền.");
+    if ((request.headers.get("Content-Type") ?? "").split(";")[0].trim() !== "audio/mpeg") return fail(415, "Nhạc nền cần là file MP3.");
+    const body = await readBody(request, MAX_MUSIC_BYTES);
+    if (!body) return fail(413, "File nhạc quá lớn.");
+    if (!looksLikeMp3(new Uint8Array(body))) return fail(415, "Nhạc nền cần là file MP3.");
+    if ((await storedBytes(bucket)) + body.byteLength > STORAGE_CAP_BYTES) return fail(507, STORAGE_FULL);
+    await bucket.put(key, body, { httpMetadata: { contentType: "audio/mpeg" } });
+    await writeClip(bucket, base, { ...clip, music: true });
+    return json({ ok: true });
+  }
   if (sub === "use") {
     if (method !== "POST") return fail(405, "Không hỗ trợ.");
     if (!(await env.released())) return fail(403, "Game đang tắt nên chưa dùng được clip.");
@@ -131,7 +150,7 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     if ((await storedBytes(bucket)) + size > STORAGE_CAP_BYTES) return fail(507, STORAGE_FULL);
     const key = roomVideoKey(now, clip.ext);
     if (!(await copy(bucket, base + id + "/video." + clip.ext, key))) return fail(404, "Video của clip đã bị xoá.");
-    const music = clip.music && await copy(bucket, base + id + "/music.wav", musicKeyOf(key));
+    const music = clip.music && await copy(bucket, base + id + "/music.mp3", musicKeyOf(key));
     await writeClip(bucket, base, { ...clip, playedAt: now });
     return json({ pack: { ...clip.pack, video: { key, ...clip.pack.video, ...(music && { music: musicKeyOf(key) }) } } satisfies DubPack });
   }
@@ -146,7 +165,7 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     return json({ clip: summary(next) });
   }
   if (method === "DELETE") {
-    await bucket.delete([base + id + "/clip.json", base + id + "/video." + clip.ext, ...(clip.music ? [base + id + "/music.wav"] : [])]);
+    await bucket.delete([base + id + "/clip.json", base + id + "/video." + clip.ext, ...(clip.music ? [base + id + "/music.mp3"] : [])]);
     return json({ ok: true });
   }
   return fail(405, "Không hỗ trợ.");

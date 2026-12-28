@@ -23,9 +23,9 @@ export type DubLine = {
 export type DubRole = { id: string; name: string };
 
 /**
- * The clip stored for this room. `key` is the file name the Worker gave it. `music`, when the host
- * separated it, is the clip's sound with the voices taken out: playback and the merged file then
- * use it instead of the original sound.
+ * The clip stored for this room. `key` is the file name the Worker gave it. `music` is the MP3
+ * background track the host added, if any. The finished dub never plays the clip's own sound:
+ * it plays this music, when there is one, under the recorded lines.
  */
 export type DubVideo = { key: string; duration: number; width: number; height: number; music?: string };
 

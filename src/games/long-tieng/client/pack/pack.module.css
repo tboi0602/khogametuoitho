@@ -67,6 +67,9 @@
 .saved li small { color: var(--muted); font-size: 12px; }
 .upload[data-dragging] { border-color: var(--accent-deep); background: #fff9ea; }
 .dropHint { color: var(--muted); font-size: 13px; }
-.option { display: flex; gap: 10px; align-items: flex-start; max-width: 520px; padding: 10px 12px; border: 2px solid var(--line-soft); border-radius: 10px; background: #fbfcff; text-align: left; font-size: 13px; color: var(--muted); cursor: pointer; }
-.option input { margin-top: 2px; accent-color: var(--accent-deep); }
-.option b { display: block; color: var(--ink); font-size: 14px; }
+.music { display: grid; gap: 8px; padding: 12px 14px; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); }
+.music h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 18px; }
+.music p { margin: 0; color: var(--muted); font-size: 13px; }
+.music audio { width: 100%; height: 36px; }
+.musicActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.footer > .footerActions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

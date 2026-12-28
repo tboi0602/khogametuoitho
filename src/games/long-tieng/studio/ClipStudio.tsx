@@ -1,20 +1,22 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { FilmStrip, FloppyDisk, PencilSimple, Plus, Trash } from "@phosphor-icons/react";
+import { DownloadSimple, FilmStrip, FloppyDisk, PencilSimple, Plus, Trash } from "@phosphor-icons/react";
 import { useProfile } from "@/components/account/useProfile";
-import { normalizePack, packProblems } from "../logic/pack";
+import { musicKeyOf, normalizePack, packProblems } from "../logic/pack";
 import type { DubPack } from "../logic/types";
-import { fileUrl } from "../client/api/dub-api";
-import { clipVideoUrl, daysLeft, deleteClip, listClips, readClip, saveClip, updateClip, type ClipSummary } from "../client/api/clips-api";
+import { fileUrl, uploadMusic } from "../client/api/dub-api";
+import { clipMusicUrl, clipVideoUrl, daysLeft, deleteClip, listClips, readClip, removeClipMusic, saveClip, saveClipMusic, updateClip, type ClipSummary } from "../client/api/clips-api";
 import { clock } from "../client/components/use-clip-time";
+import { clipFileName, packClipFile, saveFile } from "../client/pack/clip-file";
 import { ClipUpload } from "../client/pack/ClipUpload";
+import { MusicBox } from "../client/pack/MusicBox";
 import { ScriptEditor } from "../client/pack/ScriptEditor";
 import game from "../client/game.module.css";
 import styles from "./studio.module.css";
 
 /** Stands in for a saved clip's video name; the server keeps the real file. */
 const SAVED_KEY = "dub/0000000000/000000000000000000000000/video.mp4";
-type Editing = { id: string | null; title: string; pack: DubPack; videoSrc: string; note: string };
+type Editing = { id: string | null; title: string; pack: DubPack; videoSrc: string; musicSrc: string | null; note: string };
 
 /** "Tạo video": prepare clips before any room, keep them in the account, pick one when hosting. */
 export default function ClipStudio() {
@@ -25,6 +27,7 @@ export default function ClipStudio() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState("");
+  const [packing, setPacking] = useState("");
 
   const refresh = useCallback(async () => {
     const answer = await listClips();
@@ -51,7 +54,23 @@ export default function ClipStudio() {
     setError("");
     const answer = await readClip(clip.id);
     if (!answer.ok) { setError(answer.message); return; }
-    setEditing({ id: clip.id, title: answer.data.clip.title, pack: { ...answer.data.pack, video: { key: SAVED_KEY, ...answer.data.pack.video } }, videoSrc: clipVideoUrl(clip.id), note: "" });
+    const music = answer.data.clip.music;
+    setEditing({
+      id: clip.id, title: answer.data.clip.title,
+      pack: { ...answer.data.pack, video: { key: SAVED_KEY, ...answer.data.pack.video, ...(music && { music: musicKeyOf(SAVED_KEY) }) } },
+      videoSrc: clipVideoUrl(clip.id), musicSrc: music ? clipMusicUrl(clip.id) : null, note: "",
+    });
+  };
+  /** One file with the clip's video, music and script, to keep on the computer. */
+  const download = async (clip: ClipSummary) => {
+    setError(""); setPacking(clip.id);
+    try {
+      const answer = await readClip(clip.id);
+      if (!answer.ok) throw new Error(answer.message);
+      const pack = { ...answer.data.pack, video: { key: SAVED_KEY, ...answer.data.pack.video } };
+      saveFile(await packClipFile(clip.title, pack, clipVideoUrl(clip.id), clip.music ? clipMusicUrl(clip.id) : null), clipFileName(clip.title));
+    } catch (failure) { setError(failure instanceof Error ? failure.message : "Chưa đóng gói được clip."); }
+    finally { setPacking(""); }
   };
   const remove = async (clip: ClipSummary) => {
     if (confirm !== clip.id) { setConfirm(clip.id); return; }
@@ -73,9 +92,29 @@ export default function ClipStudio() {
       setEditing(null);
       await refresh();
     };
+    const withMusic = (music: string | undefined, musicSrc: string | null) => setEditing(e => e?.pack.video ? { ...e, musicSrc, pack: { ...e.pack, video: { ...e.pack.video, music } } } : e);
+    // A saved clip keeps its music on the account; a new one next to its uploaded video.
+    const uploadClipMusic = async (mp3: Blob) => {
+      if (editing.id) {
+        const answer = await saveClipMusic(editing.id, mp3);
+        if (!answer.ok) throw new Error(answer.message);
+        withMusic(musicKeyOf(SAVED_KEY), `${clipMusicUrl(editing.id)}?v=${Date.now()}`);
+      } else {
+        const key = await uploadMusic(editing.pack.video!.key, mp3);
+        withMusic(key, fileUrl(key));
+      }
+    };
+    const removeMusic = async () => {
+      if (editing.id) {
+        const answer = await removeClipMusic(editing.id);
+        if (!answer.ok) { setError(answer.message); return; }
+      }
+      withMusic(undefined, null);
+    };
     return <div className={styles.studio}>
       <ScriptEditor pack={{ ...editing.pack, video: editing.pack.video }} videoSrc={editing.videoSrc} note={editing.note}
         onChange={change => setEditing(e => e && { ...e, pack: change(e.pack) })}
+        music={<MusicBox src={editing.musicSrc} onUpload={uploadClipMusic} onRemove={removeMusic} />}
         header={<label className={styles.title}><span>Tên clip</span>
           <input value={editing.title} maxLength={60} placeholder="Ví dụ: Cảnh tìm kho báu" onChange={e => setEditing(x => x && { ...x, title: e.target.value })} /></label>}
         footer={<>
@@ -93,7 +132,11 @@ export default function ClipStudio() {
   if (uploading) return <div className={styles.studio}>
     <ClipUpload title="Tạo video mới để chơi sau"
       note="Clip dưới 2 phút. Lưu xong, clip nằm trong tài khoản của bạn. Clip tự xoá 2 ngày sau khi chơi, hoặc sau 30 ngày nếu chưa chơi lần nào."
-      onReady={(pack, note) => { setUploading(false); setEditing({ id: null, title: "", pack, videoSrc: fileUrl(pack.video!.key), note }); }}>
+      onReady={(pack, note, title) => {
+        setUploading(false);
+        const music = pack.video?.music;
+        setEditing({ id: null, title: title ?? "", pack, videoSrc: fileUrl(pack.video!.key), musicSrc: music ? fileUrl(music) : null, note });
+      }}>
       <button className={game.ghost} onClick={() => setUploading(false)}>Quay lại danh sách</button>
     </ClipUpload>
   </div>;
@@ -114,9 +157,10 @@ export default function ClipStudio() {
           <FilmStrip size={34} weight="duotone" />
           <div>
             <b>{clip.title}</b>
-            <small>{clock(clip.duration)} · {clip.lines} câu · {clip.roles} vai · {clip.played ? "đã chơi, " : ""}còn {daysLeft(clip.expiresAt)} ngày</small>
+            <small>{clock(clip.duration)} · {clip.lines} câu · {clip.roles} vai{clip.music ? " · có nhạc nền" : ""} · {clip.played ? "đã chơi, " : ""}còn {daysLeft(clip.expiresAt)} ngày</small>
           </div>
           <button className={game.ghost} onClick={() => void open(clip)}><PencilSimple size={16} /> Sửa</button>
+          <button className={game.ghost} disabled={!!packing} onClick={() => void download(clip)}><DownloadSimple size={16} /> {packing === clip.id ? "Đang đóng gói…" : "Lưu gói"}</button>
           <button className={confirm === clip.id ? game.danger : game.ghost} onClick={() => void remove(clip)}><Trash size={16} /> {confirm === clip.id ? "Bấm lần nữa để xoá" : "Xoá"}</button>
         </li>)}
       </ul>}

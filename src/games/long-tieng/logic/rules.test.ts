@@ -57,7 +57,7 @@ describe("normalizePack", () => {
     expect(normalizePack({ ...pack(1, 1), video: { key: KEY, duration: 400, width: 1280, height: 720 } })).toBeNull();
   });
   it("keeps a music track only when it sits next to its own video", () => {
-    const music = KEY.replace(/video\.\w+$/, "music.wav");
+    const music = KEY.replace(/video\.\w+$/, "music.mp3");
     const video = pack(1, 1).video!;
     expect(normalizePack({ ...pack(1, 1), video: { ...video, music } })!.video!.music).toBe(music);
     const other = music.replace(/\/[a-z0-9]{24}\//, "/" + "b".repeat(24) + "/");

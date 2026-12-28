@@ -6,6 +6,11 @@ export type ClipSummary = { id: string; title: string; duration: number; lines: 
 export type SavedVideo = { duration: number; width: number; height: number };
 
 export const clipVideoUrl = (id: string) => `/api/account/dub/clips/${id}/video`;
+export const clipMusicUrl = (id: string) => `/api/account/dub/clips/${id}/music`;
+/** Adds or replaces a saved clip's MP3 background music. */
+// A Blob body sends its own type, which the Worker checks.
+export const saveClipMusic = (id: string, mp3: Blob) => api<{ ok: true }>(`dub/clips/${id}/music`, { method: "POST", body: new Blob([mp3], { type: "audio/mpeg" }) });
+export const removeClipMusic = (id: string) => api<{ ok: true }>(`dub/clips/${id}/music`, { method: "DELETE" });
 export const listClips = () => api<{ clips: ClipSummary[] }>("dub/clips");
 export const readClip = (id: string) => api<{ clip: ClipSummary; pack: Omit<DubPack, "video"> & { video: SavedVideo } }>("dub/clips/" + id);
 export const saveClip = (title: string, pack: DubPack) => api<{ clip: ClipSummary }>("dub/clips", { method: "POST", json: { title, pack } });

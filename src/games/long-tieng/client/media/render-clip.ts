@@ -1,4 +1,4 @@
-import { DubMixer, type Cue, type Hush } from "./dub-mixer";
+import { DubMixer, type Mix } from "./dub-mixer";
 import { fit720 } from "./probe";
 import { drawSubtitle } from "./subtitle-canvas";
 
@@ -15,7 +15,7 @@ export function recorderType() {
  * mixed in and subtitles burned in for the final video, or as is to shrink a large upload.
  * It runs in real time, so a two-minute clip takes about two minutes.
  */
-export async function renderClip(src: string, options: { cues?: Cue[]; hushes?: Hush[]; bed?: AudioBuffer | null; captions?: Caption[]; onProgress?: (part: number) => void; signal?: AbortSignal }) {
+export async function renderClip(src: string, options: { mix?: Mix; captions?: Caption[]; onProgress?: (part: number) => void; signal?: AbortSignal }) {
   const type = recorderType();
   if (!type) throw new Error("Trình duyệt này không ghi được video. Bạn thử Chrome hoặc Edge.");
   const video = document.createElement("video");
@@ -34,7 +34,8 @@ export async function renderClip(src: string, options: { cues?: Cue[]; hushes?: 
   const context = new AudioContext();
   const output = context.createMediaStreamDestination();
   const mixer = new DubMixer(video, context, output);
-  mixer.set(options.cues ?? [], options.hushes ?? [], options.bed ?? null);
+  // Shrinking a video keeps its own sound; the finished dub passes its own mix.
+  mixer.set(options.mix ?? { original: true });
   const stream = canvas.captureStream(30);
   output.stream.getAudioTracks().forEach(track => stream.addTrack(track));
   const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 3_000_000, audioBitsPerSecond: 128_000 });

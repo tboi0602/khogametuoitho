@@ -48,7 +48,7 @@ export function localDubBucket(directory: string): DubBucket {
     async get(key, options) {
       if (!(await info(key))) return null;
       const blob = await openAsBlob(path(key));
-      const format = key.endsWith(".ogg") ? "ogg" : key.endsWith(".mp4") ? "mp4" : key.endsWith(".wav") ? "wav" : "webm";
+      const format = key.endsWith(".ogg") ? "ogg" : key.endsWith(".mp4") ? "mp4" : key.endsWith(".mp3") ? "mpeg" : "webm";
       const contentType = (key.includes("/video.") ? "video/" : "audio/") + format;
       const object = { size: blob.size, httpMetadata: { contentType } };
       const range = options?.range;
