@@ -49,12 +49,12 @@ describe("prepared clips", () => {
     const { call, upload, uploadMusic, files } = setup();
     const key = await upload();
     const music = await uploadMusic(key);
-    expect(music).toBe(key.replace(/video\.mp4$/, "music.mp3"));
+    expect(music).toMatch(new RegExp("^" + key.replace(/video\.mp4$/, "") + "music-[a-z0-9]{6}\\.mp3$"));
     const { clip } = await (await call("", "POST", { title: "Có nhạc", pack: { ...pack(key), video: { ...pack(key).video, music } } })).json() as { clip: { id: string; music: boolean } };
     expect(clip.music).toBe(true);
     expect(files.has(`clips/${[...files.keys()].find(k => k.endsWith("/clip.json"))!.split("/")[1]}/${clip.id}/music.mp3`)).toBe(true);
     const used = await (await call("/" + clip.id + "/use", "POST")).json() as { pack: { video: { key: string; music?: string } } };
-    expect(used.pack.video.music).toBe(used.pack.video.key.replace(/video\.mp4$/, "music.mp3"));
+    expect(used.pack.video.music).toMatch(new RegExp("^" + used.pack.video.key.replace(/video\.mp4$/, "") + "music-[a-z0-9]{6}\\.mp3$"));
     expect(files.has(used.pack.video.music!)).toBe(true);
     expect((await call("/" + clip.id, "DELETE")).status).toBe(200);
     expect([...files.keys()].filter(k => k.startsWith("clips/"))).toHaveLength(0);

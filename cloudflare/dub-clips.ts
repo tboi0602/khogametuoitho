@@ -3,9 +3,9 @@
 // as fit under the shared storage cap. A clip goes 2 days after it was last played in a room,
 // or 30 days after it was saved if nobody played it. A room gets its own
 // copy of the video, so recordings never land next to a saved clip.
-import { FILE_KEY, musicKeyOf, normalizePack } from "../src/games/long-tieng/logic/pack";
+import { FILE_KEY, isMusicOf, musicKeyOf, normalizePack } from "../src/games/long-tieng/logic/pack";
 import type { DubPack } from "../src/games/long-tieng/logic/types";
-import { looksLikeMp3, MAX_MUSIC_BYTES, readBody, roomVideoKey, serveFile, STORAGE_CAP_BYTES, STORAGE_FULL, storedBytes, type DubBucket } from "./dub-storage";
+import { looksLikeMp3, MAX_MUSIC_BYTES, randomId, readBody, roomVideoKey, serveFile, STORAGE_CAP_BYTES, STORAGE_FULL, storedBytes, type DubBucket } from "./dub-storage";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** A clip nobody has played yet. */
@@ -112,7 +112,8 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     const ext = source.endsWith(".webm") ? "webm" : "mp4";
     if (!(await copy(bucket, source, base + clipId + "/video." + ext))) return fail(404, "Video tạm đã bị xoá, bạn tải lại video nhé.");
     // The background music travels with the clip when the host added one.
-    const music = body?.pack?.video?.music === musicKeyOf(source) && await copy(bucket, musicKeyOf(source), base + clipId + "/music.mp3");
+    const sent = body?.pack?.video?.music;
+    const music = typeof sent === "string" && isMusicOf(sent, source) && await copy(bucket, sent, base + clipId + "/music.mp3");
     const clip: Stored = { id: clipId, title: title(body?.title) || "Clip chưa đặt tên", ext, savedAt: now, playedAt: null, ...(music && { music: true }), pack: { ...pack, video: { duration: pack.video!.duration, width: pack.video!.width, height: pack.video!.height } } };
     await writeClip(bucket, base, clip);
     return json({ clip: summary(clip) });
@@ -150,9 +151,10 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     if ((await storedBytes(bucket)) + size > STORAGE_CAP_BYTES) return fail(507, STORAGE_FULL);
     const key = roomVideoKey(now, clip.ext);
     if (!(await copy(bucket, base + id + "/video." + clip.ext, key))) return fail(404, "Video của clip đã bị xoá.");
-    const music = clip.music && await copy(bucket, base + id + "/music.mp3", musicKeyOf(key));
+    const musicKey = musicKeyOf(key, randomId(6));
+    const music = clip.music && await copy(bucket, base + id + "/music.mp3", musicKey);
     await writeClip(bucket, base, { ...clip, playedAt: now });
-    return json({ pack: { ...clip.pack, video: { key, ...clip.pack.video, ...(music && { music: musicKeyOf(key) }) } } satisfies DubPack });
+    return json({ pack: { ...clip.pack, video: { key, ...clip.pack.video, ...(music && { music: musicKey }) } } satisfies DubPack });
   }
   if (sub !== undefined) return fail(404, "Không tìm thấy.");
   if (method === "GET") return json({ clip: summary(clip), pack: clip.pack });

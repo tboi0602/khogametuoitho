@@ -72,12 +72,13 @@ function hourStamp(now: number) {
 
 /** A fresh room file name for a clip, removed with the room's files after 24 hours. */
 export function roomVideoKey(now: number, ext: string) {
-  return `dub/${hourStamp(now)}/${folderId()}/video.${ext}`;
+  return `dub/${hourStamp(now)}/${randomId(24)}/video.${ext}`;
 }
 
-function folderId() {
+/** Random lower-case letters and digits, for folder names and file tags. */
+export function randomId(length: number) {
   const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(24));
+  const bytes = crypto.getRandomValues(new Uint8Array(length));
   return Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
 }
 
@@ -198,7 +199,8 @@ export async function dubFiles(request: Request, env: DubEnv, now = Date.now()):
     if (!(await bucket.head(video))) return json({ error: "NO_VIDEO" }, 404);
     const body = await readBody(request, MAX_TAKE_BYTES);
     if (!body) return json({ error: "TOO_LARGE" }, 413);
-    const key = video.replace(/video\.\w+$/, `take-${line}-${version}.${ext}`);
+    // A fresh tag on every upload: a new round reuses version numbers, and browsers keep old files.
+    const key = video.replace(/video\.\w+$/, `take-${line}-${version}-${randomId(6)}.${ext}`);
     await bucket.put(key, body, { httpMetadata: { contentType: (ext === "ogg" ? "audio/ogg" : "audio/" + ext) } });
     return json({ key });
   }
@@ -211,7 +213,7 @@ export async function dubFiles(request: Request, env: DubEnv, now = Date.now()):
     if (!body) return json({ error: "TOO_LARGE" }, 413);
     if (!looksLikeMp3(new Uint8Array(body))) return json({ error: "BAD_TYPE" }, 415);
     if ((await storedBytes(bucket)) + body.byteLength > STORAGE_CAP_BYTES) return json({ error: "STORAGE_FULL" }, 507);
-    const key = musicKeyOf(video);
+    const key = musicKeyOf(video, randomId(6));
     await bucket.put(key, body, { httpMetadata: { contentType: "audio/mpeg" } });
     return json({ key });
   }

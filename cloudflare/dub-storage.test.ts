@@ -33,7 +33,11 @@ describe("dub storage", () => {
     const e = env();
     const { key } = await (await dubFiles(post("/api/dub/video", new Uint8Array([1]), "video/webm"), e, clock.now)).json() as { key: string };
     const take = await dubFiles(post(`/api/dub/take?video=${encodeURIComponent(key)}&line=l3&v=2`, new Uint8Array([9]), "audio/webm;codecs=opus"), e);
-    expect((await take.json() as { key: string }).key).toBe(key.replace("video.webm", "take-l3-2.webm"));
+    const first = (await take.json() as { key: string }).key;
+    expect(first).toMatch(new RegExp("^" + key.replace("video.webm", "") + "take-l3-2-[a-z0-9]{6}\\.webm$"));
+    // A later round sends the same line and version again; it must not overwrite the first file.
+    const again = await dubFiles(post(`/api/dub/take?video=${encodeURIComponent(key)}&line=l3&v=2`, new Uint8Array([7]), "audio/webm"), e);
+    expect((await again.json() as { key: string }).key).not.toBe(first);
     const missing = key.replace(/[a-z0-9]{24}/, "z".repeat(24));
     expect((await dubFiles(post(`/api/dub/take?video=${missing}&line=l3&v=1`, new Uint8Array([9]), "audio/webm"), e)).status).toBe(404);
     expect((await dubFiles(post("/api/dub/video", new Uint8Array([1]), "text/html"), e)).status).toBe(415);
