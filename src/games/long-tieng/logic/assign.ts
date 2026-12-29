@@ -22,31 +22,44 @@ function shuffle<T>(items: readonly T[], random: () => number) {
   return out;
 }
 
+/** Gives every role in `order` at least one of `people`, splitting roles when there are more people. */
+function deal(order: readonly DubRole[], people: readonly PlayerId[], count: (id: string) => number, random: () => number) {
+  const owners: Record<string, PlayerId[]> = {};
+  if (!order.length || !people.length) return owners;
+  if (order.length >= people.length) {
+    order.forEach((role, index) => { owners[role.id] = [people[index % people.length]]; });
+    return owners;
+  }
+  order.forEach((role, index) => { owners[role.id] = [people[index]]; });
+  for (const person of people.slice(order.length)) {
+    // The role with the most lines per player, among those with a line left to give.
+    const open = order.filter(role => count(role.id) > owners[role.id].length);
+    if (!open.length) break;
+    const best = Math.max(...open.map(role => count(role.id) / owners[role.id].length));
+    const ties = open.filter(role => count(role.id) / owners[role.id].length === best);
+    owners[ties[Math.floor(random() * ties.length)].id].push(person);
+  }
+  return owners;
+}
+
 /**
- * The game deals roles; nobody picks. Every role with lines gets a player.
+ * Deals the roles. The host may give some roles to a chosen player (`fixed`, roleId → player);
+ * every other role with lines is dealt at random, first to players the host left without a role.
  * More roles than players: some players take two or more roles.
  * Fewer roles than players: a role's lines are split, in turn, among the players sharing it.
  */
-export function assignLines(lines: readonly DubLine[], roles: readonly DubRole[], players: readonly PlayerId[], random: () => number) {
+export function assignLines(lines: readonly DubLine[], roles: readonly DubRole[], players: readonly PlayerId[], random: () => number, fixed: Readonly<Record<string, PlayerId>> = {}) {
   const used = speakingRoles({ roles: [...roles], lines: [...lines] });
-  const owners: Record<string, PlayerId[]> = {};
   const assignment: Record<string, PlayerId> = {};
-  if (!used.length || !players.length) return { assignment, roleOwners: owners };
-  const people = shuffle(players, random);
-  const order = shuffle(used, random);
+  if (!used.length || !players.length) return { assignment, roleOwners: {} as Record<string, PlayerId[]> };
   const count = (id: string) => lines.filter(line => line.role === id).length;
-  if (order.length >= people.length) {
-    order.forEach((role, index) => { owners[role.id] = [people[index % people.length]]; });
-  } else {
-    order.forEach((role, index) => { owners[role.id] = [people[index]]; });
-    for (const person of people.slice(order.length)) {
-      // The role with the most lines per player, among those with a line left to give.
-      const open = order.filter(role => count(role.id) > owners[role.id].length);
-      if (!open.length) break;
-      const best = Math.max(...open.map(role => count(role.id) / owners[role.id].length));
-      const ties = open.filter(role => count(role.id) / owners[role.id].length === best);
-      owners[ties[Math.floor(random() * ties.length)].id].push(person);
-    }
+  const chosen = used.filter(role => players.includes(fixed[role.id]));
+  const owners: Record<string, PlayerId[]> = Object.fromEntries(chosen.map(role => [role.id, [fixed[role.id]]]));
+  const rest = used.filter(role => !owners[role.id]);
+  if (rest.length) {
+    const free = players.filter(id => !chosen.some(role => fixed[role.id] === id));
+    const people = shuffle(free.length ? free : players, random);
+    Object.assign(owners, deal(shuffle(rest, random), people, count, random));
   }
   for (const role of used) {
     const sharers = owners[role.id];

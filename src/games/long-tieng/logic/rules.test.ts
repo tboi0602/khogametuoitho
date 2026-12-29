@@ -137,3 +137,58 @@ describe("linesFromSegments", () => {
     for (let i = 1; i < lines.length; i++) expect(lines[i].start).toBeGreaterThanOrEqual(lines[i - 1].end);
   });
 });
+
+describe("roles given by hand", () => {
+  it("keeps the host's picks and deals the other roles to players left without one", () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const p = pack(4, 8);
+      const { assignment, roleOwners } = assignLines(p.lines, p.roles, ["a", "b", "c"], seededRandom(seed), { r0: "a", r1: "a" });
+      expect(roleOwners.r0).toEqual(["a"]);
+      expect(roleOwners.r1).toEqual(["a"]);
+      expect(new Set([...roleOwners.r2, ...roleOwners.r3])).toEqual(new Set(["b", "c"]));
+      for (const l of p.lines) expect(roleOwners[l.role]).toContain(assignment[l.id]);
+    }
+  });
+  it("may leave a player without a line when the host gave every role out", () => {
+    const state = rules.create({ matchId: "m", players: players(3), settings: { hostId: "p0" }, random: () => 0.4 });
+    expect(rules.apply(state, "p0", { type: "pack", pack: normalizePack(pack(2, 2))! }, 0)).toBe(true);
+    // Two lines for three players: random dealing would leave someone out, so it is refused.
+    expect(rules.apply(state, "p0", { type: "start" }, 0)).toBe(false);
+    expect(rules.apply(state, "p1", { type: "picks", picks: { r0: "p1" } }, 0)).toBe(false);
+    expect(rules.apply(state, "p0", { type: "picks", picks: { r0: "p1", r1: "p2", r9: "nobody" } }, 0)).toBe(true);
+    expect(state.picks).toEqual({ r0: "p1", r1: "p2" });
+    expect(rules.apply(state, "p0", { type: "start" }, 0)).toBe(true);
+    expect(state.roleOwners).toEqual({ r0: ["p1"], r1: ["p2"] });
+    expect(rules.apply(state, "p0", { type: "newClip" }, 0)).toBe(true);
+    expect(state.picks).toEqual({});
+  });
+  it("checks the picks and the host's clip cards sent by the host", () => {
+    expect(rules.parseAction({ type: "picks", picks: { "bad id!": "p1" } })).toBeNull();
+    expect(rules.parseAction({ type: "picks", picks: { r0: 5 } })).toBeNull();
+    const thumb = "/api/dub/thumb/0123456789abcdef0123/abcdefghijkl.jpg";
+    const shelf = rules.parseAction({ type: "shelf", shelf: { picking: "abcdefghijkl", clips: [
+      { id: "abcdefghijkl", title: "  Doraemon  ", duration: 67, lines: 22, roles: ["Nobita", "Doraemon"], thumb },
+      { id: "zzzzzzzzzzzz", title: "Khác", duration: 12, lines: 3, roles: [], thumb: "https://evil.example/x.jpg" },
+    ] } });
+    expect(shelf).toEqual({ type: "shelf", shelf: { picking: "abcdefghijkl", clips: [
+      { id: "abcdefghijkl", title: "Doraemon", duration: 67, lines: 22, roles: ["Nobita", "Doraemon"], thumb },
+      { id: "zzzzzzzzzzzz", title: "Khác", duration: 12, lines: 3, roles: [], thumb: null },
+    ] } });
+    expect(rules.parseAction({ type: "shelf", shelf: { picking: "", clips: [{ id: "x", title: "", duration: 1, lines: 1, roles: [], thumb: null }] } })).toBeNull();
+    const state = rules.create({ matchId: "m", players: players(2), settings: { hostId: "p0" }, random: () => 0.4 });
+    expect(rules.apply(state, "p1", shelf!, 0)).toBe(false);
+    expect(rules.apply(state, "p0", shelf!, 0)).toBe(true);
+    expect(rules.getPlayerView(state, "p1").shelf.clips).toHaveLength(2);
+  });
+});
+
+describe("permissions asked up front", () => {
+  it("lets every player say whether their microphone is allowed", () => {
+    const state = rules.create({ matchId: "m", players: players(2), settings: { hostId: "p0" }, random: () => 0.4 });
+    expect(rules.parseAction({ type: "ready", mic: "yes" })).toBeNull();
+    expect(rules.apply(state, "p1", { type: "ready", mic: true }, 0)).toBe(true);
+    expect(rules.apply(state, "p1", { type: "ready", mic: true }, 0)).toBe(false);
+    expect(rules.apply(state, "stranger", { type: "ready", mic: true }, 0)).toBe(false);
+    expect(rules.getPlayerView(state, "p0").ready).toEqual({ p1: true });
+  });
+});

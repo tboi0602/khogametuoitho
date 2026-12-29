@@ -115,4 +115,23 @@ describe("prepared clips", () => {
     expect(await sweepClips(env.DUB_FILES, clock.now)).toBe(1);
     expect([...files.keys()].some(k => k.startsWith("clips/"))).toBe(false);
   });
+  it("keeps a JPEG picture per clip that anyone can load, and removes it with the clip", async () => {
+    const { call, raw, upload, files, env } = setup();
+    const key = await upload();
+    const { clip } = await (await call("", "POST", { title: "Ảnh", pack: pack(key) })).json() as { clip: { id: string; thumb: string | null; roleNames: string[] } };
+    expect(clip.thumb).toBeNull();
+    expect(clip.roleNames).toEqual(["Cáo"]);
+    expect((await raw("/" + clip.id + "/thumb", "POST", new Uint8Array([1, 2, 3]), "image/jpeg")).status).toBe(415);
+    expect((await raw("/" + clip.id + "/thumb", "POST", new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/png")).status).toBe(415);
+    const saved = await (await raw("/" + clip.id + "/thumb", "POST", new Uint8Array([0xff, 0xd8, 0xff, 0xe0]), "image/jpeg")).json() as { thumb: string };
+    expect(saved.thumb).toMatch(/^\/api\/dub\/thumb\/[0-9a-f]{20}\/[a-z0-9]{12}\.jpg$/);
+    expect((await (await call("")).json() as { clips: { thumb: string }[] }).clips[0].thumb).toBe(saved.thumb);
+    // No sign-in needed: a guest in the room loads it.
+    const shown = await dubFiles(new Request(ORIGIN + saved.thumb), { DUB_FILES: env.DUB_FILES, policy: async () => ({}) }, clock.now);
+    expect(shown.status).toBe(200);
+    expect(shown.headers.get("Content-Type")).toBe("image/jpeg");
+    expect((await dubFiles(new Request(ORIGIN + saved.thumb.replace(/[a-z0-9]{12}\.jpg$/, "aaaaaaaaaaaa.jpg")), { DUB_FILES: env.DUB_FILES, policy: async () => ({}) }, clock.now)).status).toBe(404);
+    expect((await call("/" + clip.id, "DELETE")).status).toBe(200);
+    expect([...files.keys()].some(k => k.endsWith("/thumb.jpg"))).toBe(false);
+  });
 });

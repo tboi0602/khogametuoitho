@@ -26,10 +26,16 @@ type Props = {
   /** The background music box, under the video. */
   music?: ReactNode;
   footer: ReactNode;
+  /** Replaces the hint under "Vai trong clip". */
+  rolesNote?: ReactNode;
+  /** Shown after each role, e.g. who plays it. */
+  roleAside?: (roleId: string) => ReactNode;
+  /** Under the roles, e.g. a button that clears every choice. */
+  rolesFooter?: ReactNode;
 };
 
 /** The script of a clip: lines, times, subtitles and roles. Used in a room and on the clip page. */
-export function ScriptEditor({ pack, videoSrc, onChange: update, note, header, music, footer }: Props) {
+export function ScriptEditor({ pack, videoSrc, onChange: update, note, header, music, footer, rolesNote, roleAside, rolesFooter }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [time, clipRef] = useClipTime(video);
   const setLine = (id: string, patch: Partial<DubLine>) => update(p => ({ ...p, lines: p.lines.map(l => l.id === id ? { ...l, ...patch } : l) }));
@@ -56,15 +62,19 @@ export function ScriptEditor({ pack, videoSrc, onChange: update, note, header, m
       {music}
       <div className={styles.roles}>
         <h3>Vai trong clip</h3>
-        <p>Máy chưa tự biết ai nói câu nào. Bạn đặt vai cho từng câu, máy sẽ chia vai ngẫu nhiên cho mọi người.</p>
+        <p>{rolesNote ?? "Máy chưa tự biết ai nói câu nào. Bạn đặt vai cho từng câu, máy sẽ chia vai ngẫu nhiên cho mọi người."}</p>
         <ul>
           {pack.roles.map(role => <li key={role.id}>
             <input aria-label="Tên vai" value={role.name} maxLength={32} onChange={e => update(p => ({ ...p, roles: p.roles.map(r => r.id === role.id ? { ...r, name: e.target.value } : r) }))} />
             <small>{pack.lines.filter(l => l.role === role.id).length} câu</small>
+            {roleAside?.(role.id)}
             {pack.roles.length > 1 && <button className={game.icon} aria-label={"Xoá " + role.name} onClick={() => removeRole(role.id)}><X size={14} weight="bold" /></button>}
           </li>)}
         </ul>
-        {pack.roles.length < MAX_ROLES && <button className={game.ghost} onClick={addRole}><Plus size={16} weight="bold" /> Thêm vai</button>}
+        <div className={styles.rolesFoot}>
+          {pack.roles.length < MAX_ROLES && <button className={game.ghost} onClick={addRole}><Plus size={16} weight="bold" /> Thêm vai</button>}
+          {rolesFooter}
+        </div>
       </div>
     </div>
     <div className={styles.script}>

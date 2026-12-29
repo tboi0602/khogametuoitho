@@ -21,13 +21,21 @@ export type ClipsEnv = {
   whoami: (request: Request) => Promise<string | null>;
   released: () => Promise<boolean>;
 };
-type Stored = { id: string; title: string; ext: string; savedAt: number; playedAt: number | null; music?: boolean; pack: Omit<DubPack, "video"> & { video: { duration: number; width: number; height: number } } };
-export type ClipSummary = { id: string; title: string; duration: number; lines: number; roles: number; savedAt: number; played: boolean; expiresAt: number; music: boolean };
+type Stored = { id: string; title: string; ext: string; savedAt: number; playedAt: number | null; music?: boolean; thumb?: boolean; pack: Omit<DubPack, "video"> & { video: { duration: number; width: number; height: number } } };
+export type ClipSummary = {
+  id: string; title: string; duration: number; lines: number; roles: number; roleNames: string[];
+  savedAt: number; played: boolean; expiresAt: number; music: boolean;
+  /** Public address of a small picture from the clip, so everyone in a room can see the card. */
+  thumb: string | null;
+};
+/** A clip's picture is at most this big (a 320 px wide JPEG is about 20 KB). */
+export const MAX_THUMB_BYTES = 200 * 1024;
+const FOLDER = /^clips\/([0-9a-f]{20})\/$/;
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const fail = (status: number, message: string) => json({ message }, status);
 
-async function folder(username: string) {
+export async function folder(username: string) {
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(username)));
   return "clips/" + Array.from(hash.slice(0, 10), b => b.toString(16).padStart(2, "0")).join("") + "/";
 }
@@ -46,10 +54,15 @@ function cleanPack(raw: unknown): DubPack | null {
   return pack?.video && pack.lines.length ? pack : null;
 }
 const expiry = (s: Pick<Stored, "savedAt" | "playedAt">) => s.playedAt !== null ? s.playedAt + PLAYED_KEEP_MS : s.savedAt + CLIP_KEEP_MS;
-const summary = (s: Stored): ClipSummary => ({
+/** Where anyone can load a clip's picture: the folder hash and the clip id are not guessable. */
+export const thumbPath = (base: string, id: string) => `/api/dub/thumb/${FOLDER.exec(base)?.[1]}/${id}.jpg`;
+const summary = (s: Stored, base: string): ClipSummary => ({
   id: s.id, title: s.title, duration: s.pack.video.duration, lines: s.pack.lines.length, roles: s.pack.roles.length,
+  roleNames: s.pack.roles.filter(r => s.pack.lines.some(l => l.role === r.id)).map(r => r.name),
   savedAt: s.savedAt, played: s.playedAt !== null, expiresAt: expiry(s), music: !!s.music,
+  thumb: s.thumb ? thumbPath(base, s.id) : null,
 });
+const looksLikeJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
 
 async function readClip(bucket: DubBucket, base: string, id: string) {
   const object = await bucket.get(base + id + "/clip.json");
@@ -98,7 +111,7 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
   if (id !== undefined && !CLIP_ID.test(id)) return fail(404, "Không tìm thấy clip.");
 
   if (!id) {
-    if (method === "GET") return json({ clips: (await listClips(bucket, base)).map(summary) });
+    if (method === "GET") return json({ clips: (await listClips(bucket, base)).map(c => summary(c, base)) });
     if (method !== "POST") return fail(405, "Không hỗ trợ.");
     if (!(await env.released())) return fail(403, "Game đang tắt nên chưa lưu được clip.");
     const body = await request.json().catch(() => null) as { title?: unknown; pack?: { video?: { key?: unknown; music?: unknown } } } | null;
@@ -116,7 +129,7 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     const music = typeof sent === "string" && isMusicOf(sent, source) && await copy(bucket, sent, base + clipId + "/music.mp3");
     const clip: Stored = { id: clipId, title: title(body?.title) || "Clip chưa đặt tên", ext, savedAt: now, playedAt: null, ...(music && { music: true }), pack: { ...pack, video: { duration: pack.video!.duration, width: pack.video!.width, height: pack.video!.height } } };
     await writeClip(bucket, base, clip);
-    return json({ clip: summary(clip) });
+    return json({ clip: summary(clip, base) });
   }
 
   const clip = await readClip(bucket, base, id);
@@ -144,6 +157,16 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     await writeClip(bucket, base, { ...clip, music: true });
     return json({ ok: true });
   }
+  if (sub === "thumb") {
+    if (method !== "POST") return fail(405, "Không hỗ trợ.");
+    if ((request.headers.get("Content-Type") ?? "").split(";")[0].trim() !== "image/jpeg") return fail(415, "Ảnh cần là JPEG.");
+    const body = await readBody(request, MAX_THUMB_BYTES);
+    if (!body) return fail(413, "Ảnh quá lớn.");
+    if (!looksLikeJpeg(new Uint8Array(body))) return fail(415, "Ảnh cần là JPEG.");
+    await bucket.put(base + id + "/thumb.jpg", body, { httpMetadata: { contentType: "image/jpeg" } });
+    await writeClip(bucket, base, { ...clip, thumb: true });
+    return json({ thumb: thumbPath(base, id) });
+  }
   if (sub === "use") {
     if (method !== "POST") return fail(405, "Không hỗ trợ.");
     if (!(await env.released())) return fail(403, "Game đang tắt nên chưa dùng được clip.");
@@ -157,17 +180,17 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     return json({ pack: { ...clip.pack, video: { key, ...clip.pack.video, ...(music && { music: musicKey }) } } satisfies DubPack });
   }
   if (sub !== undefined) return fail(404, "Không tìm thấy.");
-  if (method === "GET") return json({ clip: summary(clip), pack: clip.pack });
+  if (method === "GET") return json({ clip: summary(clip, base), pack: clip.pack });
   if (method === "PUT") {
     const body = await request.json().catch(() => null) as { title?: unknown; pack?: unknown } | null;
     const pack = cleanPack(body?.pack && typeof body.pack === "object" ? { ...body.pack, video: clip.pack.video } : null);
     if (!pack) return fail(400, "Clip chưa hợp lệ.");
     const next: Stored = { ...clip, title: title(body?.title) || clip.title, savedAt: now, pack: { ...pack, video: clip.pack.video } };
     await writeClip(bucket, base, next);
-    return json({ clip: summary(next) });
+    return json({ clip: summary(next, base) });
   }
   if (method === "DELETE") {
-    await bucket.delete([base + id + "/clip.json", base + id + "/video." + clip.ext, ...(clip.music ? [base + id + "/music.mp3"] : [])]);
+    await bucket.delete([base + id + "/clip.json", base + id + "/video." + clip.ext, ...(clip.music ? [base + id + "/music.mp3"] : []), ...(clip.thumb ? [base + id + "/thumb.jpg"] : [])]);
     return json({ ok: true });
   }
   return fail(405, "Không hỗ trợ.");

@@ -59,7 +59,9 @@ const TRANSLATE = "@cf/meta/m2m100-1.2b";
 
 const VIDEO_TYPES: Record<string, string> = { "video/mp4": "mp4", "video/webm": "webm" };
 const TAKE_TYPES: Record<string, string> = { "audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg" };
-const CONTENT_TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", ogg: "audio/ogg", mp3: "audio/mpeg" };
+const CONTENT_TYPES: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", ogg: "audio/ogg", mp3: "audio/mpeg", jpg: "image/jpeg" };
+/** A saved clip's picture (see `dub-clips.ts`), readable by everyone in the host's room. */
+const THUMB_PATH = /^\/api\/dub\/thumb\/([0-9a-f]{20})\/([a-z0-9]{12})\.jpg$/;
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 const baseType = (request: Request) => (request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase();
@@ -170,6 +172,12 @@ export async function dubFiles(request: Request, env: DubEnv, now = Date.now()):
     if (!FILE_KEY.test(key)) return json({}, 404);
     if (!bucket) return json({ error: "STORAGE_OFF" }, 503);
     return serveFile(request, bucket, key);
+  }
+  const thumb = THUMB_PATH.exec(path);
+  if (thumb) {
+    if (request.method !== "GET" && request.method !== "HEAD") return json({}, 405);
+    if (!bucket) return json({ error: "STORAGE_OFF" }, 503);
+    return serveFile(request, bucket, `clips/${thumb[1]}/${thumb[2]}/thumb.jpg`);
   }
   if (request.method !== "POST") return json({}, 405);
   if (!(await released(env))) return json({ error: "MODE_LOCKED" }, 403);

@@ -9,6 +9,7 @@ import { clipMusicUrl, clipVideoUrl, daysLeft, deleteClip, listClips, readClip, 
 import { clock } from "../client/components/use-clip-time";
 import { clipFileName, packClipFile, saveFile } from "../client/pack/clip-file";
 import { ClipUpload } from "../client/pack/ClipUpload";
+import { useClipThumbs } from "../client/pack/use-clip-thumbs";
 import { MusicBox } from "../client/pack/MusicBox";
 import { ScriptEditor } from "../client/pack/ScriptEditor";
 import game from "../client/game.module.css";
@@ -22,6 +23,7 @@ type Editing = { id: string | null; title: string; pack: DubPack; videoSrc: stri
 export default function ClipStudio() {
   const profile = useProfile();
   const [clips, setClips] = useState<ClipSummary[] | null>(null);
+  useClipThumbs(clips, (id, thumb) => setClips(list => list?.map(c => c.id === id ? { ...c, thumb } : c) ?? null));
   const [editing, setEditing] = useState<Editing | null>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -154,7 +156,7 @@ export default function ClipStudio() {
       : !clips.length ? <p className={styles.empty}>Chưa có clip nào. Bấm “Tạo video mới” để bắt đầu.</p>
       : <ul>
         {clips.map(clip => <li key={clip.id}>
-          <FilmStrip size={34} weight="duotone" />
+          {clip.thumb ? <img className={styles.thumb} src={clip.thumb} alt="" loading="lazy" /> : <span className={styles.thumb}><FilmStrip size={30} weight="duotone" /></span>}
           <div>
             <b>{clip.title}</b>
             <small>{clock(clip.duration)} · {clip.lines} câu · {clip.roles} vai{clip.music ? " · có nhạc nền" : ""} · {clip.played ? "đã chơi, " : ""}còn {daysLeft(clip.expiresAt)} ngày</small>

@@ -57,7 +57,19 @@ export type DubState = DubPack & {
   roleOwners: Record<string, PlayerId[]>;
   takes: Record<string, DubTake>;
   show: DubShow;
+  /** roleId → the player the host gave it to. Roles left out are dealt at random. */
+  picks: Record<string, PlayerId>;
+  /** Who has allowed the microphone, asked as soon as they join so nobody is stopped mid-game. */
+  ready: Record<PlayerId, boolean>;
+  /** The host's prepared clips, so guests see the same cards while the host chooses. */
+  shelf: DubShelf;
 };
+
+/** A prepared clip as its card shows it. `thumb` is a public picture address, or null. */
+export type ShelfClip = { id: string; title: string; duration: number; lines: number; roles: string[]; thumb: string | null };
+/** `picking` is the clip the host is taking into the room, or "". */
+export type DubShelf = { clips: ShelfClip[]; picking: string };
+export const MAX_SHELF = 30;
 
 export type DubView = Omit<DubState, "players" | "seed"> & { players: Player[] };
 
@@ -78,4 +90,7 @@ export type DubAction =
   | { type: "reopen" }
   | { type: "again" }
   | { type: "newClip" }
-  | { type: "show"; playing: boolean; at: number; big: boolean };
+  | { type: "show"; playing: boolean; at: number; big: boolean }
+  | { type: "shelf"; shelf: DubShelf }
+  | { type: "picks"; picks: Record<string, PlayerId> }
+  | { type: "ready"; mic: boolean };
