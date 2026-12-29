@@ -96,7 +96,7 @@ export default function ResourcesPanel() {
       {notice && <p role="status" className={styles.notice}>{notice}</p>}
 
       {data && <>
-        <Group title="Clip đã chuẩn bị" count={data.clips.length} note="Người chơi lưu trong tài khoản. Tự xoá 2 ngày sau khi chơi, hoặc 30 ngày nếu chưa chơi.">
+        <Group title="Clip đã chuẩn bị" count={data.clips.length} note="Người chơi lưu trong tài khoản. Không tự xoá: chủ clip hoặc quản trị xoá tay.">
           {data.clips.map((clip: AdminClip) => <li key={clip.prefix} className={styles.row}>
             {clip.thumb ? <img className={styles.thumb} src={clip.thumb} alt="" loading="lazy" /> : <span className={styles.thumb} />}
             <div className={styles.info}>

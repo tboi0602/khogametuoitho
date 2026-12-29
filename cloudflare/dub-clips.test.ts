@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { CLIP_KEEP_MS, dubClips, PLAYED_KEEP_MS, sweepClips } from "./dub-clips";
+import { dubClips } from "./dub-clips";
+import { sweepDubFiles } from "./dub-storage";
 import { STORAGE_CAP_BYTES } from "./dub-storage";
 import { dubFiles } from "./dub-storage";
 import { fakeBucket } from "./dub-test-bucket";
@@ -64,8 +65,8 @@ describe("prepared clips", () => {
     const { call, upload, files } = setup();
     const key = await upload();
     const saved = await call("", "POST", { title: "Cảnh kho báu", pack: pack(key) });
-    const { clip } = await saved.json() as { clip: { id: string; title: string; expiresAt: number } };
-    expect(clip).toMatchObject({ title: "Cảnh kho báu", expiresAt: clock.now + CLIP_KEEP_MS });
+    const { clip } = await saved.json() as { clip: { id: string; title: string } };
+    expect(clip).toMatchObject({ title: "Cảnh kho báu" });
     expect([...files.keys()].filter(k => k.startsWith("clips/"))).toHaveLength(2);
     const changed = { ...pack(key), lines: [{ id: "l1", start: 1, end: 3, text: "Hi", vi: "Xin chào", role: "r1" }] };
     expect((await call("/" + clip.id, "PUT", { title: "Kho báu", pack: changed })).status).toBe(200);
@@ -97,23 +98,18 @@ describe("prepared clips", () => {
     const other = await dubClips(new Request(ORIGIN + "/api/account/dub/clips", { method: "POST", headers: { Origin: "https://evil" }, body: "{}" }), owner.env);
     expect(other.status).toBe(403);
   });
-  it("removes a clip 2 days after it was played, and an unplayed clip after 30 days", async () => {
+  it("never removes a saved clip on its own, played or not, while room files still go after 24 hours", async () => {
     const { call, upload, env, files } = setup();
     const played = (await (await call("", "POST", { title: "played", pack: pack(await upload()) })).json() as { clip: { id: string } }).clip.id;
     const idle = (await (await call("", "POST", { title: "idle", pack: pack(await upload()) })).json() as { clip: { id: string } }).clip.id;
-    clock.now += 5 * 24 * 3600_000;
-    await call(`/${played}/use`, "POST");
-    const listed = await (await call("")).json() as { clips: { id: string; played: boolean; expiresAt: number }[] };
-    expect(listed.clips.find(c => c.id === played)).toMatchObject({ played: true, expiresAt: clock.now + PLAYED_KEEP_MS });
-    clock.now += PLAYED_KEEP_MS - 1000;
-    expect(await sweepClips(env.DUB_FILES, clock.now)).toBe(0);
-    clock.now += 2000;
-    expect(await sweepClips(env.DUB_FILES, clock.now)).toBe(1);
-    expect([...files.keys()].some(k => k.includes(played))).toBe(false);
-    expect([...files.keys()].some(k => k.includes(idle))).toBe(true);
-    clock.now += CLIP_KEEP_MS;
-    expect(await sweepClips(env.DUB_FILES, clock.now)).toBe(1);
-    expect([...files.keys()].some(k => k.startsWith("clips/"))).toBe(false);
+    const room = (await (await call(`/${played}/use`, "POST")).json() as { pack: { video: { key: string } } }).pack.video.key;
+    clock.now += 400 * 24 * 3600_000;
+    await sweepDubFiles(env.DUB_FILES, clock.now);
+    const listed = await (await call("")).json() as { clips: { id: string; played: boolean }[] };
+    expect(listed.clips.map(c => c.id).sort()).toEqual([idle, played].sort());
+    expect(listed.clips.find(c => c.id === played)?.played).toBe(true);
+    expect([...files.keys()].some(k => k.includes(played) && k.endsWith("/video.mp4"))).toBe(true);
+    expect(files.has(room)).toBe(false);
   });
   it("keeps a JPEG picture per clip that anyone can load, and removes it with the clip", async () => {
     const { call, raw, upload, files, env } = setup();

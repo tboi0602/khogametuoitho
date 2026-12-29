@@ -23,7 +23,7 @@ export default function LongTiengDetail({ roomEntry }: { roomEntry: React.ReactN
     <section className="game-instructions">
       <h2>Cách chơi</h2>
       <h3>1. Chủ phòng chuẩn bị clip</h3>
-      <p>Muốn chuẩn bị trước? Bấm “Tạo video trước” để tải clip, sửa lời và vai rồi lưu vào tài khoản (tự xoá 2 ngày sau khi chơi, hoặc sau 30 ngày nếu chưa chơi). Lúc mở phòng, chủ phòng chọn lại clip đó.</p>
+      <p>Muốn chuẩn bị trước? Bấm “Tạo video trước” để tải clip, sửa lời và vai rồi lưu vào tài khoản (giữ cho tới khi bạn xoá). Lúc mở phòng, chủ phòng chọn lại clip đó.</p>
       <p>Chọn video dưới 2 phút từ máy. Video lớn hơn 720p được thu nhỏ ngay trên máy bạn rồi mới tải lên. Máy nghe lời thoại, cắt thành từng câu và dịch vietsub khi clip không phải tiếng Việt.</p>
       <p>Máy chưa biết ai nói câu nào, nên chủ phòng đặt vai cho từng câu. Chủ phòng cũng sửa được giờ bắt đầu, giờ kết thúc, lời gốc và vietsub, thêm hoặc xoá câu khi máy nghe chưa đúng.</p>
       <p>Muốn có nhạc nền, chủ phòng tách nhạc khỏi giọng ở trang tách giọng rồi tải file MP3 lên. Đoạn không ai thu vẫn giữ tiếng gốc; trong đoạn có giọng thu, tiếng gốc tắt và nhạc nền (nếu có) phát dưới giọng. Bấm “Lưu gói về máy” để giữ clip, nhạc và lời trong một file, lần sau chọn file đó là dùng lại được.</p>

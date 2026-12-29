@@ -11,7 +11,7 @@ const ERRORS: Record<string, string> = {
   TOO_LARGE: "File quá lớn.",
   BAD_TYPE: "Định dạng file không hỗ trợ. Nhạc nền cần là file MP3.",
   NO_VIDEO: "Video của phòng đã bị xoá.",
-  STORAGE_FULL: "Kho lưu video của web đã đầy. Bạn thử lại sau khi clip cũ tự xoá.",
+  STORAGE_FULL: "Kho lưu video của web đã đầy. Bạn xoá bớt clip đã chuẩn bị, hoặc nhờ quản trị dọn kho rồi thử lại.",
 };
 
 /** What a 404 without an error code means: nothing behind /api/dub answers this page. */

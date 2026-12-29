@@ -5,7 +5,7 @@ import { useProfile } from "@/components/account/useProfile";
 import { musicKeyOf, normalizePack, packProblems } from "../logic/pack";
 import type { DubPack } from "../logic/types";
 import { fileUrl, uploadMusic } from "../client/api/dub-api";
-import { clipMusicUrl, clipVideoUrl, daysLeft, deleteClip, listClips, readClip, removeClipMusic, saveClip, saveClipMusic, updateClip, type ClipSummary } from "../client/api/clips-api";
+import { clipMusicUrl, clipVideoUrl, deleteClip, listClips, readClip, removeClipMusic, saveClip, saveClipMusic, updateClip, type ClipSummary } from "../client/api/clips-api";
 import { clock } from "../client/components/use-clip-time";
 import { clipFileName, packClipFile, saveFile } from "../client/pack/clip-file";
 import { ClipUpload } from "../client/pack/ClipUpload";
@@ -133,7 +133,7 @@ export default function ClipStudio() {
 
   if (uploading) return <div className={styles.studio}>
     <ClipUpload title="Tạo video mới để chơi sau"
-      note="Clip dưới 2 phút. Lưu xong, clip nằm trong tài khoản của bạn. Clip tự xoá 2 ngày sau khi chơi, hoặc sau 30 ngày nếu chưa chơi lần nào."
+      note="Clip dưới 2 phút. Lưu xong, clip nằm trong tài khoản của bạn cho tới khi bạn xoá."
       onReady={(pack, note, title) => {
         setUploading(false);
         const music = pack.video?.music;
@@ -147,7 +147,7 @@ export default function ClipStudio() {
     <header>
       <div>
         <h1>Video đã chuẩn bị {clips && clips.length > 0 && <small>{clips.length} clip</small>}</h1>
-        <p>Chuẩn bị sẵn clip, lời thoại và vai. Khi tạo phòng Lồng Tiếng, chủ phòng chọn lại clip ở bước đầu. Clip tự xoá 2 ngày sau khi chơi, hoặc sau 30 ngày nếu chưa chơi lần nào.</p>
+        <p>Chuẩn bị sẵn clip, lời thoại và vai. Khi tạo phòng Lồng Tiếng, chủ phòng chọn lại clip ở bước đầu. Clip được giữ cho tới khi bạn xoá.</p>
       </div>
       <button className={game.primary} onClick={() => { setError(""); setUploading(true); }}><Plus size={18} weight="bold" /> Tạo video mới</button>
     </header>
@@ -159,7 +159,7 @@ export default function ClipStudio() {
           {clip.thumb ? <img className={styles.thumb} src={clip.thumb} alt="" loading="lazy" /> : <span className={styles.thumb}><FilmStrip size={30} weight="duotone" /></span>}
           <div>
             <b>{clip.title}</b>
-            <small>{clock(clip.duration)} · {clip.lines} câu · {clip.roles} vai{clip.music ? " · có nhạc nền" : ""} · {clip.played ? "đã chơi, " : ""}còn {daysLeft(clip.expiresAt)} ngày</small>
+            <small>{clock(clip.duration)} · {clip.lines} câu · {clip.roles} vai{clip.music ? " · có nhạc nền" : ""}{clip.played ? " · đã chơi" : ""}</small>
           </div>
           <button className={game.ghost} onClick={() => void open(clip)}><PencilSimple size={16} /> Sửa</button>
           <button className={game.ghost} disabled={!!packing} onClick={() => void download(clip)}><DownloadSimple size={16} /> {packing === clip.id ? "Đang đóng gói…" : "Lưu gói"}</button>

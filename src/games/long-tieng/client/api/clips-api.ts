@@ -4,7 +4,7 @@ import type { DubPack } from "../../logic/types";
 
 export type ClipSummary = {
   id: string; title: string; duration: number; lines: number; roles: number; roleNames: string[];
-  savedAt: number; played: boolean; expiresAt: number; music: boolean;
+  savedAt: number; played: boolean; music: boolean;
   /** Public address of the clip's picture, or null until one is made. */
   thumb: string | null;
 };
@@ -26,4 +26,3 @@ export const deleteClip = (id: string) => api<{ ok: true }>("dub/clips/" + id, {
 /** A room copy of the clip; its video then follows the room's 24-hour cleanup. */
 export const copyClipToRoom = (id: string) => api<{ pack: DubPack }>(`dub/clips/${id}/use`, { method: "POST" });
 
-export const daysLeft = (expiresAt: number, now = Date.now()) => Math.max(0, Math.ceil((expiresAt - now) / 86_400_000));
