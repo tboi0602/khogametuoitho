@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useProfile } from "@/components/account/useProfile";
 import type { DubPack, DubShelf, ShelfClip } from "../../logic/types";
-import { copyClipToRoom, listClips, type ClipSummary } from "../api/clips-api";
+import { copyClipToRoom, deleteClip, listClips, type ClipSummary } from "../api/clips-api";
 import { STUDIO_PATH } from "../../paths";
 import { ClipCards } from "./ClipCards";
 import { useClipThumbs } from "./use-clip-thumbs";
@@ -38,11 +38,16 @@ export function SavedClipPicker({ onPick, onShelf }: Props) {
     setBusy("");
     if (answer.ok) onPick(answer.data.pack); else setError(answer.message);
   };
+  const remove = async (id: string) => {
+    setError("");
+    const answer = await deleteClip(id);
+    if (answer.ok) setClips(list => list?.filter(c => c.id !== id) ?? null); else setError(answer.message);
+  };
   if (!profile) return <p className={styles.or}>Muốn chuẩn bị clip trước? <a href={STUDIO_PATH}>Đăng nhập và tạo video</a> rồi chọn lại ở đây.</p>;
   if (clips === null) return <p className={styles.or}>Đang tải clip đã chuẩn bị…</p>;
   if (!clips.length) return <p className={styles.or}>Chưa có clip chuẩn bị sẵn. <a href={STUDIO_PATH}>Tạo video trước</a></p>;
   return <div className={styles.saved}>
-    <ClipCards clips={shelfOf(clips)} picking={busy} onPick={id => void pick(id)} />
+    <ClipCards clips={shelfOf(clips)} picking={busy} onPick={id => void pick(id)} onDelete={id => void remove(id)} />
     {error && <p className={game.error} role="alert">{error}</p>}
   </div>;
 }

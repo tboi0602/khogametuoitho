@@ -26,7 +26,8 @@ export function usePermissions() {
   useEffect(() => {
     let live = true;
     const tapped = () => setSound(true);
-    window.addEventListener("pointerdown", tapped, { once: true, capture: true });
+    // "click", not "pointerdown": the bar hides after the tap lands, so the page does not move under it.
+    window.addEventListener("click", tapped, { once: true, capture: true });
     window.addEventListener("keydown", tapped, { once: true, capture: true });
     void (async () => {
       let status: PermissionState | null = null;
@@ -38,7 +39,7 @@ export function usePermissions() {
     })();
     return () => {
       live = false;
-      window.removeEventListener("pointerdown", tapped, { capture: true });
+      window.removeEventListener("click", tapped, { capture: true });
       window.removeEventListener("keydown", tapped, { capture: true });
     };
   }, [ask]);

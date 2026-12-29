@@ -12,6 +12,7 @@ export { FightRoom } from "./fight-room";
 import { upgradePair } from "./pair-room";
 import { DUB_GAME, dubFiles, sweepDubFiles, type DubAi, type DubBucket } from "./dub-storage";
 import { dubClips, sweepClips } from "./dub-clips";
+import { settingsResources } from "./dub-admin";
 export { PairRoom } from "./pair-room";
 
 export type WorkerEnv = TurnEnv & ReportsEnv & AccountsEnv & { RELEASES?: FightNamespace; RELEASE_ADMIN_TOKEN?: string; FIGHT_ROOMS?: FightNamespace; PAIRS?: FightNamespace; DUB_FILES?: DubBucket; AI?: DubAi; DUB_DEV_OPEN?: string; ASSETS: { fetch(request: Request): Promise<Response> } };
@@ -21,6 +22,7 @@ const worker = {
     const path = new URL(request.url).pathname;
     // Under /api/account/ because the session cookie is only sent there.
     if (path === "/api/account/settings/games") return settingsGames(request, env);
+    if (path === "/api/account/settings/resources") return settingsResources(request, env);
     if (path === "/api/account/dub/clips" || path.startsWith("/api/account/dub/clips/")) {
       const whoami = async (incoming: Request) => {
         const cookie = incoming.headers.get("Cookie");

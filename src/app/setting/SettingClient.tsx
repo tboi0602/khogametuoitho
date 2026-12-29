@@ -12,6 +12,7 @@ import {
   type Connection,
   type Connections,
 } from "@/core/network/connection-options";
+import ResourcesPanel from "./ResourcesPanel";
 import styles from "./setting.module.css";
 
 const CONNECTION_NAMES: Record<Connection, string> = { p2p: "P2P", cloud: "Cloud" };
@@ -234,6 +235,7 @@ export default function SettingClient() {
           </ul>
         </section>
       )}
+      {access === "admin" && <ResourcesPanel />}
     </main>
   );
 }

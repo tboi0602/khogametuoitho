@@ -1,5 +1,6 @@
 "use client";
-import { CircleNotch, FilmStrip } from "@phosphor-icons/react";
+import { useState } from "react";
+import { CircleNotch, FilmStrip, Trash } from "@phosphor-icons/react";
 import type { ShelfClip } from "../../logic/types";
 import { clock } from "../components/use-clip-time";
 import styles from "./pack.module.css";
@@ -12,12 +13,15 @@ type Props = {
   onPick?: (id: string) => void;
   /** Says who is choosing, on the busy card a guest sees. */
   chooser?: string;
+  /** The host's own clips only: a bin on each card, pressed twice to delete. */
+  onDelete?: (id: string) => void;
 };
 
 const MAX_CHIPS = 4;
 
 /** Prepared clips as cards: a frame of the video behind the title, length, lines and roles. */
-export function ClipCards({ clips, picking = "", onPick, chooser }: Props) {
+export function ClipCards({ clips, picking = "", onPick, chooser, onDelete }: Props) {
+  const [confirm, setConfirm] = useState("");
   return <ul className={styles.cards}>
     {clips.map(clip => {
       const busy = picking === clip.id;
@@ -37,6 +41,11 @@ export function ClipCards({ clips, picking = "", onPick, chooser }: Props) {
         {onPick
           ? <button className={styles.card} disabled={!!picking} onClick={() => onPick(clip.id)} aria-label={`Dùng clip ${clip.title}`}>{body}</button>
           : <div className={styles.card}>{body}</div>}
+        {onDelete && !busy && <button className={styles.cardDelete} data-confirm={confirm === clip.id || undefined} disabled={!!picking}
+          aria-label={confirm === clip.id ? `Bấm lần nữa để xoá ${clip.title}` : `Xoá clip ${clip.title}`}
+          onClick={() => { if (confirm === clip.id) { setConfirm(""); onDelete(clip.id); } else setConfirm(clip.id); }}>
+          <Trash size={15} weight="bold" />{confirm === clip.id && " Xoá?"}
+        </button>}
       </li>;
     })}
   </ul>;
