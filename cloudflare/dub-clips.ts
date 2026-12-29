@@ -1,17 +1,12 @@
 // Lồng Tiếng clips prepared ahead of a room ("Chuẩn bị video"), kept per account.
 // They live apart from room files (`dub/`, removed after 24 hours). An account may keep as many
-// as fit under the shared storage cap. A clip goes 2 days after it was last played in a room,
-// or 30 days after it was saved if nobody played it. A room gets its own
-// copy of the video, so recordings never land next to a saved clip.
+// as fit under the shared storage cap. Clips are never removed on their own: the owner deletes
+// them, or the admin does under "Tài nguyên" on /setting. A room gets its own copy of the video,
+// so recordings never land next to a saved clip.
 import { FILE_KEY, isMusicOf, musicKeyOf, normalizePack } from "../src/games/long-tieng/logic/pack";
 import type { DubPack } from "../src/games/long-tieng/logic/types";
 import { looksLikeMp3, MAX_MUSIC_BYTES, randomId, readBody, roomVideoKey, serveFile, STORAGE_CAP_BYTES, STORAGE_FULL, storedBytes, type DubBucket } from "./dub-storage";
 
-const DAY = 24 * 60 * 60 * 1000;
-/** A clip nobody has played yet. */
-export const CLIP_KEEP_MS = 30 * DAY;
-/** After a room last used it. */
-export const PLAYED_KEEP_MS = 2 * DAY;
 const PLACEHOLDER = "dub/0000000000/000000000000000000000000/video.mp4";
 const CLIP_ID = /^[a-z0-9]{12}$/;
 
@@ -27,7 +22,7 @@ type Stored = { id: string; title: string; ext: string; savedAt: number; playedA
   pack: Omit<DubPack, "video"> & { video: { duration: number; width: number; height: number } } };
 export type ClipSummary = {
   id: string; title: string; duration: number; lines: number; roles: number; roleNames: string[];
-  savedAt: number; played: boolean; expiresAt: number; music: boolean;
+  savedAt: number; played: boolean; music: boolean;
   /** Public address of a small picture from the clip, so everyone in a room can see the card. */
   thumb: string | null;
 };
@@ -56,13 +51,12 @@ function cleanPack(raw: unknown): DubPack | null {
   const pack = normalizePack({ ...p, video: { ...(p.video as object), key: PLACEHOLDER } });
   return pack?.video && pack.lines.length ? pack : null;
 }
-const expiry = (s: Pick<Stored, "savedAt" | "playedAt">) => s.playedAt !== null ? s.playedAt + PLAYED_KEEP_MS : s.savedAt + CLIP_KEEP_MS;
 /** Where anyone can load a clip's picture: the folder hash and the clip id are not guessable. */
 export const thumbPath = (base: string, id: string) => `/api/dub/thumb/${FOLDER.exec(base)?.[1]}/${id}.jpg`;
 const summary = (s: Stored, base: string): ClipSummary => ({
   id: s.id, title: s.title, duration: s.pack.video.duration, lines: s.pack.lines.length, roles: s.pack.roles.length,
   roleNames: s.pack.roles.filter(r => s.pack.lines.some(l => l.role === r.id)).map(r => r.name),
-  savedAt: s.savedAt, played: s.playedAt !== null, expiresAt: expiry(s), music: !!s.music,
+  savedAt: s.savedAt, played: s.playedAt !== null, music: !!s.music,
   thumb: s.thumb ? thumbPath(base, s.id) : null,
 });
 const looksLikeJpeg = (bytes: Uint8Array) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -197,33 +191,4 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     return json({ ok: true });
   }
   return fail(405, "Không hỗ trợ.");
-}
-
-/** Part of the hourly cron: removes clips 2 days after their last play, or 30 days unplayed. */
-export async function sweepClips(bucket: DubBucket | undefined, now = Date.now()) {
-  if (!bucket) return 0;
-  let cursor: string | undefined;
-  const stale: string[] = [];
-  const all: string[] = [];
-  const check: string[] = [];
-  do {
-    const page = await bucket.list({ prefix: "clips/", cursor, limit: 1000 });
-    for (const o of page.objects) {
-      all.push(o.key);
-      if (!o.key.endsWith("/clip.json")) continue;
-      // clip.json is rewritten on every save and play, so its age bounds both deadlines.
-      const age = now - new Date(o.uploaded).getTime();
-      if (age > CLIP_KEEP_MS) stale.push(o.key.slice(0, -"clip.json".length));
-      else if (age > PLAYED_KEEP_MS) check.push(o.key);
-    }
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-  for (const key of check) {
-    const object = await bucket.get(key);
-    const clip = object ? await new Response(object.body).json().catch(() => null) as Stored | null : null;
-    if (clip && expiry(clip) < now) stale.push(key.slice(0, -"clip.json".length));
-  }
-  const doomed = all.filter(key => stale.some(prefix => key.startsWith(prefix)));
-  for (let i = 0; i < doomed.length; i += 1000) await bucket.delete(doomed.slice(i, i + 1000));
-  return stale.length;
 }

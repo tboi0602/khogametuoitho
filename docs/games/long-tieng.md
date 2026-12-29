@@ -19,7 +19,7 @@ Cả nhóm lồng tiếng một đoạn video do chủ phòng tải lên, rồi 
 
 Trang `/tao-video-long-tieng/` (nút "Tạo video trước" ở trang game) cho người đã đăng nhập chuẩn bị clip ngoài phòng: tải video, máy cắt lời và làm vietsub, sửa lời và vai, đặt tên rồi lưu. Khi tạo phòng, chủ phòng đã đăng nhập thấy danh sách "Hoặc dùng clip đã chuẩn bị" ngay dưới nút chọn video. Chọn clip thì phòng nhận một bản sao của video, nên giọng thu trong phòng vẫn tự xoá sau 24 giờ như clip tải lên thẳng.
 
-Mỗi tài khoản lưu bao nhiêu clip cũng được. Clip tự xoá 2 ngày sau lần chơi cuối trong phòng (`PLAYED_KEEP_MS`), hoặc 30 ngày sau khi lưu nếu chưa ai chơi (`CLIP_KEEP_MS`), cả hai trong `cloudflare/dub-clips.ts`. Toàn bộ file Lồng Tiếng (video phòng, giọng thu và clip đã chuẩn bị) giữ dưới 9 GB (`STORAGE_CAP_BYTES` trong `cloudflare/dub-storage.ts`), dưới mức R2 miễn phí 10 GB mà mọi game dùng chung. Khi đầy, tải video, lưu clip và dùng clip trong phòng báo kho đã đầy cho tới khi file cũ tự xoá.
+Mỗi tài khoản lưu bao nhiêu clip cũng được. Clip không tự xoá: chủ clip xoá trong trang "Tạo video trước" hoặc trên thẻ clip trong phòng, quản trị xoá ở mục "Tài nguyên" trong `/setting`. Toàn bộ file Lồng Tiếng (video phòng, giọng thu và clip đã chuẩn bị) giữ dưới 9 GB (`STORAGE_CAP_BYTES` trong `cloudflare/dub-storage.ts`), dưới mức R2 miễn phí 10 GB mà mọi game dùng chung. Khi đầy, tải video, thêm nhạc nền, lưu clip và dùng clip trong phòng báo kho đã đầy cho tới khi có người xoá bớt clip (file phòng vẫn tự xoá sau 24 giờ). Giọng thu không bị chặn, nên ván đang chơi vẫn thu và ghép được.
 
 Phòng chạy P2P với máy chủ phòng (`src/games/connections.ts`). File không đi qua kênh P2P: trạng thái chỉ chứa tên file.
 

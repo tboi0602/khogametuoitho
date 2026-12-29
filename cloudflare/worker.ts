@@ -11,7 +11,7 @@ import { upgradeFight, type FightNamespace } from "./fight-room";
 export { FightRoom } from "./fight-room";
 import { upgradePair } from "./pair-room";
 import { DUB_GAME, dubFiles, sweepDubFiles, type DubAi, type DubBucket } from "./dub-storage";
-import { dubClips, sweepClips } from "./dub-clips";
+import { dubClips } from "./dub-clips";
 import { settingsResources } from "./dub-admin";
 export { PairRoom } from "./pair-room";
 
@@ -67,11 +67,10 @@ const worker = {
     }
     return env.ASSETS.fetch(request);
   },
-  // Hourly (see `triggers` in wrangler.jsonc): Lồng Tiếng room files are kept for 24 hours,
-  // prepared clips for 30 days after their last use.
+  // Hourly (see `triggers` in wrangler.jsonc): Lồng Tiếng room files are kept for 24 hours.
+  // Prepared clips are never removed on their own; the admin cleans them up under "Tài nguyên".
   async scheduled(_controller: unknown, env: WorkerEnv): Promise<void> {
     await sweepDubFiles(env.DUB_FILES);
-    await sweepClips(env.DUB_FILES);
   },
 };
 

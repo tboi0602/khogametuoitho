@@ -39,7 +39,7 @@ export const KEEP_MS = 24 * 60 * 60 * 1000;
  * (which every game on the account shares), so a full store never turns into a bill.
  */
 export const STORAGE_CAP_BYTES = 9 * 1024 ** 3;
-export const STORAGE_FULL = "Kho lưu video của web đã đầy. Bạn thử lại sau khi clip cũ tự xoá, hoặc xoá bớt clip đã chuẩn bị.";
+export const STORAGE_FULL = "Kho lưu video của web đã đầy. Bạn xoá bớt clip đã chuẩn bị, hoặc nhờ quản trị dọn kho rồi thử lại.";
 
 /** Bytes kept now in room files and prepared clips. */
 export async function storedBytes(bucket: DubBucket) {
