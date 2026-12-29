@@ -69,3 +69,12 @@ it("lets the admin delete whole clips, rooms or single files, and nothing else",
   expect(done.resources.clips).toHaveLength(0);
   expect(done.resources.rooms).toHaveLength(1);
 });
+
+it("gives the Cloudflare usage only to the admin", async () => {
+  const { player, ask } = await setup();
+  expect((await ask({ action: "usage" }, player)).status).toBe(403);
+  const { usage } = await (await ask({ action: "usage" })).json() as { usage: { configured: boolean; items: unknown[] } };
+  // The test Worker has no Analytics token, so every figure says so instead of calling Cloudflare.
+  expect(usage.configured).toBe(false);
+  expect(usage.items.length).toBeGreaterThan(5);
+});
