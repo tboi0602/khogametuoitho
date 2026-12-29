@@ -7,6 +7,8 @@ import { seededRandom } from "../logic/assign";
 import { longTiengRules } from "../logic/rules";
 import type { DubAction, DubView } from "../logic/types";
 import { PlayerList } from "./components/PlayerList";
+import { PermissionBar } from "./components/PermissionBar";
+import { usePermissions } from "./components/use-permissions";
 import { PackEditor } from "./pack/PackEditor";
 import { PackWaiting } from "./pack/PackWaiting";
 import { RecordBooth } from "./booth/RecordBooth";
@@ -28,6 +30,12 @@ export default function LongTiengGame({ mode, players, playerId, sessionId, matc
   }, [mode, players, playerId, sessionId, matchId, transport, seed]);
   const dispatch = useCallback((action: DubAction) => runtime.current?.dispatch(action), []);
   const host = !!view && view.hostId === playerId;
+  const permissions = usePermissions();
+  // Tell the room, so the host sees who can record before starting.
+  const micOk = permissions.mic === "allowed";
+  const known = permissions.mic !== "checking" && permissions.mic !== "ask";
+  const reported = view?.ready?.[playerId];
+  useEffect(() => { if (view && known && reported !== micOk) dispatch({ type: "ready", mic: micOk }); }, [view, known, reported, micOk, dispatch]);
   const online = connectedPlayerIds ?? players.map(p => p.id);
   return <main className={styles.game}>
     <header className={styles.header}>
@@ -40,6 +48,7 @@ export default function LongTiengGame({ mode, players, playerId, sessionId, matc
     </header>
     <div className={styles.layout}>
       <section className={styles.main}>
+        <PermissionBar {...permissions} />
         {!view ? <p className={styles.waiting}>Đang nối vào phòng…</p>
           : view.phase === "pack" ? (host ? <PackEditor view={view} dispatch={dispatch} /> : <PackWaiting view={view} />)
           : view.phase === "record" ? <RecordBooth view={view} playerId={playerId} host={host} online={online} dispatch={dispatch} />

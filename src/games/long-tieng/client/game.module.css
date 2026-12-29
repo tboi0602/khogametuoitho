@@ -60,3 +60,9 @@
   .steps li:not([aria-current]) { padding-right: 6px; font-size: 0; }
   .steps li:not([aria-current]) b { font-size: 12px; }
 }
+/* Microphone and sound, asked before the game starts. */
+.permission { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 14px; border: 2px solid var(--accent-deep); border-radius: 12px; background: #fff6df; box-shadow: 0 4px 0 var(--accent-deep); }
+.permission > svg { flex: none; color: var(--accent-deep); }
+.permission p { flex: 1; min-width: 220px; margin: 0; font-size: 14px; }
+.permission[data-blocked] { border-color: #d9534f; box-shadow: 0 4px 0 #d9534f; background: #fff1f0; }
+.permission[data-blocked] > svg { color: #d9534f; }

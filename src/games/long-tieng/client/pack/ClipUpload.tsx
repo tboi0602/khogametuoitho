@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { ArrowsOut, FilmSlate, UploadSimple } from "@phosphor-icons/react";
+import { ArrowsOut, UploadSimple } from "@phosphor-icons/react";
+import { enterRoomFullscreen } from "@/core/room/use-room-browser";
 import type { DubPack } from "../../logic/types";
 import { isClipFile } from "./clip-file";
 import { importClipFile, prepareClip, type PrepareStep } from "./prepare-clip";
@@ -11,6 +12,8 @@ type Props = {
   title: string;
   /** Says what happens to the uploaded file. */
   note: string;
+  /** Next to the upload button, e.g. a link to the clip page. */
+  aside?: ReactNode;
   /** `title` comes with a clip opened from a saved file. */
   onReady: (pack: DubPack, note: string, title?: string) => void;
   onStep?: (step: PrepareStep | null) => void;
@@ -18,7 +21,7 @@ type Props = {
 };
 
 /** Pick a file, then shrink, upload, recognise and translate it (see `prepare-clip.ts`). */
-export function ClipUpload({ title, note, onReady, onStep, children }: Props) {
+export function ClipUpload({ title, note, aside, onReady, onStep, children }: Props) {
   const [step, setStep] = useState<PrepareStep | null>(null);
   const [error, setError] = useState("");
   const abort = useRef<AbortController | null>(null);
@@ -28,13 +31,19 @@ export function ClipUpload({ title, note, onReady, onStep, children }: Props) {
   /** Set when the page was fullscreen as the file dialog opened. */
   const wasFullscreen = useRef(false);
   const report = (next: PrepareStep | null) => { setStep(next); onStep?.(next); };
-  // Some browsers leave fullscreen to show their file dialog. Ask to go back as soon as the dialog
-  // closes; when the browser wants a fresh tap for that, a button offers it.
+  // Chrome always leaves fullscreen while its file window is open, for safety, and no page can stop
+  // that. Go back the moment the window closes; when the browser wants a fresh tap first, the room
+  // goes back on the next tap anywhere, and a button says so.
   const restoreFullscreen = useCallback(() => {
     if (!wasFullscreen.current) return;
     wasFullscreen.current = false;
     if (document.fullscreenElement) return;
-    void document.documentElement.requestFullscreen().then(() => setLostFullscreen(false), () => setLostFullscreen(true));
+    void enterRoomFullscreen().then(() => setLostFullscreen(false), () => setLostFullscreen(true));
+  }, []);
+  useEffect(() => {
+    const back = () => { if (document.fullscreenElement) setLostFullscreen(false); };
+    document.addEventListener("fullscreenchange", back);
+    return () => document.removeEventListener("fullscreenchange", back);
   }, []);
   useEffect(() => {
     const back = () => setTimeout(restoreFullscreen, 0);
@@ -62,34 +71,37 @@ export function ClipUpload({ title, note, onReady, onStep, children }: Props) {
     setDragging(false);
     if (!step) void pick([...event.dataTransfer.files].find(f => f.type.startsWith("video/") || isClipFile(f)) ?? event.dataTransfer.files[0]);
   };
+  const button = <label className={game.ghost} data-busy={step ? true : undefined} onPointerDown={() => { wasFullscreen.current = !!document.fullscreenElement; }}>
+    <UploadSimple size={17} weight="bold" /> Tải video hoặc gói
+    <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*,.zip,application/zip" hidden disabled={!!step}
+      ref={input => {
+        if (!input) return;
+        // React has no prop for the file dialog's "cancel" event yet.
+        input.addEventListener("cancel", restoreFullscreen);
+        return () => input.removeEventListener("cancel", restoreFullscreen);
+      }}
+      onChange={event => { restoreFullscreen(); void pick(event.target.files?.[0]); event.target.value = ""; }} />
+  </label>;
   return <div className={styles.upload} data-dragging={dragging || undefined}
     onDragOver={event => { if (!step) { event.preventDefault(); setDragging(true); } }}
     onDragLeave={() => setDragging(false)} onDrop={drop}>
-    <FilmSlate size={56} weight="duotone" />
-    <h2>{title}</h2>
-    <p>{note}</p>
-    {step ? <div className={styles.progress} role="status">
+    <header className={styles.uploadHead}>
+      <div>
+        <h2>{title}</h2>
+        <p>{note}</p>
+      </div>
+      <div className={styles.uploadActions}>{aside}{!step && button}</div>
+    </header>
+    {step && <div className={styles.progress} role="status">
       <span>{step.text}{step.part !== undefined && ` ${Math.round(step.part * 100)}%`}</span>
       <i style={{ width: `${Math.round((step.part ?? 0.5) * 100)}%` }} data-indeterminate={step.part === undefined || undefined} />
       <button className={game.ghost} onClick={() => abort.current?.abort()}>Huỷ</button>
-    </div> : <>
-      <label className={game.primary} onPointerDown={() => { wasFullscreen.current = !!document.fullscreenElement; }}>
-        <UploadSimple size={20} weight="bold" /> Chọn video hoặc gói
-        <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*,.zip,application/zip" hidden
-          ref={input => {
-            if (!input) return;
-            // React has no prop for the file dialog's "cancel" event yet.
-            input.addEventListener("cancel", restoreFullscreen);
-            return () => input.removeEventListener("cancel", restoreFullscreen);
-          }}
-          onChange={event => { restoreFullscreen(); void pick(event.target.files?.[0]); event.target.value = ""; }} />
-      </label>
-      <small className={styles.dropHint}>Chọn hoặc kéo thả file video, hay file gói .longtieng.zip đã lưu trước đó.</small>
-    </>}
-    {lostFullscreen && !document.fullscreenElement && <button className={game.ghost} onClick={() => void document.documentElement.requestFullscreen().then(() => setLostFullscreen(false), () => {})}>
+    </div>}
+    {lostFullscreen && !document.fullscreenElement && <button className={game.ghost} onClick={() => void enterRoomFullscreen().then(() => setLostFullscreen(false), () => {})}>
       <ArrowsOut size={16} weight="bold" /> Về lại toàn màn hình
     </button>}
     {error && <p className={game.error} role="alert">{error}</p>}
     {!step && children}
+    {!step && <small className={styles.dropHint}>Có thể kéo thả file video, hay file gói .longtieng.zip đã lưu, vào khung này.</small>}
   </div>;
 }
