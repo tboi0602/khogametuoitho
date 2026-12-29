@@ -21,7 +21,10 @@ export type ClipsEnv = {
   whoami: (request: Request) => Promise<string | null>;
   released: () => Promise<boolean>;
 };
-type Stored = { id: string; title: string; ext: string; savedAt: number; playedAt: number | null; music?: boolean; thumb?: boolean; pack: Omit<DubPack, "video"> & { video: { duration: number; width: number; height: number } } };
+type Stored = { id: string; title: string; ext: string; savedAt: number; playedAt: number | null; music?: boolean; thumb?: boolean;
+  /** The account that saved it, shown to the admin under "Tài nguyên". Clips saved before this have none. */
+  owner?: string;
+  pack: Omit<DubPack, "video"> & { video: { duration: number; width: number; height: number } } };
 export type ClipSummary = {
   id: string; title: string; duration: number; lines: number; roles: number; roleNames: string[];
   savedAt: number; played: boolean; expiresAt: number; music: boolean;
@@ -127,7 +130,7 @@ export async function dubClips(request: Request, env: ClipsEnv, now = Date.now()
     // The background music travels with the clip when the host added one.
     const sent = body?.pack?.video?.music;
     const music = typeof sent === "string" && isMusicOf(sent, source) && await copy(bucket, sent, base + clipId + "/music.mp3");
-    const clip: Stored = { id: clipId, title: title(body?.title) || "Clip chưa đặt tên", ext, savedAt: now, playedAt: null, ...(music && { music: true }), pack: { ...pack, video: { duration: pack.video!.duration, width: pack.video!.width, height: pack.video!.height } } };
+    const clip: Stored = { id: clipId, title: title(body?.title) || "Clip chưa đặt tên", ext, savedAt: now, playedAt: null, owner: username, ...(music && { music: true }), pack: { ...pack, video: { duration: pack.video!.duration, width: pack.video!.width, height: pack.video!.height } } };
     await writeClip(bucket, base, clip);
     return json({ clip: summary(clip, base) });
   }

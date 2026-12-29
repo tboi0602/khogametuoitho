@@ -1,0 +1,24 @@
+.panel { display: grid; gap: 14px; padding: 22px; border: 2px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); color: var(--ink); }
+.panel h1 { margin: 0; font-size: 22px; }
+.head, .groupHead { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.usage { display: grid; gap: 6px; font-size: 14px; }
+.usage span { color: var(--muted); }
+.usage i { display: block; height: 10px; border-radius: 999px; background: var(--line-soft); overflow: hidden; }
+.usage i span { display: block; height: 100%; border-radius: inherit; background: var(--green); }
+.usage i span[data-high] { background: #d9534f; }
+.group { display: grid; gap: 8px; padding-top: 12px; border-top: 2px dashed var(--line-soft); }
+.group h2 { margin: 0; font-size: 17px; }
+.group h2 span { margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--line-soft); font-size: 13px; }
+.list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; border: 2px solid var(--line-soft); border-radius: 12px; background: var(--surface-strong); }
+.thumb { flex: none; width: 88px; aspect-ratio: 16 / 10; border-radius: 8px; object-fit: cover; background: linear-gradient(135deg, #5b6ab8, #2b3150); }
+.info { flex: 1; min-width: 180px; display: grid; gap: 2px; }
+.info small { color: var(--muted); font-size: 12px; }
+.key { overflow-wrap: anywhere; font-family: ui-monospace, monospace; font-size: 13px; }
+.reload, .delete, .view { min-height: 36px; padding: 0 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-weight: 800; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; }
+.delete[data-confirm] { border-color: #d9534f; background: #d9534f; color: #fff; }
+.reload:disabled, .delete:disabled { opacity: .5; cursor: not-allowed; }
+.empty { margin: 0; color: var(--muted); font-size: 13px; }
+.error { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff1f0; color: #b42318; font-size: 14px; }
+.notice { margin: 0; padding: 10px 12px; border-radius: 10px; background: #ecfdf3; color: #067647; font-size: 14px; }
