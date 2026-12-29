@@ -4,8 +4,10 @@
 import { refuseUnlessAdmin, type AccountsEnv } from "./accounts";
 import { thumbPath } from "./dub-clips";
 import { STORAGE_CAP_BYTES, type DubBucket } from "./dub-storage";
+import { cachedUsage } from "./cf-usage";
+import type { BudgetEnv } from "../src/server/turn-budget";
 
-export type ResourcesEnv = AccountsEnv & { DUB_FILES?: DubBucket };
+export type ResourcesEnv = AccountsEnv & BudgetEnv & { DUB_FILES?: DubBucket };
 
 export type AdminClip = {
   prefix: string; id: string; title: string; owner: string | null; account: string;
@@ -120,8 +122,9 @@ export async function settingsResources(request: Request, env: ResourcesEnv) {
   if (refused) return refused;
   const raw = await request.text();
   if (raw.length > 64 * 1024) return json({ error: "Payload too large" }, 413);
-  let body: { action?: unknown; targets?: unknown } | null = null;
+  let body: { action?: unknown; targets?: unknown; fresh?: unknown } | null = null;
   try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
+  if (body?.action === "usage") return json({ ok: true, usage: await cachedUsage(env, body.fresh === true) });
   const bucket = env.DUB_FILES;
   if (!bucket) return json({ error: "Chỗ lưu video chưa được bật trên máy chủ." }, 503);
   if (body?.action === "list") return json({ ok: true, resources: await listResources(bucket) });
