@@ -1,4 +1,4 @@
-import type { extraHat, salonStyle } from "../../../logic/look";
+import type { ExtraHat, SalonStyle } from "../../../logic/look";
 
 const ink = "#244262";
 const frame = { width: 42, height: 42, viewBox: "0 0 48 48", "aria-hidden": true, stroke: ink, strokeWidth: 2 };
@@ -18,7 +18,7 @@ export function GlassesIcon({index}: {index: number}) {
   </svg>;
 }
 
-export function StreetHatIcon({hat,shirt}: {hat: ReturnType<typeof extraHat>;shirt:string}) {
+export function StreetHatIcon({hat,shirt}: {hat: ExtraHat;shirt:string}) {
   if (hat === "Mũ cao bồi trắng") return <svg {...frame} fill="#fffdfb">
     <path d="M11 31L15 12L24 15L33 12L37 31Z"/><path d="M12 24H36" stroke="#876cba" strokeWidth="5"/>
     <path d="M3 23Q24 34 45 23Q42 37 24 37Q6 37 3 23Z"/>
@@ -36,7 +36,7 @@ export function StreetHatIcon({hat,shirt}: {hat: ReturnType<typeof extraHat>;shi
   </svg>;
 }
 
-const fringe: Record<ReturnType<typeof salonStyle>, string> = {
+const fringe: Record<SalonStyle, string> = {
   "Layer mai dài":"M9 37Q1 5 23 8Q46 6 39 37L33 25L23 18L15 23Z",
   "Mái xéo dài":"M8 40Q3 4 22 8Q45 3 40 40L31 38L28 20L16 30L17 23L13 38Z",
   "Bob tỉa đuôi":"M4 33Q9 29 8 19Q9 7 24 8Q40 5 40 24Q40 30 45 33L34 31L29 18L15 23L13 32Z",
@@ -52,7 +52,7 @@ const fringe: Record<ReturnType<typeof salonStyle>, string> = {
   "Búi thấp":"M10 29Q4 6 27 9Q43 9 38 30Q28 12 22 16Q19 22 10 29Z",
   "French crop":"M10 23Q7 9 24 9Q41 9 38 23Z",
 };
-export function SalonIcon({style,hair,skin}:{style: ReturnType<typeof salonStyle>;hair:string;skin:string}){
+export function SalonIcon({style,hair,skin}:{style: SalonStyle;hair:string;skin:string}){
   return <svg {...frame} fill={hair}>
     {style === "Búi thấp" && <circle cx="35" cy="34" r="8"/>}
     <circle cx="24" cy="27" r="12" fill={skin}/>

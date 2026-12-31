@@ -6,7 +6,7 @@ import type { Ragdoll } from "./body";
 import type { Pilot } from "./pilot";
 
 const GRIP_RADIUS = 0.14;
-const probe = (assisted: boolean) => new RAPIER.Ball(assisted ? 0.4 : GRIP_RADIUS);
+const probe = (assisted: boolean, s: number) => new RAPIER.Ball((assisted ? 0.4 : GRIP_RADIUS) * s);
 
 export type GripEvent = "grab" | "release" | null;
 
@@ -31,8 +31,9 @@ export function updateGrip(world: World, doll: Ragdoll, pilot: Pilot, side: Side
   const gaze = lookDirection(pilot.input.yaw, pilot.input.pitch);
   // Long arms sweep past the wall at hip height on the way up. When aiming
   // for a ledge, let the hand rise before latching onto a fixed surface.
-  const raising = pilot.grounded && gaze.y > 0 && hand.y < doll.part("chest").translation().y + ARM_LENGTH * gaze.y;
-  world.intersectionsWithShape(hand, qIdentity(), probe(!!assist), (collider) => {
+  const s = doll.scale;
+  const raising = pilot.grounded && gaze.y > 0 && hand.y < doll.part("chest").translation().y + ARM_LENGTH * s * gaze.y;
+  world.intersectionsWithShape(hand, qIdentity(), probe(!!assist, s), (collider) => {
     const parent=collider.parent();
     if (assist && (!parent || !assist.bodies.includes(parent))) return true;
     if (parent?.isFixed() && (reach ? hand.y < reach.height - 0.09 : raising)) return true;
@@ -73,13 +74,13 @@ export function updateGrip(world: World, doll: Ragdoll, pilot: Pilot, side: Side
         const tip = rotate(arm.rotation(), v3(0, -1, 0));
         const alignment = tip.x * normal.x + tip.y * normal.y + tip.z * normal.z;
         const shape = arm.collider(0);
-        const clearance = shape.radius() + shape.contactSkin() - (-HAND_LOCAL[1] - shape.halfHeight()) * alignment;
-        contact = add(hand, scale(normal, Math.max(0, distance - Math.max(0.025, clearance))));
+        const clearance = shape.radius() + shape.contactSkin() - (-HAND_LOCAL[1] * s - shape.halfHeight()) * alignment;
+        contact = add(hand, scale(normal, Math.max(0, distance - Math.max(0.025 * s, clearance))));
       }
     }
   }
   const anchor = rotate(qConj(target.rotation()), sub(contact, target.translation()));
-  const joint = world.createImpulseJoint(RAPIER.JointData.spherical(v3(...HAND_LOCAL), anchor), doll.part(lowerArm(side)), target, true);
+  const joint = world.createImpulseJoint(RAPIER.JointData.spherical(scale(v3(...HAND_LOCAL), s), anchor), doll.part(lowerArm(side)), target, true);
   pilot.grips[side] = { joint, body: target, aboveHip: hand.y > doll.part("pelvis").translation().y };
   return "grab";
 }

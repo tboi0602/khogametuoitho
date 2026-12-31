@@ -1,8 +1,8 @@
-import type { salonStyle } from "../../../../logic/look";
+import type { SalonStyle } from "../../../../logic/look";
 import type { Cut } from "./natural-hair";
 import type { HairBuilder } from "./hair-sculpt";
 
-type Style = ReturnType<typeof salonStyle>;
+type Style = SalonStyle;
 const short = { fringe: 0.45, temple: 0.08, nape: -0.21, part: 0, lift: 0.04, sweep: 0, ripple: 0.024, fullness: 0.053 };
 const styles: Record<Style, Cut> = {
   "Layer mai dài": { ...short, temple: -0.26, nape: -0.65, fringe: 0.34, fullness: 0.153, ripple: 0.07, quiff: 0.116, sweep: 0.28, waves: 0.3 },

@@ -1,16 +1,18 @@
 import * as T from "three";
 import type { DollMesh } from "./doll-mesh";
 import type { Look } from "../../../../logic/look";
-import { NO_PANTS, NO_SHIRT } from "../../../../logic/look";
+import { bodyBuild, NO_PANTS, NO_SHIRT } from "../../../../logic/look";
 import { fabric } from "./garments/fabric";
+import { ceremonyUniform } from "./garments/ceremony-uniform";
 import { skirtMotion } from "./garments/skirt-motion";
 import { capeMotion } from "./garments/scout-cape";
 import { shirt } from "./garments/shirt";
 import { trousers } from "./garments/trousers";
-import { clayMaterial } from "./material";
+import { clothMaterial, skinMaterial } from "./material";
 import { shadowMaterial } from "../../shadow-materials";
 
 type Colors = { shirt: string; pants: string; skin: string };
+export type UniformOverride = "ceremony";
 
 // Keep only exposed skin in the body draw. The neckline and cuffs overlap
 // slightly, so the underlayer cannot poke through as the joints bend.
@@ -31,14 +33,23 @@ export function exposedSkin(mesh: DollMesh) {
 
 // One extra skinned draw per player. Clothing shares the doll's bone texture,
 // including the shoulder correction and scaled arm and leg chains.
-export function dress(body: T.SkinnedMesh, { outfit, cut }: Pick<Look, "outfit" | "cut">, colors: Colors) {
-  const f = fabric(),
+export function dress(
+  body: T.SkinnedMesh,
+  { outfit, cut, body: bodyKind = 0 }: Pick<Look, "outfit" | "cut"> & { body?: number },
+  colors: Colors,
+  uniform?: UniformOverride,
+) {
+  const f = fabric(bodyBuild(bodyKind)),
     top = new T.Color(colors.shirt),
     bottom = new T.Color(colors.pants),
     skin = new T.Color(colors.skin);
-  trousers(f, bottom, top, cut, skin);
-  shirt(f, outfit, top, bottom, skin);
-  if (outfit === 2) {
+  if (uniform === "ceremony") {
+    ceremonyUniform(f, skin);
+  } else {
+    trousers(f, bottom, top, cut, skin);
+    shirt(f, outfit, top, bottom, skin);
+  }
+  if (!uniform && outfit === 2) {
     f.loft(
       "chest",
       [
@@ -64,7 +75,7 @@ export function dress(body: T.SkinnedMesh, { outfit, cut }: Pick<Look, "outfit" 
       16,
     );
   }
-  if (outfit === 3) {
+  if (!uniform && outfit === 3) {
     f.loft(
       "chest",
       [
@@ -77,10 +88,10 @@ export function dress(body: T.SkinnedMesh, { outfit, cut }: Pick<Look, "outfit" 
       24,
     );
   }
-  const plain = outfit === NO_SHIRT && cut === NO_PANTS;
+  const plain = !uniform && outfit === NO_SHIRT && cut === NO_PANTS;
   const suit = new T.SkinnedMesh(f.finish(), plain
-    ? clayMaterial({ vertexColors: true })
-    : clayMaterial({ vertexColors: true, roughness: 0.94 }, 0.12));
+    ? skinMaterial({ vertexColors: true })
+    : clothMaterial({ vertexColors: true }));
   suit.name = "outfit";
   suit.bind(body.skeleton, body.bindMatrix);
   suit.boundingSphere = body.boundingSphere;

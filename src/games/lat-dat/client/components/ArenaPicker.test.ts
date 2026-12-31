@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { soloConfig, type ArenaId } from "../../logic/mode";
+import { soloConfig, type MapId } from "../../logic/mode";
 import { ArenaPicker } from "./ArenaPicker";
 
 vi.mock("@phosphor-icons/react", () => ({
@@ -11,6 +11,7 @@ vi.mock("@phosphor-icons/react", () => ({
   CaretDown: () => null,
   Check: () => null,
   Heart: () => null,
+  MagnifyingGlass: () => null,
   Palette: () => null,
   ShieldCheck: () => null,
   Timer: () => null,
@@ -20,7 +21,7 @@ vi.mock("@phosphor-icons/react", () => ({
   Users: () => null,
 }));
 
-function render(map: ArenaId, readOnly = false, extra: Record<string, unknown> = {}) {
+function render(map: MapId, readOnly = false, extra: Record<string, unknown> = {}) {
   return renderToStaticMarkup(createElement(ArenaPicker, {
     online: true,
     schema: { fields: [], normalize: soloConfig },
@@ -32,7 +33,7 @@ function render(map: ArenaId, readOnly = false, extra: Record<string, unknown> =
 
 it("selects the survival arena from room settings and keeps train rules out of the map list", () => {
   const html = render("sky-archipelago");
-  expect(html.match(/role="tab"/g)).toHaveLength(5);
+  expect(html.match(/role="tab"/g)).toHaveLength(6);
   expect(html).toMatch(/aria-selected="true"[^>]*>\s*Đấu sinh tồn/);
   expect(html.match(/\.webp/g)).toHaveLength(3);
   expect(html.match(/aria-haspopup="listbox"/g)).toHaveLength(2);
@@ -117,4 +118,16 @@ it("displays custom values in read-only lobbies with no native selects", () => {
   expect(train).toContain("3 phút 32 giây");
   expect(train).toContain("7 giây");
   expect(train+bomb).not.toMatch(/<select|<button(?![^>]*disabled)/);
+});
+
+it("shows the school with read-only multiplayer timers and no combat rules", () => {
+  const html = render("old-school", true);
+  expect(html).toMatch(/aria-selected="true"[^>]*>\s*Trốn Tìm/);
+  expect(html).toContain("THCS Nguyễn Thái Bình");
+  expect(html).toContain("old-school.jpg");
+  expect(html).toContain("Thời gian đi trốn");
+  expect(html).toContain("Thời gian đi tìm");
+  expect(html).toContain("Tốc độ người bắt");
+  expect(html).toContain("Nhanh hơn 15%");
+  expect(html).not.toMatch(/<button(?![^>]*disabled)| HP|Số ván cần thắng|Số bạn cần tìm/);
 });

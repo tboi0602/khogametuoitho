@@ -2,18 +2,18 @@ import type { Quality } from "./quality";
 
 // The HUD is drawn separately at screen resolution. Bound only the 3D render
 // targets, including the intermediate HDR and ambient occlusion textures.
-const pixelLimit = { low: 1_200_000, medium: 2_100_000, high: 3_700_000 };
+const pixelLimit = { low: 1_450_000, medium: 2_600_000, high: 4_200_000 };
 
 export function sceneRatio(w: number, h: number, density: number, quality: Quality, scale: number) {
   const pixels = w * h;
   const ceiling = Math.min(density, Math.sqrt(pixelLimit[quality] / pixels));
-  // Avoid shrinking small windows below roughly 960 x 540.
-  return Math.min(ceiling, Math.max(ceiling * scale, Math.sqrt(518_400 / pixels)));
+  // Avoid shrinking small windows below roughly 1120 x 630.
+  return Math.min(ceiling, Math.max(ceiling * scale, Math.sqrt(705_600 / pixels)));
 }
 
 /** Respond to sustained load, ignoring isolated stalls and time spent in a background tab. */
 export function frameBudget() {
-  const scales = [1, 0.86, 0.74, 0.65];
+  const scales = [1, 0.92, 0.85, 0.8];
   let step = 0, seconds = 0, frames = 0, fastWindows = 0;
   return {
     get scale() { return scales[step]; },

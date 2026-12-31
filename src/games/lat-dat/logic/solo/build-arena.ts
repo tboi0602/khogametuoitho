@@ -8,7 +8,7 @@ import { rockVertices, roofVertices } from "./maps/roof";
 import { mapProps, propColliders } from "./maps/props";
 import { starterStands } from "./maps/armory";
 import type { Arena, Layout, Surface } from "./maps/arena";
-import type { ArenaId, BombSize, MuseumSize } from "../mode";
+import type { ArenaId, MapId, BombSize, MuseumSize } from "../mode";
 import { ruins } from "./maps/sky-ruins";
 import { construction } from "./maps/construction";
 import { archipelago } from "./maps/archipelago";
@@ -30,13 +30,14 @@ export const layouts: Record<ArenaId, Layout> = {
 
 /** Stretch the ground plan only. Heights, pickup reach and avatars stay in metres. */
 export function arenaFor(
-  id: ArenaId,
+  id: MapId,
   players: number,
   settings?: import("./orchard/settings").GardenSettings,
   museumSize?: MuseumSize,
   bombSize?: BombSize,
   race?: TrainSettings,
 ): Arena {
+  if (id === "old-school") throw new Error("Use the school walk space for hide and seek");
   if (id === "coal-express") return { ...train, journey: trainSettings(race), starts: train.starts.slice(0, players) };
   if (id === "mango-orchard") return orchardArena(settings, players);
   if (id === "museum-heist") return museumArenaLayout(museumSize ?? "medium", players);

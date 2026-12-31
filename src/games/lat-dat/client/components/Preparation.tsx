@@ -2,7 +2,7 @@
 import { createContext, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle, Copy, Play, Users } from "@phosphor-icons/react";
 import type { PreparationProps } from "@/core/game/client";
-import { arenas, type ArenaId } from "../../logic/mode";
+import { arenas, type MapId } from "../../logic/mode";
 import { claimAudioSession, playUi } from "../audio/engine";
 import { AudioControls } from "./AudioControls";
 import { ARENA_VISUALS, SelectedArenaContext } from "./arena-visuals";
@@ -23,7 +23,7 @@ export default function Preparation({
   onExit,
 }: PreparationProps) {
   const [step, setStep] = useState<Step>("arena");
-  const [selectedMap, setSelectedMap] = useState<ArenaId>("sky-ruins");
+  const [selectedMap, setSelectedMap] = useState<MapId>("sky-ruins");
   const [preview, setPreview] = useState<PreviewState>("loading");
   const [copy, setCopy] = useState("Mời bạn");
   const me = room?.members.find((m) => m.id === playerId);
@@ -70,13 +70,15 @@ export default function Preparation({
           </b>
           <span data-connected={true}>
             <CheckCircle weight="fill" />
-            {selectedMap === "mango-orchard"
-              ? "Bạn vs Hàng xóm máy"
-              : selectedMap === "museum-heist"
-                ? "Bạn (Siêu Trộm) vs Cảnh sát & khách NPC"
-                : selectedMap === "bomb-tag"
-                  ? "Bạn vs Máy (Truyền Bom)"
-                  : "Bạn vs Hình nộm"}
+            {selectedMap === "old-school"
+              ? "Bạn đi tìm các bạn Lật Đật"
+              : selectedMap === "mango-orchard"
+                ? "Bạn vs Hàng xóm máy"
+                : selectedMap === "museum-heist"
+                  ? "Bạn (Siêu Trộm) vs Cảnh sát & khách NPC"
+                  : selectedMap === "bomb-tag"
+                    ? "Bạn vs Máy (Truyền Bom)"
+                    : "Bạn vs Hình nộm"}
           </span>
         </>
       )}
@@ -199,11 +201,13 @@ export default function Preparation({
                       ? "Truyền Bom"
                       : selectedMap === "coal-express"
                         ? "Đua nạp than"
-                        : selectedMap === "mango-orchard"
-                          ? "Trộm Xoài"
-                          : selectedMap === "museum-heist"
-                            ? "Trộm Tranh"
-                            : "Đấu sinh tồn"}
+                        : selectedMap === "old-school"
+                          ? "Trốn Tìm"
+                          : selectedMap === "mango-orchard"
+                            ? "Trộm Xoài"
+                            : selectedMap === "museum-heist"
+                              ? "Trộm Tranh"
+                              : "Đấu sinh tồn"}
                   </small>
                   <b>{activeArena.name}</b>
                 </span>

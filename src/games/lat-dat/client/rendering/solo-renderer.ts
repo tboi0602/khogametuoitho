@@ -8,7 +8,7 @@ import { dollVisibility } from "./characters/doll/visibility";
 import { coopPose } from "./characters/doll/coop-pose";
 import type { DollMesh } from "./characters/doll/doll-mesh";
 import { disposeTree } from "./characters/doll/material";
-import { cameraRig } from "./camera-rig";
+import { cameraRig, type CameraView } from "./camera-rig";
 import { trainCamera, type FlightInput } from "./train-camera";
 import { cameraObstacles } from "./camera-obstacles";
 import { obstacleIndex } from "./obstacle-index";
@@ -64,6 +64,10 @@ export function soloRenderer(
     stats,
     portraits,
     resize,
+    setCameraView(view: CameraView) {
+      rig.setView(view);
+    },
+    cameraView: () => rig.view(),
     setQuality(next: Quality) {
       stats.quality = next;
       const preset = PRESETS[next];
@@ -111,6 +115,8 @@ export function soloRenderer(
       const local = visible.find((f) => f.id === self);
       const subject = trainView ? local : local ?? visible.find((f) => !f.out) ?? visible[0];
       const truckCutscene = v.museum?.escapePhase === "driving" && !!arena.museum;
+      let cameraBoom = 6.25;
+      let subjectCaptive = false;
       if (truckCutscene && arena.museum && v.museum) {
         // Short cinematic getaway shot from the museum courtyard watching the Getaway Truck speed down the avenue!
         const t = arena.museum.truck;
@@ -123,10 +129,16 @@ export function soloRenderer(
         lighting.follow(camera.position.x, 0, camera.position.z);
       } else if (subject) {
         const captive = subject.out?.cell !== undefined;
+        subjectCaptive = captive;
         const p = captive ? dolls.get(subject.id)!.parts[PART_INDEX.chest].position : readBody(subject.b, PART_INDEX.chest);
         if (trainView?.track(p)) rig.reset();
         // Keep the character dead-center horizontally; vertical offset matches CAMERA_AIM_HEIGHT (0.14 + 0.55 = 0.69).
-        rig.update({ x: p.x, y: captive ? 1.08 : p.y + 0.14, z: p.z }, captive ? 0 : look.yaw, captive ? -0.16 : look.pitch, dt);
+        cameraBoom = rig.update(
+          { x: p.x, y: captive ? 1.08 : p.y + 0.14, z: p.z },
+          captive ? 0 : look.yaw,
+          captive ? -0.16 : look.pitch,
+          dt,
+        );
         level.coopCamera?.(camera.position, p);
         lighting.follow(p.x, p.y, p.z);
       }
@@ -137,7 +149,9 @@ export function soloRenderer(
         const doll = dolls.get(f.id)!;
         const poseDt = doll.root.visible ? dt : 0;
         const insideTruck = v.museum?.escapePhase === "driving" && v.museum.escapeBy === f.id;
-        doll.root.visible = !insideTruck && (f === subject || f.out?.cell !== undefined || visibility.needsPose(f.b));
+        const hiddenInFirstPerson = f === subject && !subjectCaptive && cameraBoom < 0.45;
+        doll.root.visible =
+          !insideTruck && !hiddenInFirstPerson && (f === subject || f.out?.cell !== undefined || visibility.needsPose(f.b));
         if (!doll.root.visible) continue;
         if (f.out?.cell === undefined) doll.parts.forEach((part, i) => placeNode(part, f.b, i));
         doll.update(poseDt, f);

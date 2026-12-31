@@ -155,5 +155,29 @@ export function addModernDetails(b: HairBuilder, style: number, freeTop: boolean
         );
       }
       break;
+    case 20: // Bob mái bằng — adorable airy wispy bangs & cheek framing locks (safely above eye rays!)
+      if (freeTop) {
+        b.plushTube(
+          [
+            [0.02, 0.94, 0.84],
+            [0, 0.62, 1.12],
+            [-0.02, 0.30, 1.07],
+          ],
+          [[0.16, 0.09], [0.18, 0.10], [0.06, 0.04]],
+          true,
+        );
+        for (const s of [-1, 1] as const) {
+          b.plushTube(
+            [
+              [s * 0.24, 0.92, 0.82],
+              [s * 0.44, 0.65, 1.04],
+              [s * 0.56, 0.34, 0.96],
+            ],
+            [[0.15, 0.09], [0.17, 0.10], [0.05, 0.04]],
+            true,
+          );
+        }
+      }
+      break;
   }
 }

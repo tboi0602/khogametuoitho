@@ -35,11 +35,12 @@
 
 .perf {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  bottom: 14px;
+  right: 14px;
+  z-index: 40;
   padding: 8px 12px;
   border-radius: 10px;
-  background: rgb(20 28 36 / 0.6);
+  background: rgb(20 28 36 / 0.68);
   color: #fff;
   font: 600 0.8rem/1.45 ui-monospace, monospace;
   pointer-events: none;

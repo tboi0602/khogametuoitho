@@ -33,7 +33,7 @@ it("detects an obstacle on a corner ray and follows moving obstacles", () => {
   crate.position.set(0.13, 0.64, -2);
   crate.updateMatrixWorld();
   rig.update({ x: 0, y: 0, z: 0 }, 0, 0, 1);
-  expect(camera.position.z).toBeCloseTo(-1.7);
+  expect(camera.position.z).toBeCloseTo(-1.68);
   crate.position.x = 3;
   crate.updateMatrixWorld();
   rig.update({ x: 0, y: 0, z: 0 }, 0, 0, 2);

@@ -65,7 +65,7 @@ export function applyMuseumPose(doll: Ragdoll, pilot: Pilot, dt: number, time: n
 
   if (pose.kind === "sit") {
     // Smooth 3-phase sitting choreography (`down` -> `hold` -> `up`) matching Visitor NPCs 1:1 — ZERO teleporting!
-    const frame = computeSitFrame(pose, time);
+    const frame = computeSitFrame(pose, time, doll.scale);
     pilot.facing = frame.yaw;
     const p = pelvis.translation();
     const accel = clampLength(sub(scale(sub(frame.pelvisPos, p), 140), scale(pelvis.linvel(), 20)), 36);
@@ -239,6 +239,7 @@ export function applyMuseumPose(doll: Ragdoll, pilot: Pilot, dt: number, time: n
 
   if (pose.kind === "arrest-carry") {
     // Police walks freely carrying the captured Thief OVERHEAD with BOTH ARMS RAISED STRAIGHT TO THE SKY!
+    const s = doll.scale;
     const yaw = pilot.facing;
     const base = qYaw(yaw);
     driveOrientation(head, qMul(base, qPitch(-0.32)), POSE_HEAD, dt, chest);
@@ -254,7 +255,7 @@ export function applyMuseumPose(doll: Ragdoll, pilot: Pilot, dt: number, time: n
       const hand = handPoint(doll, side);
       const supportPt = add(
         chest.translation(),
-        add(scale(right(yaw), -SIDE[side] * 0.30), add(scale(forward(yaw), 0.06), v3(0, 1.33, 0))),
+        add(scale(right(yaw), -SIDE[side] * 0.30 * s), add(scale(forward(yaw), 0.06 * s), v3(0, 1.33 * s, 0))),
       );
       const rel = sub(lower.velocityAtPoint(hand), chest.linvel());
       const f = clampLength(sub(scale(sub(supportPt, hand), 420), scale(rel, 32)), 260);
@@ -268,12 +269,13 @@ export function applyMuseumPose(doll: Ragdoll, pilot: Pilot, dt: number, time: n
   if (pose.kind === "caught-carry") {
     // Captured Thief held horizontally / lying still & helpless right on top of Police's raised hands!
     // Cannot escape on their own — only a teammate ramming the Police drops them free!
+    const s = pose.officer.scale;
     const copChest = pose.officer.part("chest");
     const yaw = pilot.facing;
     const sideAxis = right(yaw);
-    const center = add(copChest.translation(), add(scale(forward(yaw), pose.scooping ? 0.88 : 0.08),
-      v3(0, pose.scooping ? 0.52 : 1.5, 0)));
-    const error = sub(add(center, scale(sideAxis, 0.21)), pelvis.translation());
+    const center = add(copChest.translation(), add(scale(forward(yaw), (pose.scooping ? 0.88 : 0.08) * s),
+      v3(0, (pose.scooping ? 0.52 : 1.5) * s, 0)));
+    const error = sub(add(center, scale(sideAxis, 0.21 * s)), pelvis.translation());
     const acceleration = clampLength(sub(scale(error, 130), scale(sub(pelvis.linvel(), copChest.linvel()), 20)), 42);
     for (const body of doll.bodies) {
       const massStep = body.mass() * dt;
@@ -298,5 +300,130 @@ export function applyMuseumPose(doll: Ragdoll, pilot: Pilot, dt: number, time: n
     driveOrientation(doll.part("thighR"), flatBase, POSE_LEG, dt, pelvis);
     driveOrientation(doll.part("shinL"), flatBase, POSE_LEG, dt, doll.part("thighL"));
     driveOrientation(doll.part("shinR"), flatBase, POSE_LEG, dt, doll.part("thighR"));
+    return;
+  }
+
+  if (pose.kind === "blindfold") {
+    // Seeker covers both eyes with both hands while counting 5 -> 100 at the flagpole!
+    const s = doll.scale;
+    const yaw = pilot.facing;
+    const base = qYaw(yaw);
+    const nod = 0.06 * Math.sin(time * 2.4);
+    driveOrientation(chest, qMul(base, qPitch(0.08 + nod * 0.4)), POSE_TORSO, dt);
+    driveOrientation(head, qMul(base, qPitch(0.22 + nod)), POSE_HEAD, dt, chest);
+
+    for (const side of ["L", "R"] as const) {
+      const upper = doll.part(side === "L" ? "upperArmL" : "upperArmR");
+      const lower = doll.part(side === "L" ? "lowerArmL" : "lowerArmR");
+      const uRot = qMul(base, qMul(qPitch(-1.18), qRoll(-SIDE[side] * 0.24)));
+      const lRot = qMul(uRot, qMul(qPitch(-1.92), qRoll(-SIDE[side] * 0.22)));
+      driveOrientation(upper, uRot, POSE_ARM, dt, chest);
+      driveOrientation(lower, lRot, POSE_ELBOW, dt, upper);
+
+      const eyeTarget = add(
+        head.translation(),
+        add(scale(forward(yaw), 0.2 * s), add(scale(right(yaw), -SIDE[side] * 0.11 * s), v3(0, 0.02 * s, 0))),
+      );
+      const hand = handPoint(doll, side);
+      const rel = sub(lower.velocityAtPoint(hand), chest.linvel());
+      const pull = clampLength(sub(scale(sub(eyeTarget, hand), 340), scale(rel, 28)), 170);
+      const imp = scale(pull, dt);
+      lower.applyImpulseAtPoint(imp, hand, true);
+      chest.applyImpulse(scale(imp, -1), true);
+    }
+    return;
+  }
+
+  if (pose.kind === "flag-captive") {
+    // Captured hider sits visibly at the Flagpole base waiting for a free teammate to touch & rescue them!
+    const s = doll.scale;
+    pilot.facing = pose.yaw;
+    const base = qYaw(pose.yaw);
+    const targetPelvis = v3(pose.at[0], pose.at[1] + 0.52 * s, pose.at[2]);
+    const accel = clampLength(sub(scale(sub(targetPelvis, pelvis.translation()), 140), scale(pelvis.linvel(), 22)), 36);
+    for (const body of doll.bodies) {
+      const m = body.mass();
+      body.applyImpulse(v3(accel.x * m * dt, (accel.y - GRAVITY) * m * dt, accel.z * m * dt), true);
+    }
+    const sway = Math.sin(time * 2.1) * 0.08;
+    driveOrientation(pelvis, base, POSE_TORSO, dt);
+    driveOrientation(chest, qMul(base, qMul(qPitch(0.16), qRoll(sway))), POSE_TORSO, dt);
+    driveOrientation(head, qMul(base, qMul(qPitch(0.18), qRoll(-sway * 1.2))), POSE_HEAD, dt, chest);
+
+    // Sitting with legs bent forward and arms tucked neatly around knees
+    const thigh = qMul(base, qPitch(-1.42));
+    const shin = qMul(thigh, qPitch(1.38));
+    driveOrientation(doll.part("thighL"), thigh, POSE_LEG, dt, pelvis);
+    driveOrientation(doll.part("thighR"), thigh, POSE_LEG, dt, pelvis);
+    driveOrientation(doll.part("shinL"), shin, POSE_LEG, dt, doll.part("thighL"));
+    driveOrientation(doll.part("shinR"), shin, POSE_LEG, dt, doll.part("thighR"));
+
+    for (const side of ["L", "R"] as const) {
+      const upper = doll.part(side === "L" ? "upperArmL" : "upperArmR");
+      const lower = doll.part(side === "L" ? "lowerArmL" : "lowerArmR");
+      const uRot = qMul(base, qMul(qPitch(-0.78), qRoll(-SIDE[side] * 0.2)));
+      driveOrientation(upper, uRot, POSE_ARM, dt, chest);
+      driveOrientation(lower, qMul(uRot, qPitch(-0.9)), POSE_ELBOW, dt, upper);
+    }
+    return;
+  }
+
+  if (
+    pose.kind === "ceremony-flag" ||
+    pose.kind === "ceremony-drum" ||
+    pose.kind === "ceremony-trumpet" ||
+    pose.kind === "ceremony-escort"
+  ) {
+    const yaw = pilot.facing;
+    const base = qYaw(yaw);
+    const breath = 0.025 * Math.sin(time * 2.1);
+    driveOrientation(head, qMul(base, qPitch(breath)), POSE_HEAD, dt, chest);
+
+    if (pose.kind === "ceremony-escort") {
+      for (const side of ["L", "R"] as const) {
+        const upper = doll.part(side === "L" ? "upperArmL" : "upperArmR");
+        const lower = doll.part(side === "L" ? "lowerArmL" : "lowerArmR");
+        const uRot = qMul(base, qMul(qPitch(-0.04), qRoll(-SIDE[side] * 0.08)));
+        driveOrientation(upper, uRot, POSE_ARM, dt, chest);
+        driveOrientation(lower, qMul(uRot, qPitch(-0.08)), POSE_ELBOW, dt, upper);
+      }
+      return;
+    }
+
+    if (pose.kind === "ceremony-flag") {
+      // Right hand holds the upright flagpole crisp & dead-vertical (`-0.52 + -1.05 = -π/2`); left arm at attention.
+      const crispArm = { stiffness: 300, damping: 24, maxTorque: 48 };
+      const uR = qMul(base, qMul(qPitch(-0.52), qRoll(-0.04)));
+      driveOrientation(doll.part("upperArmR"), uR, crispArm, dt, chest);
+      driveOrientation(doll.part("lowerArmR"), qMul(uR, qPitch(-1.05)), crispArm, dt, doll.part("upperArmR"));
+      const uL = qMul(base, qMul(qPitch(-0.04), qRoll(0.06)));
+      driveOrientation(doll.part("upperArmL"), uL, POSE_ARM, dt, chest);
+      driveOrientation(doll.part("lowerArmL"), qMul(uL, qPitch(-0.08)), POSE_ELBOW, dt, doll.part("upperArmL"));
+      return;
+    }
+
+    if (pose.kind === "ceremony-drum") {
+      // Shoulders clear the chest slightly outward while forearms reach straight forward & inward over the drumhead!
+      const tapL = 0.12 * Math.sin(time * 5.4);
+      const tapR = -0.12 * Math.sin(time * 5.4);
+      const crispArm = { stiffness: 280, damping: 24, maxTorque: 44 };
+      const uL = qMul(base, qMul(qPitch(-0.52), qRoll(0.08)));
+      const uR = qMul(base, qMul(qPitch(-0.52), qRoll(-0.08)));
+      driveOrientation(doll.part("upperArmL"), uL, crispArm, dt, chest);
+      driveOrientation(doll.part("lowerArmL"), qMul(uL, qMul(qPitch(-1.05 + tapL), qRoll(-0.24))), crispArm, dt, doll.part("upperArmL"));
+      driveOrientation(doll.part("upperArmR"), uR, crispArm, dt, chest);
+      driveOrientation(doll.part("lowerArmR"), qMul(uR, qMul(qPitch(-1.05 + tapR), qRoll(0.24))), crispArm, dt, doll.part("upperArmR"));
+      return;
+    }
+
+    // ceremony-trumpet: both hands raised cleanly up & forward cradling directly beneath the horizontal golden bugle!
+    const blow = 0.025 * Math.sin(time * 3.6);
+    const crispArm = { stiffness: 290, damping: 24, maxTorque: 46 };
+    const uL = qMul(base, qMul(qPitch(-1.18 + blow), qRoll(0.14)));
+    const uR = qMul(base, qMul(qPitch(-1.18 + blow), qRoll(-0.14)));
+    driveOrientation(doll.part("upperArmL"), uL, crispArm, dt, chest);
+    driveOrientation(doll.part("lowerArmL"), qMul(uL, qMul(qPitch(-1.05), qRoll(-0.28))), crispArm, dt, doll.part("upperArmL"));
+    driveOrientation(doll.part("upperArmR"), uR, crispArm, dt, chest);
+    driveOrientation(doll.part("lowerArmR"), qMul(uR, qMul(qPitch(-1.05), qRoll(0.28))), crispArm, dt, doll.part("upperArmR"));
   }
 }

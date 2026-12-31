@@ -16,9 +16,9 @@ export function dollPortraits(renderer: T.WebGLRenderer, mesh: DollMesh) {
     const scene = new T.Scene();
     const camera = new T.PerspectiveCamera(32, 1, 0.1, 8);
     const tall = festivalHat(look.hat) || hatTheme(look.hat) || extraHat(look.hat) || animeGear(look.hat) === "straw" || animeHair(look.style) === "naruto";
-    camera.position.set(0.26, 1.77, tall ? 2.48 : 2.04);
-    camera.lookAt(0, tall ? 1.878 : 1.7, 0);
-    const fill = new T.DirectionalLight(0xfff5e8, 2.65);
+    camera.position.set(0.24, 1.76, tall ? 2.46 : 2.02);
+    camera.lookAt(0, tall ? 1.86 : 1.68, 0);
+    const fill = new T.DirectionalLight(0xfff4ea, 2.75);
     fill.position.set(-2, 3, 4);
     const doll = buildDoll(look, mesh);
     doll.update(0);

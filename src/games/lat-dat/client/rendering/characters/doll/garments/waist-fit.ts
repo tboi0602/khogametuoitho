@@ -1,6 +1,10 @@
+import type { BodyBuild } from "../../../../../logic/look";
+import { bodyProfile } from "../body-shape";
+
 // Cross sections of the existing patterns, from seat to shoulder. Remove
 // the old forward offset and fit all layers together, including fasteners,
-// belt and waistband. Sleeves and legs are authored in their own frames.
+// belt and waistband. Applies the Nam/Nữ torso silhouette uniformly so every
+// shirt, coat, armor, and belt stays tailored with zero layer clipping.
 const profile = [
   // Height, width scale, depth scale, original centre along Z.
   [0.7, 1, 1, 0],
@@ -15,14 +19,20 @@ const profile = [
   [1.575, 1, 1, 0],
 ] as const;
 
-export function fitWaist(x: number, y: number, z: number): [number, number] {
-  if (y <= profile[0][0] || y >= profile[profile.length - 1][0]) return [x, z];
-  let i = 1;
-  while (profile[i][0] < y) i++;
-  const a = profile[i - 1], b = profile[i];
-  const t = (y - a[0]) / (b[0] - a[0]);
-  const width = a[1] + t * (b[1] - a[1]);
-  const depth = a[2] + t * (b[2] - a[2]);
-  const centre = a[3] + t * (b[3] - a[3]);
-  return [x * width, (z - centre) * depth];
+export function fitWaist(x: number, y: number, z: number, build: BodyBuild = "male"): [number, number] {
+  let fx = x;
+  let fz = z;
+  if (y > profile[0][0] && y < profile[profile.length - 1][0]) {
+    let i = 1;
+    while (profile[i][0] < y) i++;
+    const a = profile[i - 1], b = profile[i];
+    const t = (y - a[0]) / (b[0] - a[0]);
+    const width = a[1] + t * (b[1] - a[1]);
+    const depth = a[2] + t * (b[2] - a[2]);
+    const centre = a[3] + t * (b[3] - a[3]);
+    fx = x * width;
+    fz = (z - centre) * depth;
+  }
+  const [tw, td] = bodyProfile(build).torsoScale(y);
+  return [fx * tw, fz * td];
 }

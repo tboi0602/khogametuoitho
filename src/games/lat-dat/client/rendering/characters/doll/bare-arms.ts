@@ -1,10 +1,11 @@
 import * as T from "three";
+import type { BodyBuild } from "../../../../logic/look";
 import { BIND_JOINTS, BIND_PARTS, HAND_LOCAL, JOINTS, PART_INDEX, PARTS, SIDE, TORSO_SCALE, type Side } from "../../../../logic/ragdoll/anatomy";
 import { bareSurface, ROOT_Y, SIDES } from "./bare-surface";
+import { bodyProfile } from "./body-shape";
 import type { DollMesh } from "./doll-mesh";
 import { ARM_GIRTH, HEAD_CENTER, HEAD_R, STRAW_BRIM } from "./proportions";
 
-const radius = 0.093 * ARM_GIRTH;
 const shoulderSteps = 9, elbowSteps = 8;
 const lowerLength = JOINTS.find(([name]) => name === "lowerArmL")![2][1] - PARTS[PART_INDEX.lowerArmL].at[1] - HAND_LOCAL[1];
 const shoulder = BIND_JOINTS.find(([name]) => name === "upperArmL")![2];
@@ -17,16 +18,23 @@ const circle = Array.from({ length: SIDES }, (_, i) => {
 });
 // Distance back from the physical grip point, radius, and normal tilt.
 const hand = [
-  [0.264, 0.068, 0.03], [0.202, 0.067, -0.06], [0.153, 0.075, -0.14],
-  [0.115, 0.08, 0], [0.075, 0.077, 0.16], [0.047, 0.068, 0.48],
-  [0.024, 0.053, 0.78], [0.01, 0.036, 1.06], [0.003, 0.019, 1.31],
+  [0.242, 0.066, 0.03], [0.186, 0.065, -0.06], [0.142, 0.073, -0.14],
+  [0.106, 0.078, 0], [0.070, 0.075, 0.16], [0.044, 0.066, 0.48],
+  [0.022, 0.051, 0.78], [0.01, 0.035, 1.06], [0.003, 0.019, 1.31],
 ];
 
 /** A continuous sweep from the chest to the physical grip, in chest bind
  * space. Transport each cross section along the curve so overhead reaches
  * never interpolate between two bones rotating in opposite directions. */
-export function bareArms(mesh: DollMesh, bones: T.Bone[]) {
-  const surface = bareSurface(mesh);
+export function bareArms(mesh: DollMesh, bones: T.Bone[], build: BodyBuild = "male") {
+  const prof = bodyProfile(build);
+  const armScale = prof.armRadius;
+  const shoulderX = shoulder[0] * prof.shoulderScale;
+  const [chestScale] = prof.torsoScale(ROOT_Y);
+  const radius = 0.093 * ARM_GIRTH * armScale;
+  const wristRadius = 0.071 * armScale;
+
+  const surface = bareSurface(mesh, build);
   const count = 2 + shoulderSteps + 1 + elbowSteps + hand.length;
   const offsets = { L: surface.arm("L", count), R: surface.arm("R", count) };
   const { geometry, position, normal, upload } = surface.finish();
@@ -89,7 +97,7 @@ export function bareArms(mesh: DollMesh, bones: T.Bone[]) {
       center.copy(elbow).addScaledVector(upper, -span);
       direction.copy(upper);
       ring(radius);
-      arc(elbow, upper, lower, span, elbowSteps, 0.071);
+      arc(elbow, upper, lower, span, elbowSteps, wristRadius);
       return;
     }
     bendAxis.subVectors(lower, upper).normalize();
@@ -102,7 +110,7 @@ export function bareArms(mesh: DollMesh, bones: T.Bone[]) {
       const s = Math.sin(a), c = Math.cos(a);
       center.copy(arcCenter).addScaledVector(bisector, minimum * s).addScaledVector(bendAxis, -minimum * c);
       direction.copy(bisector).multiplyScalar(c).addScaledVector(bendAxis, s);
-      ring(T.MathUtils.lerp(radius, 0.071, t));
+      ring(T.MathUtils.lerp(radius, wristRadius, t));
     }
   }
 
@@ -125,28 +133,29 @@ export function bareArms(mesh: DollMesh, bones: T.Bone[]) {
     next = offsets[side];
     const sign = SIDE[side];
     const bicep = bones[PART_INDEX[`upperArm${side}`]], forearm = bones[PART_INDEX[`lowerArm${side}`]];
-    elbow.set(sign * shoulder[0], shoulderY, 0).add(direction.copy(forearm.position).applyQuaternion(bicep.quaternion));
+    elbow.set(sign * shoulderX, shoulderY, 0).add(direction.copy(forearm.position).applyQuaternion(bicep.quaternion));
     tip.set(0, -lowerLength, 0).applyQuaternion(forearm.quaternion).applyQuaternion(bicep.quaternion).add(elbow);
     // Curve around the cheek on a vertical reach, retaining the exact grip.
     const raised = T.MathUtils.smoothstep(elbow.y, shoulderY - 0.02, shoulderY + 0.32) * (1 - T.MathUtils.smoothstep(Math.abs(elbow.z), 0.08, 0.42));
-    elbow.x = sign * Math.max(sign * elbow.x, 0.339 + raised * 0.125);
+    elbow.x = sign * Math.max(sign * elbow.x, 0.33 * prof.shoulderScale + raised * 0.125);
     if (straw) clearBrim(sign);
-    corner.set(sign * (0.356 + raised * 0.036), rootY, 0);
+    // Softer deltoid corner (sits naturally close to the torso instead of jutting like a coat hanger).
+    corner.set(sign * (0.342 * prof.shoulderScale + raised * 0.036), rootY, 0);
     outward.set(sign, 0, 0);
     // Let the base lean with the arm. Its inner edge must still clear the
     // chest even as the elbow swings from the hip to above the head.
     incline.subVectors(elbow, corner).normalize();
-    start.set(sign * 0.263, rootY, 0).addScaledVector(incline, 0.009);
-    corner.addScaledVector(incline, 0.04);
+    start.set(sign * 0.258 * chestScale, rootY, 0).addScaledVector(incline, 0.009);
+    corner.addScaledVector(incline, 0.044);
     upper.subVectors(elbow, corner).normalize();
     lower.subVectors(tip, elbow).normalize();
 
     up.set(0, 1, 0);
     across.set(0, 0, 1);
     tangent.copy(outward);
-    direction.copy(outward).addScaledVector(incline, 0.11).normalize();
-    center.set(sign * 0.241, rootY, 0).addScaledVector(incline, 0.003);
-    ring(0.088, 0.64);
+    direction.copy(outward).addScaledVector(incline, 0.14).normalize();
+    center.set(sign * 0.238 * chestScale, rootY, 0).addScaledVector(incline, 0.003);
+    ring(0.088 * armScale, 0.64);
     outward.subVectors(corner, start).normalize();
     direction.copy(outward);
     center.copy(start);
@@ -155,14 +164,14 @@ export function bareArms(mesh: DollMesh, bones: T.Bone[]) {
 
     const half = Math.acos(T.MathUtils.clamp(upper.dot(lower), -1, 1)) / 2;
     const length = elbow.distanceTo(tip);
-    const span = Math.min(0.2, Math.max(0.055, 0.15 * Math.tan(half)), 0.44 * corner.distanceTo(elbow), 0.45 * length);
+    const span = Math.min(0.18, Math.max(0.05, 0.14 * Math.tan(half)), 0.44 * corner.distanceTo(elbow), 0.45 * length);
     bendElbow(span, half);
     // If the corrected elbow is close to the grip, the wrist must still
     // start after the elbow arc, in the same order as on a straight arm.
     const fit = Math.min(1, 0.9 * (length - span) / hand[0][0]);
     for (const [back, width, tilt] of hand) {
       center.copy(tip).addScaledVector(lower, -back * fit);
-      ring(width, tilt);
+      ring(width * armScale, tilt);
     }
     setVertex(next, tip.x, tip.y, tip.z, lower.x, lower.y, lower.z);
   }

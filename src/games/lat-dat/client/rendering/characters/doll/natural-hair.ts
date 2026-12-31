@@ -31,8 +31,8 @@ export type Cut = {
 };
 
 export const cuts: Record<AnimeStyle, Cut> = {
-  // 9: Luffy — shaggy rounded pirate fringe with natural fullness under straw hat
-  luffy: { fringe: 0.34, temple: -0.22, nape: -0.54, part: -0.22, lift: 0.1, sweep: 0.36, ripple: 0.068, fullness: 0.095 },
+  // 9: Luffy — sleek shaggy pirate fringe tucked neatly under straw hat (no bulbous mushroom sides)
+  luffy: { fringe: 0.34, temple: -0.20, nape: -0.48, part: -0.22, lift: 0.11, sweep: 0.36, ripple: 0.064, fullness: 0.072 },
   // 10: Zoro — clean, tight, handsome sculpted short crop with subtle crown texture (zero warts/spikes)
   zoro: { fringe: 0.46, temple: 0.04, nape: -0.24, part: 0.26, lift: 0.13, sweep: -0.45, ripple: 0.058, fullness: 0.092, quiff: 0.13 },
   // 11: Sanji — silky blonde swept side-part wave

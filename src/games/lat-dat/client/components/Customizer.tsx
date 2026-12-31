@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { ArrowsClockwise, Check, DiceFive, Smiley, Star, TShirt } from "@phosphor-icons/react";
+import { ArrowsClockwise, Check, DiceFive, GenderFemale, GenderMale, Smiley, Star, TShirt } from "@phosphor-icons/react";
 import { outfits, presetGroups } from "./wardrobe";
-import { defaultLook, NO_PANTS, NO_SHIRT, parseLook } from "../../logic/look";
+import { BODIES, defaultLook, NO_PANTS, NO_SHIRT, parseLook } from "../../logic/look";
 import type { GameOptionsProps } from "@/core/game/client";
 import { CUTS, FACES, GLASSES, HAIR, HAIR_STYLES, HATS, lookColors, NOSES, OUTFITS, PANTS, SHIRT, SKIN, type Look } from "../../logic/look";
 import { loadLook, saveLook, type LatDatOptions } from "../options";
@@ -66,6 +66,7 @@ export default function Customizer({ value, onChange, lobby }: GameOptionsProps<
   };
   function shuffle() {
     const next = { ...look };
+    next.body = Math.floor(Math.random() * BODIES.length);
     for (const row of ROWS) next[row.key] = Math.floor(Math.random() * row.colors.length);
     for (const row of CHOICES) next[row.key] = Math.floor(Math.random() * row.names.length);
     playUi("shuffle");
@@ -93,10 +94,32 @@ export default function Customizer({ value, onChange, lobby }: GameOptionsProps<
       <section className={styles.panel}>
         <div className={styles.heading}>
           <h1>Phòng thay đồ</h1>
-          <button type="button" onClick={shuffle}>
-            <DiceFive size={20} weight="fill" />
-            Ngẫu nhiên
-          </button>
+          <div className={styles.headingTools}>
+            <div className={styles.genderToggle} role="group" aria-label="Dáng nhân vật">
+              {BODIES.map((label, i) => {
+                const Icon = i === 1 ? GenderFemale : GenderMale;
+                return (
+                  <button
+                    key={label}
+                    type="button"
+                    data-gender={i === 1 ? "female" : "male"}
+                    aria-pressed={look.body === i}
+                    onClick={() => {
+                      playUi("pop");
+                      set({ body: i });
+                    }}
+                  >
+                    <Icon size={17} weight="bold" />
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+            <button type="button" onClick={shuffle}>
+              <DiceFive size={20} weight="fill" />
+              Ngẫu nhiên
+            </button>
+          </div>
         </div>
         <div className={styles.tabs}>
           {TABS.map(({ Icon, label }, i) => (

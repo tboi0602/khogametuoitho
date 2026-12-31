@@ -139,6 +139,20 @@ export function startSolo(
       ) {
         return;
       }
+      if (event.code === "Digit1" || event.code === "Numpad1") {
+        if (stage.cameraView() !== "first") {
+          stage.setCameraView("first");
+          audio.sfx?.uiPop();
+        }
+        return;
+      }
+      if (event.code === "Digit3" || event.code === "Numpad3") {
+        if (stage.cameraView() !== "third") {
+          stage.setCameraView("third");
+          audio.sfx?.uiPop();
+        }
+        return;
+      }
       if (!mouse.state.locked || !current || !canPlay(current.phase) || (museum && current.phase !== "fight")) return;
       if (current.map === "coal-express" && current.fighters.find(f => f.id === playerId)?.out) return;
 

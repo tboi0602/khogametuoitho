@@ -21,6 +21,8 @@ const groups = (membership: number, filter: number) => ((membership & 0xffff) <<
 /** Queries skip the owner, but the solver handles self-contact except at connected joints. */
 export const playerBit = (seat: number) => 1 << (seat % MAX_PLAYERS);
 export const bodyGroups = (seat: number) => groups(playerBit(seat), 0xffff);
+/** Seated transition filter: skips furniture props (chairs/tables) while keeping solid walls, floors & players. */
+export const seatedBodyGroups = (seat: number) => groups(playerBit(seat), 0xffff & ~PROP_BIT);
 /** Visitor NPC ragdolls collide with the world, props, and players — skipping NPC-vs-NPC crowd stalls. */
 export const npcBodyGroups = groups(NPC_BIT, WORLD_BIT | PROP_BIT | ((1 << MAX_PLAYERS) - 1));
 /** Solid kinematic Visitor NPC capsules block all players from walking through them while never jamming walls/NPCs. */

@@ -1,5 +1,7 @@
 import * as T from "three";
+import type { BodyBuild } from "../../../../logic/look";
 import { PART_INDEX, SIDE, type Side } from "../../../../logic/ragdoll/anatomy";
+import { bodyProfile } from "./body-shape";
 import type { DollMesh } from "./doll-mesh";
 import { torso } from "./garments/fabric";
 
@@ -12,7 +14,9 @@ const quarter = SIDES / 4;
 const low = ROOT_Y - half, high = ROOT_Y + half;
 const tau = 2 * Math.PI;
 
-export function bareSurface(mesh: DollMesh) {
+export function bareSurface(mesh: DollMesh, build: BodyBuild = "male") {
+  const prof = bodyProfile(build);
+  const openingRadius = 0.106 * prof.armRadius;
   const positions: number[] = [], normals: number[] = [], colors: number[] = [];
   const joints: number[] = [], weights: number[] = [], indices: number[] = [];
   const heads = new Map<number, number>();
@@ -63,8 +67,9 @@ export function bareSurface(mesh: DollMesh) {
   function chest(side: number, y: number, angle: number) {
     const ribs = T.MathUtils.smoothstep(y, 1.13, 1.41);
     const neck = T.MathUtils.smoothstep(y, 1.56, 1.705);
-    const w = 0.214 + 0.012 * ribs - 0.132 * neck;
-    const d = 0.205 + 0.017 * ribs - 0.128 * neck;
+    const [tw, td] = prof.torsoScale(y);
+    const w = (0.214 + 0.012 * ribs - 0.132 * neck) * tw;
+    const d = (0.205 + 0.017 * ribs - 0.128 * neck) * td;
     const nx = side * Math.cos(angle), nz = Math.sin(angle);
     // Weld the halves on the centre lines of the chest and back.
     const key = Math.abs(nx) < 1e-6 ? y.toFixed(6) + "/" + Math.sign(nz) : "";
@@ -74,6 +79,9 @@ export function bareSurface(mesh: DollMesh) {
     if (key) seam.set(key, id);
     return id;
   }
+
+  const [, chestDepthScale] = prof.torsoScale(ROOT_Y);
+  const chestDepthAtRoot = 0.222 * chestDepthScale;
 
   function trunk(side: Side) {
     const sign = SIDE[side];
@@ -105,8 +113,8 @@ export function bareSurface(mesh: DollMesh) {
       const next = border.map((id, i) => {
         const angle = tau * i / SIDES;
         const start = Math.atan2(positions[3 * id + 2], Math.abs(positions[3 * id]));
-        const u = Math.asin(0.106 * Math.sin(angle) / 0.222);
-        const y = T.MathUtils.lerp(positions[3 * id + 1], ROOT_Y + 0.106 * Math.cos(angle), t);
+        const u = Math.asin(T.MathUtils.clamp((openingRadius * Math.sin(angle)) / chestDepthAtRoot, -0.95, 0.95));
+        const y = T.MathUtils.lerp(positions[3 * id + 1], ROOT_Y + openingRadius * Math.cos(angle), t);
         return chest(sign, y, T.MathUtils.lerp(start, u, t));
       });
       bridge(ring, next, sign);
@@ -141,8 +149,8 @@ export function bareSurface(mesh: DollMesh) {
     geometry.setAttribute("position", position);
     // The procedural arms move in chest space. A bent forearm may cross
     // the scar's coordinates, but must never receive its paint.
-    const trunk = new Uint8Array(positions.length / 3).fill(1, 0, start / 3);
-    geometry.setAttribute("trunk", new T.BufferAttribute(trunk, 1));
+    const trunkAttr = new Uint8Array(positions.length / 3).fill(1, 0, start / 3);
+    geometry.setAttribute("trunk", new T.BufferAttribute(trunkAttr, 1));
     geometry.setAttribute("normal", normal);
     geometry.setAttribute("skinIndex", new T.Uint16BufferAttribute(joints, 4));
     geometry.setAttribute("skinWeight", new T.Float32BufferAttribute(weights, 4));

@@ -1,10 +1,15 @@
 "use client";
 import { createContext } from "react";
-import type { ArenaId } from "../../logic/mode";
+import type { MapId } from "../../logic/mode";
 
-export type ArenaMeta = { id: ArenaId; image: string; accent: string };
+export type ArenaMeta = { id: MapId; image: string; accent: string };
 
-export const ARENA_VISUALS: Record<ArenaId, ArenaMeta> = {
+export const ARENA_VISUALS: Record<MapId, ArenaMeta> = {
+  "old-school": {
+    id: "old-school",
+    image: "/games/lat-dat/arenas/old-school.jpg",
+    accent: "#14947b",
+  },
   "mango-orchard": {
     id: "mango-orchard",
     image: "/games/lat-dat/arenas/mango-orchard.webp",
@@ -42,4 +47,4 @@ export const ARENA_VISUALS: Record<ArenaId, ArenaMeta> = {
   },
 };
 
-export const SelectedArenaContext = createContext<(map: ArenaId) => void>(() => {});
+export const SelectedArenaContext = createContext<(map: MapId) => void>(() => {});

@@ -1,6 +1,6 @@
-import type { ArenaId } from "../../logic/mode";
+import type { MapId } from "../../logic/mode";
 
-export type MusicTrack = "lobby" | ArenaId;
+export type MusicTrack = "lobby" | MapId;
 
 type StepSpec = {
   bpm: number;
@@ -23,6 +23,14 @@ const midiToHz = (m: number) => 440 * 2 ** ((m - 69) / 12);
 
 // Cheerful, bouncy, non-fatiguing cartoon/slapstick loops tailored to each scene.
 const TRACKS: Record<Exclude<MusicTrack, "mango-orchard">, StepSpec> = {
+  "old-school": {
+    bpm: 96, leadWave: "sine", bassWave: "triangle",
+    leadGain: 0.11, bassGain: 0.12, drumGain: 0.05,
+    melody: [76,0,0,0,79,0,81,0,0,0,79,0,74,0,0,0,72,0,0,0,76,0,74,0,0,0,0,0,67,0,0,0],
+    harmony: [60,0,64,0,67,0,64,0,59,0,62,0,67,0,62,0,57,0,60,0,64,0,60,0,55,0,59,0,62,0,59,0],
+    bass: [48,0,0,0,0,0,0,0,43,0,0,0,0,0,0,0,45,0,0,0,0,0,0,0,43,0,0,0,0,0,0,0],
+    drums: [0,0,3,0,0,0,3,0,0,0,3,0,4,0,0,0,0,0,3,0,0,0,3,0,0,0,3,0,4,0,0,0],
+  },
   // Fast, tense slapstick chase groove for Đấu Trường Truyền Bom (142 BPM).
   "bomb-tag": {
     bpm: 142,

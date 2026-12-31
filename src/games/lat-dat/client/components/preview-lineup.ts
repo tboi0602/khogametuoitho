@@ -16,8 +16,8 @@ function idle(doll: DollModel, seat: number, time: number) {
   for (const side of ["L", "R"] as const) {
     const sign = side === "L" ? 1 : -1;
     const swing = sign * Math.sin(phase - 0.45);
-    parts[PART_INDEX[`upperArm${side}`]].rotation.set(0.12 * swing, 0, sign * 0.12 + 0.055 * sway);
-    parts[PART_INDEX[`lowerArm${side}`]].rotation.set(0.14 * swing - 0.1, 0, sign * 0.055 + 0.06 * Math.sin(phase - 0.8));
+    parts[PART_INDEX[`upperArm${side}`]].rotation.set(0.08 * swing + 0.05, 0, sign * 0.28 + 0.04 * sway);
+    parts[PART_INDEX[`lowerArm${side}`]].rotation.set(0.08 * swing - 0.24, 0, sign * 0.06 + 0.04 * Math.sin(phase - 0.8));
   }
 }
 

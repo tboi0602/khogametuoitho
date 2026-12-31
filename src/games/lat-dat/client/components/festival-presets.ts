@@ -1,11 +1,22 @@
-import { CUTS, HATS, OUTFITS, defaultLook, festivalCut, festivalHat, festivalTop, type Look } from "../../logic/look";
+import {
+  CUTS,
+  HATS,
+  MINIMAL_NOSE,
+  OUTFITS,
+  defaultLook,
+  festivalCut,
+  festivalHat,
+  festivalTop,
+  type Look,
+} from "../../logic/look";
 import type { FestivalCut, FestivalHat, FestivalTop } from "../../logic/festival-pieces";
 
-type Pieces = Pick<Look, "style" | "skin" | "hair" | "shirt" | "pants" | "face"> & {
-  hat?: FestivalHat | number;
-  cut: FestivalCut | number;
-  glasses?: number;
-};
+type Pieces = Pick<Look, "style" | "skin" | "hair" | "shirt" | "pants" | "face"> &
+  Partial<Pick<Look, "body" | "nose">> & {
+    hat?: FestivalHat | number;
+    cut: FestivalCut | number;
+    glasses?: number;
+  };
 
 function set(name: string, background: string, top: FestivalTop, { hat = 0, cut, ...colors }: Pieces) {
   const look = {
@@ -22,8 +33,10 @@ export const festivalGroups = [
   {
     title: "Việt Nam thân quen",
     items: [
-      set("Bà Ba", "#c5efe2", "baba", { skin: 1, hair: 0, style: 28, face: 5, hat: 2, shirt: 28, pants: 11, cut: 6 }),
+      set("Bà Ba", "#c5efe2", "baba", { body: 1, nose: MINIMAL_NOSE, skin: 1, hair: 0, style: 28, face: 5, hat: 2, shirt: 28, pants: 11, cut: 6 }),
       set("Áo Dài", "#ffe3bf", "silk", {
+        body: 1,
+        nose: MINIMAL_NOSE,
         skin: 0,
         hair: 11,
         style: 17,
@@ -34,6 +47,8 @@ export const festivalGroups = [
         cut: "silk",
       }),
       set("Tứ Thân", "#ffe3e6", "four", {
+        body: 1,
+        nose: MINIMAL_NOSE,
         skin: 1,
         hair: 0,
         style: 29,
@@ -44,6 +59,7 @@ export const festivalGroups = [
         cut: "skirt",
       }),
       set("Thun Quần Đùi", "#fff0bd", "melon", {
+        body: 0,
         skin: 2,
         hair: 0,
         style: 30,
@@ -53,8 +69,10 @@ export const festivalGroups = [
         pants: 14,
         cut: "summer",
       }),
-      set("Sao Vàng", "#cce9ff", "star", { skin: 1, hair: 11, style: 7, face: 2, shirt: 12, pants: 0, cut: 2 }),
+      set("Sao Vàng", "#cce9ff", "star", { body: 1, nose: MINIMAL_NOSE, skin: 1, hair: 11, style: 7, face: 2, shirt: 12, pants: 0, cut: 2 }),
       set("Khăn Quàng Đỏ", "#d3eeff", "pupil", {
+        body: 1,
+        nose: MINIMAL_NOSE,
         skin: 0,
         hair: 0,
         style: 5,
@@ -65,6 +83,7 @@ export const festivalGroups = [
         glasses: 1,
       }),
       set("Đón Tết", "#fff0bd", "tet", {
+        body: 0,
         skin: 1,
         hair: 0,
         style: 1,
@@ -74,13 +93,14 @@ export const festivalGroups = [
         pants: 15,
         cut: "silk",
       }),
-      set("Số 10", "#cdf0ce", "football", { skin: 2, hair: 11, style: 23, face: 2, shirt: 9, pants: 21, cut: 2 }),
+      set("Số 10", "#cdf0ce", "football", { body: 0, skin: 2, hair: 11, style: 23, face: 2, shirt: 9, pants: 21, cut: 2 }),
     ],
   },
   {
     title: "Nhịp phố Việt",
     items: [
       set("Grab", "#c4f1dc", "grab", {
+        body: 0,
         skin: 1,
         hair: 11,
         style: 1,
@@ -90,9 +110,10 @@ export const festivalGroups = [
         pants: 11,
         cut: 0,
       }),
-      set("be", "#ffecb6", "be", { skin: 2, hair: 0, style: 30, face: 5, hat: "be", shirt: 24, pants: 14, cut: 6 }),
-      set("Xanh SM", "#ccefff", "sm", { skin: 0, hair: 0, style: 20, face: 4, hat: "sm", shirt: 25, pants: 3, cut: 6 }),
+      set("be", "#ffecb6", "be", { body: 0, skin: 2, hair: 0, style: 30, face: 5, hat: "be", shirt: 24, pants: 14, cut: 6 }),
+      set("Xanh SM", "#ccefff", "sm", { body: 0, skin: 0, hair: 0, style: 20, face: 4, hat: "sm", shirt: 25, pants: 3, cut: 6 }),
       set("Cà Phê Sữa", "#ffdfc4", "coffee", {
+        body: 0,
         skin: 1,
         hair: 1,
         style: 4,
@@ -104,6 +125,8 @@ export const festivalGroups = [
         glasses: 1,
       }),
       set("Bánh Mì", "#ffedbf", "bread", {
+        body: 1,
+        nose: MINIMAL_NOSE,
         skin: 0,
         hair: 0,
         style: 28,
@@ -114,6 +137,7 @@ export const festivalGroups = [
         cut: 6,
       }),
       set("Cứu Hỏa", "#c8e7fe", "fire", {
+        body: 0,
         skin: 2,
         hair: 0,
         style: 26,
@@ -124,6 +148,7 @@ export const festivalGroups = [
         cut: "rescue",
       }),
       set("Bác Sĩ", "#c4f3eb", "doctor", {
+        body: 0,
         skin: 1,
         hair: 0,
         style: 21,
@@ -134,6 +159,7 @@ export const festivalGroups = [
         glasses: 2,
       }),
       set("Bộ Đội", "#ffe8bb", "army", {
+        body: 0,
         skin: 2,
         hair: 11,
         style: 26,
@@ -149,6 +175,8 @@ export const festivalGroups = [
     title: "Miền cổ tích",
     items: [
       set("Bạch Tuyết", "#dbe6ff", "snow", {
+        body: 1,
+        nose: MINIMAL_NOSE,
         skin: 4,
         hair: 11,
         style: 18,
@@ -159,6 +187,8 @@ export const festivalGroups = [
         cut: "gown",
       }),
       set("Khăn Đỏ", "#ffdfcc", "hood", {
+        body: 1,
+        nose: MINIMAL_NOSE,
         skin: 1,
         hair: 1,
         style: 28,
@@ -169,6 +199,8 @@ export const festivalGroups = [
         cut: "bell",
       }),
       set("Lọ Lem", "#e5ddff", "glass", {
+        body: 1,
+        nose: MINIMAL_NOSE,
         skin: 1,
         hair: 1,
         style: 29,
@@ -179,6 +211,7 @@ export const festivalGroups = [
         cut: "gown",
       }),
       set("Hoàng Tử Ếch", "#d6f2c0", "frog", {
+        body: 0,
         skin: 1,
         hair: 0,
         style: 1,
@@ -189,6 +222,8 @@ export const festivalGroups = [
         cut: 1,
       }),
       set("Phù Thủy", "#eddcff", "witch", {
+        body: 1,
+        nose: MINIMAL_NOSE,
         skin: 0,
         hair: 7,
         style: 18,
@@ -199,6 +234,8 @@ export const festivalGroups = [
         cut: "bell",
       }),
       set("Cô Tấm", "#ffdfeb", "tam", {
+        body: 1,
+        nose: MINIMAL_NOSE,
         skin: 1,
         hair: 11,
         style: 29,
@@ -209,6 +246,7 @@ export const festivalGroups = [
         cut: "skirt",
       }),
       set("Thạch Sanh", "#d1efdc", "forest", {
+        body: 0,
         skin: 2,
         hair: 0,
         style: 8,
@@ -219,6 +257,8 @@ export const festivalGroups = [
         cut: 3,
       }),
       set("Chị Hằng", "#dde8ff", "moon", {
+        body: 1,
+        nose: MINIMAL_NOSE,
         skin: 4,
         hair: 10,
         style: 17,

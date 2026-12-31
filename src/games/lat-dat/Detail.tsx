@@ -10,7 +10,7 @@ export default function LatDatDetail({ roomEntry }: { roomEntry: React.ReactNode
       <div className="detail-copy reveal">
         <p className="kicker">Đối kháng 3D · 2–10 người online · Máy tính</p>
         <h1>Lắc lư.<br/>Vung gậy.<br/>Đừng rơi.</h1>
-        <p>Rủ bạn bè trộm xoài ở miền Tây, đua nạp than trên tàu đang chạy hoặc đấu sinh tồn trên ba đấu trường giữa trời.</p>
+        <p>Rủ bạn bè chơi trốn tìm ở trường cũ, trộm xoài ở miền Tây, đua nạp than trên tàu đang chạy hoặc đấu sinh tồn trên ba đấu trường giữa trời.</p>
         {roomEntry}
         <div className="button-row">
           <ModeLink className="button primary" id="lat-dat" mode="create">Tạo phòng <ArrowRight size={19}/></ModeLink>
@@ -21,6 +21,9 @@ export default function LatDatDetail({ roomEntry }: { roomEntry: React.ReactNode
     </section>
     <section className="game-instructions">
       <h2>Cách chơi</h2>
+      <h3>Trốn Tìm · THCS Nguyễn Thái Bình</h3>
+      <p>Chơi đơn để tìm các bạn Lật Đật trong trường. Chơi theo phòng để thay nhau đi tìm. Khi người tìm đếm ngược, hãy chạy vào lớp, mở tủ gỗ rồi đóng cửa từ bên trong. Đội trốn thắng nếu còn người chưa bị bắt khi hết giờ.</p>
+      <p>Dùng WASD để đi, Shift để chạy và chuột để nhìn. Nhấn E để đóng mở cửa và tủ. Khi đến gần và nhìn thấy bạn đang trốn, nhấn F để bắt.</p>
       <h3>Trộm Xoài · Vườn Xoài Miền Tây</h3>
       <p>Chọn thời gian, mục tiêu chung, số hàng xóm, số chó, kích thước vườn và cách mở chuồng trong sảnh. Chơi với bạn bè sẽ bốc thăm hai phe. Khi chơi một mình, máy làm hàng xóm.</p>
       <p>Qua mương bằng cầu, xuồng hoặc đi vòng. Vào vườn qua cổng hoặc bám rào bằng hai tay. Bấm Space để rướn, nhả rồi bấm lại hai nút chuột để bám cao hơn. Sát mép rào, giữ W và bấm Space để trèo qua. Hàng xóm chỉ được tuần tra bên trong rào.</p>
@@ -45,7 +48,7 @@ export default function LatDatDetail({ roomEntry }: { roomEntry: React.ReactNode
       <h3>Đấu trường</h3>
       <p>Phế Tích Trên Mây có binh khí cổ, Công Trường Lơ Lửng có dụng cụ xây dựng, Quần Đảo Cầu Treo có đồ đi biển và đồ vui. Sau trận, chủ phòng có thể cho chơi lại hoặc về sảnh đổi đấu trường.</p>
       <p>Nếu khách mất mạng giữa ván, nhân vật vẫn ở trên sân và có thể bị đánh. Bấm “Kết nối lại” để tiếp tục khi phòng còn mở.</p>
-      <p>Trong phòng thay đồ, bạn có thể chọn một trong 59 bộ, từ áo bà ba, đồng phục tài xế, trang phục cổ tích đến các bộ anime và hoạt hình, rồi phối riêng tóc, nón, kính, áo và quần. Chọn ô “Không mặc” ở đầu mục Kiểu áo hoặc Kiểu quần để bỏ riêng từng món. Mọi người trong phòng đều thấy lựa chọn của bạn.</p>
+      <p>Trong phòng thay đồ, bạn có thể chọn dáng Nam/Nữ và một trong 67 bộ, từ nhóm Dễ thương, áo bà ba, áo dài, đồng phục tài xế, trang phục cổ tích đến các bộ anime và hoạt hình, rồi phối riêng tóc, nón, kính, áo và quần. Chọn ô “Không mặc” ở đầu mục Kiểu áo hoặc Kiểu quần để bỏ riêng từng món. Mọi người trong phòng đều thấy lựa chọn của bạn.</p>
     </section>
   </main>;
 }

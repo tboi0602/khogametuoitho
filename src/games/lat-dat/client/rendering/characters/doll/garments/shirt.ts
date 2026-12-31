@@ -1,13 +1,14 @@
 import * as T from "three";
-import { adventureTop, animeTop, festivalTop, NO_SHIRT, shirtTheme } from "../../../../../logic/look";
+import { adventureTop, animeTop, cuteTop, festivalTop, NO_SHIRT, shirtTheme } from "../../../../../logic/look";
 import { adventureShirt } from "./adventure-shirt";
-import { festivalShirt } from "./festival-shirt";
 import { animeShirt } from "./anime-shirt";
 import { costumeDetails } from "./costume-details";
+import { cuteShirt } from "./cute-tops";
+import { festivalShirt } from "./festival-shirt";
 import { BIND_PARTS, PART_INDEX } from "../../../../../logic/ragdoll/anatomy";
 import { cream, tint, torso, type Fabric, type Row } from "./fabric";
 
-const shape: Row[] = [
+export const TORSO_SHAPE: Row[] = [
   [1.005, 0.273, 0.316, 0.045],
   [1.07, 0.29, 0.352, 0.057],
   [1.15, 0.282, 0.353, 0.065],
@@ -20,7 +21,9 @@ const shape: Row[] = [
   [1.657, 0.123, 0.112],
 ];
 
-function sleeve({ loft }: Fabric, side: "L" | "R", color: T.Color, long: boolean, trim: T.Color, shoulder = color) {
+const shape = TORSO_SHAPE;
+
+export function sleeve({ loft }: Fabric, side: "L" | "R", color: T.Color, long: boolean, trim: T.Color, shoulder = color) {
   const upper = `upperArm${side}` as const,
     lower = `lowerArm${side}` as const;
   const x = BIND_PARTS[PART_INDEX[upper]].at[0];
@@ -29,12 +32,13 @@ function sleeve({ loft }: Fabric, side: "L" | "R", color: T.Color, long: boolean
     loft(
       lower,
       [
-        [rim, 0.103, 0.105, 0, x],
-        [1.11, 0.11, 0.11, 0, x],
-        [1.265, 0.119, 0.118, 0, x],
-        [1.287, 0.118, 0.117, 0, x],
-        [1.317, 0.1, 0.1, 0, x],
-        [1.346, 0.01, 0.01, 0, x],
+        [rim, 0.105, 0.105, 0, x],
+        [1.11, 0.112, 0.112, 0, x],
+        [1.265, 0.120, 0.120, 0, x],
+        [1.292, 0.120, 0.120, 0, x],
+        [1.318, 0.110, 0.110, 0, x],
+        [1.344, 0.082, 0.082, 0, x],
+        [1.362, 0.01, 0.01, 0, x],
       ],
       color,
       18,
@@ -44,10 +48,10 @@ function sleeve({ loft }: Fabric, side: "L" | "R", color: T.Color, long: boolean
     [
       ...(long
         ? ([
-            [1.224, 0.001, 0.001, 0, x],
-            [1.25, 0.115, 0.114, 0, x],
-            [1.272, 0.119, 0.119, 0, x],
-            [1.29, 0.12, 0.12, 0, x],
+            [1.216, 0.001, 0.001, 0, x],
+            [1.236, 0.086, 0.086, 0, x],
+            [1.262, 0.114, 0.114, 0, x],
+            [1.290, 0.121, 0.121, 0, x],
           ] as Row[])
         : []),
       [1.357, 0.122, 0.12, 0, x],
@@ -157,6 +161,8 @@ function overalls({ panel, loft }: Fabric, color: T.Color) {
 
 export function shirt(f: Fabric, outfit: number, shirt: T.Color, pants: T.Color, skin: T.Color) {
   if (outfit === NO_SHIRT) return;
+  const cute = cuteTop(outfit);
+  if (cute) return cuteShirt(f, cute, shirt, pants, shape, sleeve);
   const festival = festivalTop(outfit);
   if (festival) return festivalShirt(f, festival, shirt, shape, sleeve);
   const design = adventureTop(outfit);

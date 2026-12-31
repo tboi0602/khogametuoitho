@@ -11,10 +11,11 @@ function softWave(angle: number) {
   return 0.5 - 0.5 * Math.cos(phase);
 }
 
-// Dimensions in head radii, +Z faces the viewer. Builds one buttery-smooth Pixar/Meta-style
-// sculpted clay hair mesh with a strict face-clearance guard so hair never pokes through cheeks.
+// Dimensions in head radii, +Z faces the viewer. Builds one buttery-smooth sculpted chibi hair mesh
+// with subtle root-to-tip shading, optional absolute-colored ribbons, and a strict face-clearance guard.
 export function hairSculpt(hat: number) {
   const points: number[] = [],
+    colors: number[] = [],
     triangles: number[] = [];
   const gear = animeGear(hat),
     theme = hatTheme(hat);
@@ -22,8 +23,20 @@ export function hairSculpt(hat: number) {
   const cos = Math.cos(pitch),
     sin = Math.sin(pitch);
   const smooth = T.MathUtils.smoothstep;
+  const tempColor = new T.Color();
+  let accentColor: [number, number, number] | null = null;
 
-  function vertex(x: number, y: number, z: number, guardFace = false) {
+  function setAccent(hex: string | null) {
+    if (!hex) {
+      accentColor = null;
+      return;
+    }
+    tempColor.set(hex);
+    // Negative red channel signals `mergeClay` to preserve this exact accent color (un-tinted by hair color).
+    accentColor = [-1 - tempColor.r, tempColor.g, tempColor.b];
+  }
+
+  function vertex(x: number, y: number, z: number, guardFace = false, shade = 1) {
     // Hard mathematical face/cheek guard for secondary sculpted volumes (buns, waves, tails):
     // keeps vertices strictly outside the doll's plump head ellipsoid so hair can NEVER clip into skin.
     if (guardFace && z > -0.15 && y < 0.88) {
@@ -64,6 +77,13 @@ export function hairSculpt(hat: number) {
       z *= scale;
     }
     points.push(x, y, z);
+    if (accentColor) {
+      colors.push(accentColor[0], accentColor[1], accentColor[2]);
+    } else {
+      // Gentle vertical depth gradient (slightly brighter crown, richer lower tips) for silky volume.
+      const g = T.MathUtils.clamp((0.94 + 0.08 * smooth(y, -0.8, 1.0)) * shade, 0.84, 1.06);
+      colors.push(g, g, g);
+    }
     return points.length / 3 - 1;
   }
 
@@ -77,8 +97,8 @@ export function hairSculpt(hat: number) {
 
   // Unified velvety sculpted clay hair shell supporting bangs, curtains, waves, quiffs, bobs & long hair.
   function crown(cut: Cut) {
-    const count = 68,
-      rows = 14;
+    const count = 52,
+      rows = 12;
     const {
       fringe,
       temple,
@@ -98,8 +118,8 @@ export function hairSculpt(hat: number) {
       cloud = 0,
       ringlets = 0,
     } = cut;
-    const height = 1.2 + fullness * 1.1 + quiff * 0.45 + cloud * 0.4;
-    let previous = vertex(0, height, 0);
+    const height = 1.18 + fullness * 0.96 + quiff * 0.44 + cloud * 0.36;
+    let previous = vertex(0, height, 0, false, 1.03);
 
     for (let row = 1; row <= rows + 4; row++) {
       const next = points.length / 3;
@@ -139,7 +159,6 @@ export function hairSculpt(hat: number) {
             rBase = Math.sin(angle);
           } else {
             y = T.MathUtils.lerp(shoulderY, targetY, lowerT);
-            // Smooth continuous shoulder drape curving gently outside the jaw & shoulders.
             const drape = Math.sin(Math.acos(Math.max(-0.95, Math.min(0.95, shoulderY / height))));
             const waveOut = waves * Math.sin(lowerT * Math.PI * 2.5 + Math.cos(4 * a)) * 0.085;
             const flareOut = flare * lowerT * lowerT * 0.2;
@@ -163,22 +182,23 @@ export function hairSculpt(hat: number) {
           Math.sin(Math.min(1, t * 1.4) * Math.PI) *
           (0.65 + 0.35 * front);
 
-        // Pillowy cloud-curl scallops directly in the continuous surface (visibly fluffy curls, zero disconnected balls!).
         const cloudLobe = Math.abs(Math.sin(4.5 * a + 0.65 * Math.sin(3 * t))) * Math.abs(Math.sin(4.2 * t + 0.5 * Math.cos(4 * a)));
         const cloudPuff = cloud * (0.45 + 0.55 * cloudLobe) * Math.sin(t * Math.PI * 0.94);
 
-        const depth = (0.028 + ripple * 0.52) * ridge * ridge + split * lift * 0.24;
-        const body = Math.max(1.06, 1.088 + fullness - depth * Math.sin(t * 2.4));
-        const volume = 0.85 + 0.38 * Math.cos(4 * flow + t * 3.8) - 0.42 * split;
+        // Trim side-bulge slightly so short/medium hairstyles frame the chibi head sleekly instead of mushrooming.
+        const depth = (0.028 + ripple * 0.52) * ridge * ridge + split * lift * 0.22;
+        const body = Math.max(1.045, 1.065 + fullness * 0.86 - depth * Math.sin(t * 2.4));
+        const volume = 0.82 + 0.34 * Math.cos(4 * flow + t * 3.8) - 0.40 * split;
         const curl = curls * (0.35 + 0.65 * Math.abs(Math.sin(5 * a + 1.4 * t) * Math.sin(5 * t + 0.7 * Math.cos(4 * a))));
-        const puff = (fullness * volume + curl + cloudPuff) * Math.sin(t * Math.PI);
+        const puff = (fullness * 0.86 * volume + curl + cloudPuff) * Math.sin(t * Math.PI);
         const sideWave = waves * Math.sin(t * Math.PI * 2.8 + Math.cos(4 * a) * 0.5) * (1 - front * 0.7) * 0.055;
-        const lip = under ? -0.34 : 0.105 * (Math.cos(roll) - 1);
+        const lip = under ? -0.34 : 0.095 * (Math.cos(roll) - 1);
 
         const wave = ringlets * (0.53 + 0.47 * scallop) * Math.sin(Math.PI * t * 0.83);
         const r = (body + puff + sideWave + quiffBell * 0.55 + wave) * rBase + lip;
-        const liftY = puff * 1.35 * t * (1 - t) + quiffBell * 1.05 + wave * (1 - t) + (under ? 0.16 : 0);
-        vertex(r * Math.sin(a), y + liftY, r * Math.cos(a));
+        const liftY = puff * 1.25 * t * (1 - t) + quiffBell * 1.02 + wave * (1 - t) + (under ? 0.16 : 0);
+        const strandShade = 1.02 - 0.06 * ridge * Math.sin(t * Math.PI);
+        vertex(r * Math.sin(a), y + liftY, r * Math.cos(a), false, strandShade);
       }
       bridge(previous, next, count, row === 1);
       previous = next;
@@ -187,15 +207,14 @@ export function hairSculpt(hat: number) {
 
   /**
    * Plush, buttery-smooth sculpted clay ribbon / ponytail / pompadour roll along a cubic/quadratic path.
-   * Uses 12 radial segments and smooth rounded ends so it looks like sculpted Meta Avatar hair.
    */
   function plushTube(
     pts: readonly HairVec[],
     radii: readonly [number, number][],
     guardFace = true,
   ) {
-    const sides = 12;
-    const steps = 10;
+    const sides = 10;
+    const steps = 9;
     const sample = (t: number): HairVec => {
       if (pts.length === 3) {
         const u = 1 - t;
@@ -205,7 +224,6 @@ export function hairSculpt(hat: number) {
           u * u * pts[0][2] + 2 * u * t * pts[1][2] + t * t * pts[2][2],
         ];
       }
-      // Cubic Bézier for graceful S-curved ponytails & flowing bangs.
       const u = 1 - t;
       const b0 = u * u * u,
         b1 = 3 * u * u * t,
@@ -262,8 +280,8 @@ export function hairSculpt(hat: number) {
 
   // Smooth plush spheres for high buns, space buns & ponytail scrunchies.
   function oval(x: number, y: number, z: number, w: number, h: number, d: number, lean = 0) {
-    const rows = 10,
-      count = 14;
+    const rows = 7,
+      count = 10;
     let previous = vertex(x + lean, y + h, z);
     for (let row = 1; row < rows; row++) {
       const next = points.length / 3;
@@ -280,9 +298,29 @@ export function hairSculpt(hat: number) {
     for (let i = 0; i < count; i++) triangles.push(previous + i, end, previous + ((i + 1) % count));
   }
 
+  /** Cute 3D ribbon bow (center knot + twin loops + twin dangling tails) baked into the same hair mesh! */
+  function ribbonBow(x: number, y: number, z: number, size: number, sideSign: 1 | -1, hex = "#f37f8e") {
+    setAccent(hex);
+    oval(x, y, z, 0.1 * size, 0.1 * size, 0.1 * size);
+    for (const dy of [-1, 1]) {
+      oval(x + sideSign * 0.08 * size, y + dy * 0.15 * size, z + 0.04 * size, 0.12 * size, 0.16 * size, 0.08 * size, sideSign * 0.04 * size);
+    }
+    plushTube(
+      [
+        [x, y - 0.04 * size, z],
+        [x + sideSign * 0.07 * size, y - 0.24 * size, z + 0.05 * size],
+        [x + sideSign * 0.1 * size, y - 0.42 * size, z + 0.03 * size],
+      ],
+      [[0.06 * size, 0.03 * size], [0.07 * size, 0.03 * size], [0.03 * size, 0.02 * size]],
+      false,
+    );
+    setAccent(null);
+  }
+
   function finish(material: T.Material) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+    geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     geometry.setIndex(triangles);
     geometry.computeVertexNormals();
     const hair = new T.Mesh(geometry, material);
@@ -291,6 +329,6 @@ export function hairSculpt(hat: number) {
     hair.castShadow = true;
     return hair;
   }
-  return { crown, plushTube, oval, finish };
+  return { crown, plushTube, oval, ribbonBow, setAccent, finish };
 }
 export type HairBuilder = ReturnType<typeof hairSculpt>;

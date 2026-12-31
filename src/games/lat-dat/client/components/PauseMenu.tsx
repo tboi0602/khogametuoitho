@@ -12,6 +12,7 @@ const KEYS: [string[], string][] = [
   [["Trái", "Phải"], "Giữ để cầm, nhả để thả"],
   [["F"], "Ném đồ"],
   [["E"], "Gỡ bắt giữ"],
+  [["1", "3"], "Góc nhìn thứ nhất / thứ ba"],
   [["M"], "Tắt / bật âm thanh"],
   [["Esc"], "Mở menu"],
   [["F3"], "Xem FPS"],
@@ -25,6 +26,7 @@ export default function PauseMenu({
   orchard,
   museum,
   bomb,
+  school,
   waitingForHost,
   quality,
   onQuality,
@@ -39,6 +41,7 @@ export default function PauseMenu({
   orchard?: boolean;
   museum?: boolean;
   bomb?: boolean;
+  school?: { context: string; lead: string; action: string; waiting?: string };
   waitingForHost?: boolean;
   quality: Quality;
   onQuality: (q: Quality) => void;
@@ -48,9 +51,9 @@ export default function PauseMenu({
   return (
     <div className={styles.overlay}>
       <div className={styles.main}>
-        <p className={styles.kicker}>{first ? "Lật Đật · SOLO" : "SOLO · Trận vẫn tiếp tục"}</p>
+        <p className={styles.kicker}>{school?.context ?? (first ? "Lật Đật · SOLO" : "SOLO · Trận vẫn tiếp tục")}</p>
         <h2 className={styles.title}>{name}</h2>
-        {first && (
+        {school ? <p className={styles.lead}>{school.lead}</p> : first && (
           <p className={styles.lead}>
             {bomb
               ? "Giữ chuột trái hoặc phải để nhặt đá, than, gạch hoặc thùng gỗ nhỏ. Nhắm rồi nhấn F để ném gây choáng. Đồ rơi ai cũng nhặt lại được. Chạm người để truyền bom, sau đó bạn có 0,8 giây miễn nhận lại. Mỏ thu hẹp sau mỗi đợt nổ."
@@ -66,7 +69,7 @@ export default function PauseMenu({
         <nav className={styles.options}>
           {waitingForHost ? (
             <button className={styles.option} data-main="true" type="button" disabled>
-              Chờ chủ phòng bắt đầu…
+              {school?.waiting ?? "Chờ chủ phòng bắt đầu…"}
             </button>
           ) : (
             <button
@@ -78,7 +81,7 @@ export default function PauseMenu({
                 onResume();
               }}
             >
-              {first ? "Bắt đầu" : "Tiếp tục"}
+              {school?.action ?? (first ? "Bắt đầu" : "Tiếp tục")}
             </button>
           )}
           {onLounge && (
@@ -128,7 +131,7 @@ export default function PauseMenu({
         <div className={styles.group}>
           <p className={styles.label}>Điều khiển</p>
           <dl className={styles.keys}>
-            {(museum ? MUSEUM_KEYS : orchard ? ORCHARD_KEYS : KEYS).map(([keys, what]) => (
+            {(school ? SCHOOL_KEYS : museum ? MUSEUM_KEYS : orchard ? ORCHARD_KEYS : KEYS).map(([keys, what]) => (
               <div key={what}>
                 <dt>
                   {keys.map((k) => (
@@ -145,13 +148,23 @@ export default function PauseMenu({
   );
 }
 
+const SCHOOL_KEYS: typeof KEYS = [
+  ...KEYS.slice(0, 3),
+  [["Z"], "Ngồi thấp để trốn"],
+  [["Q"], "Ngồi xuống / đứng dậy khỏi ghế"],
+  [["Trái", "Phải"], "Giữ để bám tường / leo cửa sổ"],
+  [["E"], "Đóng hoặc mở cửa, cửa sổ, tủ"],
+  [["F"], "Bắt & khiêng về Cột Cờ · Ủi giải cứu"],
+  ...KEYS.slice(-4),
+];
+
 const MUSEUM_KEYS: typeof KEYS = [
   [["W", "A", "S", "D"], "Đi bộ chậm giống NPC"],
   [["Shift"], "Chạy nhanh / Chạy ủi Cảnh sát cứu đồng đội"],
   [["Q"], "Đổi ngăn tủ, ngắm tranh hoặc bật và tắt đèn UV"],
   [["E"], "Tìm chìa, mở cửa, lấy hoặc giao đồ. Áp sát cảnh sát 2 giây để móc chìa giam"],
   [["F"], "Bắt hoặc thả trộm · Ném túi hoặc đẩy cảnh sát cứu bạn"],
-  ...KEYS.slice(-3),
+  ...KEYS.slice(-4),
 ];
 
 const ORCHARD_KEYS: typeof KEYS = [
@@ -161,5 +174,5 @@ const ORCHARD_KEYS: typeof KEYS = [
   [["Chuột phải"], "Hàng xóm soi đèn tìm người núp"],
   [["F"], "Đẩy hàng xóm / Ném dép vào trộm"],
   [["E"], "Cứu bạn / Đặt bẫy · Bấm 20 lần khi bị nắm"],
-  ...KEYS.slice(-3),
+  ...KEYS.slice(-4),
 ];

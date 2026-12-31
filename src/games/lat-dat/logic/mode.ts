@@ -9,10 +9,13 @@ export const arenas = [
   { id: "mango-orchard", name: "Vườn Xoài Miền Tây", hint: "Trộm xoài · Coi chừng chó!" },
   { id: "museum-heist", name: "Bảo Tàng Hoàng Gia", hint: "Giả NPC · Trộm tranh & vẽ tranh giả" },
   { id: "bomb-tag", name: "Mỏ Đá Lộ Thiên", hint: "Chạm truyền bom · Chạy trước khi nổ!" },
+  { id: "old-school", name: "THCS Nguyễn Thái Bình", hint: "Trốn Tìm · Thăm trường cũ" },
 ] as const;
-export type ArenaId = (typeof arenas)[number]["id"];
-export function isSurvival(id: ArenaId) {
-  return id !== "coal-express" && id !== "mango-orchard" && id !== "museum-heist" && id !== "bomb-tag";
+export type MapId = (typeof arenas)[number]["id"];
+// The school uses its own walkable campus, outside the ragdoll arena builder.
+export type ArenaId = Exclude<MapId, "old-school">;
+export function isSurvival(id: MapId) {
+  return id !== "old-school" && id !== "coal-express" && id !== "mango-orchard" && id !== "museum-heist" && id !== "bomb-tag";
 }
 export const HEALTH_RANGE = [1, 10000] as const;
 export const ROUND_RANGE = [1, 100] as const;
@@ -58,9 +61,26 @@ export type BombSettings = {
   size: BombSize;
 };
 const defaultNpcsBySize: Record<MuseumSize, number> = { small: 10, medium: 15, large: 20 };
+export const HIDE_RANGE = [10, 90] as const;
+export const SEEK_RANGE = [60, 900] as const;
+export const FRIENDS_RANGE = [1, 6] as const;
+export const SEEK_SPEED_RANGE = [1, 100] as const;
+export const DEFAULT_SEEK_BONUS = 15;
+export type SchoolSettings = { hide: number; seek: number; friends: number; speedBonus:number };
+export function schoolSettings(raw?: unknown): SchoolSettings {
+  const { hide, seek, friends, speedBonus } = (raw ?? {}) as Partial<SchoolSettings>;
+  return {
+    hide: validInt(hide, HIDE_RANGE, 30),
+    seek: validInt(seek, SEEK_RANGE, 300),
+    friends: validInt(friends, FRIENDS_RANGE, 4),
+    speedBonus: validInt(speedBonus, SEEK_SPEED_RANGE, DEFAULT_SEEK_BONUS),
+  };
+}
+
 export type SoloConfig = {
   mode: "solo";
-  map: ArenaId;
+  map: MapId;
+  school?: SchoolSettings;
   maxHp: number;
   target: number;
   policeCount?: number;
@@ -107,6 +127,7 @@ export function soloConfig(raw: unknown): SoloConfig {
     npcCount,
     museumSize,
     orchard,
+    school,
     bomb,
     train,
   } = (raw ?? {}) as Partial<SoloConfig>;
@@ -119,6 +140,7 @@ export function soloConfig(raw: unknown): SoloConfig {
     policeSpeedBonus: validInt(policeSpeedBonus, POLICE_SPEED_RANGE, DEFAULT_POLICE_BONUS),
     policeCount: validInt(policeCount, POLICE_RANGE, 1),
     ...(train ? { train: trainSettings(train) } : {}),
+    ...(school ? { school: schoolSettings(school) } : {}),
     ...(orchard ? { orchard: gardenSettings(orchard) } : {}),
     ...(bomb ? { bomb: bombSettings(bomb) } : {}),
     paintings: validInt(paintings, PAINTING_RANGE, 4),

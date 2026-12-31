@@ -12,9 +12,9 @@ it("ignores one hitch and background gaps, steps down under sustained load and r
   budget.sample(3);
   expect(budget.scale).toBe(1);
   feed(45, 0.034);
-  expect(budget.scale).toBe(0.86);
+  expect(budget.scale).toBe(0.92);
   feed(240, 1 / 60);
-  expect(budget.scale).toBe(0.86);
+  expect(budget.scale).toBe(0.92);
   feed(140, 1 / 60);
   expect(budget.scale).toBe(1);
 });
@@ -23,6 +23,6 @@ it("limits high-DPI targets but keeps small views and normal 1080p at native siz
   expect(sceneRatio(1920, 1080, 1, "medium", 1)).toBe(1);
   expect(sceneRatio(640, 360, 1, "low", 0.65)).toBe(1);
   const ratio = sceneRatio(2560, 1440, 2, "high", 1);
-  expect(2560 * 1440 * ratio ** 2).toBeCloseTo(3_700_000);
+  expect(2560 * 1440 * ratio ** 2).toBeCloseTo(4_200_000);
   expect(sceneRatio(1920, 1080, 1, "medium", 0.74)).toBe(0.74);
 });

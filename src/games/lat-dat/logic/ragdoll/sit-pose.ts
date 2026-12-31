@@ -19,6 +19,8 @@ export type SitPoseInput = {
   from: readonly [number, number, number];
   /** Standing facing yaw when starting to sit down (or facing direction when standing back up). */
   fromYaw: number;
+  /** Optional world Y height of the seat cushion top so thighs rest flush on benches/chairs of any height. */
+  seatTop?: number;
 };
 
 export type SitFrame = {
@@ -43,27 +45,36 @@ const smoothstep = (t: number) => {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Standing point cleanly in front of a toilet, velvet bench, dining chair, or cafe chair. */
-export function seatApproachPoint(at: readonly [number, number, number], yaw: number): [number, number, number] {
-  return [at[0] + Math.sin(yaw) * SEAT_APPROACH_DIST, at[1], at[2] + Math.cos(yaw) * SEAT_APPROACH_DIST];
+export function seatApproachPoint(
+  at: readonly [number, number, number],
+  yaw: number,
+  scale = 1,
+): [number, number, number] {
+  return [
+    at[0] + Math.sin(yaw) * SEAT_APPROACH_DIST * scale,
+    at[1],
+    at[2] + Math.cos(yaw) * SEAT_APPROACH_DIST * scale,
+  ];
 }
 
 /**
  * Shared 3-phase sitting choreography for BOTH Ragdoll Players and Visitor NPCs:
  * - `"down"`: smoothly steps to seat front, pivots around, leans forward, bends knees 90°, and settles ON TOP of the seat.
- * - `"hold"`: sits comfortably on top of the seat (`y = floorY + 0.84m`) with thighs horizontal & shins vertical.
+ * - `"hold"`: sits comfortably on top of the seat (`y = floorY + 0.84m * scale`) with thighs horizontal & shins vertical.
  * - `"up"`: leans forward, pushes off knees with arms, straightens legs, and stands smoothly in front of the seat.
  * ZERO teleporting!
  */
-export function computeSitFrame(pose: SitPoseInput, time: number): SitFrame {
+export function computeSitFrame(pose: SitPoseInput, time: number, scale = 1): SitFrame {
   const [sx, floorY, sz] = pose.at;
   const seatYaw = pose.yaw;
-  const seatedX = sx + Math.sin(seatYaw) * SEATED_FORWARD_OFFSET;
-  const seatedZ = sz + Math.cos(seatYaw) * SEATED_FORWARD_OFFSET;
-  const seatedY = floorY + SEATED_PELVIS_OFFSET;
+  const seatedX = sx + Math.sin(seatYaw) * SEATED_FORWARD_OFFSET * scale;
+  const seatedZ = sz + Math.cos(seatYaw) * SEATED_FORWARD_OFFSET * scale;
+  const seatedY =
+    pose.seatTop !== undefined ? pose.seatTop + 0.245 * scale : floorY + SEATED_PELVIS_OFFSET * scale;
 
   const standX = pose.from[0];
   const standZ = pose.from[2];
-  const standY = floorY + STAND_HEIGHT;
+  const standY = floorY + STAND_HEIGHT * scale;
 
   let seatedBlend = 1; // 0 = standing, 1 = seated
   let posBlend = 1; // 0 = at `from`, 1 = at `seated`

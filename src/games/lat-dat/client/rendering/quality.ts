@@ -15,7 +15,7 @@ export type QualityPreset = {
 
 export const PRESETS: Record<Quality, QualityPreset> = {
   low: { pixelRatio: 1, shadowSize: 1024, ao: false, bloom: false, decor: 0.4 },
-  medium: { pixelRatio: 1.25, shadowSize: 2048, ao: false, bloom: true, decor: 0.75 },
+  medium: { pixelRatio: 1.5, shadowSize: 2048, ao: false, bloom: true, decor: 0.75 },
   high: { pixelRatio: 2, shadowSize: 2048, ao: true, bloom: true, decor: 1 },
 };
 

@@ -11,7 +11,7 @@ import { createRagdoll } from "../../../../logic/ragdoll/body";
 import { createPilot } from "../../../../logic/ragdoll/pilot";
 import { steer } from "../../../../logic/ragdoll/control";
 import { buildDoll } from "./body";
-import { HAND_LOCAL, JOINTS, PART_INDEX, PARTS } from "../../../../logic/ragdoll/anatomy";
+import { ARM_LENGTH, HAND_LOCAL, JOINTS, PART_INDEX, PARTS } from "../../../../logic/ragdoll/anatomy";
 import { fallbackDoll, readDoll } from "./doll-mesh";
 import { shapeDoll } from "./shape-doll";
 
@@ -67,7 +67,7 @@ it("places both visible fingertips at the longer physical grip points", async ()
         if (mesh.faceGroups[v] !== 1 || mesh.positions[v * 3] * shoulder[0] <= 0) continue;
         tip = Math.min(tip, skin.getVertexPosition(v, point).y);
       }
-      expect(shoulder[1] - grip).toBeCloseTo(1.005, 3);
+      expect(shoulder[1] - grip).toBeCloseTo(ARM_LENGTH, 3);
       expect(tip).toBeCloseTo(grip, 2);
     }
   } finally {

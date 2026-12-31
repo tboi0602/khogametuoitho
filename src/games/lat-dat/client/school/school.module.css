@@ -1,0 +1,47 @@
+.count {
+  position: absolute;
+  inset: 0;
+  background: #14283a;
+  text-align: center;
+}
+.join {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  padding: 10px 22px;
+  border-radius: 18px;
+  border: 2px solid #fff;
+  background: #14283a;
+  color: white;
+  font:
+    800 18px "Segoe UI",
+    sans-serif;
+  cursor: pointer;
+}
+.role {
+  position: absolute;
+  top: clamp(54px, calc(2vh + 5vw + 4px), 98px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffe183;
+  font-size: clamp(13px, 1.4vw, 19px);
+  font-weight: 900;
+  text-align: center;
+  white-space: nowrap;
+  -webkit-text-stroke: 3px #102e50;
+  paint-order: stroke fill;
+}
+@media (max-width: 520px) {
+  .role {
+    top: 49px;
+  }
+  .progress[data-school] {
+    min-width: 90px;
+    top: 80px;
+    right: 10px;
+  }
+  .progress[data-school] svg {
+    display: none;
+  }
+}

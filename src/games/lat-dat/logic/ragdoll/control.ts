@@ -12,9 +12,9 @@ import type { Pilot } from "./pilot";
 
 /** Runs every muscle of one doll for a physics tick, before `world.step()`. */
 export function steer(world: World, doll: Ragdoll, pilot: Pilot, dt: number, time: number): GripEvent[] {
-  // A carried doll is supported by both palms. Ground balance and walking
-  // would oppose the carry pose and pull it upright through the officer.
-  if (pilot.pose?.kind === "caught-carry") {
+  // Carried, actively seated, or flagpole-captive dolls are driven directly by their pose controller.
+  // Running standing balance/stride concurrently would fight the seated posture and bounce off chairs.
+  if (pilot.pose?.kind === "caught-carry" || pilot.pose?.kind === "sit" || pilot.pose?.kind === "flag-captive") {
     applyMuseumPose(doll, pilot, dt, time);
     dampTwist(doll, dt);
     return [];

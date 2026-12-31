@@ -1,12 +1,28 @@
 import { expect, it } from "vitest";
 import { parseProtocolMessage, PROTOCOL_VERSION } from "@/core/protocol/messages";
 import { setAppearance, type RoomState } from "@/core/room/room";
-import { animeFace, animeHair, animeParts, animeTop, costumes, hatTheme, parseLook, shirtTheme } from "../../logic/look";
-import { anime, cartoons, outfits, presetGroups } from "./wardrobe";
+import {
+  adventureCut,
+  adventureTop,
+  animeFace,
+  animeHair,
+  animeParts,
+  animeTop,
+  costumes,
+  extraHat,
+  festivalCut,
+  festivalHat,
+  festivalTop,
+  hatTheme,
+  NO_PANTS,
+  NO_SHIRT,
+  parseLook,
+  shirtTheme,
+} from "../../logic/look";
+import { festivalCuts, festivalHats, festivalTops } from "../../logic/festival-pieces";
+import { anime, cartoons, cuteCollection, outfits, presetGroups } from "./wardrobe";
 import { festivalGroups } from "./festival-presets";
-import { festivalHats, festivalTops, festivalCuts } from "../../logic/festival-pieces";
 import { adventurePresets } from "./adventure-presets";
-import { adventureCut, adventureTop, extraHat, festivalHat, festivalTop, festivalCut, NO_PANTS, NO_SHIRT } from "../../logic/look";
 
 const room: RoomState = {
   gameId: "lat-dat", code: "1234", sessionId: "test", inLounge: true, phase: "waiting",
@@ -34,15 +50,14 @@ it("preserves the six anime outfits and keeps their parts interchangeable", () =
   }
 });
 
-it("adds three mixable collections without changing existing saved item IDs", () => {
+it("preserves all three festival collections without changing existing saved item IDs", () => {
   const presets = festivalGroups.flatMap(group => group.items);
-  expect(presetGroups.slice(0, 3)).toEqual(festivalGroups);
+  expect(presetGroups.slice(1, 4)).toEqual(festivalGroups);
   expect(festivalGroups.map(group => group.items.length)).toEqual([8, 8, 8]);
   expect(extraHat(20)).toBe("Lưỡi trai");
   expect(extraHat(29)).toBe("Khăn kính xạ thủ");
   expect(adventureCut(15)).toBe("fringe");
   expect(adventureTop(30)).toBe("winter");
-  // The WebP portrait sheet follows the append-only top order.
   expect(presets.map(p => festivalTop(p.look.outfit))).toEqual(festivalTops.map(([id]) => id));
   expect(new Set(presets.map(p => festivalHat(p.look.hat)).filter(Boolean))).toEqual(new Set(festivalHats.map(([id]) => id)));
   expect(new Set(presets.map(p => festivalCut(p.look.cut)).filter(Boolean))).toEqual(new Set(festivalCuts.map(([id]) => id)));
@@ -54,8 +69,9 @@ it("adds three mixable collections without changing existing saved item IDs", ()
 
 it("supports each reference outfit and independently clearing either piece in saved looks", () => {
   expect(adventurePresets).toHaveLength(13);
-  expect(new Set(outfits.map(p => p.name)).size).toBe(59);
-  const original = presetGroups.slice(festivalGroups.length);
+  expect(new Set(outfits.map(p => p.name)).size).toBe(67);
+  const original = presetGroups.slice(1 + festivalGroups.length);
+  expect(presetGroups[0]).toEqual({ title: "Dễ thương (Nam & Nữ)", items: cuteCollection });
   expect(original.map((g) => [g.title, g.items.map((p) => p.name)])).toEqual([
     ["One Piece", ["Luffy", "Zoro", "Nami", "Usopp", "Sanji", "Nico Robin"]],
     ["Naruto", ["Naruto", "Sasuke", "Sakura", "Minato", "Hashirama", "Tobirama", "Madara"]],
@@ -63,7 +79,7 @@ it("supports each reference outfit and independently clearing either piece in sa
     ["Hoạt hình", cartoons.map((p) => p.name)],
     ["Phối sẵn", original[4].items.map((p) => p.name)],
   ]);
-  for (const {look} of adventurePresets) {
+  for (const { look } of adventurePresets) {
     expect(adventureTop(look.outfit)).toBeDefined();
     expect(adventureCut(look.cut)).toBeDefined();
     for (const outfit of [look.outfit, NO_SHIRT]) for (const cut of [look.cut, NO_PANTS]) {

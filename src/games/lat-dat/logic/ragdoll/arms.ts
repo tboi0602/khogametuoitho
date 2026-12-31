@@ -30,7 +30,7 @@ export const armPitch = (pitch: number) =>
 
 export function handPoint(doll: Ragdoll, side: Side): V3 {
   const arm = doll.part(lowerArm(side));
-  return add(arm.translation(), rotate(arm.rotation(), v3(...HAND_LOCAL)));
+  return add(arm.translation(), rotate(arm.rotation(), scale(v3(...HAND_LOCAL), doll.scale)));
 }
 
 // The view can turn faster than the chest. Keep a held object in the
@@ -45,8 +45,9 @@ export function carryYaw(doll: Ragdoll, pilot: Pilot) {
 
 /** Where a reaching hand wants to be: in front of its shoulder, along the camera's look direction. */
 export function reachTarget(doll: Ragdoll, pilot: Pilot, side: Side, length = REACH): V3 {
+  const s = doll.scale;
   const chest = doll.part("chest");
-  const shoulder = add(chest.translation(), rotate(chest.rotation(), v3(...shoulderLocal(side))));
+  const shoulder = add(chest.translation(), rotate(chest.rotation(), scale(v3(...shoulderLocal(side)), s)));
   const { pitch, mz } = pilot.input;
   const grip = pilot.grips[side];
   if (pilot.climb && !grip?.carried) {
@@ -54,14 +55,14 @@ export function reachTarget(doll: Ragdoll, pilot: Pilot, side: Side, length = RE
     if (c.phase === "reach") {
       const hand = handPoint(doll, side);
       // Lift away from the rough surface before pushing the palm in again.
-      const gap = Math.min(0.38, Math.max(-0.07, (c.height - hand.y) * 1.25 - 0.13));
+      const gap = Math.min(0.38 * s, Math.max(-0.07 * s, (c.height - hand.y) * 1.25 - 0.13 * s));
       const depth = c.wall - c.dir.x * shoulder.x - c.dir.z * shoulder.z;
       const target = add(shoulder, scale(c.dir, depth - gap));
-      target.y = c.height + 0.08;
+      target.y = c.height + 0.08 * s;
       return target;
     }
-    const target = add(shoulder, scale(c.dir, 0.68));
-    target.y = shoulder.y - (c.phase === "mantle" ? 0.6 : 0.27);
+    const target = add(shoulder, scale(c.dir, 0.68 * s));
+    target.y = shoulder.y - (c.phase === "mantle" ? 0.6 : 0.27) * s;
     return target;
   }
   const wing = (grip?.body.userData as { wing?: string } | undefined)?.wing;
@@ -77,10 +78,10 @@ export function reachTarget(doll: Ragdoll, pilot: Pilot, side: Side, length = RE
   }
   if (grip?.carried && pilot.grips.L?.body === pilot.grips.R?.body) {
     // Both hands pull on the same handle, with the second grip 15 cm farther along it.
-    const middle = add(chest.translation(), rotate(chest.rotation(), v3(0, shoulderLocal(side)[1], 0)));
-    return add(middle, scale(dir, length - 0.12));
+    const middle = add(chest.translation(), rotate(chest.rotation(), v3(0, shoulderLocal(side)[1] * s, 0)));
+    return add(middle, scale(dir, (length - 0.12) * s));
   }
-  return add(add(shoulder, scale(dir, length)), scale(right(yaw), -SIDE[side] * 0.12));
+  return add(add(shoulder, scale(dir, length * s)), scale(right(yaw), -SIDE[side] * 0.12 * s));
 }
 
 /**

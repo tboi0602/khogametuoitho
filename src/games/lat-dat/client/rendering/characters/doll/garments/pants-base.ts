@@ -1,5 +1,6 @@
 import * as T from "three";
 import { BIND_JOINTS, BIND_PARTS, HIP_X, LEG_SCALE, PART_INDEX, SIDE, TORSO_SCALE } from "../../../../../logic/ragdoll/anatomy";
+import { bodyProfile } from "../body-shape";
 import { torso, type Fabric } from "./fabric";
 
 const HIP_Y = BIND_JOINTS.find(([name]) => name === "thighL")![2][1];
@@ -78,20 +79,24 @@ function skinFor(x: number, y: number, sideHint: -1 | 0 | 1): [number, number, n
 /**
  * Build one continuous, watertight manifold mesh covering the waist, hips,
  * smooth rounded crotch arch, and both upper legs. Authored in standing world
- * space and converted to bind space via the exact inverse of `LEG_SCALE` skinning.
+ * space and converted to bind space via the exact inverse of `LEG_SCALE` and
+ * the active Nam/Nữ body profile.
  */
 export function pantsBase(f: Fabric, color: T.Color, legExtra = 0, uncovered = false) {
   const pelvis = PART_INDEX.pelvis;
   const thighL = PART_INDEX.thighL;
   const thighR = PART_INDEX.thighR;
-  const drop = 1 - LEG_SCALE;
+  const prof = bodyProfile(f.build);
+  const legXZ = LEG_SCALE * prof.legRadius;
+  const hipOffset = prof.hipBoneScale - legXZ;
+  const hipCenterX = HIP_X * prof.hipBoneScale;
 
   const coords: [number, number, number][] = [];
   function push(tx: number, ty: number, tz: number, sideHint: -1 | 0 | 1) {
     const [wP, wL, wR] = skinFor(tx, ty, sideHint);
-    const scaleXZ = 1 - drop * (wL + wR);
-    const bx = (tx - drop * (wL * HIP_X - wR * HIP_X)) / scaleXZ;
-    // Map waist rows cleanly into the lengthened pelvis frame and leg rows into the shortened thigh frame.
+    const scaleXZ = wP + (wL + wR) * legXZ;
+    const bx = (tx - (wL - wR) * HIP_X * hipOffset) / scaleXZ;
+    // Map waist rows cleanly into the pelvis frame and leg rows into the thigh frame.
     const targetY =
       ty >= HIP_Y ? PELVIS_Y + TORSO_SCALE * (ty - PELVIS_Y) : HIP_WORLD_Y + LEG_SCALE * (ty - HIP_Y);
     const scaleY = wP * TORSO_SCALE + (wL + wR) * LEG_SCALE;
@@ -145,8 +150,10 @@ export function pantsBase(f: Fabric, color: T.Color, legExtra = 0, uncovered = f
 
   // 1. Waist-to-hip rings (closed 32-vertex rings from top down to split ring).
   const rings: number[][] = [];
-  for (const [y, baseRx, rz, pinch, archLift] of uncovered ? PLAIN_WAIST : WAIST_ROWS) {
-    const rx = baseRx + (y < 0.96 ? legExtra * T.MathUtils.smoothstep(0.96 - y, 0, 0.14) : 0);
+  for (const [y, baseRx, baseRz, pinch, archLift] of uncovered ? PLAIN_WAIST : WAIST_ROWS) {
+    const [tw, td] = prof.torsoScale(y);
+    const rx = (baseRx + (y < 0.96 ? legExtra * T.MathUtils.smoothstep(0.96 - y, 0, 0.14) : 0)) * tw;
+    const rz = baseRz * td;
     const ring: number[] = [];
     for (let i = 0; i < FULL_SEG; i++) {
       const a = (2 * Math.PI * i) / FULL_SEG;
@@ -197,7 +204,7 @@ export function pantsBase(f: Fabric, color: T.Color, legExtra = 0, uncovered = f
     ["R", rightLoop],
   ] as const) {
     const sign = SIDE[side];
-    const cx = sign * HIP_X;
+    const cx = sign * hipCenterX;
     // Measure each top-loop vertex's angle around the thigh axis so rings stay untwisted.
     const angles = topLoop.map((id) => {
       const [px, , pz] = coords[id];
@@ -205,8 +212,8 @@ export function pantsBase(f: Fabric, color: T.Color, legExtra = 0, uncovered = f
     });
     let prev = topLoop;
     for (const [y, baseRx, baseRz, blend] of uncovered ? SKIN_ROWS : LEG_ROWS) {
-      const rx = baseRx + (y > 0.48 && y < 0.8 ? legExtra : 0);
-      const rz = baseRz + (y > 0.48 && y < 0.8 ? legExtra * 0.8 : 0);
+      const rx = (baseRx + (y > 0.48 && y < 0.8 ? legExtra : 0)) * prof.legRadius;
+      const rz = (baseRz + (y > 0.48 && y < 0.8 ? legExtra * 0.8 : 0)) * prof.legRadius;
       const next: number[] = [];
       for (let i = 0; i < topLoop.length; i++) {
         const [sx, , sz] = coords[topLoop[i]];

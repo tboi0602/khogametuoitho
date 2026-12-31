@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { QUALITY_LABEL, type Quality } from "../rendering/quality";
 import styles from "../game.module.css";
 
-export type FrameStats = { fps: number; calls: number; triangles: number; quality: Quality };
+export type FrameStats = { fps: number; calls: number; triangles: number; quality: Quality; scale?: number };
 
 /** F3 overlay: frame rate and draw cost, polled twice a second, so players can report slowdowns. */
 export default function PerfOverlay({ read }: { read: () => FrameStats | null }) {
@@ -19,6 +19,7 @@ export default function PerfOverlay({ read }: { read: () => FrameStats | null })
       <div>{stats.calls} draw call</div>
       <div>{(stats.triangles / 1000).toFixed(0)}k tam giác</div>
       <div>Đồ hoạ: {QUALITY_LABEL[stats.quality]}</div>
+      {stats.scale !== undefined && <div>Tỷ lệ render: {Math.round(stats.scale * 100)}%</div>}
     </div>
   );
 }

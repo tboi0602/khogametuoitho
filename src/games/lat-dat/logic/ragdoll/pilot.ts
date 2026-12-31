@@ -17,6 +17,7 @@ export type RagdollPose =
       progress: number;
       from: readonly [number, number, number];
       fromYaw: number;
+      seatTop?: number;
     }
   | { kind: "dance" }
   | { kind: "uv-hold" }
@@ -28,7 +29,13 @@ export type RagdollPose =
   | { kind: "heist-lock" }
   | { kind: "arrest-scoop"; target: Ragdoll }
   | { kind: "arrest-carry"; target: Ragdoll }
-  | { kind: "caught-carry"; officer: Ragdoll; supported: boolean; scooping: boolean };
+  | { kind: "caught-carry"; officer: Ragdoll; supported: boolean; scooping: boolean }
+  | { kind: "blindfold" }
+  | { kind: "flag-captive"; at: readonly [number, number, number]; yaw: number }
+  | { kind: "ceremony-flag" }
+  | { kind: "ceremony-drum" }
+  | { kind: "ceremony-trumpet" }
+  | { kind: "ceremony-escort" };
 
 /** What a player is asking for this tick; yaw/pitch are the camera's look angles. */
 export type Input = { mx: number; mz: number; yaw: number; pitch: number; left: boolean; right: boolean; jump: boolean; sprint?: boolean; crouch?: boolean };

@@ -1,6 +1,6 @@
 "use client";
 import { useContext, useEffect, useId, useRef } from "react";
-import { Bomb, BoxingGlove, Check, Palette, Train, Tree } from "@phosphor-icons/react";
+import { Bomb, BoxingGlove, Check, MagnifyingGlass, Palette, Train, Tree } from "@phosphor-icons/react";
 import type { GameClientModule } from "@/core/game/client";
 import {
   arenas,
@@ -10,11 +10,12 @@ import {
   isSurvival,
   soloConfig,
   winOptions,
-  type ArenaId,
+  type MapId,
 } from "../../logic/mode";
 import { BombSettings } from "./BombSettings";
 import { MuseumSettings } from "./MuseumSettings";
 import { OrchardSettings } from "./OrchardSettings";
+import { SchoolSettings } from "./SchoolSettings";
 import { TrainSettings } from "./TrainSettings";
 import { ARENA_VISUALS, SelectedArenaContext } from "./arena-visuals";
 import { playUi } from "../audio/engine";
@@ -22,17 +23,14 @@ import { NumberRule } from "./NumberRule";
 import s from "./arena-picker.module.css";
 
 const modes = [
-  { id: "survival", title: "Đấu sinh tồn", Icon: BoxingGlove },
-  { id: "bomb", title: "Truyền Bom", Icon: Bomb },
-  { id: "train", title: "Đua nạp than", Icon: Train },
-  { id: "orchard", title: "Trộm Xoài", Icon: Tree },
-  { id: "museum", title: "Trộm Tranh", Icon: Palette },
+  { id: "survival", map: null, title: "Đấu sinh tồn", Icon: BoxingGlove },
+  { id: "bomb", map: "bomb-tag", title: "Truyền Bom", Icon: Bomb },
+  { id: "train", map: "coal-express", title: "Đua nạp than", Icon: Train },
+  { id: "orchard", map: "mango-orchard", title: "Trộm Xoài", Icon: Tree },
+  { id: "museum", map: "museum-heist", title: "Trộm Tranh", Icon: Palette },
+  { id: "school", map: "old-school", title: "Trốn Tìm", Icon: MagnifyingGlass },
 ] as const;
 const battlegrounds = arenas.filter((a) => isSurvival(a.id));
-const bombTag = arenas.find((a) => a.id === "bomb-tag")!;
-const train = arenas.find((a) => a.id === "coal-express")!;
-const orchard = arenas.find((a) => a.id === "mango-orchard")!;
-const museum = arenas.find((a) => a.id === "museum-heist")!;
 
 export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> = ({
   value,
@@ -41,18 +39,9 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
   online,
 }) => {
   const solo = soloConfig(value);
-  const mode =
-    solo.map === bombTag.id
-      ? "bomb"
-      : solo.map === train.id
-        ? "train"
-        : solo.map === orchard.id
-          ? "orchard"
-          : solo.map === museum.id
-            ? "museum"
-            : "survival";
+  const mode = modes.find((tab) => tab.map === solo.map)?.id ?? "survival";
   const reportArena = useContext(SelectedArenaContext);
-  const lastBattle = useRef<ArenaId>(battlegrounds[0].id);
+  const lastBattle = useRef<MapId>(battlegrounds[0].id);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const id = useId();
 
@@ -61,7 +50,7 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
     if (isSurvival(solo.map)) lastBattle.current = solo.map;
   }, [reportArena, solo.map]);
 
-  function select(map: ArenaId) {
+  function select(map: MapId) {
     if (!readOnly && map !== solo.map) {
       playUi("pop");
       onChange({ ...solo, map });
@@ -73,7 +62,7 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
       <div className={s.sectionHeader}>
         <h2 id={id}>Chọn chế độ SOLO</h2>
         <div className={s.modeTabs} role="tablist" aria-labelledby={id}>
-          {modes.map(({ id: tab, title, Icon }, index) => (
+          {modes.map(({ id: tab, map, title, Icon }, index) => (
             <button
               key={tab}
               ref={(el) => {
@@ -86,19 +75,7 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
               aria-selected={mode === tab}
               tabIndex={mode === tab ? 0 : -1}
               disabled={readOnly}
-              onClick={() =>
-                select(
-                  tab === "bomb"
-                    ? bombTag.id
-                    : tab === "train"
-                      ? train.id
-                      : tab === "orchard"
-                        ? orchard.id
-                        : tab === "museum"
-                          ? museum.id
-                          : lastBattle.current,
-                )
-              }
+              onClick={() => select(map ?? lastBattle.current)}
               onKeyDown={(event) => {
                 const next = {
                   Home: 0,
@@ -119,7 +96,9 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
       </div>
 
       <div className={s.panel} role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${mode}`}>
-        {mode === "bomb" ? (
+        {mode === "school" ? (
+          <SchoolSettings online={!!online} readOnly={!!readOnly} solo={solo} onChange={onChange} />
+        ) : mode === "bomb" ? (
           <BombSettings online={!!online} readOnly={!!readOnly} solo={solo} onChange={onChange} />
         ) : mode === "museum" ? (
           <MuseumSettings online={!!online} readOnly={!!readOnly} solo={solo} onChange={onChange} />
@@ -183,15 +162,17 @@ export const ArenaPicker: NonNullable<GameClientModule<unknown>["RulesEditor"]> 
         )}
 
         <p className={s.storeTip}>
-          {mode === "bomb"
-            ? "Giữ chuột để nhặt · F ném đồ · Chạm người để truyền bom · Shift chạy nhanh · Bước lên ô mũi tên để bật nhảy."
-            : mode === "museum"
-              ? "Trộm dùng Q đổi ngăn, E tìm chìa, giao đủ đồ rồi mở cổng Nam · Cảnh sát dùng Q soi UV, F bắt hoặc thả trộm."
-              : mode === "orchard"
-                ? "Chạm để hái · Xoài vàng ×3 · Bấm chuột để thả từng tay · Z núp bụi · E cứu bạn · F đẩy hàng xóm"
-                : mode === "train"
-                  ? "Giữ chuột để nhặt, F để ném. Ném than gây choáng 2 giây, xẻng 3,5 giây. Nắm người đang choáng rồi nhấn F để quăng xuống tàu!"
-                  : "Nhặt đồ gần điểm xuất phát. Nhấn F để ném vỡ tủ kính hoặc leo tới cờ đỏ để lấy đồ hiếm."}
+          {mode === "school"
+            ? "WASD di chuyển · Shift chạy · E mở hoặc đóng cửa, tủ · F bắt người ở gần · Esc mở menu."
+            : mode === "bomb"
+              ? "Giữ chuột để nhặt · F ném đồ · Chạm người để truyền bom · Shift chạy nhanh · Bước lên ô mũi tên để bật nhảy."
+              : mode === "museum"
+                ? "Trộm dùng Q đổi ngăn, E tìm chìa, giao đủ đồ rồi mở cổng Nam · Cảnh sát dùng Q soi UV, F bắt hoặc thả trộm."
+                : mode === "orchard"
+                  ? "Chạm để hái · Xoài vàng ×3 · Bấm chuột để thả từng tay · Z núp bụi · E cứu bạn · F đẩy hàng xóm"
+                  : mode === "train"
+                    ? "Giữ chuột để nhặt, F để ném. Ném than gây choáng 2 giây, xẻng 3,5 giây. Nắm người đang choáng rồi nhấn F để quăng xuống tàu!"
+                    : "Nhặt đồ gần điểm xuất phát. Nhấn F để ném vỡ tủ kính hoặc leo tới cờ đỏ để lấy đồ hiếm."}
         </p>
       </div>
     </div>

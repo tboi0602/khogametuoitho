@@ -85,7 +85,7 @@ export function stride(doll: Ragdoll, pilot: Pilot, dt: number, time: number) {
   pilot.jumpHeld = pilot.input.jump;
 
   const poseKind = pilot.pose?.kind;
-  if (poseKind !== "sit" && poseKind !== "dance" && poseKind !== "caught-carry") {
+  if (poseKind !== "sit" && poseKind !== "dance" && poseKind !== "caught-carry" && poseKind !== "flag-captive") {
     swingLegs(doll, pilot, Math.hypot(v.x, v.z), dt, time, hanging);
   }
 }

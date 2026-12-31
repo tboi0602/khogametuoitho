@@ -1,4 +1,5 @@
 import * as T from "three";
+import type { BodyBuild } from "../../../../../logic/look";
 import { fitWaist } from "./waist-fit";
 import { PART_INDEX, PARTS, type PartName } from "../../../../../logic/ragdoll/anatomy";
 
@@ -56,7 +57,7 @@ function subdivideRow<T extends Row>(rows: T[]): T[] {
 
 export type Section = { start: number; end: number };
 
-export function fabric() {
+export function fabric(build: BodyBuild = "male") {
   const sections: { cape?: Section; skirt?: Section } = {};
   const pos: number[] = [],
     colors: number[] = [],
@@ -65,7 +66,7 @@ export function fabric() {
     triangles: number[] = [];
   function point(x: number, y: number, z: number, paint: T.Color, seam: Seam) {
     const [parent, child, t] = typeof seam === "string" ? ([seam, seam, 0] as const) : seam(y);
-    if (parent === "pelvis" || parent === "chest") [x, z] = fitWaist(x, y, z);
+    if (parent === "pelvis" || parent === "chest") [x, z] = fitWaist(x, y, z, build);
     if (seam === torso && t < 1) {
       // Preserve the chest weight, fading the independent panels together
       // across the centre line. The waistband stays fixed to the pelvis.
@@ -172,7 +173,7 @@ export function fabric() {
     g.computeVertexNormals();
     return g;
   }
-  return { get count() { return pos.length / 3; }, sections, point, loft, panel, wrap, addVertex, addTriangle, finish };
+  return { get count() { return pos.length / 3; }, build, sections, point, loft, panel, wrap, addVertex, addTriangle, finish };
 }
 export type Fabric = ReturnType<typeof fabric>;
 export function tint(c: T.Color, amount: number) {

@@ -1,6 +1,7 @@
 import type * as T from "three";
+import { addCuteHair } from "./cute-hair";
 import { addSalonCut } from "./salon-cuts";
-import { animeHair, animeGear, hatTheme, salonStyle } from "../../../../logic/look";
+import { animeHair, animeGear, cuteHair, hatTheme, salonStyle } from "../../../../logic/look";
 import { cuts, type Cut } from "./natural-hair";
 import { hairSculpt } from "./hair-sculpt";
 import { addAnimeDetails, addModernDetails } from "./hair-locks";
@@ -34,8 +35,8 @@ const catalog: Record<number, Cut> = {
   18: { fringe: 0.42, temple: -0.86, nape: -1.18, part: -0.26, lift: 0.2, sweep: 0.28, ripple: 0.044, fullness: 0.115, waves: 0.45, flare: 0.16 },
   // 19: Vuốt ngược — sharp Meta modern gentleman slick-back fade built seamlessly into crown
   19: { fringe: 0.56, temple: 0.18, nape: -0.12, part: 0, lift: 0.04, sweep: 0, ripple: 0.038, fullness: 0.072, quiff: 0.28 },
-  // 20: Bob mái bằng — adorable Meta blunt chin-length bob with crisp straight fringe
-  20: { fringe: 0.36, temple: -0.76, nape: -0.84, part: 0, lift: 0, sweep: 0, ripple: 0.018, fullness: 0.105, bob: true, blunt: true },
+  // 20: Bob mái bằng — adorable airy chibi bob with lower soft wispy bangs (matches Mochi concept!)
+  20: { fringe: 0.23, temple: -0.78, nape: -0.84, part: 0, lift: 0.04, sweep: 0, ripple: 0.036, fullness: 0.092, bob: true, blunt: false },
 };
 
 /** One static hair mesh for the game, portraits and changing room. */
@@ -43,15 +44,20 @@ export function buildHair(style: number, material: T.Material, hat = 0) {
   if (style === 0) return null;
   const hero = animeHair(style);
   const gear = animeGear(hat);
+  const theme = hatTheme(hat);
+  const freeTop = hat === 0 || gear === "gold" || gear === "ribbon" || gear === "leaf" || theme === "moon";
   const builder = hairSculpt(hat);
+  const cute = cuteHair(style);
+  if (cute) {
+    addCuteHair(builder, cute, freeTop);
+    return builder.finish(material);
+  }
   const salon = salonStyle(style);
   if (salon) {
     addSalonCut(builder, salon, hat === 0 || gear === "gold");
     return builder.finish(material);
   }
   builder.crown(hero ? cuts[hero] : (catalog[style] ?? catalog[1]));
-  const theme = hatTheme(hat);
-  const freeTop = hat === 0 || gear === "gold" || gear === "ribbon" || gear === "leaf" || theme === "moon";
   if (hero) addAnimeDetails(builder, hero, freeTop);
   else addModernDetails(builder, style, freeTop);
   return builder.finish(material);

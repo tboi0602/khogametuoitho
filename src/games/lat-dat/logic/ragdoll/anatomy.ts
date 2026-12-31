@@ -39,8 +39,8 @@ export const BIND_JOINTS: readonly [PartName, PartName, [number, number, number]
   ["shinR", "thighR", [-HIP_X, 0.43, 0]],
 ];
 
-// The authored mesh stays in bind space. Shorten the legs into cute stubby proportions
-// and lengthen the torso vertically so the trunk-to-leg ratio is ~2:1 while preserving total height and arm reach.
+// The authored mesh stays in bind space. Keep physics proportions aligned across all 6 game modes
+// (Orchard fence vaulting, Museum escort, Train gaps, School seats, and Arena climbing).
 export const LEG_SCALE = 0.6;
 export const TORSO_SCALE = 1.18;
 export const ARM_SCALE = 1.5225;

@@ -310,6 +310,51 @@ export function FaceIcon({ index, colors }: { index: number; colors: Palette }) 
           <path d="M15 29.5H33" stroke={INK} strokeWidth="1.4"/>
         </>}
       </>);
+    case 15: // Long lánh
+      return frame(
+        <>
+          {base}
+          <circle cx="18" cy="21" r="3.6" fill="#6f442a" stroke={INK} strokeWidth="1.5" />
+          <circle cx="30" cy="21" r="3.6" fill="#6f442a" stroke={INK} strokeWidth="1.5" />
+          <path d="M18 18.2v5.6M15.2 21h5.6M30 18.2v5.6M27.2 21h5.6" stroke="#fff7c2" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M19 28.5h10a5 5 0 0 1-10 0Z" fill="#ff8e9e" stroke={INK} strokeWidth="1.7" />
+        </>,
+      );
+    case 16: // Mèo con
+      return frame(
+        <>
+          {base}
+          <circle cx="18" cy="21" r="3.1" fill={INK} />
+          <circle cx="30" cy="21" r="3.1" fill={INK} />
+          <circle cx="19" cy="20" r="1.1" fill="#fff" />
+          <circle cx="31" cy="20" r="1.1" fill="#fff" />
+          <circle cx="13.5" cy="26" r="2.6" fill="#ff94a8" opacity="0.7" />
+          <circle cx="34.5" cy="26" r="2.6" fill="#ff94a8" opacity="0.7" />
+          <path d="M18.5 29c1.5 2.5 4 2.5 5.5 0 1.5 2.5 4 2.5 5.5 0" stroke={INK} strokeWidth="2.1" strokeLinecap="round" />
+        </>,
+      );
+    case 17: // Ngầu lòi
+      return frame(
+        <>
+          {base}
+          <path d="M14 17l7 2.5M34 17l-7 2.5" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M14.5 21.5h7v2.4a3.5 3.5 0 0 1-7 0Z" fill={INK} />
+          <path d="M26.5 21.5h7v2.4a3.5 3.5 0 0 1-7 0Z" fill={INK} />
+          <path d="M19.5 30.5c3.5.5 7-.5 9.5-2.5" stroke={INK} strokeWidth="2.2" strokeLinecap="round" />
+        </>,
+      );
+    case 18: // Dịu dàng
+      return frame(
+        <>
+          {base}
+          <circle cx="18" cy="21.5" r="3.3" fill="#8f5526" stroke={INK} strokeWidth="1.5" />
+          <circle cx="30" cy="21.5" r="3.3" fill="#8f5526" stroke={INK} strokeWidth="1.5" />
+          <path d="M14 19.5l2 1M34 19.5l-2 1" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="19" cy="20.4" r="1.2" fill="#fff" />
+          <circle cx="31" cy="20.4" r="1.2" fill="#fff" />
+          <path d="M20 29.5c2 2 6 2 8 0" stroke="#c96574" strokeWidth="2.2" strokeLinecap="round" />
+        </>,
+      );
     default:
       return frame(
         <>
@@ -328,12 +373,20 @@ export function FaceIcon({ index, colors }: { index: number; colors: Palette }) 
 export function NoseIcon({ index, colors }: { index: number; colors: Palette }) {
   const { skin } = colors;
   const face = <circle cx="24" cy="24" r="15" fill={skin} stroke={INK} strokeWidth="2" opacity="0.55" />;
+  if (index === 4) {
+    return frame(
+      <>
+        {face}
+        <circle cx="24" cy="25" r="2.2" fill="#b96d58" />
+      </>,
+    );
+  }
   if (index === 3) return frame(<>{face}<rect x="21" y="21" width="22" height="7" rx="3.5" fill={skin} stroke={INK} strokeWidth="2"/></>);
   if (index === 0) {
     return frame(
       <>
         {face}
-        <circle cx="24" cy="25" r="4" fill={skin} stroke={INK} strokeWidth="2.4" />
+        <circle cx="24" cy="25" r="3.4" fill={skin} stroke={INK} strokeWidth="2.2" />
       </>,
     );
   }

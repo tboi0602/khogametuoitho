@@ -2,15 +2,18 @@ import * as T from "three";
 import { HIP_X, SIDE } from "../../../../../logic/ragdoll/anatomy";
 import { cream, spine, tint, type Fabric, type Row } from "./fabric";
 import { pantsBase } from "./pants-base";
-import { adventureCut, festivalCut, NO_PANTS } from "../../../../../logic/look";
-import { festivalLayers } from "./festival-layers";
+import { adventureCut, cuteCut, festivalCut, NO_PANTS } from "../../../../../logic/look";
 import { adventureLegs } from "./adventure-legs";
+import { cuteLegs } from "./cute-bottoms";
+import { festivalLayers } from "./festival-layers";
 
-/** Radial scaling factor for thighs, calves, cuffs and footwear (preserves cute stubby width at LEG_SCALE). */
+/** Radial scaling factor for thighs, calves, cuffs and footwear (preserves cute chibi width at LEG_SCALE). */
 const LEG_GIRTH = 1.0;
 
 export function trousers(f: Fabric, denim: T.Color, accent: T.Color, cut: number, skin: T.Color) {
   if (cut === NO_PANTS) return adventureLegs(f, null, skin, skin);
+  const cute = cuteCut(cut);
+  if (cute) return cuteLegs(f, cute, denim, accent, skin);
   const design = adventureCut(cut);
   if (design) return adventureLegs(f, design, denim, skin);
   const layer = festivalCut(cut);

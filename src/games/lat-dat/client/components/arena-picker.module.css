@@ -54,7 +54,7 @@
 }
 .modeTabs {
   display: grid;
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: repeat(6, auto);
   background: #e4eff8;
   padding: 4px;
   border-radius: 15px;
@@ -176,7 +176,7 @@
   font-weight: 600;
   color: #5a7794;
 }
-@media (max-width: 880px) {
+@media (max-width: 1030px) {
   .modeTabs { flex: 1 0 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 600px) {

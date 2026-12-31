@@ -7,11 +7,15 @@ import {
   adventureTop,
   animeTop,
   bareShoulders,
+  bodyBuild,
+  cuteCut,
+  festivalCut,
   lookColors,
   NO_SHIRT,
+  type BodyBuild,
   type Look,
 } from "../../../../../logic/look";
-import { PART_INDEX, PARTS } from "../../../../../logic/ragdoll/anatomy";
+import { PART_INDEX, PARTS, TORSO_SCALE } from "../../../../../logic/ragdoll/anatomy";
 import { outfits } from "../../../../components/wardrobe";
 import { buildDoll } from "../body";
 import { readDoll } from "../doll-mesh";
@@ -86,8 +90,8 @@ function hitBindY(layer: BakedLayer, hit: T.Intersection): number {
   return (layer.bindY[f.a] + layer.bindY[f.b] + layer.bindY[f.c]) / 3;
 }
 
-function buildLayer(body: T.SkinnedMesh, fill: (f: ReturnType<typeof fabric>) => void): T.SkinnedMesh {
-  const f = fabric();
+function buildLayer(body: T.SkinnedMesh, build: BodyBuild, fill: (f: ReturnType<typeof fabric>) => void): T.SkinnedMesh {
+  const f = fabric(build);
   fill(f);
   const mesh = new T.SkinnedMesh(f.finish(), new T.MeshBasicMaterial());
   mesh.bind(body.skeleton, body.bindMatrix);
@@ -183,8 +187,8 @@ function findPenetrations(
   for (const y of heights) {
     const t = torso(y)[2];
     qBlend.copy(qPelvis).slerp(qChest, t);
-    const dyPelvis = (y - 0.95) * 1.18;
-    const dyChest = (y - 1.15) * 1.18;
+    const dyPelvis = (y - 0.95) * TORSO_SCALE;
+    const dyChest = (y - 1.15) * TORSO_SCALE;
     const centerP = p0.clone().add(new T.Vector3(0, dyPelvis, 0).applyQuaternion(qPelvis));
     const centerC = p1.clone().add(new T.Vector3(0, dyChest, 0).applyQuaternion(qChest));
     c0.lerpVectors(centerP, centerC, t);
@@ -238,11 +242,12 @@ it("keeps every preset free of pants, skin, and underlayer clipping across bendi
   try {
     const seen = new Set<string>();
     for (const preset of outfits) {
-      const key = `${preset.look.outfit}:${preset.look.cut}`;
+      const key = `${preset.look.body}:${preset.look.outfit}:${preset.look.cut}`;
       if (seen.has(key)) continue;
       seen.add(key);
 
       const look: Look = preset.look;
+      const build = bodyBuild(look.body);
       model.setLook(look);
       const colors = lookColors(look);
       const top = new T.Color(colors.shirt);
@@ -251,40 +256,49 @@ it("keeps every preset free of pants, skin, and underlayer clipping across bendi
 
       const adv = adventureTop(look.outfit);
       const ani = animeTop(look.outfit);
+      const cCut = cuteCut(look.cut);
+      const fCut = festivalCut(look.cut);
       const isArmor = adv === "senju" || adv === "war" || adv === "frost";
       const isScout = adv === "scarf" || adv === "cape" || adv === "scout";
       const isCoat = adv === "flame" || adv === "winter";
       const isSleeveless = bareShoulders(look.outfit);
 
-      const pantsOnly = buildLayer(body, (f) => {
-        const wide = look.cut === 5 || look.cut === 7 || look.cut === 8 || look.cut === 11 || look.cut === 13;
-        const skirt = look.cut === 12 || look.cut === 14;
+      const pantsOnly = buildLayer(body, build, (f) => {
+        const wide =
+          look.cut === 5 ||
+          look.cut === 7 ||
+          look.cut === 8 ||
+          look.cut === 11 ||
+          look.cut === 13 ||
+          cCut === "jogger" ||
+          fCut === "summer";
+        const skirt = look.cut === 12 || look.cut === 14 || cCut === "pleated" || cCut === "ruffleSkirt";
         pantsBase(f, bottom, wide ? 0.009 : 0, skirt);
       });
       const hasWaistPiece = look.cut === 5 || look.cut >= 11;
-      const fullTrousers = hasWaistPiece ? buildLayer(body, (f) => trousers(f, bottom, top, look.cut, skinColor)) : null;
-      const shirtOnly = buildLayer(body, (f) => {
+      const fullTrousers = hasWaistPiece ? buildLayer(body, build, (f) => trousers(f, bottom, top, look.cut, skinColor)) : null;
+      const shirtOnly = buildLayer(body, build, (f) => {
         shirt(f, look.outfit, top, bottom, skinColor);
       });
       const underOnly =
         isArmor || isScout || isCoat || adv === "sailor" || ani === "zoro" || ani === "naruto" || ani === "sakura"
-          ? buildLayer(body, (f) => {
+          ? buildLayer(body, build, (f) => {
               f.loft(torso, BASE_SHAPE, new T.Color("#292c32"), 32);
             })
           : null;
 
       const outerShell = isArmor
-        ? buildLayer(body, (f) => battleArmor(f, adv, top))
+        ? buildLayer(body, build, (f) => battleArmor(f, adv, top))
         : adv === "flame"
-          ? buildLayer(body, (f) => flameCoat(f))
+          ? buildLayer(body, build, (f) => flameCoat(f))
           : adv === "winter"
-            ? buildLayer(body, (f) => seaOutfit(f, "winter", top))
+            ? buildLayer(body, build, (f) => seaOutfit(f, "winter", top))
             : adv === "sailor"
-              ? buildLayer(body, (f) => seaOutfit(f, "sailor", top))
+              ? buildLayer(body, build, (f) => seaOutfit(f, "sailor", top))
               : adv === "cape"
-                ? buildLayer(body, (f) => scoutCape(f))
+                ? buildLayer(body, build, (f) => scoutCape(f))
                 : isScout
-                  ? buildLayer(body, (f) => {
+                  ? buildLayer(body, build, (f) => {
                       f.wrap(
                         [
                           [1.199, 0.303, 0.374, 0.063, 0.52],
@@ -298,7 +312,7 @@ it("keeps every preset free of pants, skin, and underlayer clipping across bendi
                       );
                     })
                   : ani === "zoro" || ani === "naruto" || ani === "sakura"
-                    ? buildLayer(body, (f) => animeShirt(f, ani, top, skinColor, BASE_SHAPE))
+                    ? buildLayer(body, build, (f) => animeShirt(f, ani, top, skinColor, BASE_SHAPE))
                     : null;
 
       const trunkAttr = body.geometry.attributes.trunk;

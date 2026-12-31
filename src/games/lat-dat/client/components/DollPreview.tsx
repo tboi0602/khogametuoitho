@@ -24,9 +24,12 @@ function startPreview(
   // Same daylight as in the match, without shadows.
   const lighting = buildLighting(renderer, scene, { shadows: false });
   lighting.follow(0, 1, 0);
-  const fill = new T.DirectionalLight(0xfff7ee, 1.35);
-  fill.position.set(-2, 3, 5);
+  const fill = new T.DirectionalLight(0xfff5ec, 1.55);
+  fill.position.set(-1.6, 2.8, 5);
   scene.add(fill);
+  const rim = new T.DirectionalLight(0xeef6ff, 0.55);
+  rim.position.set(2.8, 3.2, -3.5);
+  scene.add(rim);
   const lineup = createLineup(scene, mesh);
   let players: PreviewPlayer[] = [];
   let cards: string[] | undefined;

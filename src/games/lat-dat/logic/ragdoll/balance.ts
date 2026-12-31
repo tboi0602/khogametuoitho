@@ -6,7 +6,6 @@ import { driveOrientation } from "./drive";
 import type { Ragdoll } from "./body";
 import type { Pilot } from "./pilot";
 
-const PROBE = STAND_HEIGHT + 0.4;
 const SPRING = 220;
 const DAMPER = 24;
 const JUMP_GRACE = 0.3;
@@ -24,10 +23,11 @@ const NECK_TURN = 1.1;
  */
 export function groundUnder(world: World, doll: Ragdoll, pilot: Pilot) {
   const p = doll.part("pelvis").translation();
+  const probe = (STAND_HEIGHT + 0.4) * doll.scale;
   // All static walls and islands share one body. A wall grip must not exclude
   // the landing ledge (or the floor under the player) from support queries.
   const held = [pilot.grips.L, pilot.grips.R].map(g => g?.body.isDynamic() ? g.body.handle : undefined);
-  const hit = world.castRay(new RAPIER.Ray(p, v3(0, -1, 0)), PROBE, true, undefined, doll.lightweight ? npcQueryGroups : playerGroups(doll.seat), undefined, undefined,
+  const hit = world.castRay(new RAPIER.Ray(p, v3(0, -1, 0)), probe, true, undefined, doll.lightweight ? npcQueryGroups : playerGroups(doll.seat), undefined, undefined,
     (collider) => !held.includes(collider.parent()?.handle));
   return hit && hit.timeOfImpact > 0 ? { ice: hit.collider.friction() < 0.09, distance: hit.timeOfImpact, body: hit.collider.parent(), point: v3(p.x, p.y - hit.timeOfImpact, p.z) } : null;
 }
@@ -38,9 +38,11 @@ export function groundUnder(world: World, doll: Ragdoll, pilot: Pilot) {
  * tumbles and swings loosely when hanging or falling.
  */
 export function balance(world: World, doll: Ragdoll, pilot: Pilot, dt: number, time: number, speed: number) {
+  const s = doll.scale;
+  const stand = STAND_HEIGHT * s;
   const pelvis = doll.part("pelvis");
   const ground = groundUnder(world, doll, pilot);
-  pilot.grounded = ground !== null && ground.distance < STAND_HEIGHT + 0.18;
+  pilot.grounded = ground !== null && ground.distance < stand + 0.18 * s;
   pilot.airTime = pilot.grounded ? 0 : pilot.airTime + dt;
   pilot.flying = !![pilot.grips.L,pilot.grips.R].some(g => (g?.body.userData as {wing?:string}|undefined)?.wing);
   pilot.floorVelocity = ground?.body?.isKinematic() ? ground.body.velocityAtPoint(ground.point) : undefined;
@@ -49,17 +51,20 @@ export function balance(world: World, doll: Ragdoll, pilot: Pilot, dt: number, t
   const hanging = [pilot.grips.L, pilot.grips.R].some(grip => grip && !grip.carried);
   const crouching = !!pilot.input.crouch && pilot.grounded && !hanging;
   const walking = pilot.grounded && !hanging ? Math.min(1, speed / 2) * support : 0;
-  const bounce = 0.048 * Math.cos(2 * pilot.gait) * walking * (crouching ? 0.35 : 1);
+  const bounce = 0.048 * s * Math.cos(2 * pilot.gait) * walking * (crouching ? 0.35 : 1);
   const jumping = time - pilot.lastJump < JUMP_GRACE;
-  const targetHeight = STAND_HEIGHT - (crouching ? 0.28 : 0);
-  const seatedOrCarried = pilot.pose?.kind === "sit" || pilot.pose?.kind === "caught-carry";
+  const targetHeight = stand - (crouching ? 0.28 * s : 0);
+  const seatedOrCarried =
+    pilot.pose?.kind === "sit" ||
+    pilot.pose?.kind === "caught-carry" ||
+    pilot.pose?.kind === "flag-captive";
   if (ground && !jumping && !seatedOrCarried) {
     // Dampen the whole body. Vertical motion of the pelvis alone includes
     // the rocking stride and can feed energy into the spring during fast turns.
     let vy = 0;
     for (const body of doll.bodies) vy += body.mass() * body.linvel().y;
     vy = vy / TOTAL_MASS - (pilot.floorVelocity?.y ?? 0);
-    const force = TOTAL_MASS * (SPRING * (targetHeight + bounce - (1 - support) * 0.47 - ground.distance) - DAMPER * vy - GRAVITY * 0.92);
+    const force = TOTAL_MASS * (SPRING * (targetHeight + bounce - (1 - support) * 0.47 * s - ground.distance) - DAMPER * vy - GRAVITY * 0.92);
     const clamped = Math.min(Math.max(force, 0), TOTAL_MASS * 40);
     pelvis.applyImpulse(v3(0, clamped * dt, 0), true);
     // The legs push off what they stand on: a crate or another doll is pressed down as hard.

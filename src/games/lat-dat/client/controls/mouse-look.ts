@@ -67,6 +67,7 @@ export function mouseLook(canvas: HTMLCanvasElement, onLockChange: (locked: bool
   canvas.addEventListener("contextmenu", menu);
   return {
     state,
+    pause,
     takePresses() {
       const presses = tapped;
       tapped = 0;
