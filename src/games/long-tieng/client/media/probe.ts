@@ -24,6 +24,11 @@ export function probeVideo(src: Blob | string) {
 }
 
 /** Fits a size inside 720p, keeping even numbers for the encoder. */
+/** MP4 or WebM up to 1080p (either way round) goes up as it is, with no re-recording. */
+export function sendsAsIs(width: number, height: number) {
+  return Math.min(width, height) <= 1080 && Math.max(width, height) <= 1920;
+}
+
 export function fit720(width: number, height: number) {
   const scale = Math.min(1, 720 / Math.min(width, height), 1280 / Math.max(width, height));
   const even = (n: number) => Math.max(2, Math.round(n * scale / 2) * 2);

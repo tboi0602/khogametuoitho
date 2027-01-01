@@ -3,7 +3,7 @@ import { roleName } from "../../logic/pack";
 import { linesFromSegments } from "../../logic/transcript";
 import { transcribe, translateLines, uploadMusic, uploadVideo } from "../api/dub-api";
 import { readClipFile } from "./clip-file";
-import { fit720, probeVideo } from "../media/probe";
+import { fit720, probeVideo, sendsAsIs } from "../media/probe";
 import { renderClip } from "../media/render-clip";
 import { speechPieces } from "../media/speech-audio";
 import { bitrateFor, clockText, editLength, keepsEverything, type ClipEdit } from "../media/clip-edit";
@@ -29,7 +29,9 @@ export async function prepareClip(file: File, report: (step: PrepareStep) => voi
   const size = fit720(frame.width, frame.height);
   let upload: Blob = file;
   let width = info.width, height = info.height;
-  const tooBig = size.width < info.width || size.height < info.height || file.size > UPLOAD_LIMIT || !DIRECT_TYPES.includes(file.type);
+  // Up to 1080p, MP4 or WebM and under 95 MB: send the file itself, since re-recording takes as long
+  // as the clip. Anything bigger, or another format such as iPhone .mov, is recorded again at 720p.
+  const tooBig = !sendsAsIs(info.width, info.height) || file.size > UPLOAD_LIMIT || !DIRECT_TYPES.includes(file.type);
   if (cut || tooBig) {
     const url = URL.createObjectURL(file);
     try {
