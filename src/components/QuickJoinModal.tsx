@@ -4,8 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Hash, MagnifyingGlass, SignIn, User, X } from "@phosphor-icons/react";
-import { findRoom } from "@/core/room/quick-join";
-import { playUrl } from "@/core/room/play-url";
+import { findRoom, foundRoomUrl } from "@/core/room/quick-join";
 import { cleanPlayerName, readPlayerName, subscribePlayerName, writePlayerName } from "@/core/room/player-name";
 import styles from "./quick-join-modal.module.css";
 
@@ -71,7 +70,7 @@ export function QuickJoinButton() {
       const gameId = await findRoom(code, task.signal, cleanedName);
       if (!task.signal.aborted) {
         setOpen(false);
-        router.push(playUrl(gameId, "join", "setup", code));
+        router.push(foundRoomUrl(gameId, code));
       }
     } catch (cause) {
       if (task.signal.aborted) return;

@@ -4,6 +4,7 @@ import { usePolicy, refreshPolicy, policyNow, policyStatus } from "@/core/releas
 import { available, canPlay, canSeat, localKey, lockedText } from "@/core/release/policy";
 import Link from "next/link";
 import { takeQuickJoin } from "@/core/room/quick-join";
+import { announcePartyRoom, takePartyEntry } from "@/core/party/party-session";
 import { playUrl, readPlayIntent } from "@/core/room/play-url";
 import ReportProblem from "@/components/ReportProblem";
 import { playerCounts } from "@/core/release/player-counts";
@@ -303,11 +304,13 @@ export default function PlayClient() {
     setScreen(gameModule?.PreMatch ? "character" : "game");
   };
 
-  const beginCreate = async () => {
+  /** `party` opens the room for the shared room's group, under the name used there. */
+  const beginCreate = async (party?: { name: string }) => {
     if (!game) return;
-    const playerName = cleanName(name);
+    const playerName = cleanName(party?.name ?? name);
     if (!playerName) { setError("Hãy nhập tên trước khi tạo phòng."); return; }
-    persistName(playerName);
+    if (party) setName(playerName);
+    else persistName(playerName);
     const savedConnections = readConnections();
     const signal = beginConnection();
     try {
@@ -514,6 +517,8 @@ export default function PlayClient() {
       });
       unsubscribeRef.current.push(stopConnections);
       finishConnection(); setScreen("lobby");
+      // The group waits in the shared room until this room exists.
+      if (party) announcePartyRoom(gameId, code);
     } catch (cause) {
       if (signal.aborted) return;
       cleanup();
@@ -522,18 +527,21 @@ export default function PlayClient() {
     }
   };
 
-  const beginJoin = async (quick?: ReturnType<typeof takeQuickJoin>) => {
+  /** `party` joins the room the shared room's host just opened, under the name used there. */
+  const beginJoin = async (quick?: ReturnType<typeof takeQuickJoin>, party?: { name: string; room: string }) => {
     let saved = "";
     try { saved = localStorage.getItem("kgt-player-name") ?? ""; } catch { /* Storage may be disabled. */ }
     const playerName =
+      cleanName(party?.name ?? "") ||
       cleanName(quick?.name ?? "") ||
       cleanName(name) ||
       cleanName(saved) ||
-      (quick ? "Khách " + createRoomCode() : "");
-    const code = normalizeRoomCode(roomCode);
+      (quick || party ? "Khách " + createRoomCode() : "");
+    const code = normalizeRoomCode(party?.room ?? roomCode);
     if (!playerName) { setError("Hãy nhập tên trước khi vào phòng."); return; }
     if (code.length !== 4) { setError("Mã phòng cần đủ 4 chữ số."); return; }
-    if (!quick) persistName(playerName);
+    if (party) { setName(playerName); setRoomCode(code); }
+    else if (!quick) persistName(playerName);
     const signal = beginConnection();
     if (quick) {
       setName(playerName);
@@ -856,6 +864,18 @@ export default function PlayClient() {
     const timer = setTimeout(() => joinFromHome(), 0);
     return () => clearTimeout(timer);
   }, [gameModule, gameId, initialRoom, intent, screen]);
+  // Coming from the shared room: the host opens the room and the guests join it, with no setup step.
+  const enterFromParty = useEffectEvent(() => {
+    const party = takePartyEntry(gameId);
+    if (!party) return;
+    if (party.role === "host") { setIntent("create"); void beginCreate({ name: party.name }); }
+    else if (party.room) { setIntent("join"); void beginJoin(undefined, { name: party.name, room: party.room }); }
+  });
+  useEffect(() => {
+    if (!gameModule || screen !== "setup") return;
+    const timer = setTimeout(() => enterFromParty(), 0);
+    return () => clearTimeout(timer);
+  }, [gameModule, gameId, screen]);
   useEffect(() => {
     if (gameId === "lat-dat" && screen === "setup" && intent === "choose") {
       router.replace("/games/lat-dat/");
@@ -1075,7 +1095,7 @@ export default function PlayClient() {
             {intent === "choose" && <div className="mode-grid"><button disabled={!roomOpen} onClick={() => setIntent("create")}><WifiHigh size={27} /><strong>Tạo phòng online</strong><span>{roomOpen ? playerCounts(modes.online) + " người" : lockedText}</span></button>{game.localPlayers.length > 0 && <button disabled={!modes.local} onClick={() => setIntent("local")}><Users size={27} /><strong>{game.localPlayers.length === 1 && game.localPlayers[0] === 1 ? "Chơi đơn" : "Chơi local"}</strong><span>{!modes.local ? lockedText : game.localPlayers.length === 1 && game.localPlayers[0] === 1 ? "Luyện tập trên máy của bạn" : "Nhiều người dùng chung một máy"}</span></button>}</div>}
             {intent === "choose" && <form className="join-room-form" onSubmit={(event) => { event.preventDefault(); setIntent("join"); void beginJoin(); }}><label className="field"><span>Đã có ID phòng?</span><input className="room-input" disabled={!roomOpen} aria-label="ID phòng 4 số" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="Nhập ID 4 số, ví dụ 0427" required /></label><button className="button primary full" disabled={!gameModule || !roomOpen} type="submit">Vào phòng</button></form>}
             {intent === "local" && <><div className="mode-summary"><Users size={25} /><div><strong>{localPlayers === 1 ? "Một mình, theo nhịp của bạn" : "Chơi local"}</strong><span>{localPlayers === 1 ? "Chọn chế độ rồi bắt đầu chơi." : "Mọi người dùng chung một máy"}</span></div></div>{game.localPlayers.length > 1 && <div className="local-player-options" role="group" aria-label="Số người chơi">{game.localPlayers.map((count) => <button key={count} disabled={!modes.keys.includes(localKey(count))} className="button secondary" aria-pressed={localPlayers === count} onClick={() => setLocalPlayers(count)}>{count} người chơi</button>)}</div>}{optionsPanel(false)}<button className="button primary full" disabled={!gameModule || !modes.keys.includes(localKey(localPlayers))} onClick={beginLocal}>{localPlayers === 1 ? "Vào chơi" : "Bắt đầu trận local"}</button></>}
-            {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {playerCounts(modes.online.filter(n => n <= (gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)))} người, kết nối trực tiếp qua WebRTC.</span></div></div><button className="button primary full" disabled={!gameModule} onClick={beginCreate}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
+            {intent === "create" && <><div className="mode-summary"><WifiHigh size={25} /><div><strong>Tạo phòng online</strong><span>Mở cho {playerCounts(modes.online.filter(n => n <= (gameModule?.roomCapacity?.(rulesConfig) ?? game.maxPlayers)))} người, kết nối trực tiếp qua WebRTC.</span></div></div><button className="button primary full" disabled={!gameModule} onClick={() => void beginCreate()}>Tạo phòng mới</button><button className="text-button" onClick={() => setIntent("join")}>Tôi đã có mã phòng</button></>}
             {intent === "join" && <><label className="field"><span>Mã phòng</span><input className="room-input" value={roomCode} onChange={(event) => setRoomCode(normalizeRoomCode(event.target.value))} maxLength={4} inputMode="numeric" pattern="[0-9]{4}" autoComplete="off" placeholder="0427" /></label><button className="button primary full" disabled={!gameModule} onClick={() => void beginJoin()}>{screen==="error"&&gameId==="lat-dat"?"Kết nối lại":"Vào phòng"}</button></>}
             {intent !== "choose" && game.online !== false && (
               <button

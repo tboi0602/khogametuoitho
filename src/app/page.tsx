@@ -23,6 +23,10 @@ export default function HomePage() {
           <AnimalPet name="Thỏ" size={104} wave className="home-pet home-pet--left" />
           <h1 id="games-title">Hôm nay chơi gì nè?</h1>
           <QuickJoin />
+          <Link className="home-party" href="/phong-chung/">
+            <UsersThree size={18} weight="fill" aria-hidden="true" />
+            <span>Đi đông? <b>Mở phòng chung</b> để mời cả nhóm trước, chọn game sau</span>
+          </Link>
           <AnimalPet name="Gấu" size={104} className="home-pet home-pet--right" />
         </div>
 

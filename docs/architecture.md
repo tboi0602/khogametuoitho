@@ -196,3 +196,13 @@ Bắn xe tăng đã áp dụng cấu trúc `client/rendering/`: `renderer.ts` đ
 ## Quy ước cho mọi game online
 
 Trang chi tiết phải đặt `{roomEntry}` trước các nút tạo phòng và chơi local. Mã phòng là chuỗi bốn chữ số, giữ cả số 0 đầu. PlayClient hiển thị NetworkPing trong phòng chờ, chọn nhân vật và trận đấu. Không tạo bộ đo riêng trong từng game. Máy khách đo RTT tới chủ phòng, chủ phòng thấy RTT cao nhất trong các kết nối hiện tại. Chơi local không có ping.
+
+## Phòng chung (`/phong-chung/`)
+
+Phòng chung gom cả nhóm trước khi chọn game: chủ phòng mở phòng có mã 4 số như phòng game, mọi người vào bằng link hoặc ô "Vào phòng" trên trang chủ (`ROOM_LOOKUP` trả `gameId: "party"`), rồi chủ phòng chọn game và bấm "Cả nhóm vào".
+
+- `src/core/party/party-state.ts`: trạng thái thuần (người trong phòng, game đang chọn, game đang mở), tối đa 10 người. `party-messages.ts`: các message `PARTY_*` đi chung kênh P2P nhưng không qua parser của phòng game. `party-games.ts`: game nào hợp với số người hiện tại theo chính sách phát hành.
+- `src/core/party/party-session.ts` giữ kết nối phòng chung ngoài React, nên kết nối còn nguyên khi chuyển trang giữa `/phong-chung/` và `/play/`. Tải lại trang thì mất kết nối: khách vào lại bằng link, tab chủ phòng thử mở lại đúng mã cũ.
+- Mở game: chủ phòng sang `/play/` và tạo phòng game như bình thường (`beginCreate`). Khi phòng đã có, `PlayClient` gọi `announcePartyRoom`, khách nhận mã phòng game và tự vào (`beginJoin`), không qua bước nhập tên. Phòng game không đổi gì: luật, số ghế, kết nối P2P hay cloud vẫn theo từng game.
+- `components/PartyBar.tsx` hiện ở sảnh game (ẩn khi đang trong trận). Chủ phòng bấm "Cả nhóm về phòng chung" thì phòng game đóng và mọi khách theo về. Khách tự rời thì thấy "Vào cùng" để quay lại phòng game đang chạy.
+- Game mới không phải đăng ký gì thêm: phòng chung đọc danh sách từ `src/games/catalog.ts` và chính sách phát hành.
