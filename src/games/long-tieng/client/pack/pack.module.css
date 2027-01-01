@@ -107,3 +107,35 @@ button.card:disabled { cursor: progress; }
 .cardDelete { position: absolute; top: 8px; right: 8px; display: inline-flex; align-items: center; gap: 4px; min-width: 30px; height: 30px; padding: 0 8px; border: 2px solid rgba(255, 255, 255, .7); border-radius: 8px; background: rgba(18, 21, 40, .55); color: #fff; font: 800 12px var(--font-body), sans-serif; cursor: pointer; opacity: .85; }
 .cardDelete:hover, .cardDelete:focus-visible { opacity: 1; background: rgba(18, 21, 40, .8); }
 .cardDelete[data-confirm] { border-color: #d9534f; background: #d9534f; opacity: 1; }
+
+/* "Cắt và căn khung" before a prepared clip is uploaded. */
+.trim { display: grid; gap: 14px; padding: 20px 22px; border: 2px solid var(--edge); border-radius: 12px; background: var(--surface); box-shadow: 0 6px 0 var(--edge); }
+.trimBody { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
+.trimStage { position: relative; width: 100%; overflow: hidden; border: 2px solid var(--edge); border-radius: 10px; background: #12152a; touch-action: none; }
+.trimStage video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.cropBox { position: absolute; border: 3px solid var(--accent); border-radius: 4px; box-shadow: 0 0 0 9999px rgba(18, 21, 42, .58); cursor: move; }
+.cropBox::before, .cropBox::after { content: ""; position: absolute; inset: 33.3% 0; border-block: 1px dashed rgba(255, 255, 255, .45); pointer-events: none; }
+.cropBox::after { inset: 0 33.3%; border-block: 0; border-inline: 1px dashed rgba(255, 255, 255, .45); }
+.trimSide { display: grid; gap: 14px; }
+.trimSide section { display: grid; gap: 8px; padding: 12px 14px; border: 2px solid var(--line-soft); border-radius: 10px; background: #fbfcff; }
+.trimSide h3 { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 16px; }
+.aspects { display: flex; flex-wrap: wrap; gap: 6px; }
+.aspects button { padding: 5px 12px; border: 2px solid var(--line-soft); border-radius: 999px; background: var(--surface); color: var(--muted); font: 800 13px var(--font-body), sans-serif; cursor: pointer; }
+.aspects button[aria-checked="true"] { border-color: var(--accent-deep); background: var(--accent); color: var(--accent-ink); }
+.zoom { display: grid; grid-template-columns: auto 1fr 48px; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.zoom span { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.trimHint { margin: 0; color: var(--muted); font-size: 13px; }
+.timeline { position: relative; height: 34px; }
+.timeline i { position: absolute; inset: 12px 0; border-radius: 999px; background: linear-gradient(to right, var(--line-soft) var(--from), var(--accent) var(--from), var(--accent) var(--to), var(--line-soft) var(--to)); }
+.timeline i::after { content: ""; position: absolute; top: -5px; bottom: -5px; left: var(--at); width: 2px; background: var(--ink); }
+.timeline input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; pointer-events: none; appearance: none; -webkit-appearance: none; }
+.timeline input::-webkit-slider-thumb { pointer-events: auto; appearance: none; width: 18px; height: 28px; border: 2px solid var(--edge); border-radius: 6px; background: var(--surface); box-shadow: 0 2px 0 var(--edge); cursor: ew-resize; }
+.timeline input::-moz-range-thumb { pointer-events: auto; width: 14px; height: 24px; border: 2px solid var(--edge); border-radius: 6px; background: var(--surface); cursor: ew-resize; }
+.trimTimes { display: grid; gap: 6px; }
+.trimTime { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
+.trimTime input { min-height: 34px; padding: 0 10px; border: 2px solid var(--line-soft); border-radius: 8px; background: #f2f5fc; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
+.trimTime input:focus { outline: none; border-color: var(--accent-deep); background: #fff; }
+.trimTime button { min-height: 34px; padding: 0 10px; border: 2px solid var(--line-soft); border-radius: 8px; background: var(--surface); color: var(--ink); font: 800 12px var(--font-body), sans-serif; cursor: pointer; }
+.trimSummary { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fff6df; font-size: 14px; font-weight: 700; }
+.trimActions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+@media (max-width: 960px) { .trimBody { grid-template-columns: 1fr; } }

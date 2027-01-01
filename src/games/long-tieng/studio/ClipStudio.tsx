@@ -132,8 +132,8 @@ export default function ClipStudio() {
   }
 
   if (uploading) return <div className={styles.studio}>
-    <ClipUpload title="Tạo video mới để chơi sau"
-      note="Clip dưới 2 phút. Lưu xong, clip nằm trong tài khoản của bạn cho tới khi bạn xoá."
+    <ClipUpload title="Tạo video mới để chơi sau" trimFirst
+      note="Chọn video, cắt lấy đoạn dưới 5 phút và căn khung hình. Chỉ phần đã cắt được lưu, nằm trong tài khoản của bạn cho tới khi bạn xoá."
       onReady={(pack, note, title) => {
         setUploading(false);
         const music = pack.video?.music;

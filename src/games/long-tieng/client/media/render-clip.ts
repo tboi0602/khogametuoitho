@@ -1,5 +1,6 @@
 import { DubMixer, type Mix } from "./dub-mixer";
 import { fit720 } from "./probe";
+import type { Crop } from "./clip-edit";
 import { drawSubtitle } from "./subtitle-canvas";
 
 export type Caption = { start: number; end: number; text: string; speaker?: string };
@@ -13,9 +14,13 @@ export function recorderType() {
 /**
  * Plays the clip once, off screen, and records it at no more than 720p: with the recorded lines
  * mixed in and subtitles burned in for the final video, or as is to shrink a large upload.
- * It runs in real time, so a two-minute clip takes about two minutes.
+ * It runs in real time, so a two-minute clip takes about two minutes. `range` records only that
+ * stretch (seconds of the source), `crop` only that part of the picture (source pixels).
  */
-export async function renderClip(src: string, options: { mix?: Mix; captions?: Caption[]; onProgress?: (part: number) => void; signal?: AbortSignal }) {
+export async function renderClip(src: string, options: {
+  mix?: Mix; captions?: Caption[]; onProgress?: (part: number) => void; signal?: AbortSignal;
+  range?: { start: number; end: number }; crop?: Crop; videoBitsPerSecond?: number;
+}) {
   const type = recorderType();
   if (!type) throw new Error("Trình duyệt này không ghi được video. Bạn thử Chrome hoặc Edge.");
   const video = document.createElement("video");
@@ -26,7 +31,10 @@ export async function renderClip(src: string, options: { mix?: Mix; captions?: C
     video.onloadeddata = () => resolve();
     video.onerror = () => reject(new Error("Không mở được video để ghép."));
   });
-  const size = fit720(video.videoWidth, video.videoHeight);
+  const crop = options.crop ?? { x: 0, y: 0, width: video.videoWidth, height: video.videoHeight };
+  const size = fit720(crop.width, crop.height);
+  const from = options.range?.start ?? 0;
+  const to = options.range?.end ?? Infinity;
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
   canvas.height = size.height;
@@ -38,30 +46,36 @@ export async function renderClip(src: string, options: { mix?: Mix; captions?: C
   mixer.set(options.mix ?? { original: true });
   const stream = canvas.captureStream(30);
   output.stream.getAudioTracks().forEach(track => stream.addTrack(track));
-  const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 3_000_000, audioBitsPerSecond: 128_000 });
+  const recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: options.videoBitsPerSecond ?? 3_000_000, audioBitsPerSecond: 128_000 });
   const chunks: Blob[] = [];
   recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
   let frame = 0;
   let reported = 0;
   const paint = () => {
-    draw.drawImage(video, 0, 0, size.width, size.height);
+    draw.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, size.width, size.height);
     const t = video.currentTime;
     // Overlapping lines all show, the earliest at the top.
     const said = options.captions?.filter(c => t >= c.start && t < c.end) ?? [];
     if (said.length) drawSubtitle(draw, size.width, size.height, said);
     // A few updates a second are enough for a progress bar.
-    if (performance.now() - reported > 250) { reported = performance.now(); options.onProgress?.(Math.min(1, t / (video.duration || 1))); }
+    if (performance.now() - reported > 250) { reported = performance.now(); options.onProgress?.(Math.min(1, (t - from) / ((Math.min(to, video.duration) - from) || 1))); }
+    if (t >= to) video.dispatchEvent(new Event("ended"));
     frame = requestAnimationFrame(paint);
   };
   try {
     const finished = new Promise<void>((resolve, reject) => {
-      video.onended = () => resolve();
+      video.addEventListener("ended", () => { video.pause(); resolve(); }, { once: true });
       video.onerror = () => reject(new Error("Video dừng giữa chừng khi đang ghép."));
       options.signal?.addEventListener("abort", () => reject(new DOMException("Đã huỷ", "AbortError")), { once: true });
     });
+    // Seek before recording starts, so the file opens on the first chosen frame.
+    if (from > 0) {
+      video.currentTime = from;
+      await new Promise(resolve => video.addEventListener("seeked", resolve, { once: true }));
+    }
     paint();
     recorder.start(1000);
-    await mixer.play(0);
+    await mixer.play(from);
     await finished;
     await new Promise(resolve => setTimeout(resolve, 250));
   } finally {

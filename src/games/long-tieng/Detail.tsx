@@ -11,7 +11,7 @@ export default function LongTiengDetail({ roomEntry }: { roomEntry: React.ReactN
       <div className="detail-copy reveal">
         <p className="kicker">Lồng tiếng · 2–8 người online · Cần micro</p>
         <h1>Một clip.<br />Cả hội bạn.<br />Ai nói gì?</h1>
-        <p>Tải lên một đoạn video dưới 2 phút. Máy tự cắt lời thoại, làm vietsub và chia vai ngẫu nhiên. Mỗi người thu giọng phần mình, xong cả nhóm xem bản ghép và tải về.</p>
+        <p>Tải lên một đoạn video dưới 5 phút. Máy tự cắt lời thoại, làm vietsub và chia vai ngẫu nhiên. Mỗi người thu giọng phần mình, xong cả nhóm xem bản ghép và tải về.</p>
         {roomEntry}
         <div className="button-row">
           <ModeLink className="button primary" id="long-tieng" mode="create">Tạo phòng <ArrowRight size={19} /></ModeLink>
@@ -24,7 +24,7 @@ export default function LongTiengDetail({ roomEntry }: { roomEntry: React.ReactN
       <h2>Cách chơi</h2>
       <h3>1. Chủ phòng chuẩn bị clip</h3>
       <p>Muốn chuẩn bị trước? Bấm “Tạo video trước” để tải clip, sửa lời và vai rồi lưu vào tài khoản (giữ cho tới khi bạn xoá). Lúc mở phòng, chủ phòng chọn lại clip đó.</p>
-      <p>Chọn video dưới 2 phút từ máy. Video lớn hơn 720p được thu nhỏ ngay trên máy bạn rồi mới tải lên. Máy nghe lời thoại, cắt thành từng câu và dịch vietsub khi clip không phải tiếng Việt.</p>
+      <p>Chọn video dưới 5 phút từ máy, hoặc cắt và căn khung một video dài hơn trong “Tạo video trước”. Video lớn hơn 720p được thu nhỏ ngay trên máy bạn rồi mới tải lên. Máy nghe lời thoại, cắt thành từng câu và dịch vietsub khi clip không phải tiếng Việt.</p>
       <p>Máy chưa biết ai nói câu nào, nên chủ phòng đặt vai cho từng câu. Chủ phòng cũng sửa được giờ bắt đầu, giờ kết thúc, lời gốc và vietsub, thêm hoặc xoá câu khi máy nghe chưa đúng.</p>
       <p>Muốn có nhạc nền, chủ phòng tách nhạc khỏi giọng ở trang tách giọng rồi tải file MP3 lên. Đoạn không ai thu vẫn giữ tiếng gốc; trong đoạn có giọng thu, tiếng gốc tắt và nhạc nền (nếu có) phát dưới giọng. Bấm “Lưu gói về máy” để giữ clip, nhạc và lời trong một file, lần sau chọn file đó là dùng lại được.</p>
       <h3>2. Máy chia vai ngẫu nhiên</h3>

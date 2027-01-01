@@ -5,6 +5,8 @@ import { enterRoomFullscreen } from "@/core/room/use-room-browser";
 import type { DubPack } from "../../logic/types";
 import { isClipFile } from "./clip-file";
 import { importClipFile, prepareClip, type PrepareStep } from "./prepare-clip";
+import { TrimCrop } from "./TrimCrop";
+import type { ClipEdit } from "../media/clip-edit";
 import game from "../game.module.css";
 import styles from "./pack.module.css";
 
@@ -14,6 +16,8 @@ type Props = {
   note: string;
   /** Next to the upload button, e.g. a link to the clip page. */
   aside?: ReactNode;
+  /** Opens "Cắt và căn khung" after a video is picked, before anything is uploaded. */
+  trimFirst?: boolean;
   /** `title` comes with a clip opened from a saved file. */
   onReady: (pack: DubPack, note: string, title?: string) => void;
   onStep?: (step: PrepareStep | null) => void;
@@ -21,7 +25,8 @@ type Props = {
 };
 
 /** Pick a file, then shrink, upload, recognise and translate it (see `prepare-clip.ts`). */
-export function ClipUpload({ title, note, aside, onReady, onStep, children }: Props) {
+export function ClipUpload({ title, note, aside, trimFirst, onReady, onStep, children }: Props) {
+  const [pending, setPending] = useState<File | null>(null);
   const [step, setStep] = useState<PrepareStep | null>(null);
   const [error, setError] = useState("");
   const abort = useRef<AbortController | null>(null);
@@ -52,6 +57,10 @@ export function ClipUpload({ title, note, aside, onReady, onStep, children }: Pr
   }, [restoreFullscreen]);
   const pick = async (file: File | undefined) => {
     if (!file) return;
+    if (trimFirst && !isClipFile(file)) { setError(""); setPending(file); return; }
+    await run(file);
+  };
+  const run = async (file: File, edit?: ClipEdit) => {
     setError("");
     abort.current = new AbortController();
     try {
@@ -59,7 +68,7 @@ export function ClipUpload({ title, note, aside, onReady, onStep, children }: Pr
         const opened = await importClipFile(file, report);
         onReady(opened.pack, opened.note, opened.title);
       } else {
-        const made = await prepareClip(file, report, abort.current.signal);
+        const made = await prepareClip(file, report, abort.current.signal, edit);
         onReady(made.pack, made.note);
       }
     } catch (failure) {
@@ -71,6 +80,7 @@ export function ClipUpload({ title, note, aside, onReady, onStep, children }: Pr
     setDragging(false);
     if (!step) void pick([...event.dataTransfer.files].find(f => f.type.startsWith("video/") || isClipFile(f)) ?? event.dataTransfer.files[0]);
   };
+  if (pending) return <TrimCrop file={pending} onCancel={() => setPending(null)} onDone={edit => { const file = pending; setPending(null); void run(file, edit); }} />;
   const button = <label className={game.ghost} data-busy={step ? true : undefined} onPointerDown={() => { wasFullscreen.current = !!document.fullscreenElement; }}>
     <UploadSimple size={17} weight="bold" /> Tải video hoặc gói
     <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*,.zip,application/zip" hidden disabled={!!step}
