@@ -576,6 +576,9 @@ body:has([data-report-trigger]) .status-chip { left: calc(max(2px, env(safe-area
 .home-hello { position: relative; max-width: 960px; margin: 56px auto 0; text-align: center; }
 .home-hello h1 { font-size: clamp(26px, 4vw, 44px); line-height: 1.35; }
 .home-hello p { margin: 0; color: var(--muted); font-size: 15px; }
+.home-party { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 14px; border: 2px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 14px; font-weight: 700; transition: color .15s ease, border-color .15s ease, background .15s ease; }
+.home-party b { color: var(--ink); }
+.home-party:hover { border-style: solid; border-color: var(--accent-deep, var(--line)); background: var(--surface); color: var(--ink); }
 .home-pet { position: absolute; bottom: -32px; }
 .home-pet--left { left: 20px; }
 .home-pet--right { right: 20px; }

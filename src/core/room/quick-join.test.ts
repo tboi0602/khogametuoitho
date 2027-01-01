@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { games } from "../../games/catalog";
 import { PROTOCOL_VERSION } from "../protocol/messages";
 import type { Transport } from "../network/transport";
-import { identifyRoom } from "./quick-join";
+import { foundRoomUrl, identifyRoom } from "./quick-join";
 
 function channel() {
   let receive: (message: unknown) => void = () => {};
@@ -36,6 +36,15 @@ describe("quick room lookup", () => {
       expect(transport.close).not.toHaveBeenCalled();
     },
   );
+
+  it("recognizes the shared room and sends the player to its page", async () => {
+    const { transport, reply } = channel();
+    const result = identifyRoom(transport, "0427", new AbortController().signal);
+    reply("party");
+    await expect(result).resolves.toBe("party");
+    expect(foundRoomUrl("party", "0427")).toBe("/phong-chung/?room=0427");
+    expect(foundRoomUrl("caro", "0427")).toBe("/play/?game=caro&mode=join&room=0427");
+  });
 
   it("rejects unknown game ids", async () => {
     const { transport, reply } = channel();
