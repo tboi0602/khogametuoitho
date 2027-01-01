@@ -1,8 +1,8 @@
 import type { Player, PlayerId } from "@/core/game/contracts";
 
 /** Clips are kept short so every take, upload and in-browser merge stays quick. */
-export const MAX_CLIP_SECONDS = 120;
-export const MAX_LINES = 120;
+export const MAX_CLIP_SECONDS = 300;
+export const MAX_LINES = 300;
 export const MAX_ROLES = 12;
 export const MAX_TEXT = 240;
 

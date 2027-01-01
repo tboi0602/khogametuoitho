@@ -39,7 +39,7 @@ export function PackEditor({ view, dispatch }: { view: DubView; dispatch: (actio
 
   if (!pack.video) return <ClipUpload
     title="Chọn clip để cả nhóm lồng tiếng"
-    note="Bấm một clip đã chuẩn bị, hoặc tải video dưới 2 phút từ máy. File tải lên tự xoá sau 24 giờ."
+    note="Bấm một clip đã chuẩn bị, hoặc tải video dưới 5 phút từ máy. File tải lên tự xoá sau 24 giờ."
     aside={<a className={styles.studioLink} href={STUDIO_PATH} target="_blank" rel="noreferrer">Quản lý clip</a>}
     onReady={(made, message, named) => { setPack(made); setNote(message); setTitle(named ?? ""); }}
     onStep={step => {
