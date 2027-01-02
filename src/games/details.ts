@@ -9,9 +9,11 @@ import PaintDetail from "./tron-trong-tranh/Detail";
 import VeDoanTuDetail from "./ve-doan-tu/Detail";
 import LatDatDetail from "./lat-dat/Detail";
 import LongTiengDetail from "./long-tieng/Detail";
+import FartTogetherDetail from "./fart-together/Detail";
 
 // Landing content per playable game, rendered by /games/[gameId]/.
 export const gameDetails: Partial<Record<GameId, ComponentType<{ roomEntry: React.ReactNode }>>> = {
+  "fart-together": FartTogetherDetail,
   "lat-dat": LatDatDetail,
   "ve-doan-tu": VeDoanTuDetail,
   "long-tieng": LongTiengDetail,

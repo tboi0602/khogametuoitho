@@ -5,6 +5,7 @@ type Loader = () => Promise<{ default: GameClientModule }>;
 
 // Each game is code-split; only the chosen one is downloaded on /play.
 export const gameLoaders: Partial<Record<GameId, Loader>> = {
+  "fart-together": () => import("./fart-together") as unknown as ReturnType<Loader>,
   "lat-dat": () => import("./lat-dat") as unknown as ReturnType<Loader>,
   "ve-doan-tu": () => import("./ve-doan-tu"),
   "long-tieng": () => import("./long-tieng"),

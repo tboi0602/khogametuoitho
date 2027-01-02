@@ -3,6 +3,9 @@ import { availableGames, type GameId } from "@/games/catalog";
 import styles from "./SiteFooter.module.css";
 
 const references: Record<GameId, React.ReactNode> = {
+  "fart-together": (
+    <>Lấy cảm hứng từ <a href="https://store.steampowered.com/app/5117550/Fart_Together/">Fart Together</a> của GamesMrkt. Cơ chế vật lý bè tròn, 3 bản đồ sông, đồ họa và âm thanh là bản tự làm.</>
+  ),
   "lat-dat": (
     <>Đấu trường đối kháng với chuyển động ragdoll lấy cảm hứng từ <a href="https://store.steampowered.com/app/477160/Human_Fall_Flat/">Human: Fall Flat</a> của No Brakes Games. Nhân vật, màn chơi, hình ảnh và âm thanh là bản tự làm.</>
   ),

@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 
 // Each game's mascot, picked through the same first-letter animals as the players.
 const MASCOTS: Record<GameId, string> = {
-  "ve-doan-tu": "Mèo", "long-tieng": "Khỉ", "tron-trong-tranh": "Ếch", "mist-herd": "Nai", "lat-dat": "Gấu",
+  "fart-together": "Voi", "ve-doan-tu": "Mèo", "long-tieng": "Khỉ", "tron-trong-tranh": "Ếch", "mist-herd": "Nai", "lat-dat": "Gấu",
   "tank-maze": "Cáo", caro: "P", "tien-len": "Thỏ", "bleach-vs-naruto": "Lợn",
 };
 

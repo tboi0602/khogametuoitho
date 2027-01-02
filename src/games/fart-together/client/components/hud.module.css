@@ -1,0 +1,528 @@
+/* In-game HUD styled in Lật Đật's clean, frameless, tactile modern 3D aesthetic */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  min-height: 400px;
+  overflow: hidden;
+  background: #146a99;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.viewport {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.glCanvas,
+.overlayCanvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.glCanvas {
+  touch-action: none;
+}
+
+.overlayCanvas {
+  pointer-events: none;
+}
+
+.hudLayer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+/* Atmospheric screen-edge vignette (pure visual juice during Croc chase or Chili Turbo!) */
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.vignette[data-mode="croc"] {
+  opacity: 1;
+  box-shadow: inset 0 0 90px 18px rgba(220, 38, 38, 0.42);
+  animation: crocBeat 0.72s ease-in-out infinite alternate;
+}
+
+.vignette[data-mode="turbo"] {
+  opacity: 1;
+  box-shadow: inset 0 0 84px 12px rgba(251, 146, 60, 0.36);
+}
+
+@keyframes crocBeat {
+  from {
+    box-shadow: inset 0 0 70px 10px rgba(220, 38, 38, 0.26);
+  }
+  to {
+    box-shadow: inset 0 0 110px 22px rgba(220, 38, 38, 0.5);
+  }
+}
+
+/* Top-center: frameless outlined race clock + checkpoint milestone rail */
+.topCenter {
+  position: absolute;
+  top: clamp(10px, 1.8vh, 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: min(310px, 56vw);
+}
+
+.raceClock {
+  color: #ffffff;
+  font: 900 clamp(30px, 3.8vw, 46px) / 0.96 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  -webkit-text-stroke: 4.5px #102e50;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 3px 4px rgba(11, 37, 75, 0.52));
+}
+
+.progressWrap {
+  width: 100%;
+  display: grid;
+  gap: 5px;
+}
+
+.progressTrack {
+  position: relative;
+  height: 11px;
+  border-radius: 999px;
+  background: rgba(14, 34, 52, 0.64);
+  border: 2px solid #102838;
+  box-shadow: 0 3px 8px rgba(6, 12, 24, 0.4), inset 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.progressFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3ee0a8 0%, #7bf28c 55%, #ffdf6b 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  transition: width 100ms linear;
+}
+
+.cpNode {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: rgba(255, 255, 255, 0.36);
+  border: 1px solid #102838;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.cpNode[data-passed="true"] {
+  background: #ffe169;
+  box-shadow: 0 0 6px rgba(255, 225, 105, 0.85);
+}
+
+.raftCursor {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #ffffff;
+  border: 2.5px solid #102838;
+  box-shadow: 0 0 0 2px rgba(82, 223, 170, 0.55), 0 2px 6px rgba(8, 20, 34, 0.5);
+  transition: left 100ms linear;
+}
+
+.progressMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  -webkit-text-stroke: 2px #102838;
+  paint-order: stroke fill;
+}
+
+.progressMeta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Top-left: frosted dark-navy Crew Board (auto 2-column for 5–8 players!) */
+.crewBoard {
+  position: absolute;
+  top: clamp(10px, 2vh, 20px);
+  left: clamp(10px, 1.5vw, 20px);
+  width: clamp(162px, 16vw, 204px);
+  background: rgba(18, 36, 54, 0.76);
+  backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 6px 20px rgba(8, 18, 32, 0.28);
+  color: #f7fbff;
+  font-size: clamp(11.5px, 0.9vw, 13px);
+  font-variant-numeric: tabular-nums;
+}
+
+.crewBoard[data-many="true"] {
+  width: clamp(276px, 27vw, 348px);
+}
+
+.crewList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.crewBoard[data-many="true"] .crewList {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 6px;
+}
+
+.crewRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  transition: background 0.14s ease;
+}
+
+.crewRow[data-self="true"] {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.crewAvatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(232, 248, 255, 0.16);
+  border: 2px solid rgba(232, 248, 255, 0.45);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.crewRow[data-self="true"] .crewAvatar {
+  border-color: #ffdc69;
+}
+
+.crewRow[data-farting="true"] .crewAvatar {
+  border-color: #a3e635;
+  box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.35);
+  transform: scale(1.06);
+}
+
+.crewRow[data-poop="true"] .crewAvatar {
+  border-color: #ff6b57;
+  box-shadow: 0 0 0 3px rgba(255, 107, 87, 0.4);
+}
+
+.crewData {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.crewLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.crewLine strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.98em;
+}
+
+.crewLine small {
+  color: #bed3e6;
+  font-size: 0.84em;
+  flex: none;
+}
+
+.gasTrack {
+  height: 6px;
+  border-radius: 6px;
+  background: #091d30;
+  overflow: hidden;
+}
+
+.gasFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #52dfaa, #93f57d);
+  transition: width 70ms linear;
+}
+
+.gasFill[data-low="true"] {
+  background: linear-gradient(90deg, #ff5d54, #ff8f54);
+}
+
+.gasFill[data-turbo="true"] {
+  background: linear-gradient(90deg, #ffdf69, #ff7e21);
+}
+
+/* Bottom-center: glossy Lật Đật PlayerHealth-style Raft Durability bar */
+.raftHealth {
+  position: absolute;
+  bottom: max(16px, 3vh);
+  left: 50%;
+  transform: translateX(-50%);
+  width: clamp(164px, 23vw, 256px);
+  height: clamp(23px, 3.2vh, 28px);
+  display: grid;
+  place-items: center;
+  border: 2.5px solid #102838;
+  border-radius: 999px;
+  background: #14273be8;
+  box-shadow: 0 4px 0 rgba(12, 28, 46, 0.5), 0 8px 20px rgba(8, 18, 32, 0.35);
+  font: 900 clamp(12.5px, 1.05vw, 14.5px) / 1 "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.raftHealthFill {
+  position: absolute;
+  inset: 1px;
+  transform-origin: left;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #68edb9 0%, #37c995 100%);
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.34), inset 0 -3px 0 rgba(10, 82, 62, 0.25);
+  transition: transform 160ms ease-out;
+}
+
+.raftHealth[data-low="true"] .raftHealthFill {
+  background: linear-gradient(180deg, #ff8466 0%, #ef4444 100%);
+}
+
+.raftHealthHeart {
+  position: absolute;
+  left: -13px;
+  width: clamp(28px, 4.2vh, 36px);
+  filter: drop-shadow(0 2px 4px rgba(10, 22, 36, 0.45));
+}
+
+.raftHealth strong {
+  position: relative;
+  color: #ffffff;
+  -webkit-text-stroke: 3px #102838;
+  paint-order: stroke fill;
+}
+
+/* Contextual dynamic alert badge (appears ONLY during Crocodile chase or Turbo) */
+.dynamicAlerts {
+  position: absolute;
+  bottom: calc(max(16px, 3vh) + 36px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.alertBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 15px;
+  border-radius: 999px;
+  border: 2px solid rgba(16, 40, 56, 0.65);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  box-shadow: 0 6px 18px rgba(8, 17, 30, 0.35);
+}
+
+.alertCroc {
+  background: linear-gradient(180deg, #ef4444, #b91c1c);
+  color: #ffffff;
+  animation: pulseWarn 0.62s ease-in-out infinite alternate;
+}
+
+.alertTurbo {
+  background: linear-gradient(180deg, #fb923c, #ea580c);
+  color: #fef9c3;
+}
+
+@keyframes pulseWarn {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.07);
+  }
+}
+
+/* Whisper-subtle top-right ESC trigger (zero clutter) */
+.escTrigger {
+  position: absolute;
+  top: clamp(10px, 2vh, 20px);
+  right: clamp(10px, 1.5vw, 20px);
+  z-index: 15;
+  height: 36px;
+  padding: 0 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(18, 36, 54, 0.62);
+  backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.94);
+  font: 800 12px/1 "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(8, 18, 32, 0.25);
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+
+.escTrigger:hover {
+  background: rgba(18, 36, 54, 0.88);
+  transform: translateY(-1px);
+}
+
+/* Giant Lật Đật-style countdown number straight on the 3D scene */
+.countdown {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(76px, 11.5vw, 122px);
+  font-weight: 950;
+  line-height: 1;
+  color: #ffe183;
+  -webkit-text-stroke: 5px #6e412c;
+  paint-order: stroke fill;
+  text-shadow: 0 8px 24px rgba(10, 20, 35, 0.45);
+  pointer-events: none;
+  animation: countPop 0.65s ease-out;
+}
+
+@keyframes countPop {
+  from {
+    transform: translateX(-50%) scale(1.45);
+    opacity: 0.4;
+  }
+  to {
+    transform: translateX(-50%) scale(1);
+    opacity: 1;
+  }
+}
+
+.respawnPill {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: #142c44e6;
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 15.5px;
+  font-weight: 850;
+  box-shadow: 0 8px 24px rgba(8, 17, 30, 0.4);
+  pointer-events: none;
+}
+
+/* Mobile touch controls */
+.touchBar {
+  display: none;
+  position: absolute;
+  inset: auto 12px 16px 12px;
+  z-index: 15;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.touchGroup {
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.touchBtn {
+  min-width: 56px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 16px;
+  background: rgba(20, 40, 58, 0.78);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  font: 900 14px "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+  touch-action: none;
+}
+
+.touchFart {
+  background: rgba(82, 223, 170, 0.92);
+  border-color: #14283a;
+  color: #0b241c;
+  min-width: 92px;
+}
+
+.touchSlap {
+  background: rgba(255, 119, 84, 0.92);
+  border-color: #14283a;
+  color: #2b0b05;
+}
+
+@media (max-width: 720px) {
+  .crewBoard {
+    width: 144px;
+    padding: 4px;
+  }
+
+  .crewBoard[data-many="true"] {
+    width: 196px;
+  }
+
+  .crewAvatar {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+@media (pointer: coarse), (max-width: 768px) {
+  .touchBar {
+    display: flex;
+  }
+
+  .raftHealth {
+    bottom: max(78px, 11vh);
+  }
+
+  .dynamicAlerts {
+    bottom: calc(max(78px, 11vh) + 34px);
+  }
+}

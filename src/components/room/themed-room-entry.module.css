@@ -43,6 +43,20 @@
    PER-GAME BESPOKE VISUAL THEMES
    ========================================================================= */
 
+/* 0. Fart Together — Tropical Turquoise River & Sunny Raft */
+.page[data-game="fart-together"] {
+  --entry-bg: radial-gradient(circle at 18% 14%, #fff9db 0%, #d2f6f0 48%, #b8e8fa 100%);
+  --entry-pattern: radial-gradient(rgb(24 136 184 / 0.14) 2px, transparent 2px);
+  --entry-pattern-size: 30px 30px;
+  --hero-accent: #ff9f1c;
+  --hero-accent-deep: #c96d08;
+  --hero-accent-ink: #241404;
+  --card-border: #9ad8e6;
+  --card-shadow: 0 8px 0 #7ec4d6, 0 22px 42px rgb(18 98 130 / 0.16);
+  --chip-bg: #e4f9f5;
+  --chip-ink: #0f5f5a;
+}
+
 /* 1. Lật Đật — Sunny Sky Colosseum */
 .page[data-game="lat-dat"] {
   --entry-bg: radial-gradient(circle at 20% 10%, #fff7db 0%, #d9edff 48%, #c7e2ff 100%);

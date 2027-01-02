@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 // Light from the room to the end of the match; these 3D games only up to the match.
 const LIGHT_GAMES = ["ve-doan-tu", "long-tieng", "caro", "tien-len", "tank-maze"];
-const LIGHT_ROOMS = ["mist-herd", "tron-trong-tranh", "lat-dat"];
+const LIGHT_ROOMS = ["fart-together", "mist-herd", "tron-trong-tranh", "lat-dat"];
 
 /**
  * Marks the document so screens that were not restyled keep their old colours and lettering:

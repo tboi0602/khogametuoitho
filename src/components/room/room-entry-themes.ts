@@ -13,6 +13,16 @@ export type RoomEntryTheme = {
 };
 
 export const ROOM_ENTRY_THEMES: Record<GameId, RoomEntryTheme> = {
+  "fart-together": {
+    id: "fart-together",
+    badge: "Co-op vật lý 3D · 1–8 người",
+    title: "Fart Together",
+    tagline: "Tụ tập tới 8 chú hà mã chen chúc trên cùng một chiếc bè tròn, xả phản lực vượt 3 tuyến sông dài đầy bẫy, Geyser và cá sấu!",
+    chips: ["3 tuyến sông dài", "Mạch nước Geyser", "Đồng nhịp +28%", "Tát đồng đội"],
+    createLabel: "Mở phòng Fart Together",
+    cover: "/games/fart-together/cover-640.webp",
+    motifs: ["💨", "★", "🐊"],
+  },
   "lat-dat": {
     id: "lat-dat",
     badge: "Đấu trường vật lý 3D",

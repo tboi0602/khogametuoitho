@@ -1,4 +1,4 @@
-export type GameId = "tank-maze" | "caro" | "tien-len" | "bleach-vs-naruto" | "mist-herd" | "tron-trong-tranh" | "ve-doan-tu" | "lat-dat" | "long-tieng";
+export type GameId = "fart-together" | "tank-maze" | "caro" | "tien-len" | "bleach-vs-naruto" | "mist-herd" | "tron-trong-tranh" | "ve-doan-tu" | "lat-dat" | "long-tieng";
 
 export type GameCatalogItem = {
   id: GameId;
@@ -19,6 +19,20 @@ export type GameCatalogItem = {
 };
 
 export const games: readonly GameCatalogItem[] = [
+  {
+    id: "fart-together",
+    name: "Fart Together",
+    shortName: "Lái bè bằng phản lực",
+    description: "Cùng 1–8 người hóa hà mã chen chúc trên chiếc bè tròn, phối hợp xì hơi kéo dài vượt 3 tuyến sông dài đầy mạch nước Geyser, cối xay và cá sấu!",
+    players: "1–8 người",
+    minPlayers: 2,
+    maxPlayers: 8,
+    localPlayers: [1, 2, 3, 4],
+    online: true,
+    genre: "Co-op vật lý 3D",
+    status: "available",
+    accent: "#7ce0d3",
+  },
   {
     id: "lat-dat", name: "Lật Đật", shortName: "Đấu trường SOLO",
     description: "Chọn đấu trường, tranh vũ khí và hất bạn bè khỏi đảo. Ai đạt số ván thắng đã chọn trước sẽ giành cúp SOLO!",
